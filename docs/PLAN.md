@@ -484,3 +484,53 @@ que entra está en este plan; esto es lo que se descarta y por qué:
     `iss` (`https://<dominio>`); el local usa el perfil `local`.
   - Spring Security 7 añade `resource_metadata` (RFC 9728) a la cabecera
     `WWW-Authenticate`.
+- **1.2** (2026-12-11) Refresh opaco de 256 bits guardado como SHA-256 en
+  `refresh_token`, cookie `tripmap_refresh` (`HttpOnly; Secure;
+  SameSite=Strict; Path=/api/v1/auth`), rotación con `FOR UPDATE`, reutilización
+  fuera de una gracia de 10 s que revoca la sesión entera, logout (204),
+  cabecera `X-Requested-With: tripmap` obligatoria en refresh y logout,
+  limpieza diaria y `tripmap.registration.enabled` (cerrado en `prod`).
+  Desviaciones: `family_expires_at` con CHECK (30 días el token, 90 la
+  sesión); dentro de la gracia, 401 sin borrar la cookie para que el cliente
+  reintente; una cuenta desactivada revoca su sesión; `Secure` siempre activo.
+- **1.3** (2026-12-11) Acceso con Google por OIDC con PKCE hecho por el
+  servidor, `user_identity`, vinculación solo con email verificado,
+  `GET /auth/providers` y ADR 0005; tests con WireMock como proveedor.
+  Desviaciones: un email no verificado tampoco da de alta; descubrimiento
+  OIDC perezoso; sesión HTTP solo en la cadena del baile; sin client-id el
+  acceso con Google queda desactivado y la app arranca igual.
+- **1.4** (2026-12-11) Límite de peticiones en auth con Bucket4j en memoria,
+  por IP y por email en el login (429 con `Retry-After`), y cuotas por
+  cuenta en `user_quota` con reserva atómica (409 `quota-exceeded`),
+  cableadas solo para viajes. Desviación: la IP sale de la última entrada de
+  `X-Forwarded-For` (la que pone Caddy), no de `forward-headers-strategy`.
+- **1.5** (2026-12-11) CRUD de viajes y `TripAccessPolicy` (404 si no puedes
+  leer, 403 si lees pero no editas; admin por el claim `roles`).
+  `GET/POST /trips` y `GET/PATCH/DELETE /trips/{id}`, `ETag` `"<version>"` y
+  PATCH como JSON Merge Patch con `If-Match` (428/412). Desviaciones:
+  `If-Match` acepta también `W/"<version>"`; `featured` solo lo cambia un
+  admin; el slug no se regenera al cambiar el título.
+- **1.6** (2026-12-11) `GET/PUT /trips/{id}/itinerary` con `ETag`/`If-Match`
+  y ADR 0006. El PUT sube la versión del viaje antes de escribir (412 también
+  ante una carrera real), aplica el documento por ids con upserts SQL y
+  descarta los `route_segment` cuyo `input_hash` cambia. Desviaciones: los
+  capítulos nuevos van sin id (lo asigna el servidor), con un contrato de
+  entrada `ItineraryInput`; ids de otro viaje dan 422; límite de 2 MB (413).
+- **1.7** (2026-12-11) `ItineraryValidator` con todas las violaciones como
+  `{pointer, code, message}` y ProblemDetail 422; `contract-fixtures/itinerary`
+  con 6 casos válidos y 54 inválidos que pasan en JUnit y en Vitest.
+  Desviaciones: no se exigen días no decrecientes (la v1 tampoco); los
+  capítulos sin paradas se rechazan; `dayStart`, `width` y `height` pasan a
+  `Integer` para poder validar su ausencia.
+- **1.8** (2026-12-11) `AuthorizationCoverageTest` cruza todos los endpoints
+  registrados con una tabla de casos por llamante y visibilidad, y falla si
+  falta alguno; `MilestoneOneAcceptanceTest` prueba el criterio de hecho de
+  M1; `TripQuotaTest` añade altas rechazadas, cuotas independientes y edición
+  con la cuota agotada. No apareció ningún endpoint mal autorizado.
+  Desviación: `/oauth2/**` queda fuera de la tabla (lo cubre
+  `GoogleLoginTest`).
+- **1.9** (2026-12-11) Web: login, registro, «Entrar con Google», sesión
+  silenciosa (token solo en memoria, una sola renovación a la vez, reintento
+  tras 401 y renovación antes de caducar) y «Mis viajes» con alta y borrado.
+  Desviaciones: el refresh del arranque no reintenta; el registro intenta
+  entrar con las mismas credenciales; el proxy de Vite cubre `/oauth2`.
