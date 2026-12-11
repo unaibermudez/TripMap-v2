@@ -1,0 +1,126 @@
+import { describe, expect, it } from 'vitest';
+import {
+  chipEyebrow,
+  galleryCounter,
+  galleryLabel,
+  legendDetail,
+  minimapLabel,
+  photoAlt,
+  photoLabel,
+  stepTargets,
+  stopCounter,
+  stopEyebrow,
+} from '@/lib/panelText';
+import type { Trip } from '@/lib/schema';
+import { testStop, testTrip } from '@/lib/testing';
+import { chapterSegments } from '@/lib/timeline';
+
+/** Tres paradas: dos en "norte" y una en "sur". */
+function makeTrip(): Trip {
+  return testTrip(
+    [
+      [
+        'norte',
+        [
+          testStop('a', [0, 0], { name: 'Alfa', country: 'IS', title: 'A', dayStart: 1 }),
+          testStop('b', [1, 0], { name: 'Beta', country: 'IS', title: 'B', dayStart: 2, dayEnd: 3 }),
+        ],
+      ],
+      ['sur', [testStop('c', [2, 0], { name: 'Gamma', country: 'IS', title: 'C', dayStart: 3 })]],
+    ],
+    '2026-04-29',
+  );
+}
+describe('stopEyebrow', () => {
+  it('nombre y fecha corta', () => {
+    expect(stopEyebrow('2026-04-29', { name: 'Cráter Kerið', dayStart: 2 })).toBe('Cráter Kerið · 30 abr');
+  });
+
+  it('con un rango, sin repetir el mes', () => {
+    expect(stopEyebrow('2026-04-29', { name: 'Úthlíð', dayStart: 2, dayEnd: 3 })).toBe(
+      'Úthlíð · 30 abr – 1 may',
+    );
+  });
+
+  it('sin fecha de inicio, el día del viaje', () => {
+    expect(stopEyebrow(undefined, { name: 'Kerið', dayStart: 2 })).toBe('Kerið · Día 2');
+    expect(stopEyebrow(undefined, { name: 'Úthlíð', dayStart: 2, dayEnd: 3 })).toBe('Úthlíð · Días 2–3');
+  });
+});
+describe('stopCounter y chipEyebrow', () => {
+  it('cuentan con ceros delante', () => {
+    expect(stopCounter(3, 9)).toBe('Parada 04 / 09');
+    expect(chipEyebrow('Círculo Dorado', 3, 9)).toBe('Círculo Dorado · 04 / 09');
+  });
+});
+
+describe('stepTargets', () => {
+  it('en medio, las dos vecinas', () => {
+    expect(stepTargets(makeTrip(), 1)).toEqual({
+      previous: { name: 'Alfa', exists: true },
+      next: { name: 'Gamma', exists: true },
+    });
+  });
+
+  it('en los extremos, el inicio y el fin del viaje, desactivados', () => {
+    const trip = makeTrip();
+    expect(stepTargets(trip, 0).previous).toEqual({ name: 'Inicio del viaje', exists: false });
+    expect(stepTargets(trip, 0).next).toEqual({ name: 'Beta', exists: true });
+    expect(stepTargets(trip, 2).next).toEqual({ name: 'Fin del viaje', exists: false });
+  });
+});
+
+describe('photoLabel y photoAlt', () => {
+  it('numera desde 1 y añade el pie', () => {
+    expect(photoLabel('Ver foto', 0, { caption: 'El lago verde' })).toBe('Ver foto 1: El lago verde');
+    expect(photoLabel('Ver foto', 5, { caption: 'El cráter' })).toBe('Ver foto 6: El cráter');
+  });
+
+  it('sin pie, solo el número', () => {
+    expect(photoLabel('Ver foto', 2, {})).toBe('Ver foto 3');
+    expect(photoLabel('Ver foto', 2, { caption: '' })).toBe('Ver foto 3');
+  });
+
+  it('con pie el alt va vacío: lo describe el figcaption', () => {
+    expect(photoAlt({ caption: 'El lago verde' }, 'Kerið')).toBe('');
+  });
+
+  it('sin pie el alt dice de dónde es la foto', () => {
+    expect(photoAlt({}, 'Kerið')).toBe('Foto de Kerið');
+  });
+});
+
+describe('textos de la galería', () => {
+  it('el nombre del diálogo dice de qué parada son las fotos', () => {
+    expect(galleryLabel('Þingvellir')).toBe('Fotos de Þingvellir');
+  });
+
+  it('el minimapa de la galería se nombra por la parada', () => {
+    expect(minimapLabel('Þingvellir')).toBe('Ubicación de Þingvellir en el mapa');
+  });
+
+  it('el contador numera desde 1, sin ceros delante', () => {
+    expect(galleryCounter(0, 6)).toBe('Foto 1 de 6');
+    expect(galleryCounter(2, 6)).toBe('Foto 3 de 6');
+    expect(galleryCounter(11, 12)).toBe('Foto 12 de 12');
+  });
+
+  it('la miniatura lleva el número y, si lo hay, el pie', () => {
+    expect(photoLabel('Foto', 2, { caption: 'La falla entre placas' })).toBe(
+      'Foto 3: La falla entre placas',
+    );
+    expect(photoLabel('Foto', 0, {})).toBe('Foto 1');
+    expect(photoLabel('Foto', 0, { caption: '' })).toBe('Foto 1');
+  });
+});
+
+describe('legendDetail', () => {
+  it('fechas cortas del capítulo y número de paradas', () => {
+    const [norte, sur] = chapterSegments(makeTrip());
+    expect(norte && legendDetail('2026-04-29', norte)).toBe('29 abr – 1 may · 2');
+    expect(sur && legendDetail('2026-04-29', sur)).toBe('1 may · 1');
+    expect(norte && legendDetail(undefined, norte)).toBe('Días 1–3 · 2');
+  });
+});
+
+
