@@ -138,6 +138,49 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/trips": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Los viajes del usuario, del último cambiado al primero */
+        get: operations["listMyTrips"];
+        put?: never;
+        /**
+         * Crea un viaje vacío
+         * @description El slug sale del título; si ya existe, lleva un sufijo numérico. El itinerario se rellena después con su propio endpoint.
+         */
+        post: operations["createTrip"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/trips/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Los metadatos de un viaje */
+        get: operations["getTrip"];
+        put?: never;
+        post?: never;
+        /** Borra un viaje con su itinerario */
+        delete: operations["deleteTrip"];
+        options?: never;
+        head?: never;
+        /**
+         * Cambia los metadatos de un viaje
+         * @description JSON Merge Patch (RFC 7396): un campo ausente no cambia y `null` vacía `description` o `startDate`. Exige `If-Match` con el ETag del viaje (`"<version>"`; se acepta también `W/"<version>"`).
+         */
+        patch: operations["updateTrip"];
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -167,6 +210,19 @@ export interface components {
             stops: components["schemas"]["StopDoc"][];
             subtitle: string | null;
             title: string;
+        };
+        CreateTripRequest: {
+            description?: string;
+            /** @enum {string} */
+            kind: "JOURNEY" | "TEMPLATE";
+            /**
+             * Format: date
+             * @description Fecha del día 1. Una plantilla no la lleva.
+             */
+            startDate?: string;
+            title: string;
+            /** @enum {string} */
+            visibility: "PRIVATE" | "LINK" | "PUBLIC";
         };
         /** @description El itinerario de un viaje: capítulos en orden, cada uno con sus paradas. */
         ItineraryDocument: {
@@ -296,11 +352,74 @@ export interface components {
             slug: string;
             title: string;
         };
+        /** @description Los metadatos de un viaje, sin su itinerario. */
+        TripDetails: {
+            /** Format: date-time */
+            createdAt: string;
+            description: string | null;
+            featured: boolean;
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: "JOURNEY" | "TEMPLATE";
+            slug: string;
+            /** Format: date */
+            startDate: string | null;
+            title: string;
+            /** Format: date-time */
+            updatedAt: string;
+            /**
+             * Format: int64
+             * @description La misma que va en el ETag.
+             */
+            version: number;
+            /** @enum {string} */
+            visibility: "PRIVATE" | "LINK" | "PUBLIC";
+        };
         /** @description GeoJSON FeatureCollection con un LineString por tramo. */
         TripGeometry: {
             features: components["schemas"]["SegmentFeature"][];
             /** @enum {string} */
             type: "FeatureCollection";
+        };
+        TripPage: {
+            items: components["schemas"]["TripSummary"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            /** Format: int64 */
+            totalItems: number;
+        };
+        /** @description JSON Merge Patch de los metadatos. `featured`, solo administradores. */
+        TripPatch: {
+            description?: string | null;
+            featured?: boolean;
+            /** @enum {string} */
+            kind?: "JOURNEY" | "TEMPLATE";
+            /** Format: date */
+            startDate?: string | null;
+            title?: string;
+            /** @enum {string} */
+            visibility?: "PRIVATE" | "LINK" | "PUBLIC";
+        };
+        TripSummary: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: "JOURNEY" | "TEMPLATE";
+            slug: string;
+            /** Format: date */
+            startDate: string | null;
+            /** Format: int64 */
+            stopCount: number;
+            title: string;
+            /** Format: date-time */
+            updatedAt: string;
+            /** Format: int64 */
+            version: number;
+            /** @enum {string} */
+            visibility: "PRIVATE" | "LINK" | "PUBLIC";
         };
         /** @description Un viaje con sus metadatos y su itinerario. */
         TripView: {
@@ -573,6 +692,217 @@ export interface operations {
             };
             /** @description El viaje no existe o no es público */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    listMyTrips: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Una página de viajes */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TripPage"];
+                };
+            };
+            /** @description Página o tamaño fuera de rango */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    createTrip: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateTripRequest"];
+            };
+        };
+        responses: {
+            /** @description El viaje creado, con su versión en el ETag */
+            201: {
+                headers: {
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TripDetails"];
+                };
+            };
+            /** @description Datos no válidos (una plantilla no lleva `startDate`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    getTrip: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description El viaje, con su versión en el ETag */
+            200: {
+                headers: {
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TripDetails"];
+                };
+            };
+            /** @description No existe o no lo puedes leer */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    deleteTrip: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Borrado */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Lo puedes leer pero no borrar */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description No existe o no lo puedes leer */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    updateTrip: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description El ETag de la última lectura */
+                "If-Match"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/merge-patch+json": components["schemas"]["TripPatch"];
+            };
+        };
+        responses: {
+            /** @description El viaje cambiado, con su nueva versión en el ETag */
+            200: {
+                headers: {
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TripDetails"];
+                };
+            };
+            /** @description Datos no válidos, con un JSON Pointer por error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Lo puedes leer pero no editar, o `featured` sin ser administrador */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description No existe o no lo puedes leer */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description La versión de `If-Match` no es la actual */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Falta `If-Match` */
+            428: {
                 headers: {
                     [name: string]: unknown;
                 };

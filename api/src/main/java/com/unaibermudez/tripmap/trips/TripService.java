@@ -1,0 +1,335 @@
+package com.unaibermudez.tripmap.trips;
+
+import com.unaibermudez.tripmap.identity.CurrentUser;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.media.Schema.RequiredMode;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
+import java.net.URI;
+import java.text.Normalizer;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.UUID;
+import java.util.function.Consumer;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ProblemDetail;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.ErrorResponseException;
+import org.springframework.web.server.ResponseStatusException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.JsonNodeType;
+
+/** «Mis viajes»: alta, lectura, cambio de metadatos y borrado. La autorización es de {@link TripAccessPolicy}. */
+@Service
+@Transactional
+class TripService {
+
+    static final int MAX_TITLE = 200;
+    static final int MAX_DESCRIPTION = 2000;
+    static final int MAX_SLUG_BASE = 100;
+    static final URI INVALID_REQUEST = URI.create("urn:tripmap:problem:invalid-request");
+
+    @Schema(name = "CreateTripRequest")
+    record CreateTripRequest(
+            @Schema(requiredMode = RequiredMode.REQUIRED) @NotBlank @Size(max = MAX_TITLE) String title,
+            @Size(max = MAX_DESCRIPTION) String description,
+            @Schema(requiredMode = RequiredMode.REQUIRED) @NotNull Trip.Kind kind,
+            @Schema(description = "Fecha del día 1. Una plantilla no la lleva.") LocalDate startDate,
+            @Schema(requiredMode = RequiredMode.REQUIRED) @NotNull Trip.Visibility visibility) {
+    }
+
+    /**
+     * Solo documenta el cuerpo del PATCH (JSON Merge Patch, RFC 7396): un campo
+     * ausente no cambia y {@code null} borra los que admiten vacío. El cuerpo
+     * se lee como árbol para distinguir los dos casos.
+     */
+    @Schema(name = "TripPatch", description = "JSON Merge Patch de los metadatos. `featured`, solo administradores.")
+    record TripPatch(
+            @Schema(maxLength = MAX_TITLE) String title,
+            @Schema(nullable = true, maxLength = MAX_DESCRIPTION) String description,
+            Trip.Kind kind,
+            @Schema(nullable = true) LocalDate startDate,
+            Trip.Visibility visibility,
+            Boolean featured) {
+    }
+
+    @Schema(name = "TripDetails", description = "Los metadatos de un viaje, sin su itinerario.")
+    record TripDetails(
+            @Schema(requiredMode = RequiredMode.REQUIRED) UUID id,
+            @Schema(requiredMode = RequiredMode.REQUIRED) String slug,
+            @Schema(requiredMode = RequiredMode.REQUIRED) String title,
+            @Schema(requiredMode = RequiredMode.REQUIRED, nullable = true) String description,
+            @Schema(requiredMode = RequiredMode.REQUIRED) Trip.Kind kind,
+            @Schema(requiredMode = RequiredMode.REQUIRED, nullable = true) LocalDate startDate,
+            @Schema(requiredMode = RequiredMode.REQUIRED) Trip.Visibility visibility,
+            @Schema(requiredMode = RequiredMode.REQUIRED) boolean featured,
+            @Schema(requiredMode = RequiredMode.REQUIRED, description = "La misma que va en el ETag.") long version,
+            @Schema(requiredMode = RequiredMode.REQUIRED) Instant createdAt,
+            @Schema(requiredMode = RequiredMode.REQUIRED) Instant updatedAt) {
+
+        static TripDetails of(Trip trip) {
+            return new TripDetails(trip.getId(), trip.getSlug(), trip.getTitle(), trip.getDescription(),
+                    trip.getKind(), trip.getStartDate(), trip.getVisibility(), trip.isFeatured(), trip.getVersion(),
+                    trip.getCreatedAt(), trip.getUpdatedAt());
+        }
+    }
+
+    @Schema(name = "TripPage")
+    record TripPage(
+            @Schema(requiredMode = RequiredMode.REQUIRED) List<TripSummary> items,
+            @Schema(requiredMode = RequiredMode.REQUIRED) int page,
+            @Schema(requiredMode = RequiredMode.REQUIRED) int size,
+            @Schema(requiredMode = RequiredMode.REQUIRED) long totalItems) {
+    }
+
+    private final TripRepository trips;
+    private final TripAccessPolicy policy;
+
+    TripService(TripRepository trips, TripAccessPolicy policy) {
+        this.trips = trips;
+        this.policy = policy;
+    }
+
+    @Transactional(readOnly = true)
+    TripPage listMine(int page, int size) {
+        Page<TripSummary> result = trips.findSummariesByOwner(CurrentUser.id(), PageRequest.of(page, size));
+        return new TripPage(result.getContent(), page, size, result.getTotalElements());
+    }
+
+    TripDetails create(CreateTripRequest request) {
+        List<ItineraryViolation> errors = new ArrayList<>();
+        checkTemplateDate(request.kind(), request.startDate(), errors);
+        rejectIfAny(errors);
+
+        String title = request.title().strip();
+        Trip trip = new Trip(CurrentUser.id(), uniqueSlug(title), title, request.kind(), request.visibility());
+        trip.setDescription(blankToNull(request.description()));
+        trip.setStartDate(request.startDate());
+        return TripDetails.of(trips.saveAndFlush(trip));
+    }
+
+    @Transactional(readOnly = true)
+    TripDetails get(UUID id) {
+        return TripDetails.of(policy.requireReadable(id));
+    }
+
+    /**
+     * Aplica un JSON Merge Patch sobre los metadatos. El orden de las
+     * comprobaciones importa: primero la autorización (404/403), después la
+     * versión (428/412) y por último el cuerpo (400).
+     */
+    TripDetails update(UUID id, String ifMatch, JsonNode patch) {
+        Trip trip = policy.requireEditable(id);
+        requireVersion(ifMatch, trip.getVersion());
+
+        if (!patch.isObject()) {
+            throw invalid(List.of(new ItineraryViolation("", "type", "El cuerpo tiene que ser un objeto JSON.")));
+        }
+        if (patch.has("featured") && !policy.canFeature(TripAccessPolicy.Viewer.current())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Solo un administrador puede destacar un viaje");
+        }
+        List<ItineraryViolation> errors = new ArrayList<>();
+        List<Consumer<Trip>> changes = new ArrayList<>();
+        Trip.Kind kind = trip.getKind();
+        LocalDate startDate = trip.getStartDate();
+        for (Map.Entry<String, JsonNode> field : patch.properties()) {
+            String pointer = "/" + field.getKey();
+            JsonNode value = field.getValue();
+            switch (field.getKey()) {
+                case "title" -> {
+                    String title = requiredString(value, pointer, errors);
+                    if (title != null) {
+                        title = title.strip();
+                        if (title.isEmpty()) {
+                            errors.add(new ItineraryViolation(pointer, "not-blank", "El título no puede estar vacío."));
+                        } else if (title.length() > MAX_TITLE) {
+                            errors.add(tooLong(pointer, MAX_TITLE));
+                        } else {
+                            String newTitle = title;
+                            changes.add(t -> t.setTitle(newTitle));
+                        }
+                    }
+                }
+                case "description" -> {
+                    if (value.isNull()) {
+                        changes.add(t -> t.setDescription(null));
+                    } else if (value.getNodeType() != JsonNodeType.STRING) {
+                        errors.add(wrongType(pointer, "un texto o null"));
+                    } else if (value.asString().length() > MAX_DESCRIPTION) {
+                        errors.add(tooLong(pointer, MAX_DESCRIPTION));
+                    } else {
+                        String description = blankToNull(value.asString());
+                        changes.add(t -> t.setDescription(description));
+                    }
+                }
+                case "kind" -> {
+                    Trip.Kind parsed = requiredEnum(value, pointer, Trip.Kind.class, errors);
+                    if (parsed != null) {
+                        kind = parsed;
+                        changes.add(t -> t.setKind(parsed));
+                    }
+                }
+                case "visibility" -> {
+                    Trip.Visibility parsed = requiredEnum(value, pointer, Trip.Visibility.class, errors);
+                    if (parsed != null) {
+                        changes.add(t -> t.setVisibility(parsed));
+                    }
+                }
+                case "startDate" -> {
+                    if (value.isNull()) {
+                        startDate = null;
+                        changes.add(t -> t.setStartDate(null));
+                    } else {
+                        LocalDate parsed = parseDate(value, pointer, errors);
+                        if (parsed != null) {
+                            startDate = parsed;
+                            changes.add(t -> t.setStartDate(parsed));
+                        }
+                    }
+                }
+                case "featured" -> {
+                    if (value.getNodeType() != JsonNodeType.BOOLEAN) {
+                        errors.add(wrongType(pointer, "true o false"));
+                    } else {
+                        boolean featured = value.asBoolean();
+                        changes.add(t -> t.setFeatured(featured));
+                    }
+                }
+                default -> errors.add(new ItineraryViolation(pointer, "unknown-property",
+                        "Este campo no existe o no se puede cambiar."));
+            }
+        }
+        checkTemplateDate(kind, startDate, errors);
+        rejectIfAny(errors);
+
+        changes.forEach(change -> change.accept(trip));
+        // El flush sube la versión y updated_at, que van en la respuesta y en el ETag.
+        return TripDetails.of(trips.saveAndFlush(trip));
+    }
+
+    void delete(UUID id) {
+        trips.deleteTrip(policy.requireEditable(id).getId());
+    }
+
+    /**
+     * {@code If-Match} lleva la versión entre comillas, como el ETag:
+     * {@code "3"}. Se acepta también la forma débil {@code W/"3"}, aunque
+     * RFC 9110 pida comparación fuerte, porque algunos proxies debilitan los
+     * ETag al comprimir. Cualquier otra cosa ({@code *} incluido) no coincide.
+     */
+    static void requireVersion(String ifMatch, long version) {
+        if (ifMatch == null || ifMatch.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.PRECONDITION_REQUIRED,
+                    "Falta la cabecera If-Match con la versión del viaje");
+        }
+        String tag = ifMatch.strip();
+        if (tag.startsWith("W/")) {
+            tag = tag.substring(2);
+        }
+        if (!tag.equals(etag(version))) {
+            throw new ResponseStatusException(HttpStatus.PRECONDITION_FAILED,
+                    "El viaje ha cambiado desde que lo leíste");
+        }
+    }
+
+    static String etag(long version) {
+        return "\"" + version + "\"";
+    }
+
+    /** Del título sale el slug: minúsculas ASCII y guiones; si choca, sufijo {@code -2}, {@code -3}... */
+    private String uniqueSlug(String title) {
+        String base = slugify(title);
+        String slug = base;
+        for (int n = 2; trips.existsBySlug(slug); n++) {
+            slug = base + "-" + n;
+        }
+        return slug;
+    }
+
+    static String slugify(String title) {
+        String ascii = Normalizer.normalize(title, Normalizer.Form.NFD).replaceAll("\\p{M}", "");
+        String slug = ascii.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", "-").replaceAll("^-|-$", "");
+        if (slug.length() > MAX_SLUG_BASE) {
+            slug = slug.substring(0, MAX_SLUG_BASE).replaceAll("-$", "");
+        }
+        return slug.isEmpty() ? "viaje" : slug;
+    }
+
+    private static void checkTemplateDate(Trip.Kind kind, LocalDate startDate, List<ItineraryViolation> errors) {
+        if (kind == Trip.Kind.TEMPLATE && startDate != null) {
+            errors.add(new ItineraryViolation("/startDate", "template-start-date",
+                    "Una plantilla no lleva fecha de inicio."));
+        }
+    }
+
+    private static void rejectIfAny(List<ItineraryViolation> errors) {
+        if (!errors.isEmpty()) {
+            throw invalid(errors);
+        }
+    }
+
+    /** El mismo formato que los 400 de Bean Validation de {@code platform}. */
+    private static ErrorResponseException invalid(List<ItineraryViolation> errors) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST,
+                "La petición no cumple las reglas de validación.");
+        problem.setType(INVALID_REQUEST);
+        problem.setTitle("Petición no válida");
+        problem.setProperty("errors", errors);
+        return new ErrorResponseException(HttpStatus.BAD_REQUEST, problem, null);
+    }
+
+    private static String requiredString(JsonNode value, String pointer, List<ItineraryViolation> errors) {
+        if (value.getNodeType() != JsonNodeType.STRING) {
+            errors.add(wrongType(pointer, "un texto"));
+            return null;
+        }
+        return value.asString();
+    }
+
+    private static <E extends Enum<E>> E requiredEnum(JsonNode value, String pointer, Class<E> type,
+            List<ItineraryViolation> errors) {
+        if (value.getNodeType() == JsonNodeType.STRING) {
+            for (E constant : type.getEnumConstants()) {
+                if (constant.name().equals(value.asString())) {
+                    return constant;
+                }
+            }
+        }
+        List<String> names = List.of(type.getEnumConstants()).stream().map(Enum::name).toList();
+        errors.add(new ItineraryViolation(pointer, "invalid-value", "Tiene que ser uno de " + names + "."));
+        return null;
+    }
+
+    private static LocalDate parseDate(JsonNode value, String pointer, List<ItineraryViolation> errors) {
+        if (value.getNodeType() == JsonNodeType.STRING) {
+            try {
+                return LocalDate.parse(value.asString());
+            } catch (DateTimeParseException e) {
+                // Cae al error de abajo.
+            }
+        }
+        errors.add(wrongType(pointer, "una fecha AAAA-MM-DD o null"));
+        return null;
+    }
+
+    private static ItineraryViolation wrongType(String pointer, String expected) {
+        return new ItineraryViolation(pointer, "type", "Tiene que ser " + expected + ".");
+    }
+
+    private static ItineraryViolation tooLong(String pointer, int max) {
+        return new ItineraryViolation(pointer, "size", "Como mucho " + max + " caracteres.");
+    }
+
+    private static String blankToNull(String value) {
+        return value == null || value.isBlank() ? null : value;
+    }
+}
