@@ -371,3 +371,25 @@ que entra está en este plan; esto es lo que se descarta y por qué:
   - `./mvnw spring-boot:run` ya necesita una base de datos;
     `./mvnw spring-boot:test-run` arranca la API con PostGIS en un
     contenedor.
+- **0.4** (2026-12-11) `web/` con Vite 8, React 19, React Router 8,
+  Tailwind 4, Vitest 5 y TypeScript 7; visor de la v1 portado con sus tests
+  (324). Store por viaje en un contexto (`TripStoreProvider`), geometrías por
+  parámetro (`GeometryTable` por parada de llegada), `withBase` con URLs
+  absolutas, fechas en días relativos y paradas anidadas en capítulos con
+  `arrivalMode`/`arrivalVia`. Desviaciones:
+  - El loader devuelve el viaje aplanado (`stops` con `chapterId`) para que
+    el visor apenas cambie.
+  - Islandia sale de un fixture (`web/src/fixtures/`) hasta que 0.5 lea la
+    API. Las 45 fotos se sirven estáticas desde `web/public/photos` hasta M5.
+  - Fuentes con `@fontsource`, servidas desde el propio sitio.
+- **0.6** (2026-12-11) `deploy/terraform/` (EC2 `t4g.small` en `eu-west-3`,
+  security group sin 22, EIP, IAM con SSM, ECR y S3, rol OIDC de GitHub
+  limitado a `main`, alerta de presupuesto), user-data con Docker y swap,
+  `compose.yml`, `Caddyfile` y ADR 0003. Validado con `terraform validate`,
+  `tflint` y el compose local; nada ejecutado contra AWS. Desviaciones:
+  - `create_github_oidc_provider` por si la cuenta ya tiene el proveedor
+    OIDC de GitHub (es compartida).
+  - La instancia ignora cambios de AMI y de user-data para no recrearse y
+    perder la base de datos.
+  - El presupuesto cubre toda la cuenta: filtrar por etiqueta exige
+    activarla antes en facturación.
