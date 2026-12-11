@@ -1,0 +1,375 @@
+{
+  "description": "Más de 50 fotos en una parada.",
+  "serverOnly": true,
+  "expected": [
+    {
+      "pointer": "/chapters/0/stops/1/photos",
+      "code": "too-many-photos"
+    }
+  ],
+  "document": {
+    "chapters": [
+      {
+        "id": "00000000-0000-4000-8000-000000000101",
+        "title": "Costa",
+        "subtitle": "De Reikiavik al sur",
+        "color": "#c2410c",
+        "stops": [
+          {
+            "id": "00000000-0000-4000-8000-000000000001",
+            "slug": "reikiavik",
+            "name": "Reikiavik",
+            "title": "Llegada",
+            "country": "IS",
+            "coords": [
+              -21.94,
+              64.14
+            ],
+            "dayStart": 1,
+            "body": "Primer día.",
+            "photos": []
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000002",
+            "slug": "seljalandsfoss",
+            "name": "Seljalandsfoss",
+            "title": "La cascada",
+            "country": "IS",
+            "coords": [
+              -19.99,
+              63.62
+            ],
+            "dayStart": 2,
+            "dayEnd": 3,
+            "body": "Se puede rodear.",
+            "arrivalMode": "car",
+            "arrivalVia": [
+              [
+                -21.2,
+                64
+              ]
+            ],
+            "photos": [
+              {
+                "src": "/p0.jpg",
+                "width": 10,
+                "height": 10
+              },
+              {
+                "src": "/p1.jpg",
+                "width": 10,
+                "height": 10
+              },
+              {
+                "src": "/p2.jpg",
+                "width": 10,
+                "height": 10
+              },
+              {
+                "src": "/p3.jpg",
+                "width": 10,
+                "height": 10
+              },
+              {
+                "src": "/p4.jpg",
+                "width": 10,
+                "height": 10
+              },
+              {
+                "src": "/p5.jpg",
+                "width": 10,
+                "height": 10
+              },
+              {
+                "src": "/p6.jpg",
+                "width": 10,
+                "height": 10
+              },
+              {
+                "src": "/p7.jpg",
+                "width": 10,
+                "height": 10
+              },
+              {
+                "src": "/p8.jpg",
+                "width": 10,
+                "height": 10
+              },
+              {
+                "src": "/p9.jpg",
+                "width": 10,
+                "height": 10
+              },
+              {
+                "src": "/p10.jpg",
+                "width": 10,
+                "height": 10
+              },
+              {
+                "src": "/p11.jpg",
+                "width": 10,
+                "height": 10
+              },
+              {
+                "src": "/p12.jpg",
+                "width": 10,
+                "height": 10
+              },
+              {
+                "src": "/p13.jpg",
+                "width": 10,
+                "height": 10
+              },
+              {
+                "src": "/p14.jpg",
+                "width": 10,
+                "height": 10
+              },
+              {
+                "src": "/p15.jpg",
+                "width": 10,
+                "height": 10
+              },
+              {
+                "src": "/p16.jpg",
+                "width": 10,
+                "height": 10
+              },
+              {
+                "src": "/p17.jpg",
+                "width": 10,
+                "height": 10
+              },
+              {
+                "src": "/p18.jpg",
+                "width": 10,
+                "height": 10
+              },
+              {
+                "src": "/p19.jpg",
+                "width": 10,
+                "height": 10
+              },
+              {
+                "src": "/p20.jpg",
+                "width": 10,
+                "height": 10
+              },
+              {
+                "src": "/p21.jpg",
+                "width": 10,
+                "height": 10
+              },
+              {
+                "src": "/p22.jpg",
+                "width": 10,
+                "height": 10
+              },
+              {
+                "src": "/p23.jpg",
+                "width": 10,
+                "height": 10
+              },
+              {
+                "src": "/p24.jpg",
+                "width": 10,
+                "height": 10
+              },
+              {
+                "src": "/p25.jpg",
+                "width": 10,
+                "height": 10
+              },
+              {
+                "src": "/p26.jpg",
+                "width": 10,
+                "height": 10
+              },
+              {
+                "src": "/p27.jpg",
+                "width": 10,
+                "height": 10
+              },
+              {
+                "src": "/p28.jpg",
+                "width": 10,
+                "height": 10
+              },
+              {
+                "src": "/p29.jpg",
+                "width": 10,
+                "height": 10
+              },
+              {
+                "src": "/p30.jpg",
+                "width": 10,
+                "height": 10
+              },
+              {
+                "src": "/p31.jpg",
+                "width": 10,
+                "height": 10
+              },
+              {
+                "src": "/p32.jpg",
+                "width": 10,
+                "height": 10
+              },
+              {
+                "src": "/p33.jpg",
+                "width": 10,
+                "height": 10
+              },
+              {
+                "src": "/p34.jpg",
+                "width": 10,
+                "height": 10
+              },
+              {
+                "src": "/p35.jpg",
+                "width": 10,
+                "height": 10
+              },
+              {
+                "src": "/p36.jpg",
+                "width": 10,
+                "height": 10
+              },
+              {
+                "src": "/p37.jpg",
+                "width": 10,
+                "height": 10
+              },
+              {
+                "src": "/p38.jpg",
+                "width": 10,
+                "height": 10
+              },
+              {
+                "src": "/p39.jpg",
+                "width": 10,
+                "height": 10
+              },
+              {
+                "src": "/p40.jpg",
+                "width": 10,
+                "height": 10
+              },
+              {
+                "src": "/p41.jpg",
+                "width": 10,
+                "height": 10
+              },
+              {
+                "src": "/p42.jpg",
+                "width": 10,
+                "height": 10
+              },
+              {
+                "src": "/p43.jpg",
+                "width": 10,
+                "height": 10
+              },
+              {
+                "src": "/p44.jpg",
+                "width": 10,
+                "height": 10
+              },
+              {
+                "src": "/p45.jpg",
+                "width": 10,
+                "height": 10
+              },
+              {
+                "src": "/p46.jpg",
+                "width": 10,
+                "height": 10
+              },
+              {
+                "src": "/p47.jpg",
+                "width": 10,
+                "height": 10
+              },
+              {
+                "src": "/p48.jpg",
+                "width": 10,
+                "height": 10
+              },
+              {
+                "src": "/p49.jpg",
+                "width": 10,
+                "height": 10
+              },
+              {
+                "src": "/p50.jpg",
+                "width": 10,
+                "height": 10
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000102",
+        "title": "Sur",
+        "color": "#0f766e",
+        "stops": [
+          {
+            "id": "00000000-0000-4000-8000-000000000003",
+            "slug": "vik",
+            "name": "Vik",
+            "title": "Playa negra",
+            "country": "IS",
+            "coords": [
+              -19.01,
+              63.42
+            ],
+            "dayStart": 4,
+            "body": "",
+            "arrivalMode": "car",
+            "photos": []
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000004",
+            "slug": "jokulsarlon",
+            "name": "Jökulsárlón",
+            "title": "Icebergs",
+            "country": "IS",
+            "coords": [
+              -16.23,
+              64.05
+            ],
+            "dayStart": 5,
+            "body": "Lago glaciar.",
+            "arrivalMode": "bus",
+            "photos": []
+          }
+        ]
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000103",
+        "title": "Vuelta",
+        "subtitle": "De regreso a casa",
+        "color": "#1d4ed8",
+        "stops": [
+          {
+            "id": "00000000-0000-4000-8000-000000000005",
+            "slug": "keflavik",
+            "name": "Keflavík",
+            "title": "Aeropuerto",
+            "country": "IS",
+            "coords": [
+              -22.54,
+              63.97
+            ],
+            "dayStart": 6,
+            "dayEnd": 8,
+            "body": "Vuelo de vuelta.",
+            "arrivalMode": "plane",
+            "photos": []
+          }
+        ]
+      }
+    ]
+  }
+}

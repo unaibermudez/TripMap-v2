@@ -38,7 +38,7 @@ public record ItineraryDocument(
             @Schema(requiredMode = RequiredMode.REQUIRED, description = "[lng, lat], como GeoJSON.",
                     minLength = 2, maxLength = 2, example = "[-21.12, 64.27]") List<Double> coords,
             @Schema(requiredMode = RequiredMode.REQUIRED, description = "Día del viaje, desde el 1.",
-                    minimum = "1") int dayStart,
+                    minimum = "1") Integer dayStart,
             @Schema(requiredMode = RequiredMode.REQUIRED, nullable = true,
                     description = "Último día en la parada; nulo si es el mismo que `dayStart`.") Integer dayEnd,
             @Schema(requiredMode = RequiredMode.REQUIRED, description = "Relato en Markdown.") String body,
@@ -59,8 +59,8 @@ public record ItineraryDocument(
             @Schema(requiredMode = RequiredMode.REQUIRED, nullable = true) String caption,
             @Schema(requiredMode = RequiredMode.REQUIRED, nullable = true, description = "Fecha ISO (AAAA-MM-DD).")
             String date,
-            @Schema(requiredMode = RequiredMode.REQUIRED, description = "Ancho en píxeles.") int width,
-            @Schema(requiredMode = RequiredMode.REQUIRED, description = "Alto en píxeles.") int height,
+            @Schema(requiredMode = RequiredMode.REQUIRED, description = "Ancho en píxeles.") Integer width,
+            @Schema(requiredMode = RequiredMode.REQUIRED, description = "Alto en píxeles.") Integer height,
             @Schema(requiredMode = RequiredMode.REQUIRED, nullable = true,
                     description = "Punto de enfoque para el recorte (`object-position`): \"50% 62%\".",
                     example = "50% 62%") String focus) {

@@ -1,0 +1,12 @@
+{
+  "description": "Sin capítulos.",
+  "expected": [
+    {
+      "pointer": "/chapters",
+      "code": "chapters-empty"
+    }
+  ],
+  "document": {
+    "chapters": []
+  }
+}

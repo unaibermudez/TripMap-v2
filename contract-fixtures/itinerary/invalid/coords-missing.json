@@ -1,0 +1,123 @@
+{
+  "description": "Parada sin coordenadas.",
+  "expected": [
+    {
+      "pointer": "/chapters/0/stops/0/coords",
+      "code": "coords-invalid"
+    }
+  ],
+  "document": {
+    "chapters": [
+      {
+        "id": "00000000-0000-4000-8000-000000000101",
+        "title": "Costa",
+        "subtitle": "De Reikiavik al sur",
+        "color": "#c2410c",
+        "stops": [
+          {
+            "id": "00000000-0000-4000-8000-000000000001",
+            "slug": "reikiavik",
+            "name": "Reikiavik",
+            "title": "Llegada",
+            "country": "IS",
+            "dayStart": 1,
+            "body": "Primer día.",
+            "photos": []
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000002",
+            "slug": "seljalandsfoss",
+            "name": "Seljalandsfoss",
+            "title": "La cascada",
+            "country": "IS",
+            "coords": [
+              -19.99,
+              63.62
+            ],
+            "dayStart": 2,
+            "dayEnd": 3,
+            "body": "Se puede rodear.",
+            "arrivalMode": "car",
+            "arrivalVia": [
+              [
+                -21.2,
+                64
+              ]
+            ],
+            "photos": [
+              {
+                "src": "/photos/seljalandsfoss-1.jpg",
+                "caption": "Detrás de la cascada",
+                "date": "2026-04-30",
+                "width": 900,
+                "height": 1600,
+                "focus": "50% 62%"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000102",
+        "title": "Sur",
+        "color": "#0f766e",
+        "stops": [
+          {
+            "id": "00000000-0000-4000-8000-000000000003",
+            "slug": "vik",
+            "name": "Vik",
+            "title": "Playa negra",
+            "country": "IS",
+            "coords": [
+              -19.01,
+              63.42
+            ],
+            "dayStart": 4,
+            "body": "",
+            "arrivalMode": "car",
+            "photos": []
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000004",
+            "slug": "jokulsarlon",
+            "name": "Jökulsárlón",
+            "title": "Icebergs",
+            "country": "IS",
+            "coords": [
+              -16.23,
+              64.05
+            ],
+            "dayStart": 5,
+            "body": "Lago glaciar.",
+            "arrivalMode": "bus",
+            "photos": []
+          }
+        ]
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000103",
+        "title": "Vuelta",
+        "subtitle": "De regreso a casa",
+        "color": "#1d4ed8",
+        "stops": [
+          {
+            "id": "00000000-0000-4000-8000-000000000005",
+            "slug": "keflavik",
+            "name": "Keflavík",
+            "title": "Aeropuerto",
+            "country": "IS",
+            "coords": [
+              -22.54,
+              63.97
+            ],
+            "dayStart": 6,
+            "dayEnd": 8,
+            "body": "Vuelo de vuelta.",
+            "arrivalMode": "plane",
+            "photos": []
+          }
+        ]
+      }
+    ]
+  }
+}
