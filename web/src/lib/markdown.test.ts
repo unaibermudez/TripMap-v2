@@ -66,4 +66,18 @@ describe('parseMarkdown', () => {
 
     expect(second).toEqual(first);
   });
-});
+
+  it.each(['javascript:alert(1)', 'JaVaScRiPt:alert(1)', 'data:text/html,hola', 'vbscript:x', 'java\u0001script:alert(1)', '//evil.example/x'])(
+    'no convierte en enlace %s',
+    (href) => {
+      const [paragraph] = parseMarkdown(`[pulsa](${href})`);
+      expect(paragraph).toEqual([{ type: 'text', text: `[pulsa](${href})` }]);
+    },
+  );
+
+  it.each(['http://example.org/a', 'https://example.org/a?b=1', 'mailto:a@example.org', '/t/islandia', '../otra', '#parada'])(
+    'acepta el enlace %s',
+    (href) => {
+      expect(parseMarkdown(`[ok](${href})`)[0]).toEqual([{ type: 'link', text: 'ok', href }]);
+    },
+  );});

@@ -1,5 +1,6 @@
 package com.unaibermudez.tripmap.trips;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
@@ -23,8 +24,18 @@ public interface TripRepository extends JpaRepository<Trip, UUID> {
             countQuery = "select count(t) from Trip t where t.ownerId = :ownerId")
     Page<TripSummary> findSummariesByOwner(UUID ownerId, Pageable pageable);
 
-    /** Borra el viaje; capítulos, paradas y tramos caen con él por las FK en cascada. */
+    /**
+     * Los slugs que son {@code base} o {@code base-<algo>}, para calcular el siguiente libre de una vez.
+     * {@code base} solo lleva minúsculas, números y guiones, así que no necesita escapar el LIKE.
+     */
+    @Query("select t.slug from Trip t where t.slug = :base or t.slug like concat(:base, '-%')")
+    List<String> findSlugsFrom(String base);
+
+    /**
+     * Borra el viaje; capítulos, paradas y tramos caen con él por las FK en cascada. Devuelve cuántas
+     * filas borró: 0 si otra petición se le adelantó.
+     */
     @Modifying
     @Query("delete from Trip t where t.id = :id")
-    void deleteTrip(UUID id);
+    int deleteTrip(UUID id);
 }

@@ -11,6 +11,20 @@ export type Paragraph = Span[];
 const INLINE =
   /\*\*(?<strong>[^*]+)\*\*|\*(?<em>[^*]+)\*|\[(?<text>[^\]]+)\]\((?<href>[^()\s]+)\)/g;
 
+/**
+ * Solo http, https, mailto y rutas relativas. Cualquier otro esquema (javascript:, data:...)
+ * se quedaría como enlace ejecutable, y el cuerpo lo escribe el dueño del viaje pero lo leen otros.
+ * Se quitan los caracteres de control porque el navegador los ignora al leer el esquema.
+ */
+export function isSafeHref(href: string): boolean {
+  // eslint-disable-next-line no-control-regex
+  const value = href.replace(/[\u0000-\u001f\u007f]/g, '');
+  if (value.startsWith('//')) return false;
+  const scheme = /^([a-zA-Z][a-zA-Z0-9+.-]*):/.exec(value)?.[1];
+  if (scheme === undefined) return !value.startsWith('\\\\');
+  return ['http', 'https', 'mailto'].includes(scheme.toLowerCase());
+}
+
 function parseInline(text: string): Paragraph {
   const spans: Paragraph = [];
   let consumed = 0;
@@ -28,7 +42,8 @@ function parseInline(text: string): Paragraph {
     if (strong !== undefined) spans.push({ type: 'strong', text: strong });
     else if (em !== undefined) spans.push({ type: 'em', text: em });
     else if (linkText !== undefined && href !== undefined) {
-      spans.push({ type: 'link', text: linkText, href });
+      // Un enlace con un esquema no permitido se queda como texto literal.
+      spans.push(isSafeHref(href) ? { type: 'link', text: linkText, href } : { type: 'text', text: raw });
     }
   }
 

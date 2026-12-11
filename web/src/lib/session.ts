@@ -29,6 +29,11 @@ export interface Session {
 const DEFAULT_RETRY_DELAY_MS = 1_500;
 const DEFAULT_RENEW_MARGIN_MS = 60_000;
 
+/** El servidor ha dado por no válida la sesión (a diferencia de un error pasajero). */
+export function isSessionRejected(status: number): boolean {
+  return status === 401 || status === 403;
+}
+
 /** El token solo vive aquí, en memoria: ni localStorage ni sessionStorage. */
 export function createSession(options: SessionOptions): Session {
   const retryDelayMs = options.retryDelayMs ?? DEFAULT_RETRY_DELAY_MS;
@@ -36,9 +41,14 @@ export function createSession(options: SessionOptions): Session {
   let token: string | null = null;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let inflight: Promise<string | null> | null = null;
+  // Sube con cada clear(): una renovación en curso que ve otro valor al terminar
+  // es de una sesión que ya se cerró y descarta su resultado.
+  let generation = 0;
 
   function clear(): void {
+    generation++;
     token = null;
+    inflight = null;
     clearTimeout(timer);
     timer = undefined;
   }
@@ -53,17 +63,21 @@ export function createSession(options: SessionOptions): Session {
   }
 
   async function attempt(retry: boolean): Promise<string | null> {
+    const started = generation;
     let result = await options.refresh();
     if (!result.ok && retry && result.status === 401) {
       await new Promise((resolve) => setTimeout(resolve, retryDelayMs));
+      if (generation !== started) return null;
       result = await options.refresh();
     }
+    if (generation !== started) return null;
     if (result.ok) {
       setToken(result.accessToken, result.expiresIn);
       return result.accessToken;
     }
-    // Un fallo de red no cierra la sesión: la cookie puede seguir siendo buena.
-    if (result.status !== 0) {
+    // Solo el servidor decide que la sesión terminó (401 o 403). Un 429, un 5xx o un
+    // fallo de red no dicen nada de la cookie: la sesión sigue y se reintenta más tarde.
+    if (isSessionRejected(result.status)) {
       clear();
       options.onSignedOut();
     }
@@ -71,12 +85,13 @@ export function createSession(options: SessionOptions): Session {
   }
 
   function renew({ retry = true }: { retry?: boolean } = {}): Promise<string | null> {
-    inflight ??= attempt(retry).finally(() => {
-      inflight = null;
+    if (inflight !== null) return inflight;
+    const promise: Promise<string | null> = attempt(retry).finally(() => {
+      if (inflight === promise) inflight = null;
     });
-    return inflight;
+    inflight = promise;
+    return promise;
   }
-
   return { getToken: () => token, setToken, renew, clear };
 }
 

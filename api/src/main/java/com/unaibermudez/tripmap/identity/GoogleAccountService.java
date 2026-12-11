@@ -19,12 +19,14 @@ class GoogleAccountService {
     private final UserIdentityRepository identities;
     private final AppUserRepository users;
     private final RegistrationProperties registration;
+    private final RefreshTokenRepository refreshTokens;
 
     GoogleAccountService(UserIdentityRepository identities, AppUserRepository users,
-            RegistrationProperties registration) {
+            RegistrationProperties registration, RefreshTokenRepository refreshTokens) {
         this.identities = identities;
         this.users = users;
         this.registration = registration;
+        this.refreshTokens = refreshTokens;
     }
 
     @Transactional
@@ -55,7 +57,23 @@ class GoogleAccountService {
             user = users.save(AppUser.verifiedWithoutPassword(email, now));
         } else {
             requireEnabled(user);
+            // Un Google distinto en una cuenta que ya tiene el suyo no se vincula: dos personas
+            // con acceso a la misma cuenta, y la segunda sin que la primera lo haya decidido.
+            if (identities.existsByUserIdAndProvider(user.getId(), UserIdentity.Provider.GOOGLE)) {
+                throw new GoogleLoginException(GoogleLoginException.ACCOUNT_CONFLICT);
+            }
+            boolean unverified = user.getEmailVerifiedAt() == null;
+            if (unverified) {
+                // Esa cuenta se creó con contraseña sin que nadie demostrara que el email es suyo:
+                // pudo registrarla otra persona antes de que su dueño entrara con Google. Se
+                // descartan la contraseña y las sesiones que ya tuviera.
+                user.clearPassword();
+            }
             user.markEmailVerified(now);
+            if (unverified) {
+                // Al final: la consulta vuelca los cambios de arriba y vacía el contexto de persistencia.
+                refreshTokens.revokeAllForUser(user.getId(), now);
+            }
         }
         identities.save(new UserIdentity(user.getId(), UserIdentity.Provider.GOOGLE, subject, email));
         return user;
@@ -75,6 +93,7 @@ class GoogleAccountService {
         static final String EMAIL_NOT_VERIFIED = "email-not-verified";
         static final String ACCOUNT_DISABLED = "account-disabled";
         static final String OAUTH_FAILED = "oauth-failed";
+        static final String ACCOUNT_CONFLICT = "account-conflict";
 
         private final String code;
 

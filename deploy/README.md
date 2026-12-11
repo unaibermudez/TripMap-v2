@@ -91,6 +91,14 @@ Opcional: sin `TRIPMAP_GOOGLE_CLIENT_ID` la app arranca igual y la web no pinta 
 
 Con el registro cerrado (`TRIPMAP_REGISTRATION_ENABLED=false`), Google no crea cuentas nuevas: solo entran, o se vinculan por email verificado, las que ya existen.
 
+## IP del cliente y límite de peticiones
+
+El límite de peticiones de la API (`RateLimitFilter`) distingue clientes por IP. Con `server.forward-headers-strategy: framework`, la app toma esa IP de la **primera entrada** de `X-Forwarded-For`. Solo es fiable si Caddy **sobrescribe** la cabecera con la IP real del cliente en vez de añadirla a la que mande el navegador, y si Caddy es lo único que alcanza a la app (solo él publica puertos).
+
+Caddy ya lo hace por defecto: un `reverse_proxy` sin `trusted_proxies` descarta el `X-Forwarded-For` entrante y pone la dirección del cliente. Por eso el `Caddyfile` **no debe** declarar `trusted_proxies` mientras Caddy dé la cara directamente a internet.
+
+Si algún día se pone un CDN o un balanceador delante de Caddy, hay que revisarlo: Caddy vería la IP del CDN como cliente (todos los usuarios compartirían cubo y el límite los bloquearía a la vez) o, si se le declara `trusted_proxies`, pasaría a fiarse de lo que mande el CDN. Entonces habrá que ajustar `trusted_proxies` y `client_ip_headers` en Caddy y comprobar con `RateLimitForwardedForTest` qué entrada de la cadena usa la app.
+
 ## Despliegue continuo
 
 `Despliegue` (`.github/workflows/deploy.yml`) se dispara cuando la CI de `main` termina en verde y solo actúa si `DEPLOY_ENABLED` es `true`. Un runner arm64 construye la imagen (`Dockerfile` de la raíz), la sube a ECR con la etiqueta del commit y `latest`, y un segundo job sube los ficheros de `deploy/` al bucket y lanza `remote-deploy.sh` en la instancia con SSM Run Command. Ese script baja la imagen, hace `docker compose up -d` y espera a que la app esté `healthy` (hasta 4 minutos). Si no lo está, vuelve a la imagen anterior (la de `APP_IMAGE` en el `.env`) y el job falla; en el primer despliegue no hay imagen anterior válida, así que solo falla. Tras un despliegue sano se borran las imágenes de la app salvo la actual y la anterior. El job muestra la salida del script. Solo hay un despliegue a la vez.

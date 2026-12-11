@@ -69,12 +69,15 @@ tripmap:
 
   rate-limit:
     # Límite de peticiones en las rutas de autenticación (Bucket4j, en
-    # memoria: vale con una sola instancia). Por IP, salvo `login-email`.
-    # La IP sale de X-Forwarded-For (la añade Caddy; la app no publica puertos
-    # fuera de la red de compose).
+    # memoria: vale con una sola instancia). Por IP, salvo los dos del login por
+    # email, que cuentan solo intentos fallidos: `login-email` es el tope contra
+    # un ataque distribuido a una cuenta (alto, para que nadie bloquee la de otro
+    # con facilidad) y `login-email-ip` el de una misma IP contra una cuenta.
+    # La IP es getRemoteAddr(), resuelta desde X-Forwarded-For (deploy/README.md).
     enabled: true
     login-ip: {capacity: 10, period: 1m}
-    login-email: {capacity: 5, period: 1m}
+    login-email: {capacity: 20, period: 15m}
+    login-email-ip: {capacity: 5, period: 1m}
     register: {capacity: 5, period: 1h}
     refresh: {capacity: 30, period: 1m}
     oauth: {capacity: 20, period: 1m}

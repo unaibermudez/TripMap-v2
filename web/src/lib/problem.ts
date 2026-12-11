@@ -41,6 +41,7 @@ const OAUTH_ERRORS: Record<string, string> = {
   'email-not-verified': 'Tu email de Google no está verificado.',
   'account-disabled': 'Esta cuenta está desactivada.',
   'oauth-failed': 'No se ha podido entrar con Google. Inténtalo de nuevo.',
+  'account-conflict': 'Este email ya está vinculado a otra cuenta de Google.',
 };
 
 /** Mensaje de un código `?error=` de `/login`; `null` si no es uno conocido. */

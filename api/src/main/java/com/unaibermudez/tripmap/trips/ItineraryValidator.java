@@ -251,7 +251,7 @@ public class ItineraryValidator {
                 add(at + "/src", "photo-src-too-long", "El src admite como máximo " + MAX_SRC + " caracteres.");
             }
             if (photo.caption() != null) {
-                if (photo.caption().isEmpty()) {
+                if (photo.caption().isBlank()) {
                     add(at + "/caption", "photo-caption-blank", "El pie de foto, si existe, no puede estar vacío.");
                 } else if (photo.caption().length() > MAX_CAPTION) {
                     add(at + "/caption", "photo-caption-too-long",

@@ -34,7 +34,7 @@ describe('problemMessage', () => {
 
 describe('oauthErrorMessage', () => {
   it('conoce los cuatro códigos y descarta el resto', () => {
-    for (const code of ['registration-closed', 'email-not-verified', 'account-disabled', 'oauth-failed']) {
+    for (const code of ['registration-closed', 'email-not-verified', 'account-disabled', 'oauth-failed', 'account-conflict']) {
       expect(oauthErrorMessage(code)).not.toBeNull();
     }
     expect(oauthErrorMessage('otro')).toBeNull();

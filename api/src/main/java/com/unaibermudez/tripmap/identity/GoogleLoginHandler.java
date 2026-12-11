@@ -51,8 +51,9 @@ class GoogleLoginHandler implements AuthenticationSuccessHandler, Authentication
             return;
         } catch (RuntimeException e) {
             // Por ejemplo, dos primeras entradas simultáneas con la misma cuenta: la segunda choca
-            // con la restricción única y basta con volver a intentarlo.
-            log.warn("No se pudo resolver la cuenta de Google", e);
+            // con la restricción única y basta con volver a intentarlo. Sin la traza: el mensaje
+            // de una excepción de JPA o JDBC puede llevar el email o el sub.
+            log.warn("No se pudo resolver la cuenta de Google ({})", e.getClass().getSimpleName());
             fail(response, GoogleAccountService.GoogleLoginException.OAUTH_FAILED);
             return;
         }
@@ -65,7 +66,8 @@ class GoogleLoginHandler implements AuthenticationSuccessHandler, Authentication
     public void onAuthenticationFailure(HttpServletRequest request, HttpServletResponse response,
             AuthenticationException exception) throws IOException {
         invalidateSession(request);
-        log.info("Acceso con Google fallido: {}", exception.getMessage());
+        // Solo la clase: el mensaje puede llevar parte de la respuesta de Google.
+        log.info("Acceso con Google fallido ({})", exception.getClass().getSimpleName());
         fail(response, GoogleAccountService.GoogleLoginException.OAUTH_FAILED);
     }
 

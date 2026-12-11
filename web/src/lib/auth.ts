@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { api } from '@/api/client';
 import type { components } from '@/api/schema';
-import { createAuthMiddleware, createSession, type RefreshResult } from '@/lib/session';
+import { createAuthMiddleware, createSession, isSessionRejected, type RefreshResult } from '@/lib/session';
 
 export type User = components['schemas']['MeView'];
 
@@ -14,15 +14,39 @@ export const useAuth = create<AuthState>(() => ({ status: 'unknown', user: null 
 
 const CSRF_HEADER = { 'X-Requested-With': 'tripmap' } as const;
 
+/**
+ * Indicio no sensible de que este navegador tuvo sesión (no guarda ningún token). Sirve para
+ * que, al arrancar, un 401 del refresh se reintente una vez: puede ser la ventana de gracia
+ * de otra pestaña que acaba de rotar la cookie.
+ */
+export const SESSION_HINT_KEY = 'tripmap_had_session';
+
+function hasSessionHint(): boolean {
+  try {
+    return localStorage.getItem(SESSION_HINT_KEY) !== null;
+  } catch {
+    return false;
+  }
+}
+
+function setSessionHint(present: boolean): void {
+  try {
+    if (present) localStorage.setItem(SESSION_HINT_KEY, '1');
+    else localStorage.removeItem(SESSION_HINT_KEY);
+  } catch {
+    // Sin almacenamiento: solo se pierde el reintento del arranque.
+  }
+}
+
 async function requestRefresh(): Promise<RefreshResult> {
   try {
     const { data, response } = await api.POST('/api/v1/auth/refresh', {
       params: { header: CSRF_HEADER },
       credentials: 'same-origin',
     });
-    return data === undefined
-      ? { ok: false, status: response.status }
-      : { ok: true, accessToken: data.accessToken, expiresIn: data.expiresIn };
+    if (data === undefined) return { ok: false, status: response.status };
+    setSessionHint(true);
+    return { ok: true, accessToken: data.accessToken, expiresIn: data.expiresIn };
   } catch {
     return { ok: false, status: 0 };
   }
@@ -32,44 +56,58 @@ function setAnonymous(): void {
   useAuth.setState({ status: 'anonymous', user: null });
 }
 
-const session = createSession({ refresh: requestRefresh, onSignedOut: setAnonymous });
+function signedOut(): void {
+  setSessionHint(false);
+  setAnonymous();
+}
+
+const session = createSession({ refresh: requestRefresh, onSignedOut: signedOut });
 api.use(createAuthMiddleware(session));
 
-async function loadUser(): Promise<boolean> {
+type UserLoad = 'loaded' | 'rejected' | 'unavailable';
+
+async function loadUser(): Promise<UserLoad> {
   try {
-    const { data } = await api.GET('/api/v1/me');
+    const { data, response } = await api.GET('/api/v1/me');
     if (data !== undefined) {
       useAuth.setState({ status: 'authenticated', user: data });
-      return true;
+      return 'loaded';
+    }
+    if (isSessionRejected(response.status)) {
+      session.clear();
+      signedOut();
+      return 'rejected';
     }
   } catch {
-    // Sin respuesta: se trata igual que un 401.
+    // Sin respuesta: no se sabe nada de la sesión.
   }
-  session.clear();
-  setAnonymous();
-  return false;
+  return 'unavailable';
 }
 
 let starting: Promise<void> | null = null;
 
 /** Recupera la sesión desde la cookie de refresh. Se llama una vez al cargar; las siguientes devuelven la misma promesa. */
 export function initAuth(): Promise<void> {
-  // Sin reintento: quien no tiene sesión no debe esperar a una ventana de gracia que no existe.
+  // Quien nunca ha tenido sesión no espera una ventana de gracia que no existe.
   starting ??= (async () => {
-    const token = await session.renew({ retry: false });
-    if (token === null) setAnonymous();
-    else await loadUser();
+    const token = await session.renew({ retry: hasSessionHint() });
+    if (token === null) {
+      setAnonymous();
+      return;
+    }
+    // Si /me no está disponible ahora (429, 5xx, red) la sesión sigue: solo se pinta anónimo.
+    if ((await loadUser()) === 'unavailable') setAnonymous();
   })();
   return starting;
 }
-
 export type AuthResult = { ok: true } | { ok: false; status: number; body: unknown };
 
 export async function login(email: string, password: string): Promise<AuthResult> {
   const { data, response, error } = await api.POST('/api/v1/auth/login', { body: { email, password }, credentials: 'same-origin' });
   if (data === undefined) return { ok: false, status: response.status, body: error };
   session.setToken(data.accessToken, data.expiresIn);
-  return (await loadUser()) ? { ok: true } : { ok: false, status: 0, body: null };
+  setSessionHint(true);
+  return (await loadUser()) === 'loaded' ? { ok: true } : { ok: false, status: 0, body: null };
 }
 
 export async function register(email: string, password: string): Promise<AuthResult> {
@@ -82,6 +120,6 @@ export async function logout(): Promise<void> {
     await api.POST('/api/v1/auth/logout', { params: { header: CSRF_HEADER }, credentials: 'same-origin' });
   } finally {
     session.clear();
-    setAnonymous();
+    signedOut();
   }
 }

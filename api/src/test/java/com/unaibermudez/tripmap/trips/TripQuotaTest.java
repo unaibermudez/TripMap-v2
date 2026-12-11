@@ -205,6 +205,86 @@ class TripQuotaTest {
         assertThat(used(user)).isEqualTo(2);
     }
 
+    /** Dos borrados a la vez del mismo viaje: la cuota se libera una sola vez. */
+    @Test
+    void twoConcurrentDeletesOfTheSameTripFreeTheQuotaOnce() throws Exception {
+        UUID user = user("USER");
+        String token = token(user, "USER");
+        String id = JsonPath.read(create(token).getResponse().getContentAsString(), "$.id");
+        assertThat(create(token)).hasStatus(HttpStatus.CREATED);
+        assertThat(used(user)).isEqualTo(2);
+
+        int threads = 6;
+        CountDownLatch start = new CountDownLatch(1);
+        ExecutorService pool = Executors.newFixedThreadPool(threads);
+        try {
+            List<Future<Integer>> results = new ArrayList<>();
+            for (int i = 0; i < threads; i++) {
+                Callable<Integer> call = () -> {
+                    start.await();
+                    return mvc.delete().uri("/api/v1/trips/" + id).header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                            .exchange().getResponse().getStatus();
+                };
+                results.add(pool.submit(call));
+            }
+            start.countDown();
+            for (Future<Integer> result : results) {
+                assertThat(result.get()).isIn(204, 404);
+            }
+        } finally {
+            pool.shutdownNow();
+        }
+        // Quedaba un viaje: la cuota usada es 1, no 0 ni un valor recortado por liberar de más.
+        assertThat(used(user)).isEqualTo(1);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM trip WHERE owner_id = ?", Integer.class, user))
+                .isEqualTo(1);
+    }
+
+    /** Tres altas simultáneas con el mismo título acaban todas con slug propio, sin 500. */
+    @Test
+    void concurrentCreationsWithTheSameTitleGetDistinctSlugs() throws Exception {
+        String token = token(user("ADMIN"), "ADMIN");
+        String title = "Mismo título " + UUID.randomUUID();
+
+        int threads = 3;
+        CountDownLatch start = new CountDownLatch(1);
+        ExecutorService pool = Executors.newFixedThreadPool(threads);
+        List<String> slugs = new ArrayList<>();
+        try {
+            List<Future<MvcTestResult>> results = new ArrayList<>();
+            for (int i = 0; i < threads; i++) {
+                Callable<MvcTestResult> call = () -> {
+                    start.await();
+                    return create(token, title);
+                };
+                results.add(pool.submit(call));
+            }
+            start.countDown();
+            for (Future<MvcTestResult> result : results) {
+                MvcTestResult created = result.get();
+                assertThat(created).hasStatus(HttpStatus.CREATED);
+                slugs.add(JsonPath.read(created.getResponse().getContentAsString(), "$.slug"));
+            }
+        } finally {
+            pool.shutdownNow();
+        }
+        assertThat(slugs).doesNotHaveDuplicates().hasSize(threads);
+    }
+
+    @Test
+    void theNextSlugIsTheHighestSuffixPlusOne() throws Exception {
+        String token = token(user("ADMIN"), "ADMIN");
+        String title = "Sufijo " + UUID.randomUUID();
+        String base = TripService.slugify(title);
+        for (int i = 0; i < 3; i++) {
+            assertThat(create(token, title)).hasStatus(HttpStatus.CREATED);
+        }
+        jdbc.update("DELETE FROM trip WHERE slug = ?", base + "-2");
+
+        String slug = JsonPath.read(create(token, title).getResponse().getContentAsString(), "$.slug");
+
+        assertThat(slug).isEqualTo(base + "-4");
+    }
     private long used(UUID user) {
         return jdbc.queryForObject("SELECT trips_used FROM user_quota WHERE user_id = ?", Long.class, user);
     }
