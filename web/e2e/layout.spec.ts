@@ -459,6 +459,25 @@ test.describe('tarjeta de la parada', () => {
     expect(await scroller.evaluate((element) => element.scrollTop)).toBe(0);
   });
 
+  test('atrás vuelve a la parada anterior sin volver a pedir el viaje', async ({ page }) => {
+    await openTrip(page, '?stop=thingvellir');
+    let tripRequests = 0;
+    page.on('request', (request) => {
+      if (request.url().includes('/api/v1/public/trips/')) tripRequests += 1;
+    });
+
+    const next = page.getByRole('button', { name: /Siguiente/ });
+    await next.click();
+    await expect(page).toHaveURL(/\?stop=gullfoss$/);
+    await next.click();
+    await expect(page).not.toHaveURL(/\?stop=gullfoss$/);
+
+    await page.goBack();
+    await expect(page).toHaveURL(/\?stop=gullfoss$/);
+    await expect(page.getByRole('heading', { level: 2, name: 'La cascada gigante' }).last()).toBeVisible();
+    expect(tripRequests).toBe(0);
+  });
+
   test('en la última parada no hay siguiente, y el botón no pierde el foco', async ({ page }) => {
     // La última parada (la vuelta al aeropuerto) no tiene fotos: la tarjeta
     // también tiene que verse bien sin ellas.

@@ -43,10 +43,19 @@ data "aws_iam_policy_document" "instance" {
     resources = [aws_s3_bucket.photos.arn]
   }
 
+  # El bucket también guarda deploy/ (compose.yml y scripts que la instancia
+  # ejecuta como root): si la app se compromete, no debe poder reescribirlos.
+  # Lectura en todo el bucket, escritura solo en photos/.
   statement {
-    sid       = "PhotosObjects"
-    actions   = ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"]
+    sid       = "BucketRead"
+    actions   = ["s3:GetObject"]
     resources = ["${aws_s3_bucket.photos.arn}/*"]
+  }
+
+  statement {
+    sid       = "PhotosWrite"
+    actions   = ["s3:PutObject", "s3:DeleteObject"]
+    resources = ["${aws_s3_bucket.photos.arn}/photos/*"]
   }
 }
 

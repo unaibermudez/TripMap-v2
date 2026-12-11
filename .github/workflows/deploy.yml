@@ -29,6 +29,12 @@ jobs:
       (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'))
     # La instancia es arm64: se construye en un runner arm64 y no con QEMU.
     runs-on: ubuntu-24.04-arm
+    # Alternativa si los runners arm64 no están disponibles para el repo privado:
+    # runs-on: ubuntu-24.04
+    # y, antes de docker/setup-buildx-action, este paso:
+    #   - uses: docker/setup-qemu-action@v3
+    #     with:
+    #       platforms: arm64
     outputs:
       image: ${{ steps.meta.outputs.image }}
     steps:
