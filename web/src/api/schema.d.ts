@@ -558,6 +558,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetail"];
                 };
             };
+            /** @description Demasiadas peticiones; `Retry-After` dice cuánto esperar */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
         };
     };
     logout: {
@@ -647,6 +656,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetail"];
                 };
             };
+            /** @description Demasiadas peticiones; `Retry-After` dice cuánto esperar */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
         };
     };
     register: {
@@ -680,6 +698,15 @@ export interface operations {
             };
             /** @description El registro está cerrado */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Demasiadas peticiones; `Retry-After` dice cuánto esperar */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -844,6 +871,15 @@ export interface operations {
             };
             /** @description Datos no válidos (una plantilla no lleva `startDate`) */
             400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Cuota de viajes de la cuenta agotada (`quota-exceeded`) */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

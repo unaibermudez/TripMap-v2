@@ -67,6 +67,23 @@ tripmap:
     client-id: ${TRIPMAP_GOOGLE_CLIENT_ID:}
     client-secret: ${TRIPMAP_GOOGLE_CLIENT_SECRET:}
 
+  rate-limit:
+    # Límite de peticiones en las rutas de autenticación (Bucket4j, en
+    # memoria: vale con una sola instancia). Por IP, salvo `login-email`.
+    # La IP sale de X-Forwarded-For (la añade Caddy; la app no publica puertos
+    # fuera de la red de compose).
+    enabled: true
+    login-ip: {capacity: 10, period: 1m}
+    login-email: {capacity: 5, period: 1m}
+    register: {capacity: 5, period: 1h}
+    refresh: {capacity: 30, period: 1m}
+    oauth: {capacity: 20, period: 1m}
+  quota:
+    # Por cuenta; los administradores no tienen límite. Superarlo da 409.
+    max-trips: 20
+    max-photos: 500
+    max-bytes: 1GB
+
 management:
   endpoints:
     web:
