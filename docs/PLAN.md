@@ -464,3 +464,23 @@ que entra está en este plan; esto es lo que se descarta y por qué:
   - Las unidades de systemd de la copia van en el user-data, que la instancia
     ya creada ignora (`ignore_changes`): en una instancia ya existente hay
     que instalarlas a mano o recrearla.
+- **1.1** (2026-12-11) Registro y login con Argon2id y JWT RS256, `GET /me` y
+  ADR 0004. Spring Security 7.2 con resource server; `SessionIssuer` emite el
+  token de acceso (15 min, `kid`, `roles`, `jti`); clave RSA en PEM por
+  `TRIPMAP_JWT_PRIVATE_KEY`/`PUBLIC_KEY` o generada en memoria fuera de
+  `prod`; 401 y 403 como ProblemDetail; `identity.CurrentUser.id()` para el
+  resto de módulos; esquema `bearer` en OpenAPI según las mismas reglas que
+  el filtro. Sin changelog nuevo: `app_user` ya tenía todo. Desviaciones:
+  - El registro responde 202 sin cuerpo exista o no el email, y no devuelve
+    token (motivo en la ADR).
+  - Argon2id con los parámetros de OWASP (19 MiB, t=2), por encima de
+    `defaultsForSpringSecurity_v5_8()`.
+  - `platform.ValidationProblemHandler` sustituye al manejador de errores
+    por defecto de Boot para que los 400 de Bean Validation lleven
+    `errors[]` con `pointer`, `code` y `message`, como el itinerario.
+  - Una ruta desconocida bajo `/api/` fuera de `auth` y `public` da 401 antes
+    que 404 (se ajustó `TripPageTest`).
+  - El compose de producción activa el perfil `prod` y pasa el par RSA y el
+    `iss` (`https://<dominio>`); el local usa el perfil `local`.
+  - Spring Security 7 añade `resource_metadata` (RFC 9728) a la cabecera
+    `WWW-Authenticate`.

@@ -13,6 +13,9 @@ services:
 
   app:
     image: tripmap-app:local
+    environment:
+      # Sin `prod`: la clave del JWT se genera al arrancar.
+      SPRING_PROFILES_ACTIVE: local
 
   db:
     # La imagen propia vive en ECR; en local basta la oficial, que es amd64.

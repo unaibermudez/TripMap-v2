@@ -32,6 +32,13 @@ tripmap:
   seed:
     # Carga el viaje a Islandia si no existe (idempotente).
     islandia: true
+  jwt:
+    issuer: ${TRIPMAP_JWT_ISSUER:tripmap}
+    access-token-ttl: 15m
+    # Par RSA en PEM (PKCS#8 y X.509). Vacías, se genera uno en memoria al
+    # arrancar (desarrollo y tests); con el perfil `prod` la API no arranca.
+    private-key: ${TRIPMAP_JWT_PRIVATE_KEY:}
+    public-key: ${TRIPMAP_JWT_PUBLIC_KEY:}
 
 management:
   endpoints:
