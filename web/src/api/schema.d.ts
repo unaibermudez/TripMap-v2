@@ -4,6 +4,60 @@
  */
 
 export interface paths {
+    "/api/v1/auth/login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Login con email y contraseña */
+        post: operations["login"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/register": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Alta con email y contraseña
+         * @description Responde 202 tanto si la cuenta se crea como si el email ya existía, para no revelar qué emails tienen cuenta. Después se entra con `/login`.
+         */
+        post: operations["register"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** El usuario autenticado */
+        get: operations["getMe"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/public/trips/{slug}": {
         parameters: {
             query?: never;
@@ -45,6 +99,19 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** @description Token de acceso. El cliente lo guarda solo en memoria. */
+        AccessTokenResponse: {
+            /** @description JWT RS256 para la cabecera `Authorization: Bearer` */
+            accessToken: string;
+            /**
+             * Format: int64
+             * @description Segundos hasta que caduca
+             * @example 900
+             */
+            expiresIn: number;
+            /** @enum {string} */
+            tokenType: "Bearer";
+        };
         /** @description Un capítulo: un tramo del viaje con su color y sus paradas. */
         ChapterDoc: {
             /**
@@ -67,6 +134,22 @@ export interface components {
             coordinates: number[][];
             /** @enum {string} */
             type: "LineString";
+        };
+        LoginRequest: {
+            email: string;
+            password: string;
+        };
+        MeView: {
+            email: string;
+            emailVerified: boolean;
+            /** Format: uuid */
+            id: string;
+            /**
+             * @example [
+             *       "USER"
+             *     ]
+             */
+            roles: string[];
         };
         /** @description Una foto de la parada. */
         PhotoDoc: {
@@ -103,6 +186,11 @@ export interface components {
             title?: string;
             /** Format: uri */
             type?: string;
+        };
+        RegisterRequest: {
+            /** Format: email */
+            email: string;
+            password: string;
         };
         /** @description El tramo de llegada a una parada. */
         SegmentFeature: {
@@ -202,6 +290,108 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    login: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LoginRequest"];
+            };
+        };
+        responses: {
+            /** @description Token de acceso */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccessTokenResponse"];
+                };
+            };
+            /** @description Petición mal formada */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Email o contraseña incorrectos, o cuenta desactivada */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    register: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegisterRequest"];
+            };
+        };
+        responses: {
+            /** @description Solicitud aceptada */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Email o contraseña no válidos */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    getMe: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description El usuario */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeView"];
+                };
+            };
+            /** @description Sin token o con un token no válido */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
     getPublicTrip: {
         parameters: {
             query?: never;

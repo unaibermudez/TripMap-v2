@@ -48,6 +48,16 @@ public class AppUser {
         this.role = role;
     }
 
+    /** Alta con contraseña: {@code email} ya normalizado y {@code passwordHash} ya codificado. */
+    AppUser(String email, String passwordHash) {
+        this(email, Role.USER);
+        this.passwordHash = passwordHash;
+    }
+
+    public boolean isDisabled() {
+        return disabledAt != null;
+    }
+
     public UUID getId() {
         return id;
     }

@@ -90,7 +90,8 @@ class TripPageTest {
 
     @Test
     void serverRoutesAndMissingAssetsAreNotTheSpa() {
-        assertThat(mvc.get().uri("/api/v1/no-existe")).hasStatus(HttpStatus.NOT_FOUND);
+        // Fuera de /api/v1/public una ruta desconocida da 401 antes que 404 (AuthApiTest).
+        assertThat(mvc.get().uri("/api/v1/public/no-existe")).hasStatus(HttpStatus.NOT_FOUND);
         assertThat(mvc.get().uri("/assets/no-existe.js")).hasStatus(HttpStatus.NOT_FOUND);
         assertThat(mvc.get().uri("/actuator/health")).hasStatus(HttpStatus.OK);
         assertThat(mvc.get().uri("/api/v1/public/trips/islandia-2026").accept(MediaType.APPLICATION_JSON))

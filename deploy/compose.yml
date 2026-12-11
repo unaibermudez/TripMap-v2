@@ -34,6 +34,11 @@ services:
       TRIPMAP_SEED_ISLANDIA: ${TRIPMAP_SEED_ISLANDIA:-true}
       AWS_REGION: ${AWS_REGION:-eu-west-3}
       TRIPMAP_PHOTOS_BUCKET: ${PHOTOS_BUCKET:-}
+      # Con `prod`, la API no arranca sin el par RSA del JWT.
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-prod}
+      TRIPMAP_JWT_ISSUER: https://${TRIPMAP_DOMAIN}
+      TRIPMAP_JWT_PRIVATE_KEY: ${TRIPMAP_JWT_PRIVATE_KEY:-}
+      TRIPMAP_JWT_PUBLIC_KEY: ${TRIPMAP_JWT_PUBLIC_KEY:-}
     healthcheck:
       # La imagen de la app tiene que incluir curl.
       test: ["CMD", "curl", "-fsS", "http://localhost:8080/actuator/health"]

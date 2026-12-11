@@ -1,6 +1,27 @@
 {
   "components" : {
     "schemas" : {
+      "AccessTokenResponse" : {
+        "description" : "Token de acceso. El cliente lo guarda solo en memoria.",
+        "properties" : {
+          "accessToken" : {
+            "description" : "JWT RS256 para la cabecera `Authorization: Bearer`",
+            "type" : "string"
+          },
+          "expiresIn" : {
+            "description" : "Segundos hasta que caduca",
+            "example" : 900,
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "tokenType" : {
+            "enum" : [ "Bearer" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "accessToken", "expiresIn", "tokenType" ],
+        "type" : "object"
+      },
       "ChapterDoc" : {
         "description" : "Un capítulo: un tramo del viaje con su color y sus paradas.",
         "properties" : {
@@ -63,6 +84,45 @@
         "required" : [ "coordinates", "type" ],
         "type" : "object"
       },
+      "LoginRequest" : {
+        "properties" : {
+          "email" : {
+            "maxLength" : 254,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "password" : {
+            "maxLength" : 128,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "required" : [ "email", "password" ],
+        "type" : "object"
+      },
+      "MeView" : {
+        "properties" : {
+          "email" : {
+            "type" : "string"
+          },
+          "emailVerified" : {
+            "type" : "boolean"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "roles" : {
+            "example" : [ "USER" ],
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "email", "emailVerified", "id", "roles" ],
+        "type" : "object"
+      },
       "PhotoDoc" : {
         "description" : "Una foto de la parada.",
         "properties" : {
@@ -121,6 +181,23 @@
             "type" : "string"
           }
         },
+        "type" : "object"
+      },
+      "RegisterRequest" : {
+        "properties" : {
+          "email" : {
+            "format" : "email",
+            "maxLength" : 254,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "password" : {
+            "maxLength" : 128,
+            "minLength" : 10,
+            "type" : "string"
+          }
+        },
+        "required" : [ "email", "password" ],
         "type" : "object"
       },
       "SegmentFeature" : {
@@ -291,6 +368,13 @@
         "required" : [ "description", "featured", "id", "itinerary", "kind", "slug", "startDate", "title", "version", "visibility" ],
         "type" : "object"
       }
+    },
+    "securitySchemes" : {
+      "bearer" : {
+        "bearerFormat" : "JWT",
+        "scheme" : "bearer",
+        "type" : "http"
+      }
     }
   },
   "info" : {
@@ -299,6 +383,120 @@
   },
   "openapi" : "3.1.0",
   "paths" : {
+    "/api/v1/auth/login" : {
+      "post" : {
+        "operationId" : "login",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LoginRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AccessTokenResponse"
+                }
+              }
+            },
+            "description" : "Token de acceso"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Petición mal formada"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Email o contraseña incorrectos, o cuenta desactivada"
+          }
+        },
+        "summary" : "Login con email y contraseña",
+        "tags" : [ "auth" ]
+      }
+    },
+    "/api/v1/auth/register" : {
+      "post" : {
+        "description" : "Responde 202 tanto si la cuenta se crea como si el email ya existía, para no revelar qué emails tienen cuenta. Después se entra con `/login`.",
+        "operationId" : "register",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RegisterRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "202" : {
+            "description" : "Solicitud aceptada"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Email o contraseña no válidos"
+          }
+        },
+        "summary" : "Alta con email y contraseña",
+        "tags" : [ "auth" ]
+      }
+    },
+    "/api/v1/me" : {
+      "get" : {
+        "operationId" : "getMe",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MeView"
+                }
+              }
+            },
+            "description" : "El usuario"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Sin token o con un token no válido"
+          }
+        },
+        "security" : [ {
+          "bearer" : [ ]
+        } ],
+        "summary" : "El usuario autenticado",
+        "tags" : [ "me" ]
+      }
+    },
     "/api/v1/public/trips/{slug}" : {
       "get" : {
         "operationId" : "getPublicTrip",
@@ -382,6 +580,12 @@
     "url" : "/"
   } ],
   "tags" : [ {
+    "description" : "Registro y login",
+    "name" : "auth"
+  }, {
+    "description" : "La cuenta del usuario autenticado",
+    "name" : "me"
+  }, {
     "description" : "Lectura de viajes públicos, sin sesión",
     "name" : "public"
   } ]
