@@ -19,4 +19,4 @@ services:
 
   db:
     # La imagen propia vive en ECR; en local basta la oficial, que es amd64.
-    image: postgis/postgis:17-3.5
+    image: postgis/postgis:18-3.7
