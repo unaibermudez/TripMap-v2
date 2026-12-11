@@ -13,6 +13,7 @@ web/playwright-report/
 *.tfstate
 *.tfstate.*
 *.tfvars
+backend.hcl
 !*.tfvars.example
 
 # Entorno y secretos

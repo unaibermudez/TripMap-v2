@@ -1,0 +1,23 @@
+# Prueba local sin TLS ni imagen de la app:
+#   docker compose --env-file .env.example -f compose.yml -f compose.local.yml up -d
+#   curl http://localhost:8080/
+# La app se sustituye por traefik/whoami hasta que exista su imagen (slice 0.7).
+
+services:
+  caddy:
+    environment:
+      TRIPMAP_DOMAIN: http://localhost:8080
+    ports: !override
+      - "8080:8080"
+
+  app:
+    image: traefik/whoami
+    command: ["--port", "8080"]
+    environment: !reset {}
+    healthcheck:
+      disable: true
+
+  db:
+    # La imagen propia está en GHCR (privada o sin publicar según el momento);
+    # en local basta la oficial, que es amd64.
+    image: postgis/postgis:17-3.5
