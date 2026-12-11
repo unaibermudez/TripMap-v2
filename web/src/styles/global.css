@@ -1,0 +1,135 @@
+@import 'tailwindcss';
+/* Después de Tailwind: el preflight no debe pisar los controles del mapa. */
+@import 'maplibre-gl/dist/maplibre-gl.css';
+
+/* Las fuentes se sirven desde el propio sitio con @fontsource (main.tsx): no hay
+   peticiones a Google desde el navegador. */
+@theme {
+  --font-sans: 'Schibsted Grotesk', system-ui, sans-serif;
+  --font-serif: 'Newsreader Variable', Georgia, serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+
+  --color-basalt: #0c1215;
+  --color-plate: #10171b;
+  --color-hairline: rgb(255 255 255 / 0.08);
+  --color-title: #f1f4f5;
+  --color-ui: #e6ecee;
+  --color-body: #b9c6ca;
+  --color-secondary: #a9b7bc;
+  --color-secondary-strong: #c5d0d4;
+  --color-muted: #8b9ca2;
+
+  /* `WIDE_MIN_WIDTH` de src/lib/layout.ts (1140 px): desde aquí la barra de
+     controles cabe en la fila del título. */
+  --breakpoint-wide: 71.25rem;
+}
+
+/* La disposición de escritorio de la galería (Galeria) solo cabe con alto: un
+   móvil apaisado (844×390) se quedaba con una foto de 160×90. Por debajo, la de
+   móvil. La misma condición está en `isGalleryWide` (src/lib/layout.ts). */
+@custom-variant gallery-wide {
+  @media (width >= 48rem) and (height >= 600px) {
+    @slot;
+  }
+}
+
+body {
+  font-family: var(--font-sans);
+}
+
+/* Con la galería abierta, detrás del velo solo se ve el mapa, como en el
+   diseño: las placas, inertes de todos modos, se ocultan sin desmontarse (el
+   foco vuelve a una de ellas al cerrar). `data-gallery-open` lo pone la raíz de
+   la isla desde el store. La atribución del mapa grande también se oculta: en
+   escritorio la lleva el minimapa, del mismo basemap, y en móvil el velo es
+   opaco y el mapa no se ve. A la vista quedaba debajo de las miniaturas. */
+[data-gallery-open] {
+  visibility: hidden;
+}
+
+[data-gallery-open] :is(.maplibregl-canvas, dialog) {
+  visibility: visible;
+}
+
+/* En la capa base, para que un componente pueda moverlo con utilidades (el de
+   las miniaturas, el de anterior/siguiente). */
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--color-title);
+    outline-offset: 2px;
+  }
+}
+
+/* Placa: la superficie de todos los controles y tarjetas sobre el mapa. La
+   opacidad sube un poco en la vista general (`--plate-alpha`, layout.ts). */
+@utility plate {
+  background-color: rgb(12 18 21 / var(--plate-alpha, 0.9));
+  border: 1px solid var(--color-hairline);
+  border-radius: 3px;
+}
+
+/* Barras de desplazamiento finas en la tarjeta y la hoja, como en el diseño. */
+@utility thin-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(255 255 255 / 0.16) transparent;
+}
+
+/* Atribución del basemap: abajo a la izquierda, justo encima de la hoja en
+   móvil y del raíl en escritorio. Las variables las pone la raíz de la isla
+   (`layoutCssVars`), así que se mueve con la hoja. En escritorio se para antes
+   de la tarjeta o, en la vista general, de la leyenda. Tiene que verse entera
+   en todos los estados (§2.3). */
+.maplibregl-ctrl-bottom-left {
+  left: var(--m-attrib-inset);
+  right: var(--m-attrib-inset);
+  bottom: calc(var(--sheet-h) + var(--m-attrib-gap));
+}
+
+@media (width >= 48rem) {
+  .maplibregl-ctrl-bottom-left {
+    left: var(--margin);
+    right: var(--attrib-right);
+    bottom: var(--attrib-bottom);
+  }
+}
+
+.maplibregl-ctrl-bottom-left .maplibregl-ctrl.maplibregl-ctrl-attrib {
+  margin: 0;
+  padding: 3px 6px;
+  font-family: var(--font-sans);
+  font-size: 10px;
+  line-height: 1.3;
+  color: var(--color-secondary-strong);
+  background-color: rgb(12 18 21 / 0.78);
+  border-radius: 2px;
+}
+
+@media (width >= 48rem) {
+  .maplibregl-ctrl-bottom-left .maplibregl-ctrl.maplibregl-ctrl-attrib {
+    padding: 4px 8px;
+    font-size: 11px;
+  }
+}
+
+/* Subrayados, como en el diseño: MapLibre los deja sin subrayar. */
+.maplibregl-ctrl-attrib a {
+  color: var(--color-ui);
+  text-decoration: underline;
+}
+
+.maplibregl-ctrl-attrib a:hover {
+  color: #fff;
+}
+
+/* Atribución del minimapa de la galería: dentro de sus 240×150, abajo a la
+   derecha y más pequeña que la del mapa grande, pero entera (§2.3). */
+.gallery-minimap .maplibregl-ctrl-bottom-right .maplibregl-ctrl.maplibregl-ctrl-attrib {
+  margin: 0;
+  padding: 2px 5px;
+  font-family: var(--font-sans);
+  font-size: 10px;
+  line-height: 1.3;
+  color: var(--color-secondary-strong);
+  background-color: rgb(12 18 21 / 0.78);
+  border-radius: 2px 0 0 0;
+}

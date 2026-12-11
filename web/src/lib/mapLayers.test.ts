@@ -1,0 +1,219 @@
+import { describe, expect, it } from 'vitest';
+import { basemapById, LABEL_FONT_STACK } from '@/lib/basemap';
+import {
+  filtersFor,
+  LAYER,
+  minimapLayers,
+  SOURCE_MINIMAP,
+  SOURCE_LEGS,
+  SOURCE_STOPS,
+  STOP_LAYER_IDS,
+  tripLayers,
+  type Filter,
+  type LayerSpec,
+} from '@/lib/mapLayers';
+
+const CHAPTER_COLORS = ['#E2B35C', '#7FB8A4'];
+
+function layersFor(index: number): LayerSpec[] {
+  return tripLayers(basemapById('satellite').palette, CHAPTER_COLORS, index);
+}
+
+function layerById(layers: readonly LayerSpec[], id: string): LayerSpec {
+  const layer = layers.find((candidate) => candidate.id === id);
+  if (layer === undefined) throw new Error(`No hay capa "${id}".`);
+  return layer;
+}
+
+/**
+ * Evalúa los filtros `[op, ['get', 'index'], n]` que genera `filtersFor`, sin
+ * levantar MapLibre.
+ */
+function passes(filter: Filter, index: number): boolean {
+  if (!Array.isArray(filter)) throw new Error('Filtro inesperado.');
+  const [operator, , value] = filter;
+  if (typeof value !== 'number') throw new Error('Filtro inesperado.');
+  switch (operator) {
+    case '<':
+      return index < value;
+    case '>':
+      return index > value;
+    case '>=':
+      return index >= value;
+    case '==':
+      return index === value;
+    default:
+      throw new Error(`Operador inesperado: ${String(operator)}`);
+  }
+}
+
+function matching(filter: Filter, count: number): number[] {
+  return Array.from({ length: count }, (_, index) => index).filter((index) =>
+    passes(filter, index),
+  );
+}
+
+describe('tripLayers', () => {
+  it('apila las capas de abajo arriba en el orden del diseño', () => {
+    expect(layersFor(0).map((layer) => layer.id)).toEqual([
+      LAYER.casing,
+      LAYER.travelledLegs,
+      LAYER.pendingLegs,
+      LAYER.halo,
+      LAYER.visitedStops,
+      LAYER.pendingStops,
+      LAYER.currentStop,
+      LAYER.label,
+    ]);
+  });
+
+  it('solo usa capas line, circle y symbol, nunca marcadores de DOM', () => {
+    for (const layer of layersFor(0)) {
+      expect(['line', 'circle', 'symbol'], layer.id).toContain(layer.type);
+    }
+  });
+
+  it('cada capa cuelga de una de las dos sources del viaje', () => {
+    for (const layer of layersFor(0)) {
+      expect('source' in layer ? layer.source : undefined, layer.id).toSatisfy(
+        (source: unknown) => source === SOURCE_LEGS || source === SOURCE_STOPS,
+      );
+    }
+  });
+
+  it('las líneas van en la source de legs y los puntos en la de paradas', () => {
+    for (const layer of layersFor(0)) {
+      if (!('source' in layer)) continue;
+      const expected = layer.type === 'line' ? SOURCE_LEGS : SOURCE_STOPS;
+      expect(layer.source, layer.id).toBe(expected);
+    }
+  });
+
+  it('la etiqueta usa la pila de fuentes que sirve el servidor de glyphs', () => {
+    const label = layerById(layersFor(0), LAYER.label);
+    if (label.type !== 'symbol') throw new Error('La etiqueta tiene que ser symbol.');
+
+    expect(label.layout?.['text-font']).toEqual([...LABEL_FONT_STACK]);
+  });
+
+  it('la etiqueta no parte en dos líneas los nombres largos', () => {
+    const label = layerById(layersFor(0), LAYER.label);
+    if (label.type !== 'symbol') throw new Error('La etiqueta tiene que ser symbol.');
+
+    expect(label.layout?.['text-max-width']).toBeGreaterThanOrEqual(50);
+  });
+
+  it('sale con los filtros de la parada actual', () => {
+    const layers = layersFor(2);
+
+    for (const [id, filter] of Object.entries(filtersFor(2))) {
+      const layer = layerById(layers, id);
+      expect('filter' in layer ? layer.filter : undefined, id).toEqual(filter);
+    }
+  });
+
+  it('las capas de paradas que atienden al ratón existen', () => {
+    const ids = layersFor(0).map((layer) => layer.id);
+    for (const id of STOP_LAYER_IDS) expect(ids).toContain(id);
+  });
+
+  it('en Positron traduce el color del capítulo a uno que contrasta con el blanco', () => {
+    const layers = tripLayers(basemapById('positron').palette, CHAPTER_COLORS, 1);
+    const travelled = layerById(layers, LAYER.travelledLegs);
+    if (travelled.type !== 'line') throw new Error('Lo recorrido tiene que ser line.');
+    const { palette } = basemapById('positron');
+
+    expect(travelled.paint?.['line-color']).toEqual([
+      'match',
+      ['get', 'color'],
+      '#E2B35C',
+      palette.chapterColor('#E2B35C'),
+      '#7FB8A4',
+      palette.chapterColor('#7FB8A4'),
+      ['get', 'color'],
+    ]);
+  });
+
+  it('no repite etiquetas en el match aunque dos capítulos compartan color', () => {
+    const layers = tripLayers(basemapById('satellite').palette, ['#E2B35C', '#E2B35C'], 0);
+    const current = layerById(layers, LAYER.currentStop);
+    if (current.type !== 'circle') throw new Error('La parada actual tiene que ser circle.');
+
+    expect(current.paint?.['circle-color']).toEqual([
+      'match',
+      ['get', 'color'],
+      '#E2B35C',
+      '#E2B35C',
+      ['get', 'color'],
+    ]);
+  });
+});
+
+describe('filtersFor', () => {
+  // Cinco paradas, cuatro legs: el leg k va de la parada k a la k + 1.
+  const STOPS = 5;
+  const LEGS = 4;
+
+  it('en la primera parada no hay nada recorrido ni visitado', () => {
+    const filters = filtersFor(0);
+
+    expect(matching(filters[LAYER.travelledLegs], LEGS)).toEqual([]);
+    expect(matching(filters[LAYER.pendingLegs], LEGS)).toEqual([0, 1, 2, 3]);
+    expect(matching(filters[LAYER.visitedStops], STOPS)).toEqual([]);
+    expect(matching(filters[LAYER.currentStop], STOPS)).toEqual([0]);
+    expect(matching(filters[LAYER.pendingStops], STOPS)).toEqual([1, 2, 3, 4]);
+  });
+
+  it('en la última parada todo está recorrido y nada pendiente', () => {
+    const filters = filtersFor(STOPS - 1);
+
+    expect(matching(filters[LAYER.travelledLegs], LEGS)).toEqual([0, 1, 2, 3]);
+    expect(matching(filters[LAYER.pendingLegs], LEGS)).toEqual([]);
+    expect(matching(filters[LAYER.visitedStops], STOPS)).toEqual([0, 1, 2, 3]);
+    expect(matching(filters[LAYER.currentStop], STOPS)).toEqual([4]);
+    expect(matching(filters[LAYER.pendingStops], STOPS)).toEqual([]);
+  });
+
+  it('en medio reparte cada leg y cada parada en una sola capa', () => {
+    const filters = filtersFor(2);
+
+    expect(matching(filters[LAYER.travelledLegs], LEGS)).toEqual([0, 1]);
+    expect(matching(filters[LAYER.pendingLegs], LEGS)).toEqual([2, 3]);
+    expect(matching(filters[LAYER.visitedStops], STOPS)).toEqual([0, 1]);
+    expect(matching(filters[LAYER.currentStop], STOPS)).toEqual([2]);
+    expect(matching(filters[LAYER.pendingStops], STOPS)).toEqual([3, 4]);
+  });
+
+  it('el halo y la etiqueta siguen a la parada actual', () => {
+    const filters = filtersFor(3);
+
+    expect(matching(filters[LAYER.halo], STOPS)).toEqual([3]);
+    expect(matching(filters[LAYER.label], STOPS)).toEqual([3]);
+  });
+});
+
+describe('minimapLayers', () => {
+  it('pinta halo y punto en el color del capítulo, sobre la source del minimapa', () => {
+    const layers = minimapLayers(basemapById('satellite').palette, '#E2B35C');
+    expect(layers.map((layer) => layer.id)).toEqual(['minimap-halo', 'minimap-stop']);
+    for (const layer of layers) {
+      expect(layer.type).toBe('circle');
+      expect('source' in layer && layer.source).toBe(SOURCE_MINIMAP);
+    }
+    expect(layers[0]?.paint).toMatchObject({ 'circle-radius': 13, 'circle-stroke-color': '#E2B35C' });
+    expect(layers[1]?.paint).toMatchObject({
+      'circle-radius': 6,
+      'circle-color': '#E2B35C',
+      'circle-stroke-color': '#0C1215',
+    });
+  });
+
+  it('en Positron oscurece el color del capítulo, como en el mapa grande', () => {
+    const positron = basemapById('positron').palette;
+    const [halo, stop] = minimapLayers(positron, '#E2B35C');
+    const dark = positron.chapterColor('#E2B35C');
+    expect(dark).not.toBe('#E2B35C');
+    expect(halo?.paint).toMatchObject({ 'circle-stroke-color': dark });
+    expect(stop?.paint).toMatchObject({ 'circle-color': dark, 'circle-stroke-color': '#FFFFFF' });
+  });
+});
