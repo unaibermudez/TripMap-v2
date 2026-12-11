@@ -39,6 +39,8 @@ services:
       TRIPMAP_JWT_ISSUER: https://${TRIPMAP_DOMAIN}
       TRIPMAP_JWT_PRIVATE_KEY: ${TRIPMAP_JWT_PRIVATE_KEY:-}
       TRIPMAP_JWT_PUBLIC_KEY: ${TRIPMAP_JWT_PUBLIC_KEY:-}
+      # Alta de cuentas nuevas; cerrada por defecto en producción.
+      TRIPMAP_REGISTRATION_ENABLED: ${TRIPMAP_REGISTRATION_ENABLED:-false}
     healthcheck:
       # La imagen de la app tiene que incluir curl.
       test: ["CMD", "curl", "-fsS", "http://localhost:8080/actuator/health"]

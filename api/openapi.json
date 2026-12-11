@@ -385,6 +385,7 @@
   "paths" : {
     "/api/v1/auth/login" : {
       "post" : {
+        "description" : "Abre una sesión: devuelve el token de acceso y pone la cookie de refresh.",
         "operationId" : "login",
         "requestBody" : {
           "content" : {
@@ -432,9 +433,90 @@
         "tags" : [ "auth" ]
       }
     },
+    "/api/v1/auth/logout" : {
+      "post" : {
+        "description" : "Revoca la sesión de la cookie de refresh, si hay, y la borra. Responde 204 siempre.",
+        "operationId" : "logout",
+        "parameters" : [ {
+          "in" : "header",
+          "name" : "X-Requested-With",
+          "required" : true,
+          "schema" : {
+            "enum" : [ "tripmap" ],
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "Sesión cerrada"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Falta la cabecera `X-Requested-With: tripmap`"
+          }
+        },
+        "summary" : "Cierra la sesión",
+        "tags" : [ "auth" ]
+      }
+    },
+    "/api/v1/auth/refresh" : {
+      "post" : {
+        "description" : "Lee el refresh de la cookie `tripmap_refresh`, lo rota y devuelve un token de acceso nuevo. Un 401 sin `Set-Cookie` que borre la cookie es una renovación simultánea desde otra pestaña: basta con reintentar.",
+        "operationId" : "refresh",
+        "parameters" : [ {
+          "in" : "header",
+          "name" : "X-Requested-With",
+          "required" : true,
+          "schema" : {
+            "enum" : [ "tripmap" ],
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AccessTokenResponse"
+                }
+              }
+            },
+            "description" : "Token de acceso nuevo"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "No hay sesión, ha caducado o se ha revocado"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Falta la cabecera `X-Requested-With: tripmap`"
+          }
+        },
+        "summary" : "Renueva la sesión",
+        "tags" : [ "auth" ]
+      }
+    },
     "/api/v1/auth/register" : {
       "post" : {
-        "description" : "Responde 202 tanto si la cuenta se crea como si el email ya existía, para no revelar qué emails tienen cuenta. Después se entra con `/login`.",
+        "description" : "Responde 202 tanto si la cuenta se crea como si el email ya existía, para no revelar qué emails tienen cuenta. Después se entra con `/login`. Con el registro cerrado, 403.",
         "operationId" : "register",
         "requestBody" : {
           "content" : {
@@ -459,6 +541,16 @@
               }
             },
             "description" : "Email o contraseña no válidos"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "El registro está cerrado"
           }
         },
         "summary" : "Alta con email y contraseña",
@@ -580,7 +672,7 @@
     "url" : "/"
   } ],
   "tags" : [ {
-    "description" : "Registro y login",
+    "description" : "Registro, login y sesión",
     "name" : "auth"
   }, {
     "description" : "La cuenta del usuario autenticado",
