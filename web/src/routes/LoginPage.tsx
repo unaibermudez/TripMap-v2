@@ -1,0 +1,91 @@
+import { useEffect, useState, type FormEvent } from 'react';
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router';
+import { api } from '@/api/client';
+import { Field, FormError } from '@/components/Field';
+import { buttonClass, PageShell } from '@/components/SiteHeader';
+import { login, useAuth } from '@/lib/auth';
+import { oauthErrorMessage, parseProblem, problemMessage, safeNext } from '@/lib/problem';
+
+/** Si el servidor tiene Google configurado. Un fallo de red equivale a que no lo está. */
+function useGoogleEnabled(): boolean {
+  const [enabled, setEnabled] = useState(false);
+  useEffect(() => {
+    let cancelled = false;
+    api
+      .GET('/api/v1/auth/providers')
+      .then(({ data }) => {
+        if (!cancelled) setEnabled(data?.google === true);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+  return enabled;
+}
+
+export function LoginPage() {
+  const [params] = useSearchParams();
+  const next = safeNext(params.get('next'));
+  const status = useAuth((s) => s.status);
+  const navigate = useNavigate();
+  const google = useGoogleEnabled();
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState<string | null>(oauthErrorMessage(params.get('error')));
+  const [busy, setBusy] = useState(false);
+
+  if (status === 'authenticated' && !busy) return <Navigate to={next} replace />;
+
+  async function submit(event: FormEvent): Promise<void> {
+    event.preventDefault();
+    setBusy(true);
+    setError(null);
+    const result = await login(email, password);
+    if (result.ok) {
+      void navigate(next, { replace: true });
+      return;
+    }
+    setBusy(false);
+    setError(
+      result.status === 401 || result.status === 400
+        ? 'Email o contraseña incorrectos.'
+        : problemMessage(parseProblem(result.body), 'No se ha podido entrar. Inténtalo de nuevo.'),
+    );
+  }
+
+  return (
+    <PageShell>
+      <main className="mx-auto flex max-w-sm flex-col gap-5 px-6 pt-10 pb-16">
+        <h1 className="font-serif text-3xl font-medium text-title">Entrar</h1>
+        <form onSubmit={(e) => void submit(e)} className="flex flex-col gap-3" noValidate>
+          <Field label="Email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+          <Field
+            label="Contraseña"
+            type="password"
+            autoComplete="current-password"
+            required
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
+          <FormError message={error} />
+          <button type="submit" className={buttonClass} disabled={busy}>
+            Entrar
+          </button>
+        </form>
+        {google ? (
+          // Navegación completa: el flujo OIDC redirige entre dominios y termina en /auth/callback.
+          <a href="/oauth2/authorization/google" className={`${buttonClass} text-center`}>
+            Entrar con Google
+          </a>
+        ) : null}
+        <p className="text-sm text-body">
+          ¿No tienes cuenta?{' '}
+          <Link to="/registro" className="text-title underline">
+            Crear una
+          </Link>
+        </p>
+      </main>
+    </PageShell>
+  );
+}

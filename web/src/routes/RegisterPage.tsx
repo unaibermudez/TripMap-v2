@@ -1,0 +1,95 @@
+import { useState, type FormEvent } from 'react';
+import { Link, useNavigate } from 'react-router';
+import { Field, FormError } from '@/components/Field';
+import { buttonClass, PageShell } from '@/components/SiteHeader';
+import { login, register } from '@/lib/auth';
+import { parseProblem, problemMessage } from '@/lib/problem';
+
+export function RegisterPage() {
+  const navigate = useNavigate();
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [fields, setFields] = useState<Record<string, string>>({});
+  const [error, setError] = useState<string | null>(null);
+  const [created, setCreated] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  async function submit(event: FormEvent): Promise<void> {
+    event.preventDefault();
+    setBusy(true);
+    setError(null);
+    setFields({});
+    const result = await register(email, password);
+    if (!result.ok) {
+      setBusy(false);
+      const problem = parseProblem(result.body);
+      setFields(problem.fields);
+      if (Object.keys(problem.fields).length === 0) {
+        setError(
+          result.status === 403
+            ? problemMessage(problem, 'El registro está cerrado por ahora.')
+            : problemMessage(problem, 'No se ha podido crear la cuenta. Inténtalo de nuevo.'),
+        );
+      }
+      return;
+    }
+    // El 202 es igual si el email ya existía, así que no se puede decir «cuenta nueva». Se intenta
+    // entrar con esas credenciales: si valen, directo a la app; si no, el mismo aviso neutro.
+    const session = await login(email, password);
+    if (session.ok) {
+      void navigate('/mis-viajes', { replace: true });
+      return;
+    }
+    setBusy(false);
+    setCreated(true);
+  }
+
+  return (
+    <PageShell>
+      <main className="mx-auto flex max-w-sm flex-col gap-5 px-6 pt-10 pb-16">
+        <h1 className="font-serif text-3xl font-medium text-title">Crear cuenta</h1>
+        {created ? (
+          <p role="status" className="text-body">
+            Cuenta creada, ya puedes entrar.{' '}
+            <Link to="/login" className="text-title underline">
+              Ir a entrar
+            </Link>
+          </p>
+        ) : (
+          <form onSubmit={(e) => void submit(e)} className="flex flex-col gap-3" noValidate>
+            <Field
+              label="Email"
+              type="email"
+              autoComplete="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              error={fields['email']}
+            />
+            <Field
+              label="Contraseña (de 10 a 128 caracteres)"
+              type="password"
+              autoComplete="new-password"
+              required
+              minLength={10}
+              maxLength={128}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              error={fields['password']}
+            />
+            <FormError message={error} />
+            <button type="submit" className={buttonClass} disabled={busy}>
+              Crear cuenta
+            </button>
+          </form>
+        )}
+        <p className="text-sm text-body">
+          ¿Ya tienes cuenta?{' '}
+          <Link to="/login" className="text-title underline">
+            Entrar
+          </Link>
+        </p>
+      </main>
+    </PageShell>
+  );
+}

@@ -10,10 +10,19 @@ import '@fontsource/ibm-plex-mono/400.css';
 import '@fontsource/ibm-plex-mono/500.css';
 import '@/styles/global.css';
 import { LoadingPage, MessagePage } from '@/components/MessagePage';
+import { initAuth } from '@/lib/auth';
+import { AuthCallbackPage } from '@/routes/AuthCallbackPage';
 import { HomePage } from '@/routes/HomePage';
+import { LoginPage } from '@/routes/LoginPage';
+import { RegisterPage } from '@/routes/RegisterPage';
+import { TripsPage } from '@/routes/TripsPage';
 
 const router = createBrowserRouter([
   { path: '/', element: <HomePage />, HydrateFallback: () => null },
+  { path: '/login', element: <LoginPage />, HydrateFallback: () => null },
+  { path: '/registro', element: <RegisterPage />, HydrateFallback: () => null },
+  { path: '/auth/callback', element: <AuthCallbackPage />, HydrateFallback: () => null },
+  { path: '/mis-viajes', element: <TripsPage />, HydrateFallback: () => null },
   {
     path: '/t/:slug',
     // urlSync escribe ?stop= con pushState por fuera del router, y el router revalida en popstate:
@@ -32,6 +41,8 @@ const router = createBrowserRouter([
     HydrateFallback: () => null,
   },
 ]);
+
+void initAuth();
 
 const root = document.getElementById('root');
 if (root === null) throw new Error('Falta el elemento #root en index.html.');

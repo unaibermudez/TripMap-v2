@@ -1,0 +1,264 @@
+import { test as base, expect, type Page, type Route } from '@playwright/test';
+
+interface MockOptions {
+  google?: boolean;
+  /** La cookie de refresh ya está puesta (se vuelve de Google o se recarga con sesión). */
+  signedIn?: boolean;
+  registration?: 'open' | 'closed' | 'invalid';
+  createTrip?: { status: number; body: unknown };
+}
+
+interface Trip {
+  id: string;
+  kind: 'JOURNEY' | 'TEMPLATE';
+  slug: string;
+  startDate: string | null;
+  stopCount: number;
+  title: string;
+  updatedAt: string;
+  version: number;
+  visibility: 'PRIVATE' | 'LINK' | 'PUBLIC';
+}
+
+const PASSWORD = 'contraseña-larga-1';
+const problem = (status: number, title: string, detail?: string, errors?: unknown) =>
+  JSON.stringify({ status, title, ...(detail === undefined ? {} : { detail }), ...(errors === undefined ? {} : { errors }) });
+
+/** La API simulada de la sesión: la cookie de refresh es un booleano en el lado del servidor. */
+async function mockApi(page: Page, options: MockOptions = {}) {
+  let cookie = options.signedIn ?? false;
+  let nextId = 2;
+  const trips: Trip[] = [
+    { id: '1', kind: 'JOURNEY', slug: 'islandia', startDate: '2026-04-12', stopCount: 7, title: 'Islandia', updatedAt: '2026-05-01T10:00:00Z', version: 1, visibility: 'PUBLIC' },
+  ];
+  const calls = { refresh: 0, login: 0 };
+  const token = { accessToken: 'tok', expiresIn: 900, tokenType: 'Bearer' };
+  const json = (route: Route, status: number, body: string, type = 'application/problem+json') =>
+    route.fulfill({ status, contentType: type, body });
+
+  await page.route('**/api/v1/**', async (route) => {
+    const request = route.request();
+    const path = new URL(request.url()).pathname.replace('/api/v1', '');
+    const method = request.method();
+    const authorized = request.headers()['authorization'] === 'Bearer tok';
+
+    if (path === '/auth/providers') return json(route, 200, JSON.stringify({ google: options.google ?? false }), 'application/json');
+    if (path === '/auth/refresh') {
+      calls.refresh += 1;
+      expect(request.headers()['x-requested-with']).toBe('tripmap');
+      return cookie ? json(route, 200, JSON.stringify(token), 'application/json') : json(route, 401, problem(401, 'Unauthorized'));
+    }
+    if (path === '/auth/login') {
+      calls.login += 1;
+      const body = request.postDataJSON() as { password: string };
+      if (body.password !== PASSWORD) return json(route, 401, problem(401, 'Credenciales no válidas'));
+      cookie = true;
+      return json(route, 200, JSON.stringify(token), 'application/json');
+    }
+    if (path === '/auth/logout') {
+      expect(request.headers()['x-requested-with']).toBe('tripmap');
+      cookie = false;
+      return route.fulfill({ status: 204 });
+    }
+    if (path === '/auth/register') {
+      if (options.registration === 'closed') return json(route, 403, problem(403, 'Registro cerrado', 'El registro está cerrado por ahora.'));
+      if (options.registration === 'invalid') {
+        return json(route, 400, problem(400, 'Petición no válida', undefined, [{ pointer: '/email', code: 'email', message: 'no es un email válido' }]));
+      }
+      return route.fulfill({ status: 202 });
+    }
+    if (!authorized) return json(route, 401, problem(401, 'Unauthorized'));
+    if (path === '/me') {
+      return json(route, 200, JSON.stringify({ id: 'u1', email: 'ana@example.com', emailVerified: true, roles: ['USER'] }), 'application/json');
+    }
+    if (path === '/trips' && method === 'GET') {
+      return json(route, 200, JSON.stringify({ items: trips, page: 0, size: 100, totalItems: trips.length }), 'application/json');
+    }
+    if (path === '/trips' && method === 'POST') {
+      if (options.createTrip !== undefined) return json(route, options.createTrip.status, JSON.stringify(options.createTrip.body));
+      const body = request.postDataJSON() as Pick<Trip, 'title' | 'kind' | 'visibility'>;
+      trips.push({ ...body, id: String(nextId), slug: `viaje-${nextId}`, startDate: null, stopCount: 0, updatedAt: '2026-06-01T10:00:00Z', version: 1 });
+      nextId += 1;
+      return json(route, 201, '{}', 'application/json');
+    }
+    const match = /^\/trips\/(.+)$/.exec(path);
+    if (match !== null && method === 'DELETE') {
+      trips.splice(trips.findIndex((t) => t.id === match[1]), 1);
+      return route.fulfill({ status: 204 });
+    }
+    return json(route, 404, problem(404, 'Not Found'));
+  });
+  return { calls };
+}
+
+const test = base.extend<{ consoleErrors: string[] }>({
+  consoleErrors: [
+    async ({ page }, use) => {
+      const errors: string[] = [];
+      page.on('console', (m) => {
+        // Los 401 y 4xx simulados de la API los registra el navegador como error: son esperados.
+        if (m.type() === 'error' && !m.location().url.includes('/api/v1/')) errors.push(m.text());
+      });
+      page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
+      await use(errors);
+      expect(errors).toEqual([]);
+    },
+    { auto: true },
+  ],
+});
+
+async function fillLogin(page: Page, password = PASSWORD) {
+  await page.getByLabel('Email').fill('ana@example.com');
+  await page.getByLabel('Contraseña').fill(password);
+  await page.getByRole('button', { name: 'Entrar', exact: true }).click();
+}
+
+test('un login correcto lleva a Mis viajes con la lista', async ({ page }) => {
+  await mockApi(page);
+  await page.goto('/login');
+  await fillLogin(page);
+  await expect(page).toHaveURL(/\/mis-viajes$/);
+  await expect(page.getByRole('heading', { name: 'Mis viajes' })).toBeVisible();
+  const row = page.getByRole('listitem').filter({ hasText: 'Islandia' });
+  await expect(row).toContainText('Viaje');
+  await expect(row).toContainText('Público');
+  await expect(row).toContainText('7 paradas');
+  await expect(row.getByRole('link', { name: 'Islandia' })).toHaveAttribute('href', '/t/islandia');
+  await expect(page.getByRole('navigation', { name: 'Cuenta' })).toContainText('Salir');
+});
+
+test('un login fallido muestra un error genérico y se queda en la página', async ({ page }) => {
+  await mockApi(page);
+  await page.goto('/login');
+  await fillLogin(page, 'mala');
+  await expect(page.getByRole('alert')).toHaveText('Email o contraseña incorrectos.');
+  await expect(page).toHaveURL(/\/login$/);
+});
+
+test('el registro entra directamente con las mismas credenciales', async ({ page }) => {
+  await mockApi(page);
+  await page.goto('/registro');
+  await page.getByLabel('Email').fill('ana@example.com');
+  await page.getByLabel(/Contraseña/).fill(PASSWORD);
+  await page.getByRole('button', { name: 'Crear cuenta' }).click();
+  await expect(page).toHaveURL(/\/mis-viajes$/);
+});
+
+test('si tras el registro no se puede entrar, avisa de que la cuenta está creada', async ({ page }) => {
+  await mockApi(page);
+  await page.goto('/registro');
+  await page.getByLabel('Email').fill('ana@example.com');
+  await page.getByLabel(/Contraseña/).fill('otra-contraseña-1');
+  await page.getByRole('button', { name: 'Crear cuenta' }).click();
+  await expect(page.getByRole('status')).toContainText('Cuenta creada, ya puedes entrar');
+});
+
+test('el registro cerrado y los errores de validación se muestran', async ({ page }) => {
+  await mockApi(page, { registration: 'closed' });
+  await page.goto('/registro');
+  await page.getByLabel('Email').fill('ana@example.com');
+  await page.getByLabel(/Contraseña/).fill(PASSWORD);
+  await page.getByRole('button', { name: 'Crear cuenta' }).click();
+  await expect(page.getByRole('alert')).toHaveText('El registro está cerrado por ahora.');
+});
+
+test('un error de validación se pinta en su campo', async ({ page }) => {
+  await mockApi(page, { registration: 'invalid' });
+  await page.goto('/registro');
+  await page.getByLabel('Email').fill('ana');
+  await page.getByLabel(/Contraseña/).fill(PASSWORD);
+  await page.getByRole('button', { name: 'Crear cuenta' }).click();
+  await expect(page.getByLabel('Email')).toHaveAccessibleDescription('no es un email válido');
+  await expect(page.getByLabel('Email')).toHaveAttribute('aria-invalid', 'true');
+});
+
+test('el botón de Google solo aparece si el proveedor está activo', async ({ page }) => {
+  await mockApi(page, { google: true });
+  await page.goto('/login');
+  await expect(page.getByRole('link', { name: 'Entrar con Google' })).toHaveAttribute('href', '/oauth2/authorization/google');
+
+  await page.unrouteAll();
+  await mockApi(page, { google: false });
+  await page.goto('/login');
+  await expect(page.getByRole('button', { name: 'Entrar', exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Entrar con Google' })).toHaveCount(0);
+});
+
+test('/login muestra el mensaje de los códigos de error de Google', async ({ page }) => {
+  await mockApi(page);
+  await page.goto('/login?error=registration-closed');
+  await expect(page.getByRole('alert')).toHaveText('El registro está cerrado por ahora.');
+});
+
+test('recargar la página mantiene la sesión vía refresh', async ({ page }) => {
+  const { calls } = await mockApi(page);
+  await page.goto('/login');
+  await fillLogin(page);
+  await expect(page.getByRole('heading', { name: 'Mis viajes' })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Mis viajes' })).toBeVisible();
+  await expect(page.getByRole('listitem').filter({ hasText: 'Islandia' })).toBeVisible();
+  expect(calls.refresh).toBeGreaterThanOrEqual(2);
+});
+
+test('el token no se guarda en el almacenamiento del navegador', async ({ page }) => {
+  await mockApi(page);
+  await page.goto('/login');
+  await fillLogin(page);
+  await expect(page.getByRole('heading', { name: 'Mis viajes' })).toBeVisible();
+  const stored = await page.evaluate(() => JSON.stringify([{ ...localStorage }, { ...sessionStorage }]));
+  expect(stored).not.toContain('tok');
+});
+
+test('salir cierra la sesión y Mis viajes pide entrar con retorno', async ({ page }) => {
+  await mockApi(page, { signedIn: true });
+  await page.goto('/mis-viajes');
+  await expect(page.getByRole('heading', { name: 'Mis viajes' })).toBeVisible();
+  await page.getByRole('button', { name: 'Salir' }).click();
+  await expect(page).toHaveURL('/');
+  await expect(page.getByRole('link', { name: 'Entrar' })).toBeVisible();
+  await page.goto('/mis-viajes');
+  await expect(page).toHaveURL(/\/login\?next=%2Fmis-viajes$/);
+  await fillLogin(page);
+  await expect(page).toHaveURL(/\/mis-viajes$/);
+});
+
+test('la vuelta de Google recupera la sesión y, si falla, vuelve al login con el error', async ({ page }) => {
+  await mockApi(page, { signedIn: true });
+  await page.goto('/auth/callback');
+  await expect(page).toHaveURL(/\/mis-viajes$/);
+
+  await page.unrouteAll();
+  await mockApi(page, { signedIn: false });
+  await page.goto('/auth/callback');
+  await expect(page).toHaveURL(/\/login\?error=oauth-failed$/);
+  await expect(page.getByRole('alert')).toContainText('No se ha podido entrar con Google');
+});
+
+test('crear y borrar un viaje', async ({ page }) => {
+  await mockApi(page, { signedIn: true });
+  await page.goto('/mis-viajes');
+  await page.getByRole('button', { name: 'Nuevo viaje' }).click();
+  await page.getByLabel('Título').fill('Japón');
+  await page.getByLabel('Visibilidad').selectOption('LINK');
+  await page.getByRole('button', { name: 'Crear viaje' }).click();
+  const row = page.getByRole('listitem').filter({ hasText: 'Japón' });
+  await expect(row).toContainText('Con enlace');
+  await expect(row.getByRole('link')).toHaveCount(0);
+
+  await row.getByRole('button', { name: 'Borrar' }).click();
+  await row.getByRole('button', { name: 'Sí, borrar' }).click();
+  await expect(page.getByText('Japón')).toHaveCount(0);
+});
+
+test('la cuota superada se muestra con el texto del servidor', async ({ page }) => {
+  await mockApi(page, {
+    signedIn: true,
+    createTrip: { status: 409, body: { status: 409, title: 'Cuota superada', detail: 'Has alcanzado el máximo de 20 viajes.' } },
+  });
+  await page.goto('/mis-viajes');
+  await page.getByRole('button', { name: 'Nuevo viaje' }).click();
+  await page.getByLabel('Título').fill('Uno más');
+  await page.getByRole('button', { name: 'Crear viaje' }).click();
+  await expect(page.getByRole('alert')).toHaveText('Has alcanzado el máximo de 20 viajes.');
+});

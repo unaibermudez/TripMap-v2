@@ -1,0 +1,52 @@
+import { describe, expect, it } from 'vitest';
+import { oauthErrorMessage, parseProblem, problemMessage, safeNext } from '@/lib/problem';
+
+describe('parseProblem', () => {
+  it('saca un mensaje por campo desde el JSON Pointer', () => {
+    const problem = parseProblem({
+      title: 'Petición no válida',
+      errors: [
+        { pointer: '/password', code: 'size', message: 'tamaño entre 10 y 128' },
+        { pointer: '/password', code: 'other', message: 'segundo' },
+        { pointer: '/email', code: 'email', message: 'no es un email' },
+      ],
+    });
+    expect(problem.fields).toEqual({ password: 'tamaño entre 10 y 128', email: 'no es un email' });
+  });
+
+  it('también lee errors bajo properties', () => {
+    expect(parseProblem({ properties: { errors: [{ pointer: '/title', message: 'vacío' }] } }).fields).toEqual({ title: 'vacío' });
+  });
+
+  it('tolera cuerpos que no son un problema', () => {
+    expect(parseProblem('hola')).toEqual({ title: undefined, detail: undefined, fields: {} });
+    expect(parseProblem(null).fields).toEqual({});
+  });
+});
+
+describe('problemMessage', () => {
+  it('prefiere el detalle, luego el título y luego el texto por defecto', () => {
+    expect(problemMessage(parseProblem({ title: 'T', detail: 'D' }), 'F')).toBe('D');
+    expect(problemMessage(parseProblem({ title: 'T' }), 'F')).toBe('T');
+    expect(problemMessage(parseProblem({}), 'F')).toBe('F');
+  });
+});
+
+describe('oauthErrorMessage', () => {
+  it('conoce los cuatro códigos y descarta el resto', () => {
+    for (const code of ['registration-closed', 'email-not-verified', 'account-disabled', 'oauth-failed']) {
+      expect(oauthErrorMessage(code)).not.toBeNull();
+    }
+    expect(oauthErrorMessage('otro')).toBeNull();
+    expect(oauthErrorMessage(null)).toBeNull();
+  });
+});
+
+describe('safeNext', () => {
+  it('acepta rutas internas y rechaza el resto', () => {
+    expect(safeNext('/mis-viajes?x=1')).toBe('/mis-viajes?x=1');
+    expect(safeNext('//evil.com')).toBe('/mis-viajes');
+    expect(safeNext('https://evil.com')).toBe('/mis-viajes');
+    expect(safeNext(null)).toBe('/mis-viajes');
+  });
+});
