@@ -6,7 +6,12 @@ import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.time.Instant;
+import java.util.HexFormat;
+import java.util.List;
 import java.util.UUID;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
@@ -49,6 +54,21 @@ public class RouteSegment {
     private Instant computedAt;
 
     protected RouteSegment() {
+    }
+
+    /**
+     * Hash de lo que produce el tramo que llega a {@code to}: los extremos, el
+     * modo y los puntos de paso. Si cambia, la geometría guardada ya no vale.
+     */
+    static String inputHash(ItineraryDocument.StopDoc from, ItineraryDocument.StopDoc to) {
+        List<List<Double>> via = to.arrivalVia() == null ? List.of() : to.arrivalVia();
+        String input = from.coords() + "|" + to.coords() + "|" + to.arrivalMode() + "|" + via;
+        try {
+            return HexFormat.of().formatHex(
+                    MessageDigest.getInstance("SHA-256").digest(input.getBytes(StandardCharsets.UTF_8)));
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     public RouteSegment(UUID stopId, LineString geometry, Source source, String inputHash, Instant computedAt) {

@@ -2,13 +2,9 @@ package com.unaibermudez.tripmap.trips;
 
 import java.io.IOException;
 import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
-import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -117,7 +113,7 @@ class IslandiaSeeder implements ApplicationRunner {
                 if (geometry != null && previous != null) {
                     segments.add(new RouteSegment(doc.id(), WGS84.createLineString(geometry.coordinates().stream()
                             .map(c -> new Coordinate(c.get(0), c.get(1))).toArray(Coordinate[]::new)),
-                            geometry.source(), inputHash(previous, doc), now));
+                            geometry.source(), RouteSegment.inputHash(previous, doc), now));
                 }
                 previous = doc;
             }
@@ -128,15 +124,5 @@ class IslandiaSeeder implements ApplicationRunner {
 
     private static Point point(List<Double> lngLat) {
         return WGS84.createPoint(new Coordinate(lngLat.get(0), lngLat.get(1)));
-    }
-
-    /** Hash de lo que produce el tramo: los extremos, el modo y los puntos de paso. */
-    private static String inputHash(ItineraryDocument.StopDoc from, ItineraryDocument.StopDoc to) {
-        String input = from.coords() + "|" + to.coords() + "|" + to.arrivalMode() + "|" + to.arrivalVia();
-        try {
-            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(input.getBytes(StandardCharsets.UTF_8)));
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException(e);
-        }
     }
 }
