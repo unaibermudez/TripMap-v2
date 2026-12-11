@@ -1,5 +1,6 @@
 package com.unaibermudez.tripmap.trips;
 
+import com.fasterxml.jackson.annotation.JsonValue;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -9,6 +10,9 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
@@ -25,7 +29,13 @@ public class Stop {
         CAR,
         BOAT,
         PLANE,
-        FOOT
+        FOOT;
+
+        /** En el documento van en minúscula, como en el cliente. */
+        @JsonValue
+        public String json() {
+            return name().toLowerCase(Locale.ROOT);
+        }
     }
 
     @Id
@@ -73,6 +83,11 @@ public class Stop {
     @JdbcTypeCode(SqlTypes.GEOGRAPHY)
     @Column(columnDefinition = "geography(MultiPoint,4326)")
     private MultiPoint arrivalVia;
+
+    // Temporal hasta M5 (changelog 0.3-stop-photos): las fotos van en el documento.
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(nullable = false, columnDefinition = "jsonb")
+    private List<ItineraryDocument.PhotoDoc> photos = new ArrayList<>();
 
     protected Stop() {
     }
@@ -149,6 +164,14 @@ public class Stop {
 
     public MultiPoint getArrivalVia() {
         return arrivalVia;
+    }
+
+    public List<ItineraryDocument.PhotoDoc> getPhotos() {
+        return photos;
+    }
+
+    public void setPhotos(List<ItineraryDocument.PhotoDoc> photos) {
+        this.photos = photos;
     }
 
     public void setArrival(TravelMode mode, MultiPoint via) {

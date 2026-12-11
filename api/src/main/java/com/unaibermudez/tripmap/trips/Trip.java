@@ -142,6 +142,10 @@ public class Trip {
         return featured;
     }
 
+    public void setFeatured(boolean featured) {
+        this.featured = featured;
+    }
+
     public UUID getCoverPhotoId() {
         return coverPhotoId;
     }
