@@ -1,4 +1,10 @@
-import { useEffect, useMemo, useRef, type PointerEvent as ReactPointerEvent } from 'react';
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  type CSSProperties,
+  type PointerEvent as ReactPointerEvent,
+} from 'react';
 import { StopTicks } from '@/components/StopTicks';
 import { formatDays } from '@/lib/dates';
 import { selectCurrentStop } from '@/lib/store';
@@ -92,7 +98,12 @@ export function ChapterTrack({ segment }: ChapterTrackProps) {
   };
 
   return (
-    <div className="flex min-w-0 flex-1 items-stretch max-md:gap-3 max-md:pl-4 md:min-w-80">
+    // En escritorio el capítulo abierto reserva sitio para todas sus paradas:
+    // así encogen antes los capítulos colapsados y la pista no desborda.
+    <div
+      className="flex min-w-0 flex-1 items-stretch max-md:gap-3 max-md:pl-4 md:min-w-[max(20rem,calc(164px+26px+var(--track-px)))]"
+      style={{ '--track-px': `${stopCount * MIN_SLOT_PX}px` } as CSSProperties}
+    >
       <div className="flex max-w-36 shrink-0 flex-col justify-center gap-1 md:w-[164px] md:max-w-none md:px-[18px]">
         <span
           className="truncate text-xs font-semibold md:text-sm"
@@ -109,7 +120,7 @@ export function ChapterTrack({ segment }: ChapterTrackProps) {
       <div
         ref={scrollerRef}
         data-testid="timeline-scroller"
-        className="min-w-0 flex-1 overflow-x-auto overflow-y-hidden [scrollbar-width:thin] md:mr-[22px] md:ml-1"
+        className="min-w-0 flex-1 overflow-x-auto overflow-y-hidden [scrollbar-width:none] md:mr-[22px] md:ml-1 [&::-webkit-scrollbar]:hidden"
       >
         <div
           ref={trackRef}
