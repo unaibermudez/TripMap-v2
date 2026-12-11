@@ -1,0 +1,12 @@
+# El repo se escribe desde Windows y se construye en Ubuntu: los ficheros de
+# texto se guardan y se sacan siempre con finales de línea LF.
+* text=auto eol=lf
+
+# cmd.exe necesita CRLF para ejecutar el wrapper de Maven.
+*.cmd text eol=crlf
+
+*.png binary
+*.jpg binary
+*.webp binary
+*.jar binary
+*.svg text eol=lf
