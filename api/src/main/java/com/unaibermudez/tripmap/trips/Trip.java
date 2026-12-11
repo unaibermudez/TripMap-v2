@@ -114,6 +114,18 @@ public class Trip {
         return title;
     }
 
+    public void setTitle(String title) {
+        this.title = title;
+    }
+
+    public void setKind(Kind kind) {
+        this.kind = kind;
+    }
+
+    public void setVisibility(Visibility visibility) {
+        this.visibility = visibility;
+    }
+
     public String getDescription() {
         return description;
     }
