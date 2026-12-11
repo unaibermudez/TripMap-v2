@@ -64,6 +64,9 @@ class TripController {
     @ApiResponse(responseCode = "400", description = "Datos no válidos (una plantilla no lleva `startDate`)",
             content = @Content(mediaType = "application/problem+json",
                     schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(responseCode = "409", description = "Cuota de viajes de la cuenta agotada (`quota-exceeded`)",
+            content = @Content(mediaType = "application/problem+json",
+                    schema = @Schema(implementation = ProblemDetail.class)))
     ResponseEntity<TripService.TripDetails> create(@Valid @RequestBody TripService.CreateTripRequest request) {
         TripService.TripDetails trip = service.create(request);
         return ResponseEntity.created(URI.create("/api/v1/trips/" + trip.id()))

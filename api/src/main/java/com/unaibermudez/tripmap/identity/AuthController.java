@@ -8,6 +8,8 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletResponse;
+import com.unaibermudez.tripmap.platform.RateLimitProperties;
+import com.unaibermudez.tripmap.platform.RateLimiter;
 import jakarta.validation.Valid;
 import java.net.URI;
 import org.springframework.http.HttpStatus;
@@ -44,9 +46,13 @@ class AuthController {
     private final SessionIssuer sessions;
     private final RegistrationProperties registration;
     private final GoogleProperties google;
+    private final RateLimiter limiter;
+    private final RateLimitProperties rateLimit;
 
     AuthController(AuthService auth, SessionIssuer sessions, RegistrationProperties registration,
-            GoogleProperties google) {
+            GoogleProperties google, RateLimiter limiter, RateLimitProperties rateLimit) {
+        this.limiter = limiter;
+        this.rateLimit = rateLimit;
         this.auth = auth;
         this.sessions = sessions;
         this.registration = registration;
@@ -74,6 +80,9 @@ class AuthController {
     @ApiResponse(responseCode = "403", description = "El registro está cerrado",
             content = @Content(mediaType = "application/problem+json",
                     schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(responseCode = "429", description = "Demasiadas peticiones; `Retry-After` dice cuánto esperar",
+            content = @Content(mediaType = "application/problem+json",
+                    schema = @Schema(implementation = ProblemDetail.class)))
     void register(@Valid @RequestBody Credentials.RegisterRequest request) {
         if (!registration.enabled()) {
             throw new RegistrationClosedException();
@@ -93,7 +102,12 @@ class AuthController {
     @ApiResponse(responseCode = "401", description = "Email o contraseña incorrectos, o cuenta desactivada",
             content = @Content(mediaType = "application/problem+json",
                     schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(responseCode = "429", description = "Demasiadas peticiones; `Retry-After` dice cuánto esperar",
+            content = @Content(mediaType = "application/problem+json",
+                    schema = @Schema(implementation = ProblemDetail.class)))
     AccessTokenResponse login(@Valid @RequestBody Credentials.LoginRequest request, HttpServletResponse response) {
+        // Además del límite por IP (RateLimitFilter): frena el ataque a un email desde muchas IP.
+        limiter.check("login-email", request.email(), rateLimit.loginEmail());
         return sessions.issue(auth.login(request), response);
     }
 
@@ -109,6 +123,9 @@ class AuthController {
             content = @Content(mediaType = "application/problem+json",
                     schema = @Schema(implementation = ProblemDetail.class)))
     @ApiResponse(responseCode = "403", description = "Falta la cabecera `X-Requested-With: tripmap`",
+            content = @Content(mediaType = "application/problem+json",
+                    schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(responseCode = "429", description = "Demasiadas peticiones; `Retry-After` dice cuánto esperar",
             content = @Content(mediaType = "application/problem+json",
                     schema = @Schema(implementation = ProblemDetail.class)))
     AccessTokenResponse refresh(

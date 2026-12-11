@@ -1,6 +1,7 @@
 package com.unaibermudez.tripmap.trips;
 
 import com.unaibermudez.tripmap.identity.CurrentUser;
+import com.unaibermudez.tripmap.platform.QuotaService;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.media.Schema.RequiredMode;
 import jakarta.validation.constraints.NotBlank;
@@ -93,10 +94,12 @@ class TripService {
 
     private final TripRepository trips;
     private final TripAccessPolicy policy;
+    private final QuotaService quota;
 
-    TripService(TripRepository trips, TripAccessPolicy policy) {
+    TripService(TripRepository trips, TripAccessPolicy policy, QuotaService quota) {
         this.trips = trips;
         this.policy = policy;
+        this.quota = quota;
     }
 
     @Transactional(readOnly = true)
@@ -111,6 +114,7 @@ class TripService {
         rejectIfAny(errors);
 
         String title = request.title().strip();
+        quota.reserve(CurrentUser.id(), QuotaService.Resource.TRIPS, 1);
         Trip trip = new Trip(CurrentUser.id(), uniqueSlug(title), title, request.kind(), request.visibility());
         trip.setDescription(blankToNull(request.description()));
         trip.setStartDate(request.startDate());
@@ -217,7 +221,10 @@ class TripService {
     }
 
     void delete(UUID id) {
-        trips.deleteTrip(policy.requireEditable(id).getId());
+        Trip trip = policy.requireEditable(id);
+        trips.deleteTrip(trip.getId());
+        // La cuota que se libera es la del dueño, que no es quien borra si lo hace un administrador.
+        quota.release(trip.getOwnerId(), QuotaService.Resource.TRIPS, 1);
     }
 
     /**
