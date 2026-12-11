@@ -68,7 +68,15 @@ data "aws_iam_policy_document" "github_deploy" {
       "ecr:PutImage",
       "ecr:UploadLayerPart",
     ]
-    resources = [aws_ecr_repository.app.arn]
+    resources = [aws_ecr_repository.app.arn, aws_ecr_repository.postgis.arn]
+  }
+
+  # El despliegue sube compose.yml, el Caddyfile y el script de copias; la
+  # instancia los baja al ejecutar el comando.
+  statement {
+    sid       = "UploadDeployFiles"
+    actions   = ["s3:PutObject"]
+    resources = ["${aws_s3_bucket.photos.arn}/deploy/*"]
   }
 
   statement {

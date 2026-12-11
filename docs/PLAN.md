@@ -441,3 +441,26 @@ que entra está en este plan; esto es lo que se descarta y por qué:
     `/api/v1/` en la consola, que son los esperados del test de viaje
     inexistente.
   - No se ha hecho `/s/{token}` (M3).
+- **0.7** (2026-12-11) Despliegue continuo preparado; el despliegue real queda
+  pendiente de los pasos manuales de `deploy/README.md` (`terraform apply`,
+  DNS, `.env`, variables de GitHub y primer push de PostGIS a ECR).
+  `Dockerfile` en la raíz (Node, Maven con Temurin 25 y JRE 25 con usuario no
+  root y `curl`; la SPA entra en `classpath:/static/`), validado en local con
+  el compose: `/t/islandia-2026` y `/actuator/health` responden. Workflow
+  `deploy.yml` (tras la CI verde en `main`, build arm64 nativo, ECR, SSM con
+  healthcheck y vuelta a la imagen anterior), segundo repositorio ECR
+  `tripmap-postgis` (el workflow de PostGIS publica también ahí con
+  `DEPLOY_ENABLED`), `pg_dump` nocturno con temporizador de systemd.
+  Desviaciones:
+  - Los ficheros de `deploy/` llegan a la instancia por S3 (prefijo `deploy/`
+    del bucket de fotos) y no dentro del comando de SSM, para no depender del
+    tamaño máximo de los parámetros; el rol de GitHub tiene `s3:PutObject` solo ahí.
+    Nueva variable de GitHub `PHOTOS_BUCKET`.
+  - El volumen de PostgreSQL se monta en `/var/lib/postgresql` y no en
+    `.../data`: la imagen 18 guarda los datos en un subdirectorio y el
+    montaje antiguo los habría dejado en un volumen anónimo.
+  - El `Dockerfile` copia el seed de `api/` a la etapa de Node porque el
+    typecheck de `web/` lo importa.
+  - Las unidades de systemd de la copia van en el user-data, que la instancia
+    ya creada ignora (`ignore_changes`): en una instancia ya existente hay
+    que instalarlas a mano o recrearla.

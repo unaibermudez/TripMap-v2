@@ -34,7 +34,7 @@ data "aws_iam_policy_document" "instance" {
       "ecr:BatchGetImage",
       "ecr:GetDownloadUrlForLayer",
     ]
-    resources = [aws_ecr_repository.app.arn]
+    resources = [aws_ecr_repository.app.arn, aws_ecr_repository.postgis.arn]
   }
 
   statement {

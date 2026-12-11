@@ -49,7 +49,8 @@ services:
     mem_limit: 800m
 
   db:
-    image: ghcr.io/unaibermudez/tripmap-postgis:latest
+    # Imagen propia en ECR: la instancia solo puede tirar de ECR con su rol.
+    image: ${POSTGIS_IMAGE:?define POSTGIS_IMAGE}
     restart: unless-stopped
     environment:
       POSTGRES_DB: ${POSTGRES_DB}
@@ -57,7 +58,9 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
     command: ["postgres", "-c", "shared_buffers=128MB", "-c", "max_connections=40"]
     volumes:
-      - pgdata:/var/lib/postgresql/data
+      # PostgreSQL 18 guarda los datos en un subdirectorio de /var/lib/postgresql;
+      # montar el volumen en .../data lo dejaría fuera.
+      - pgdata:/var/lib/postgresql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 10s

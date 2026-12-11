@@ -11,9 +11,11 @@ on:
 permissions:
   contents: read
   packages: write
+  id-token: write
 
 env:
   IMAGE: ghcr.io/unaibermudez/tripmap-postgis
+  ECR_REPOSITORY: tripmap-postgis
 
 jobs:
   publish:
@@ -36,13 +38,37 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      # La instancia tira de ECR con su rol; GHCR queda para Testcontainers en la CI.
+      - uses: aws-actions/configure-aws-credentials@v4
+        if: vars.DEPLOY_ENABLED == 'true'
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - id: ecr
+        if: vars.DEPLOY_ENABLED == 'true'
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - id: tags
+        env:
+          VERSION_TAG: ${{ steps.versions.outputs.tag }}
+          REGISTRY: ${{ steps.ecr.outputs.registry }}
+        run: |
+          {
+            echo 'list<<EOF'
+            echo "$IMAGE:$VERSION_TAG"
+            echo "$IMAGE:latest"
+            if [ -n "$REGISTRY" ]; then
+              echo "$REGISTRY/$ECR_REPOSITORY:$VERSION_TAG"
+              echo "$REGISTRY/$ECR_REPOSITORY:latest"
+            fi
+            echo EOF
+          } >> "$GITHUB_OUTPUT"
+
       - uses: docker/build-push-action@v6
         with:
           context: docker/postgis
           platforms: linux/amd64,linux/arm64
           push: true
-          tags: |
-            ${{ env.IMAGE }}:${{ steps.versions.outputs.tag }}
-            ${{ env.IMAGE }}:latest
+          tags: ${{ steps.tags.outputs.list }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
