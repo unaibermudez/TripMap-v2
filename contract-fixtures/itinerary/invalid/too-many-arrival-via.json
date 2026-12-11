@@ -1,0 +1,328 @@
+{
+  "description": "Más de 50 puntos de paso.",
+  "serverOnly": true,
+  "expected": [
+    {
+      "pointer": "/chapters/0/stops/1/arrivalVia",
+      "code": "too-many-arrival-via"
+    }
+  ],
+  "document": {
+    "chapters": [
+      {
+        "id": "00000000-0000-4000-8000-000000000101",
+        "title": "Costa",
+        "subtitle": "De Reikiavik al sur",
+        "color": "#c2410c",
+        "stops": [
+          {
+            "id": "00000000-0000-4000-8000-000000000001",
+            "slug": "reikiavik",
+            "name": "Reikiavik",
+            "title": "Llegada",
+            "country": "IS",
+            "coords": [
+              -21.94,
+              64.14
+            ],
+            "dayStart": 1,
+            "body": "Primer día.",
+            "photos": []
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000002",
+            "slug": "seljalandsfoss",
+            "name": "Seljalandsfoss",
+            "title": "La cascada",
+            "country": "IS",
+            "coords": [
+              -19.99,
+              63.62
+            ],
+            "dayStart": 2,
+            "dayEnd": 3,
+            "body": "Se puede rodear.",
+            "arrivalMode": "car",
+            "arrivalVia": [
+              [
+                -20,
+                64
+              ],
+              [
+                -19.99,
+                64
+              ],
+              [
+                -19.98,
+                64
+              ],
+              [
+                -19.97,
+                64
+              ],
+              [
+                -19.96,
+                64
+              ],
+              [
+                -19.95,
+                64
+              ],
+              [
+                -19.94,
+                64
+              ],
+              [
+                -19.93,
+                64
+              ],
+              [
+                -19.92,
+                64
+              ],
+              [
+                -19.91,
+                64
+              ],
+              [
+                -19.9,
+                64
+              ],
+              [
+                -19.89,
+                64
+              ],
+              [
+                -19.88,
+                64
+              ],
+              [
+                -19.87,
+                64
+              ],
+              [
+                -19.86,
+                64
+              ],
+              [
+                -19.85,
+                64
+              ],
+              [
+                -19.84,
+                64
+              ],
+              [
+                -19.83,
+                64
+              ],
+              [
+                -19.82,
+                64
+              ],
+              [
+                -19.81,
+                64
+              ],
+              [
+                -19.8,
+                64
+              ],
+              [
+                -19.79,
+                64
+              ],
+              [
+                -19.78,
+                64
+              ],
+              [
+                -19.77,
+                64
+              ],
+              [
+                -19.76,
+                64
+              ],
+              [
+                -19.75,
+                64
+              ],
+              [
+                -19.74,
+                64
+              ],
+              [
+                -19.73,
+                64
+              ],
+              [
+                -19.72,
+                64
+              ],
+              [
+                -19.71,
+                64
+              ],
+              [
+                -19.7,
+                64
+              ],
+              [
+                -19.69,
+                64
+              ],
+              [
+                -19.68,
+                64
+              ],
+              [
+                -19.67,
+                64
+              ],
+              [
+                -19.66,
+                64
+              ],
+              [
+                -19.65,
+                64
+              ],
+              [
+                -19.64,
+                64
+              ],
+              [
+                -19.63,
+                64
+              ],
+              [
+                -19.62,
+                64
+              ],
+              [
+                -19.61,
+                64
+              ],
+              [
+                -19.6,
+                64
+              ],
+              [
+                -19.59,
+                64
+              ],
+              [
+                -19.58,
+                64
+              ],
+              [
+                -19.57,
+                64
+              ],
+              [
+                -19.56,
+                64
+              ],
+              [
+                -19.55,
+                64
+              ],
+              [
+                -19.54,
+                64
+              ],
+              [
+                -19.53,
+                64
+              ],
+              [
+                -19.52,
+                64
+              ],
+              [
+                -19.51,
+                64
+              ],
+              [
+                -19.5,
+                64
+              ]
+            ],
+            "photos": [
+              {
+                "src": "/photos/seljalandsfoss-1.jpg",
+                "caption": "Detrás de la cascada",
+                "date": "2026-04-30",
+                "width": 900,
+                "height": 1600,
+                "focus": "50% 62%"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000102",
+        "title": "Sur",
+        "color": "#0f766e",
+        "stops": [
+          {
+            "id": "00000000-0000-4000-8000-000000000003",
+            "slug": "vik",
+            "name": "Vik",
+            "title": "Playa negra",
+            "country": "IS",
+            "coords": [
+              -19.01,
+              63.42
+            ],
+            "dayStart": 4,
+            "body": "",
+            "arrivalMode": "car",
+            "photos": []
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000004",
+            "slug": "jokulsarlon",
+            "name": "Jökulsárlón",
+            "title": "Icebergs",
+            "country": "IS",
+            "coords": [
+              -16.23,
+              64.05
+            ],
+            "dayStart": 5,
+            "body": "Lago glaciar.",
+            "arrivalMode": "bus",
+            "photos": []
+          }
+        ]
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000103",
+        "title": "Vuelta",
+        "subtitle": "De regreso a casa",
+        "color": "#1d4ed8",
+        "stops": [
+          {
+            "id": "00000000-0000-4000-8000-000000000005",
+            "slug": "keflavik",
+            "name": "Keflavík",
+            "title": "Aeropuerto",
+            "country": "IS",
+            "coords": [
+              -22.54,
+              63.97
+            ],
+            "dayStart": 6,
+            "dayEnd": 8,
+            "body": "Vuelo de vuelta.",
+            "arrivalMode": "plane",
+            "photos": []
+          }
+        ]
+      }
+    ]
+  }
+}
