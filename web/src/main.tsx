@@ -9,15 +9,24 @@ import '@fontsource/schibsted-grotesk/700.css';
 import '@fontsource/ibm-plex-mono/400.css';
 import '@fontsource/ibm-plex-mono/500.css';
 import '@/styles/global.css';
+import { LoadingPage, MessagePage } from '@/components/MessagePage';
 import { HomePage } from '@/routes/HomePage';
 
 const router = createBrowserRouter([
   { path: '/', element: <HomePage />, HydrateFallback: () => null },
   {
     path: '/t/:slug',
-    HydrateFallback: () => null,
+    HydrateFallback: () => <LoadingPage label="Cargando el viaje…" />,
     // El visor (MapLibre incluido) va en su propio chunk: la portada no lo descarga.
-    lazy: async () => ({ Component: (await import('@/routes/TripPage')).TripPage }),
+    lazy: async () => {
+      const page = await import('@/routes/TripPage');
+      return { Component: page.TripPage, loader: page.loader, ErrorBoundary: page.TripError };
+    },
+  },
+  {
+    path: '*',
+    element: <MessagePage title="Página no encontrada" />,
+    HydrateFallback: () => null,
   },
 ]);
 

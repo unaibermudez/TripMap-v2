@@ -41,6 +41,16 @@ autor lo pida. **No hacer commits salvo petición expresa.**
 | `./mvnw spring-boot:test-run` | `api/` | Arranca la API con PostGIS en un contenedor de Testcontainers |
 | `npm run typecheck` | `web/` | `tsc --noEmit` |
 | `npm run test` | `web/` | Vitest, una pasada |
+| `npm run api:types` | `web/` | Regenera `src/api/schema.d.ts` desde `api/openapi.json` |
+| `npm run test:e2e` | `web/` | Playwright contra el build, con la API simulada |
+
+`api/openapi.json` lo regenera `./mvnw verify`; se versiona y la CI falla si
+difiere. Si cambia, `npm run api:types` y se versiona también el `schema.d.ts`.
+
+Para ver el visor con la API real: `npm run build` en `web/` y, en `api/`,
+`TRIPMAP_WEB_DIST=../web/dist ./mvnw spring-boot:test-run`
+(o `-Dspring-boot.run.arguments=--tripmap.web.dist=../web/dist`). Sin esa
+variable Spring sirve `classpath:/static/`, que en producción trae el jar.
 
 `./mvnw` necesita `JAVA_HOME` apuntando a un JDK 25.
 

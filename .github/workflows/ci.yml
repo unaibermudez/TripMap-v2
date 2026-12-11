@@ -26,30 +26,48 @@ jobs:
           java-version: "25"
           cache: maven
       - run: ./mvnw -B verify
+      # El verify regenera api/openapi.json: si cambia, el contrato versionado está desfasado.
+      - name: openapi.json al día
+        run: git diff --exit-code -- openapi.json
 
   web:
     runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: web
     steps:
       - uses: actions/checkout@v4
-      # El job queda en verde sin hacer nada hasta que exista la SPA (slice 0.4).
-      - id: check
-        run: |
-          if [ -f web/package.json ]; then echo "present=true" >> "$GITHUB_OUTPUT"; fi
-      - if: steps.check.outputs.present == 'true'
-        uses: actions/setup-node@v4
+      - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: web/package-lock.json
-      - if: steps.check.outputs.present == 'true'
+      - run: npm ci
+      # Los tipos salen de api/openapi.json: si cambian, hay que regenerarlos y versionarlos.
+      - name: Tipos de la API al día
+        run: npm run api:types && git diff --exit-code -- src/api/schema.d.ts
+      - run: npm run typecheck
+      - run: npm run test
+      - run: npm run build
+
+  e2e:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
         working-directory: web
-        run: npm ci
-      - if: steps.check.outputs.present == 'true'
-        working-directory: web
-        run: npm run typecheck
-      - if: steps.check.outputs.present == 'true'
-        working-directory: web
-        run: npm run test
-      - if: steps.check.outputs.present == 'true'
-        working-directory: web
-        run: npm run build
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: e2e-output
+          path: web/e2e/.output
+          if-no-files-found: ignore
