@@ -1,0 +1,5 @@
+# Copia este fichero a backend.hcl (ignorado por git) y ajusta los valores.
+# El bucket del estado se crea a mano antes del primer `terraform init`.
+bucket = "tripmap-tfstate-CAMBIA-ESTO"
+key    = "tripmap/terraform.tfstate"
+region = "eu-west-3"

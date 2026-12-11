@@ -1,0 +1,10 @@
+# Copia este fichero a terraform.tfvars (ignorado por git).
+domain       = "tripmap.example.com"
+budget_email = "tu-correo@example.com"
+
+# Opcionales, con su valor por defecto:
+# region           = "eu-west-3"
+# instance_type    = "t4g.small"
+# github_repo      = "unaibermudez/TripMap-v2"
+# budget_limit_usd = 20
+# create_github_oidc_provider = true
