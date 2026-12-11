@@ -371,6 +371,27 @@ que entra está en este plan; esto es lo que se descarta y por qué:
   - `./mvnw spring-boot:run` ya necesita una base de datos;
     `./mvnw spring-boot:test-run` arranca la API con PostGIS en un
     contenedor.
+- **0.3** (2026-12-11) Islandia servida por la API. DTO del itinerario
+  (`ItineraryDocument`: capítulos con paradas anidadas, `[lng, lat]`);
+  `web/scripts/export-islandia.ts` (`npm run export:islandia`, con `tsx`)
+  valida el fixture con el loader y escribe
+  `api/src/main/resources/seed/islandia-2026.json`; `IslandiaSeeder`
+  (`tripmap.seed.islandia`, true por defecto y en el compose) inserta el viaje
+  si su slug no existe, con 30 paradas, 6 capítulos y 29 tramos OSRM;
+  `GET /api/v1/public/trips/{slug}` y `/geometry` (GeoJSON con ETag débil y
+  304). Desviaciones:
+  - Changelog `0.3-stop-photos.sql`: columna `photos jsonb` en `stop`,
+    temporal hasta la tabla `photo` de M5.
+  - Los ids de parada son UUID v5 del slug (`islandia-2026/<slug>`), y el
+    documento lleva además el `slug` que el cliente usaba como id: el visor
+    tendrá que usar `slug` para `?stop=` y `id` para el resto (0.5). El id de
+    capítulo es un UUID aleatorio asignado al insertar.
+  - `arrivalMode` va en minúscula en el documento, como en el cliente.
+  - El ETag es `W/"<version>-<hash de los input_hash de los tramos>"`; el
+    endpoint del viaje no lleva ETag todavía (llega con el `GET` del
+    itinerario de M1).
+  - `tsx` como dependencia de desarrollo de `web/` y tipos de `node` en su
+    `tsconfig` para los scripts.
 - **0.4** (2026-12-11) `web/` con Vite 8, React 19, React Router 8,
   Tailwind 4, Vitest 5 y TypeScript 7; visor de la v1 portado con sus tests
   (324). Store por viaje en un contexto (`TripStoreProvider`), geometrías por
