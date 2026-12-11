@@ -43,6 +43,7 @@ autor lo pida. **No hacer commits salvo petición expresa.**
 | `npm run test` | `web/` | Vitest, una pasada |
 | `npm run api:types` | `web/` | Regenera `src/api/schema.d.ts` desde `api/openapi.json` |
 | `npm run test:e2e` | `web/` | Playwright contra el build, con la API simulada |
+| `docker build -t tripmap-app:local .` | raíz | Imagen de producción (SPA dentro del jar); se prueba con deploy/compose.local.yml |
 
 `api/openapi.json` lo regenera `./mvnw verify`; se versiona y la CI falla si
 difiere. Si cambia, `npm run api:types` y se versiona también el `schema.d.ts`.

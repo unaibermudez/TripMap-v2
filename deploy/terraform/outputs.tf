@@ -18,8 +18,13 @@ output "ecr_repository_url" {
   value       = aws_ecr_repository.app.repository_url
 }
 
+output "ecr_postgis_repository_url" {
+  description = "URL del repositorio ECR de la imagen de PostGIS."
+  value       = aws_ecr_repository.postgis.repository_url
+}
+
 output "photos_bucket" {
-  description = "Bucket S3 de las fotos."
+  description = "Bucket S3 de las fotos y de los ficheros de despliegue (variable PHOTOS_BUCKET de GitHub)."
   value       = aws_s3_bucket.photos.bucket
 }
 
