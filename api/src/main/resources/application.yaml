@@ -1,0 +1,12 @@
+spring:
+  application:
+    name: tripmap
+  mvc:
+    problemdetails:
+      enabled: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
