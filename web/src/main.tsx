@@ -16,6 +16,9 @@ const router = createBrowserRouter([
   { path: '/', element: <HomePage />, HydrateFallback: () => null },
   {
     path: '/t/:slug',
+    // urlSync escribe ?stop= con pushState por fuera del router, y el router revalida en popstate:
+    // sin esto, atrás volvería a pedir el viaje y rehacería el mapa. Solo cambia el viaje con el slug.
+    shouldRevalidate: ({ currentParams, nextParams }) => currentParams['slug'] !== nextParams['slug'],
     HydrateFallback: () => <LoadingPage label="Cargando el viaje…" />,
     // El visor (MapLibre incluido) va en su propio chunk: la portada no lo descarga.
     lazy: async () => {
