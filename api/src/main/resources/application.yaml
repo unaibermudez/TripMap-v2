@@ -4,6 +4,10 @@ spring:
   mvc:
     problemdetails:
       enabled: true
+  web:
+    resources:
+      # La SPA la sirve `platform.SpaConfig`, con fallback a index.html.
+      add-mappings: false
   jpa:
     open-in-view: false
     hibernate:
@@ -11,7 +15,20 @@ spring:
       # entidades coinciden con él y no arranca si divergen.
       ddl-auto: validate
 
+server:
+  # Detrás de Caddy: las URLs absolutas (og:url, og:image) usan el host público.
+  forward-headers-strategy: framework
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui
+  writer-with-order-by-keys: true
+
 tripmap:
+  web:
+    # Carpeta con el build de la SPA. Vacío: se sirve `classpath:/static/`.
+    # En local, `../web/dist`.
+    dist: ${TRIPMAP_WEB_DIST:}
   seed:
     # Carga el viaje a Islandia si no existe (idempotente).
     islandia: true

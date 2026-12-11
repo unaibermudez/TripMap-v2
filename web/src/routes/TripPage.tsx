@@ -1,27 +1,44 @@
-import { useParams } from 'react-router';
+import { isRouteErrorResponse, useLoaderData, useParams, useRouteError, data, type LoaderFunctionArgs } from 'react-router';
+import { api } from '@/api/client';
 import { App } from '@/components/App';
+import { MessagePage } from '@/components/MessagePage';
 import { TripStoreProvider } from '@/components/TripStoreProvider';
-import { islandia, islandiaGeometries } from '@/fixtures/islandia';
+import { tripFromApi, type LoadedTrip } from '@/lib/apiTrip';
 
-/** Hasta el slice 0.5 el único viaje es el fixture de Islandia; después vendrá de la API. */
-const FIXTURES: Record<string, typeof islandia> = { 'islandia-2026': islandia };
+/** Pide el viaje y su geometría a la vez; un 404 de cualquiera de los dos es «no encontrado». */
+export async function loader({ params, request }: LoaderFunctionArgs): Promise<LoadedTrip> {
+  const slug = params['slug'] ?? '';
+  const path = { slug };
+  const [trip, geometry] = await Promise.all([
+    api.GET('/api/v1/public/trips/{slug}', { params: { path }, signal: request.signal }),
+    api.GET('/api/v1/public/trips/{slug}/geometry', { params: { path }, signal: request.signal }),
+  ]);
+
+  if (trip.response.status === 404 || geometry.response.status === 404) {
+    throw data(null, { status: 404 });
+  }
+  if (trip.data === undefined || geometry.data === undefined) {
+    throw new Error(`La API respondió ${trip.response.status} y ${geometry.response.status}.`);
+  }
+  return tripFromApi(trip.data, geometry.data);
+}
 
 export function TripPage() {
   const { slug = '' } = useParams();
-  const trip = FIXTURES[slug];
-
-  if (trip === undefined) {
-    return (
-      <main className="flex h-full items-center justify-center px-6 text-center text-body">
-        No existe el viaje «{slug}».
-      </main>
-    );
-  }
+  const { trip, geometries } = useLoaderData<LoadedTrip>();
 
   return (
     // La `key` remonta el store al cambiar de viaje: hay un store por viaje.
     <TripStoreProvider key={slug} trip={trip}>
-      <App geometries={islandiaGeometries} />
+      <App geometries={geometries} />
     </TripStoreProvider>
   );
+}
+
+export function TripError() {
+  const error = useRouteError();
+  if (isRouteErrorResponse(error) && error.status === 404) {
+    return <MessagePage title="Viaje no encontrado">El enlace no existe o el viaje ya no es público.</MessagePage>;
+  }
+  return <MessagePage title="No se ha podido cargar el viaje">Prueba de nuevo en unos minutos.</MessagePage>;
 }
