@@ -39,7 +39,8 @@ import tools.jackson.databind.json.JsonMapper;
  * páginas con OG, actuator y Swagger) queda abierto.
  */
 @Configuration
-@EnableConfigurationProperties({JwtProperties.class, RefreshTokenProperties.class, RegistrationProperties.class})
+@EnableConfigurationProperties({JwtProperties.class, RefreshTokenProperties.class, RegistrationProperties.class,
+        GoogleProperties.class})
 class SecurityConfig {
 
     /** Las rutas de la API que no piden token. */

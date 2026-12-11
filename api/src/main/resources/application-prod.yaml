@@ -3,3 +3,9 @@ tripmap:
     # En producción el registro empieza cerrado; se abre con
     # TRIPMAP_REGISTRATION_ENABLED=true.
     enabled: false
+server:
+  servlet:
+    session:
+      cookie:
+        # La cookie del baile con Google solo viaja por HTTPS.
+        secure: true

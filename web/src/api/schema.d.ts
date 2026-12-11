@@ -44,6 +44,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/providers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Formas de entrar disponibles
+         * @description Para saber si pintar el botón «Entrar con Google». El acceso con Google empieza en GET /oauth2/authorization/google, fuera de la API, y vuelve a /auth/callback con la cookie de refresh puesta, o a /login?error=<código>.
+         */
+        get: operations["authProviders"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/refresh": {
         parameters: {
             query?: never;
@@ -197,6 +217,11 @@ export interface components {
             expiresIn: number;
             /** @enum {string} */
             tokenType: "Bearer";
+        };
+        /** @description Formas de entrar además de email y contraseña */
+        AuthProvidersResponse: {
+            /** @description Si está activo el acceso con Google (`GET /oauth2/authorization/google`) */
+            google: boolean;
         };
         /** @description Un capítulo: un tramo del viaje con su color y sus paradas. */
         ChapterDoc: {
@@ -519,6 +544,26 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    authProviders: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AuthProvidersResponse"];
                 };
             };
         };

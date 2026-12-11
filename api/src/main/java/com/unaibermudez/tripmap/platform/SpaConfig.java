@@ -18,7 +18,7 @@ import org.springframework.web.servlet.resource.ResourceResolverChain;
 @Configuration
 class SpaConfig implements WebMvcConfigurer {
 
-    private static final Set<String> SERVER_PREFIXES = Set.of("api", "actuator", "swagger-ui", "v3");
+    private static final Set<String> SERVER_PREFIXES = Set.of("api", "actuator", "swagger-ui", "v3", "oauth2");
 
     private final SpaIndex spa;
 
@@ -38,7 +38,8 @@ class SpaConfig implements WebMvcConfigurer {
     static boolean isSpaRoute(String path) {
         String clean = path.startsWith("/") ? path.substring(1) : path;
         String first = clean.contains("/") ? clean.substring(0, clean.indexOf('/')) : clean;
-        if (SERVER_PREFIXES.contains(first)) {
+        // La vuelta de Google (/login/oauth2/code/google) es del servidor aunque /login sea de la SPA.
+        if (SERVER_PREFIXES.contains(first) || clean.startsWith("login/oauth2/")) {
             return false;
         }
         // Un asset que falta (`/assets/x.js`) tiene que dar 404, no HTML.
