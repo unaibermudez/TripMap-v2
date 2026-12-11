@@ -18,11 +18,17 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import java.util.function.Consumer;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.ErrorResponseException;
 import org.springframework.web.server.ResponseStatusException;
@@ -37,6 +43,8 @@ class TripService {
     static final int MAX_TITLE = 200;
     static final int MAX_DESCRIPTION = 2000;
     static final int MAX_SLUG_BASE = 100;
+    /** Intentos de alta ante un choque del slug con otra alta simultánea. */
+    static final int MAX_SLUG_ATTEMPTS = 3;
     static final URI INVALID_REQUEST = URI.create("urn:tripmap:problem:invalid-request");
 
     @Schema(name = "CreateTripRequest")
@@ -95,11 +103,14 @@ class TripService {
     private final TripRepository trips;
     private final TripAccessPolicy policy;
     private final QuotaService quota;
+    private final TransactionTemplate transactions;
 
-    TripService(TripRepository trips, TripAccessPolicy policy, QuotaService quota) {
+    TripService(TripRepository trips, TripAccessPolicy policy, QuotaService quota,
+            PlatformTransactionManager transactionManager) {
         this.trips = trips;
         this.policy = policy;
         this.quota = quota;
+        this.transactions = new TransactionTemplate(transactionManager);
     }
 
     @Transactional(readOnly = true)
@@ -108,11 +119,28 @@ class TripService {
         return new TripPage(result.getContent(), page, size, result.getTotalElements());
     }
 
+    /**
+     * Sin transacción propia: cada intento va en la suya, porque un choque con el UNIQUE del slug
+     * deja abortada la transacción de Postgres y no se puede seguir en ella.
+     */
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
     TripDetails create(CreateTripRequest request) {
         List<ItineraryViolation> errors = new ArrayList<>();
         checkTemplateDate(request.kind(), request.startDate(), errors);
         rejectIfAny(errors);
 
+        for (int attempt = 1; ; attempt++) {
+            try {
+                return transactions.execute(status -> insert(request));
+            } catch (DataIntegrityViolationException e) {
+                if (attempt == MAX_SLUG_ATTEMPTS) {
+                    throw e;
+                }
+            }
+        }
+    }
+
+    private TripDetails insert(CreateTripRequest request) {
         String title = request.title().strip();
         quota.reserve(CurrentUser.id(), QuotaService.Resource.TRIPS, 1);
         Trip trip = new Trip(CurrentUser.id(), uniqueSlug(title), title, request.kind(), request.visibility());
@@ -222,9 +250,11 @@ class TripService {
 
     void delete(UUID id) {
         Trip trip = policy.requireEditable(id);
-        trips.deleteTrip(trip.getId());
-        // La cuota que se libera es la del dueño, que no es quien borra si lo hace un administrador.
-        quota.release(trip.getOwnerId(), QuotaService.Resource.TRIPS, 1);
+        // Si dos borrados simultáneos pasan la autorización, solo uno borra la fila y solo ese libera la cuota.
+        if (trips.deleteTrip(trip.getId()) == 1) {
+            // La cuota que se libera es la del dueño, que no es quien borra si lo hace un administrador.
+            quota.release(trip.getOwnerId(), QuotaService.Resource.TRIPS, 1);
+        }
     }
 
     /**
@@ -252,14 +282,26 @@ class TripService {
         return "\"" + version + "\"";
     }
 
-    /** Del título sale el slug: minúsculas ASCII y guiones; si choca, sufijo {@code -2}, {@code -3}... */
+    /**
+     * Del título sale el slug: minúsculas ASCII y guiones; si choca, sufijo {@code -2}, {@code -3}...
+     * Se toma el mayor sufijo que hay más uno, con una sola consulta. Dos altas simultáneas pueden
+     * elegir el mismo; la que pierde choca con el UNIQUE y {@link #create} la repite.
+     */
     private String uniqueSlug(String title) {
         String base = slugify(title);
-        String slug = base;
-        for (int n = 2; trips.existsBySlug(slug); n++) {
-            slug = base + "-" + n;
+        List<String> existing = trips.findSlugsFrom(base);
+        if (!existing.contains(base)) {
+            return base;
         }
-        return slug;
+        Pattern suffix = Pattern.compile(Pattern.quote(base) + "-(\\d{1,9})");
+        int highest = 1;
+        for (String slug : existing) {
+            Matcher match = suffix.matcher(slug);
+            if (match.matches()) {
+                highest = Math.max(highest, Integer.parseInt(match.group(1)));
+            }
+        }
+        return base + "-" + (highest + 1);
     }
 
     static String slugify(String title) {

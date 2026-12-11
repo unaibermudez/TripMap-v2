@@ -61,6 +61,11 @@ public class AppUser {
         return user;
     }
 
+    /** Deja la cuenta sin contraseña: solo se entra con Google. */
+    void clearPassword() {
+        passwordHash = null;
+    }
+
     void markEmailVerified(Instant at) {
         if (emailVerifiedAt == null) {
             emailVerifiedAt = at;

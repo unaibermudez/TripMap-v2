@@ -5,21 +5,31 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
+import org.springframework.boot.security.autoconfigure.web.servlet.SecurityFilterProperties;
+import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpMethod;
 import org.springframework.stereotype.Component;
+import org.springframework.util.StringUtils;
 import org.springframework.web.filter.OncePerRequestFilter;
+import org.springframework.web.util.UrlPathHelper;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * Límite por IP en las rutas de autenticación. El límite por email del login
- * lo aplica {@code AuthController}, que ya tiene el cuerpo leído.
+ * Límite por IP en las rutas de autenticación. Los límites por email del
+ * login los aplica {@code AuthController}, que ya tiene el cuerpo leído.
  *
- * <p>La IP es la última de {@code X-Forwarded-For}: la que añade Caddy, que es
- * el único proxy de confianza. Se asume que la app no publica puertos fuera
- * de la red de compose; si se pudiera llegar a ella directamente, el cliente
- * podría falsear la cabecera.
+ * <p>Corre antes que Spring Security: la cadena de Google contesta
+ * {@code /oauth2/authorization/*} y {@code /login/oauth2/code/*} por su
+ * cuenta y, detrás de ella, el límite no llegaría a aplicarse.
+ *
+ * <p>La IP es la de {@code getRemoteAddr()}: con {@code server.forward-headers-strategy:
+ * framework} el contenedor la toma de la primera entrada de {@code X-Forwarded-For}. Solo
+ * es de fiar mientras Caddy sobrescriba esa cabecera (y no añada a la del cliente) y sea lo
+ * único que alcanza a la app; si no, cualquiera elige su IP y esquiva el límite. Ver
+ * deploy/README.md.
  */
 @Component
+@Order(SecurityFilterProperties.DEFAULT_FILTER_ORDER - 1)
 class RateLimitFilter extends OncePerRequestFilter {
 
     private final RateLimiter limiter;
@@ -35,17 +45,20 @@ class RateLimitFilter extends OncePerRequestFilter {
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
-        String path = request.getRequestURI();
+        String path = routedPath(request);
         boolean post = HttpMethod.POST.matches(request.getMethod());
+        String ip = request.getRemoteAddr();
         try {
             if (post && path.equals("/api/v1/auth/login")) {
-                limiter.check("login-ip", clientIp(request), properties.loginIp());
+                limiter.check("login-ip", ip, properties.loginIp());
             } else if (post && path.equals("/api/v1/auth/register")) {
-                limiter.check("register", clientIp(request), properties.register());
+                limiter.check("register", ip, properties.register());
             } else if (post && path.equals("/api/v1/auth/refresh")) {
-                limiter.check("refresh", clientIp(request), properties.refresh());
+                limiter.check("refresh", ip, properties.refresh());
             } else if (path.startsWith("/oauth2/authorization/")) {
-                limiter.check("oauth", clientIp(request), properties.oauth());
+                limiter.check("oauth", ip, properties.oauth());
+            } else if (path.startsWith("/login/oauth2/code/")) {
+                limiter.check("oauth-callback", ip, properties.oauth());
             }
         } catch (RateLimitedException e) {
             response.setStatus(e.getStatusCode().value());
@@ -59,12 +72,12 @@ class RateLimitFilter extends OncePerRequestFilter {
         chain.doFilter(request, response);
     }
 
-    private static String clientIp(HttpServletRequest request) {
-        String forwarded = request.getHeader("X-Forwarded-For");
-        if (forwarded != null && !forwarded.isBlank()) {
-            String[] hops = forwarded.split(",");
-            return hops[hops.length - 1].strip();
-        }
-        return request.getRemoteAddr();
+    /**
+     * La ruta tal como la ve el enrutado: decodificada ({@code %6cogin} es
+     * {@code login}), sin {@code ;parámetros} y con los {@code ..} y las
+     * barras dobles resueltos. Con {@code getRequestURI()} se esquivaba el límite.
+     */
+    private static String routedPath(HttpServletRequest request) {
+        return StringUtils.cleanPath(UrlPathHelper.defaultInstance.getPathWithinApplication(request));
     }
 }

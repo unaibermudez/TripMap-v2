@@ -122,7 +122,7 @@ class GoogleLoginTest {
     }
 
     @Test
-    void aVerifiedEmailLinksTheGoogleAccountToAnExistingPasswordUser() {
+    void aVerifiedEmailLinksTheGoogleAccountToAnExistingUser() {
         String email = newEmail();
         UUID existing = registerWithPassword(email);
         String subject = newSubject();
@@ -132,12 +132,68 @@ class GoogleLoginTest {
         assertThat(back.getResponse().getRedirectedUrl()).endsWith(GoogleLoginHandler.CALLBACK);
         assertThat(userIdFor(subject)).isEqualTo(existing);
         assertThat(count("SELECT count(*) FROM app_user WHERE email = ?", email)).isEqualTo(1);
-        assertThat(jdbc.queryForObject("SELECT password_hash FROM app_user WHERE id = ?", String.class, existing))
-                .isNotNull();
         assertThat(jdbc.queryForObject("SELECT email_verified_at IS NOT NULL FROM app_user WHERE id = ?",
                 Boolean.class, existing)).isTrue();
     }
 
+    /**
+     * Alguien registra con contraseña el email de otra persona (sin verificarlo) y espera. Cuando
+     * su dueño entra con Google, la cuenta pasa a ser suya y no puede quedar nada del atacante.
+     */
+    @Test
+    void linkingAnUnverifiedPasswordAccountDropsThePasswordAndTheExistingSessions() {
+        String email = newEmail();
+        UUID existing = registerWithPassword(email);
+        String attackerRefresh = refreshCookie(passwordLogin(email));
+        assertThat(attackerRefresh).isNotBlank();
+        String stillValid = refreshCookie(passwordLogin(email));
+
+        MvcTestResult back = finish(mvc, start(mvc), newSubject(), email, true);
+
+        assertThat(back.getResponse().getRedirectedUrl()).endsWith(GoogleLoginHandler.CALLBACK);
+        assertThat(jdbc.queryForObject("SELECT password_hash FROM app_user WHERE id = ?", String.class, existing))
+                .isNull();
+        assertThat(passwordLogin(email)).hasStatus(HttpStatus.UNAUTHORIZED);
+        assertThat(refresh(stillValid)).hasStatus(HttpStatus.UNAUTHORIZED);
+        assertThat(refresh(attackerRefresh)).hasStatus(HttpStatus.UNAUTHORIZED);
+        // Solo queda viva la sesión nueva, la de Google.
+        assertThat(count("SELECT count(*) FROM refresh_token WHERE user_id = ? AND revoked_at IS NULL", existing))
+                .isEqualTo(1);
+        assertThat(refresh(refreshCookie(back))).hasStatus(HttpStatus.OK);
+    }
+
+    @Test
+    void linkingAnAlreadyVerifiedAccountKeepsItsPasswordAndSessions() {
+        String email = newEmail();
+        UUID existing = registerWithPassword(email);
+        jdbc.update("UPDATE app_user SET email_verified_at = now() WHERE id = ?", existing);
+        String session = refreshCookie(passwordLogin(email));
+
+        finish(mvc, start(mvc), newSubject(), email, true);
+
+        assertThat(jdbc.queryForObject("SELECT password_hash FROM app_user WHERE id = ?", String.class, existing))
+                .isNotNull();
+        assertThat(passwordLogin(email)).hasStatus(HttpStatus.OK);
+        assertThat(refresh(session)).hasStatus(HttpStatus.OK);
+    }
+
+    @Test
+    void aSecondGoogleAccountIsNotLinkedToAUserThatAlreadyHasOne() {
+        String email = newEmail();
+        String first = newSubject();
+        finish(mvc, start(mvc), first, email, true);
+        UUID user = userIdFor(first);
+        String second = newSubject();
+
+        MvcTestResult back = finish(mvc, start(mvc), second, email, true);
+
+        assertError(back, "account-conflict");
+        assertThat(count("SELECT count(*) FROM user_identity WHERE subject = ?", second)).isZero();
+        assertThat(count("SELECT count(*) FROM user_identity WHERE user_id = ?", user)).isEqualTo(1);
+        // La primera cuenta de Google sigue entrando.
+        assertThat(finish(mvc, start(mvc), first, email, true).getResponse().getRedirectedUrl())
+                .endsWith(GoogleLoginHandler.CALLBACK);
+    }
     @Test
     void anUnverifiedEmailNeverLinksToAnExistingUser() {
         String email = newEmail();
@@ -259,6 +315,16 @@ class GoogleLoginTest {
                 .content("{\"email\":\"" + email + "\",\"password\":\"una contraseña larga\"}"))
                 .hasStatus(HttpStatus.ACCEPTED);
         return jdbc.queryForObject("SELECT id FROM app_user WHERE email = ?", UUID.class, email);
+    }
+
+    private MvcTestResult passwordLogin(String email) {
+        return mvc.post().uri("/api/v1/auth/login").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"email\":\"" + email + "\",\"password\":\"una contraseña larga\"}").exchange();
+    }
+
+    private MvcTestResult refresh(String cookie) {
+        return mvc.post().uri("/api/v1/auth/refresh").header(AuthController.CSRF_HEADER, AuthController.CSRF_HEADER_VALUE)
+                .cookie(new Cookie(SessionIssuer.COOKIE, cookie)).exchange();
     }
 
     private UUID userIdFor(String subject) {

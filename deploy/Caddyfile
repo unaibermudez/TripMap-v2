@@ -7,9 +7,11 @@
 		Strict-Transport-Security "max-age=31536000; includeSubDomains"
 		X-Content-Type-Options "nosniff"
 		Referrer-Policy "strict-origin-when-cross-origin"
-		# El prefijo ? respeta la cabecera si la app ya la manda; en ese caso
-		# la app tiene que incluir frame-ancestors 'none' en la suya.
-		?Content-Security-Policy "frame-ancestors 'none'"
+		# CSP para la SPA y MapLibre: el worker del mapa sale de un blob:, las teselas, los
+		# estilos y los glyphs de Carto y Esri llegan por https, y los estilos en línea los
+		# pone MapLibre desde JS. Las fotos externas (img-src https:) se aceptan por ahora; M5
+		# las sirve desde el propio origen y entonces se cierra a 'self'.
+		Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; connect-src 'self' https:; worker-src 'self' blob:; font-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
 		-Server
 	}
 

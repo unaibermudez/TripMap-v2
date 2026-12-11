@@ -86,6 +86,68 @@ describe('createSession', () => {
     expect(refresh).toHaveBeenCalledTimes(2);
   });
 
+  it.each([403])('un %i del refresh también cierra la sesión', async (status) => {
+    const refresh = vi.fn(() => Promise.resolve<RefreshResult>({ ok: false, status }));
+    const onSignedOut = vi.fn();
+    const session = createSession({ refresh, onSignedOut });
+    session.setToken('viejo', 900);
+    expect(await session.renew({ retry: false })).toBeNull();
+    expect(session.getToken()).toBeNull();
+    expect(onSignedOut).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([429, 500, 502, 503])('un %i del refresh no cierra la sesión', async (status) => {
+    const refresh = vi.fn(() => Promise.resolve<RefreshResult>({ ok: false, status }));
+    const onSignedOut = vi.fn();
+    const session = createSession({ refresh, onSignedOut });
+    session.setToken('viejo', 900);
+    expect(await session.renew()).toBeNull();
+    expect(refresh).toHaveBeenCalledTimes(1);
+    expect(session.getToken()).toBe('viejo');
+    expect(onSignedOut).not.toHaveBeenCalled();
+  });
+
+  it('una renovación en curso no guarda token ni programa temporizador si se cerró la sesión', async () => {
+    let finish: (result: RefreshResult) => void = () => {};
+    const refresh = vi.fn(() => new Promise<RefreshResult>((resolve) => (finish = resolve)));
+    const session = createSession({ refresh, onSignedOut: vi.fn() });
+    session.setToken('a', 900);
+    const pending = session.renew();
+    session.clear(); // logout mientras el refresh vuela
+    finish(ok('tardío', 900));
+    expect(await pending).toBeNull();
+    expect(session.getToken()).toBeNull();
+    await vi.advanceTimersByTimeAsync(900_000);
+    expect(refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it('una renovación descartada por el logout no avisa de cierre de sesión aunque dé 401', async () => {
+    let finish: (result: RefreshResult) => void = () => {};
+    const refresh = vi.fn(() => new Promise<RefreshResult>((resolve) => (finish = resolve)));
+    const onSignedOut = vi.fn();
+    const session = createSession({ refresh, onSignedOut });
+    const pending = session.renew({ retry: false });
+    session.clear();
+    finish(unauthorized);
+    expect(await pending).toBeNull();
+    expect(onSignedOut).not.toHaveBeenCalled();
+  });
+
+  it('tras un clear, una renovación nueva no se une a la descartada', async () => {
+    const finishers: ((result: RefreshResult) => void)[] = [];
+    const refresh = vi.fn(() => new Promise<RefreshResult>((resolve) => finishers.push(resolve)));
+    const session = createSession({ refresh, onSignedOut: vi.fn() });
+    const stale = session.renew();
+    session.clear();
+    const fresh = session.renew();
+    expect(refresh).toHaveBeenCalledTimes(2);
+    finishers[0]?.(ok('viejo'));
+    finishers[1]?.(ok('nuevo'));
+    expect(await stale).toBeNull();
+    expect(await fresh).toBe('nuevo');
+    expect(session.getToken()).toBe('nuevo');
+  });
+
   it('clear cancela el temporizador', async () => {
     const refresh = vi.fn(() => Promise.resolve(ok('x')));
     const session = createSession({ refresh, onSignedOut: vi.fn() });

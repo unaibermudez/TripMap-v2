@@ -6,9 +6,12 @@ export const coordsSchema = z.tuple([
   z.number().min(-90).max(90),
 ]);
 
+/** Texto que no puede ser solo espacios: la misma regla que isBlank en el servidor. */
+const nonBlank = z.string().refine((value) => value.trim().length > 0, 'no puede estar vacío');
+
 export const photoSchema = z.object({
   src: z.string().min(1),
-  caption: z.string().min(1).optional(),
+  caption: nonBlank.optional(),
   date: z.iso.date().optional(),
   // Obligatorios para reservar espacio y evitar layout shift.
   width: z.number().int().positive(),
@@ -31,13 +34,13 @@ export const travelModeSchema = z.enum(['bus', 'train', 'car', 'boat', 'plane', 
 export const stopSchema = z
   .object({
     id: z.string().min(1),
-    name: z.string().min(1),
+    name: nonBlank,
     country: z.string().regex(/^[A-Z]{2}$/, 'debe ser un código ISO2 en mayúsculas'),
     coords: coordsSchema,
     // Día del viaje, desde el 1. La fecha real es `startDate + día - 1`.
     dayStart: z.number().int().min(1),
     dayEnd: z.number().int().min(1).optional(),
-    title: z.string().min(1),
+    title: nonBlank,
     body: z.string(),
     photos: z.array(photoSchema).default([]),
     arrivalMode: travelModeSchema.optional(),
@@ -51,8 +54,8 @@ export const stopSchema = z
 
 export const chapterSchema = z.object({
   id: z.string().min(1),
-  title: z.string().min(1),
-  subtitle: z.string().min(1).optional(),
+  title: nonBlank,
+  subtitle: nonBlank.optional(),
   color: z.string().regex(/^#[0-9a-fA-F]{6}$/, 'debe ser un color hex de 6 dígitos'),
   stops: z.array(stopSchema).min(1),
 });

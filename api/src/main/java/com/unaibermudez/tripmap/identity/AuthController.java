@@ -7,6 +7,7 @@ import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import com.unaibermudez.tripmap.platform.RateLimitProperties;
 import com.unaibermudez.tripmap.platform.RateLimiter;
@@ -105,10 +106,24 @@ class AuthController {
     @ApiResponse(responseCode = "429", description = "Demasiadas peticiones; `Retry-After` dice cuánto esperar",
             content = @Content(mediaType = "application/problem+json",
                     schema = @Schema(implementation = ProblemDetail.class)))
-    AccessTokenResponse login(@Valid @RequestBody Credentials.LoginRequest request, HttpServletResponse response) {
-        // Además del límite por IP (RateLimitFilter): frena el ataque a un email desde muchas IP.
-        limiter.check("login-email", request.email(), rateLimit.loginEmail());
-        return sessions.issue(auth.login(request), response);
+    AccessTokenResponse login(@Valid @RequestBody Credentials.LoginRequest request, HttpServletRequest http,
+            HttpServletResponse response) {
+        // Además del límite por IP (RateLimitFilter). Los dos de aquí cuentan solo intentos fallidos:
+        // si contaran todos, cualquiera podría bloquear la cuenta de otro a base de intentos. El tope por
+        // email es alto (frena el ataque a una cuenta desde muchas IP) y el de email más IP, bajo.
+        String email = request.email();
+        String emailAndIp = email + "|" + http.getRemoteAddr();
+        limiter.require("login-email", email, rateLimit.loginEmail());
+        limiter.require("login-email-ip", emailAndIp, rateLimit.loginEmailIp());
+        AppUser user;
+        try {
+            user = auth.login(request);
+        } catch (AuthService.InvalidCredentialsException e) {
+            limiter.spend("login-email", email, rateLimit.loginEmail());
+            limiter.spend("login-email-ip", emailAndIp, rateLimit.loginEmailIp());
+            throw e;
+        }
+        return sessions.issue(user, response);
     }
 
     @PostMapping("/refresh")

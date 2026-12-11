@@ -3,6 +3,7 @@ package com.unaibermudez.tripmap.trips;
 import com.unaibermudez.tripmap.trips.ItineraryDocument.ChapterDoc;
 import com.unaibermudez.tripmap.trips.ItineraryDocument.StopDoc;
 import jakarta.persistence.EntityManager;
+import java.net.URI;
 import java.sql.Types;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -17,9 +18,12 @@ import org.locationtech.jts.geom.GeometryFactory;
 import org.locationtech.jts.geom.Point;
 import org.locationtech.jts.geom.PrecisionModel;
 import org.locationtech.jts.io.WKBWriter;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ProblemDetail;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.ErrorResponseException;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
@@ -40,6 +44,8 @@ class ItineraryService {
     /** El documento guardado y la versión del viaje, que va en el ETag. */
     record Saved(ItineraryDocument document, long version) {
     }
+
+    static final URI WRITE_CONFLICT = URI.create("urn:tripmap:problem:itinerary-write-conflict");
 
     private static final GeometryFactory WGS84 = new GeometryFactory(new PrecisionModel(), 4326);
 
@@ -190,8 +196,8 @@ class ItineraryService {
         // y al final los capítulos vacíos, cuando sus paradas ya se han movido.
         jdbc.update("DELETE FROM stop WHERE trip_id = ? AND NOT (id = ANY (?::uuid[]))", tripId,
                 stopIds.toArray(String[]::new));
-        jdbc.batchUpdate(UPSERT_CHAPTER, chapterRows, CHAPTER_TYPES);
-        jdbc.batchUpdate(UPSERT_STOP, stopRows, STOP_TYPES);
+        requireWritten(jdbc.batchUpdate(UPSERT_CHAPTER, chapterRows, CHAPTER_TYPES), chapterRows.size(), "capítulo");
+        requireWritten(jdbc.batchUpdate(UPSERT_STOP, stopRows, STOP_TYPES), stopRows.size(), "parada");
         jdbc.update("DELETE FROM chapter WHERE trip_id = ? AND NOT (id = ANY (?::uuid[]))", tripId,
                 chapterIds.toArray(String[]::new));
 
@@ -202,6 +208,27 @@ class ItineraryService {
                 .toArray(String[]::new);
         if (stale.length > 0) {
             jdbc.update("DELETE FROM route_segment WHERE stop_id = ANY (?::uuid[])", (Object) stale);
+        }
+    }
+
+    /**
+     * El {@code WHERE} de los upsert deja sin escribir una fila cuyo id ya es de otro viaje (otra
+     * petición se lo llevó entre la comprobación y la escritura): sale 0 filas, sin error. Se
+     * deshace todo con un 409 en vez de guardar el itinerario a medias.
+     */
+    static void requireWritten(int[] counts, int expected, String what) {
+        boolean complete = counts.length == expected;
+        for (int count : counts) {
+            // SUCCESS_NO_INFO (-2) es un éxito que el driver no cuenta; 0 es una fila sin escribir.
+            complete &= count != 0;
+        }
+        if (!complete) {
+            ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT,
+                    "No se ha podido guardar una " + what + ": otra petición la ha tocado a la vez. "
+                            + "Vuelve a cargar el viaje y prueba de nuevo.");
+            problem.setType(WRITE_CONFLICT);
+            problem.setTitle("Conflicto al guardar el itinerario");
+            throw new ErrorResponseException(HttpStatus.CONFLICT, problem, null);
         }
     }
 
