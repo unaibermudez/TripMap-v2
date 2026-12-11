@@ -1,0 +1,179 @@
+import { createStore, type StoreApi } from 'zustand/vanilla';
+import { DEFAULT_BASEMAP_ID, type BasemapId } from '@/lib/basemap';
+import type { Chapter, Photo, Stop, Trip } from '@/lib/schema';
+
+export interface TripState {
+  /** El viaje ya validado. Constante durante toda la vida del store. */
+  readonly trip: Trip;
+  /** Posición en `trip.stops`, que es el orden canónico del viaje (§2.7). */
+  currentStopIndex: number;
+  /** Basemap elegido. El mapa lo lee de aquí como todo lo demás (§3.8). */
+  basemapId: BasemapId;
+  /** Cierto mientras se arrastra el cursor de la timeline (§3.2). */
+  isScrubbing: boolean;
+  /**
+   * Hoja inferior del panel desplegada. Solo la mira el móvil: en escritorio el
+   * panel está siempre abierto (§3.6).
+   */
+  isPanelOpen: boolean;
+  /** Vista general del viaje entero en vez de la parada activa. */
+  isOverview: boolean;
+  /** Foto visible de la parada activa; vuelve a 0 al cambiar de parada. */
+  photoIndex: number;
+  /** Galería a pantalla completa abierta sobre las fotos de la parada activa. */
+  isGalleryOpen: boolean;
+  goToStop: (index: number) => void;
+  goToChapter: (chapterId: string) => void;
+  setBasemap: (id: BasemapId) => void;
+  next: () => void;
+  prev: () => void;
+  startScrub: () => void;
+  endScrub: () => void;
+  togglePanel: () => void;
+  showOverview: () => void;
+  exitOverview: () => void;
+  openStory: () => void;
+  setPhoto: (index: number) => void;
+  nextPhoto: () => void;
+  prevPhoto: () => void;
+  openGallery: (index?: number) => void;
+  closeGallery: () => void;
+}
+
+export type TripStore = StoreApi<TripState>;
+
+/**
+ * El estado central del que leen y en el que escriben mapa, timeline y panel
+ * (§3). Todas las formas de navegar acaban en `goToStop`.
+ *
+ * Es una factoría en vez de un módulo con estado para poder montar un store
+ * limpio por test; el visor crea uno por viaje en `TripStoreProvider`.
+ */
+export function createTripStore(trip: Trip): TripStore {
+  const lastIndex = trip.stops.length - 1;
+
+  const photoCount = (state: TripState): number =>
+    trip.stops[state.currentStopIndex]?.photos.length ?? 0;
+
+  /** `null` si la parada no tiene fotos o el índice no es un número. */
+  const clampPhoto = (state: TripState, index: number): number | null => {
+    const count = photoCount(state);
+    if (count === 0 || !Number.isFinite(index)) return null;
+    return Math.min(Math.max(Math.trunc(index), 0), count - 1);
+  };
+
+  return createStore<TripState>()((set, get) => ({
+    trip,
+    currentStopIndex: 0,
+    basemapId: DEFAULT_BASEMAP_ID,
+    isScrubbing: false,
+    // Cerrada de entrada: en un móvil el mapa es lo primero que hay que ver.
+    isPanelOpen: false,
+    isOverview: false,
+    photoIndex: 0,
+    isGalleryOpen: false,
+
+    goToStop: (index) => {
+      if (!Number.isFinite(index)) return;
+      const target = Math.min(Math.max(Math.trunc(index), 0), lastIndex);
+      // Sin cambio no se notifica: la capa de URL cuenta cada aviso como una
+      // navegación y metería entradas de historial de más.
+      if (target === get().currentStopIndex) {
+        // Elegir la parada que ya está activa sí saca de la vista general.
+        if (get().isOverview) set({ isOverview: false });
+        return;
+      }
+      // Todo en un solo `set` para que nadie vea la foto o la galería de una
+      // parada aplicadas a otra.
+      set({ currentStopIndex: target, photoIndex: 0, isGalleryOpen: false, isOverview: false });
+    },
+
+    goToChapter: (chapterId) => {
+      // Las paradas de un capítulo son contiguas (§4), así que la primera que
+      // aparece es su principio.
+      const index = trip.stops.findIndex((stop) => stop.chapterId === chapterId);
+      if (index === -1) return;
+      get().goToStop(index);
+    },
+
+    setBasemap: (id) => {
+      // Repetir el basemap activo haría que el mapa recargara el style entero,
+      // que es lo único que escucha este trozo de estado.
+      if (id === get().basemapId) return;
+      set({ basemapId: id });
+    },
+
+    next: () => get().goToStop(get().currentStopIndex + 1),
+    prev: () => get().goToStop(get().currentStopIndex - 1),
+
+    startScrub: () => {
+      if (!get().isScrubbing) set({ isScrubbing: true });
+    },
+    endScrub: () => {
+      if (get().isScrubbing) set({ isScrubbing: false });
+    },
+
+    togglePanel: () => set({ isPanelOpen: !get().isPanelOpen }),
+
+    showOverview: () => {
+      const { isOverview, isPanelOpen } = get();
+      if (isOverview && !isPanelOpen) return;
+      // La hoja móvil se recoge para que se vea el viaje entero.
+      set({ isOverview: true, isPanelOpen: false });
+    },
+    exitOverview: () => {
+      if (get().isOverview) set({ isOverview: false });
+    },
+    openStory: () => {
+      const { isOverview, isPanelOpen } = get();
+      if (!isOverview && isPanelOpen) return;
+      // Lo que pide la ficha de la vista general: volver a la parada con su
+      // relato a la vista. En móvil eso es desplegar la hoja; en escritorio la
+      // hoja no se mira y basta con salir de la vista general.
+      set({ isOverview: false, isPanelOpen: true });
+    },
+
+    setPhoto: (index) => {
+      const target = clampPhoto(get(), index);
+      if (target === null || target === get().photoIndex) return;
+      set({ photoIndex: target });
+    },
+    nextPhoto: () => get().setPhoto(get().photoIndex + 1),
+    prevPhoto: () => get().setPhoto(get().photoIndex - 1),
+
+    openGallery: (index) => {
+      const state = get();
+      if (photoCount(state) === 0) return;
+      const target = index === undefined ? null : clampPhoto(state, index);
+      const photoIndex = target ?? state.photoIndex;
+      if (state.isGalleryOpen && photoIndex === state.photoIndex) return;
+      set({ isGalleryOpen: true, photoIndex });
+    },
+    closeGallery: () => {
+      if (get().isGalleryOpen) set({ isGalleryOpen: false });
+    },
+  }));
+}
+
+function invariant(message: string): never {
+  throw new Error(`${message} El store no puede llegar a este estado.`);
+}
+
+export function selectCurrentStop(state: TripState): Stop {
+  const stop = state.trip.stops[state.currentStopIndex];
+  if (stop === undefined) invariant(`No hay parada en el índice ${state.currentStopIndex}.`);
+  return stop;
+}
+
+/** La foto visible de la parada activa, o `null` si la parada no tiene fotos. */
+export function selectCurrentPhoto(state: TripState): Photo | null {
+  return selectCurrentStop(state).photos[state.photoIndex] ?? null;
+}
+
+/** El capítulo activo se deriva de la parada activa, no se guarda aparte (§3). */
+export function selectCurrentChapter(state: TripState): Chapter {
+  const { chapterId } = selectCurrentStop(state);
+  const chapter = state.trip.chapters.find((candidate) => candidate.id === chapterId);
+  if (chapter === undefined) invariant(`La parada activa apunta al capítulo "${chapterId}".`);
+  return chapter;
+}
