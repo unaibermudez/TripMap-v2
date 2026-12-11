@@ -1,0 +1,54 @@
+import { z } from 'zod';
+
+const violationSchema = z.object({ pointer: z.string(), message: z.string().nullish() });
+
+const problemSchema = z.object({
+  title: z.string().optional(),
+  detail: z.string().optional(),
+  status: z.number().optional(),
+  errors: z.array(violationSchema).optional(),
+  // El contrato lo describe bajo `properties`; en la práctica el servidor lo aplana.
+  properties: z.object({ errors: z.array(violationSchema).optional() }).optional(),
+});
+
+export interface Problem {
+  title: string | undefined;
+  detail: string | undefined;
+  /** Mensaje por campo: `/email` pasa a `email`. Solo el primero de cada campo. */
+  fields: Record<string, string>;
+}
+
+/** Lee un ProblemDetail (RFC 9457) de lo que devuelva la API; tolera cualquier cuerpo. */
+export function parseProblem(body: unknown): Problem {
+  const parsed = problemSchema.safeParse(body);
+  if (!parsed.success) return { title: undefined, detail: undefined, fields: {} };
+  const { title, detail, errors, properties } = parsed.data;
+  const fields: Record<string, string> = {};
+  for (const violation of errors ?? properties?.errors ?? []) {
+    const field = violation.pointer.replace(/^\//, '').split('/')[0] ?? '';
+    if (field !== '' && !(field in fields)) fields[field] = violation.message ?? 'No es válido.';
+  }
+  return { title, detail, fields };
+}
+
+/** Texto para mostrar de un problema: el detalle si lo hay, el título si no, y si no, `fallback`. */
+export function problemMessage(problem: Problem, fallback: string): string {
+  return problem.detail ?? problem.title ?? fallback;
+}
+
+const OAUTH_ERRORS: Record<string, string> = {
+  'registration-closed': 'El registro está cerrado por ahora.',
+  'email-not-verified': 'Tu email de Google no está verificado.',
+  'account-disabled': 'Esta cuenta está desactivada.',
+  'oauth-failed': 'No se ha podido entrar con Google. Inténtalo de nuevo.',
+};
+
+/** Mensaje de un código `?error=` de `/login`; `null` si no es uno conocido. */
+export function oauthErrorMessage(code: string | null): string | null {
+  return code === null ? null : (OAUTH_ERRORS[code] ?? null);
+}
+
+/** Solo rutas internas: evita que `?next=` mande a otro sitio. */
+export function safeNext(next: string | null): string {
+  return next !== null && next.startsWith('/') && !next.startsWith('//') && !next.startsWith('/\\') ? next : '/mis-viajes';
+}

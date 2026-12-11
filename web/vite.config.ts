@@ -11,7 +11,12 @@ export default defineConfig({
   },
   server: {
     // En desarrollo la API corre aparte (./mvnw spring-boot:test-run en pi/).
-    proxy: { '/api': 'http://localhost:8080' },
+    proxy: {
+      '/api': 'http://localhost:8080',
+      // Acceso con Google: el arranque del flujo y la vuelta de Google los sirve la API.
+      '/oauth2': 'http://localhost:8080',
+      '/login/oauth2': 'http://localhost:8080',
+    },
   },
   // Los tests que necesiten DOM lo piden por fichero con `// @vitest-environment jsdom`.
   test: {
