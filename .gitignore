@@ -27,3 +27,6 @@ backend.hcl
 .vscode/
 .DS_Store
 Thumbs.db
+
+# Worktrees de los agentes
+.claude/worktrees/
