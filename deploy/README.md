@@ -61,7 +61,7 @@ Región por defecto: `eu-west-3` (París). Es una región UE sin activación pre
 5. **Aplicar.** `terraform apply`. Confirma la suscripción del correo de presupuesto cuando llegue el mensaje de AWS.
 6. **DNS.** Crea un registro `A` de tu dominio hacia la IP elástica (`terraform output dns_record`). Caddy no consigue el certificado hasta que el dominio resuelve a la instancia.
 7. **Esperar al cloud-init.** Tarda unos minutos; comprueba que terminó con `cloud-init status` dentro de la sesión (ver abajo). `compose.yml`, el `Caddyfile` y el script de copias no se copian a mano: cada despliegue los sube al bucket y la instancia los baja a `/opt/tripmap`.
-8. **El `.env`.** Dentro de la sesión, crea `/opt/tripmap/.env` a partir de `.env.example`, con una contraseña de Postgres real, `TRIPMAP_DOMAIN`, `POSTGIS_IMAGE` (`ecr_postgis_repository_url` con la etiqueta `latest`), `APP_IMAGE` (se reescribe en cada despliegue; vale cualquier valor al principio) y `PHOTOS_BUCKET` (`terraform output`). Que solo lo lea root: `chmod 600 /opt/tripmap/.env`. No se sube a git.
+8. **El `.env`.** Dentro de la sesión, crea `/opt/tripmap/.env` a partir de `.env.example`, con una contraseña de Postgres real, `TRIPMAP_DOMAIN`, `POSTGIS_IMAGE` (`ecr_postgis_repository_url` con la etiqueta `latest`), `APP_IMAGE` (déjala vacía: el primer despliegue la rellena; una vacía o con etiqueta `latest` no cuenta como imagen anterior) y `PHOTOS_BUCKET` (`terraform output`). Que solo lo lea root: `chmod 600 /opt/tripmap/.env`. No se sube a git.
 9. **Variables de GitHub** (Settings, Secrets and variables, Actions, pestaña Variables). No son secretos:
 
    | Variable | Valor |
@@ -77,7 +77,9 @@ Región por defecto: `eu-west-3` (París). Es una región UE sin activación pre
 
 ## Despliegue continuo
 
-`Despliegue` (`.github/workflows/deploy.yml`) se dispara cuando la CI de `main` termina en verde y solo actúa si `DEPLOY_ENABLED` es `true`. Un runner arm64 construye la imagen (`Dockerfile` de la raíz), la sube a ECR con la etiqueta del commit y `latest`, y un segundo job sube los ficheros de `deploy/` al bucket y lanza `remote-deploy.sh` en la instancia con SSM Run Command. Ese script baja la imagen, hace `docker compose up -d` y espera a que la app esté `healthy` (hasta 4 minutos). Si no lo está, vuelve a la imagen anterior (la de `APP_IMAGE` en el `.env`) y el job falla. El job muestra la salida del script. Solo hay un despliegue a la vez.
+`Despliegue` (`.github/workflows/deploy.yml`) se dispara cuando la CI de `main` termina en verde y solo actúa si `DEPLOY_ENABLED` es `true`. Un runner arm64 construye la imagen (`Dockerfile` de la raíz), la sube a ECR con la etiqueta del commit y `latest`, y un segundo job sube los ficheros de `deploy/` al bucket y lanza `remote-deploy.sh` en la instancia con SSM Run Command. Ese script baja la imagen, hace `docker compose up -d` y espera a que la app esté `healthy` (hasta 4 minutos). Si no lo está, vuelve a la imagen anterior (la de `APP_IMAGE` en el `.env`) y el job falla; en el primer despliegue no hay imagen anterior válida, así que solo falla. Tras un despliegue sano se borran las imágenes de la app salvo la actual y la anterior. El job muestra la salida del script. Solo hay un despliegue a la vez.
+
+**Runners arm64.** El job de build usa `ubuntu-24.04-arm`, que debe estar disponible para repos privados en el plan de GitHub. Si no lo está, cambia `runs-on` a `ubuntu-24.04` y construye con QEMU (`docker/setup-qemu-action`); la alternativa está preparada como comentario en `deploy.yml`. La construcción será bastante más lenta.
 
 
 ### Rollback
