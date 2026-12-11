@@ -36,11 +36,13 @@ data "aws_iam_policy_document" "github_assume" {
       values   = ["sts.amazonaws.com"]
     }
 
-    # Solo la rama main del repositorio.
+    # Solo la rama main del repositorio. Los repos nuevos usan el sujeto inmutable
+    # (propietario@id/nombre@id), que no se puede suplantar recreando el repo con
+    # el mismo nombre.
     condition {
       test     = "StringEquals"
       variable = "token.actions.githubusercontent.com:sub"
-      values   = ["repo:${var.github_repo}:ref:refs/heads/main"]
+      values   = ["repo:${var.github_repo_immutable}:ref:refs/heads/main"]
     }
   }
 }

@@ -58,7 +58,7 @@ Región por defecto: `eu-west-3` (París). Es una región UE sin activación pre
    terraform init -backend-config=backend.hcl
    terraform plan
    ```
-5. **Aplicar.** `terraform apply`. Confirma la suscripción del correo de presupuesto cuando llegue el mensaje de AWS.
+5. **Aplicar.** `terraform apply`. Los avisos del presupuesto van directos al correo, sin suscripción que confirmar.
 6. **DNS.** Crea un registro `A` de tu dominio hacia la IP elástica (`terraform output dns_record`). Caddy no consigue el certificado hasta que el dominio resuelve a la instancia.
 7. **Esperar al cloud-init.** Tarda unos minutos; comprueba que terminó con `cloud-init status` dentro de la sesión (ver abajo). `compose.yml`, el `Caddyfile` y el script de copias no se copian a mano: cada despliegue los sube al bucket y la instancia los baja a `/opt/tripmap`.
 8. **El `.env`.** Dentro de la sesión, crea `/opt/tripmap/.env` a partir de `.env.example`, con una contraseña de Postgres real, `TRIPMAP_DOMAIN`, `POSTGIS_IMAGE` (`ecr_postgis_repository_url` con la etiqueta `latest`), `APP_IMAGE` (déjala vacía: el primer despliegue la rellena; una vacía o con etiqueta `latest` no cuenta como imagen anterior) y `PHOTOS_BUCKET` (`terraform output`), además del par RSA del JWT (`TRIPMAP_JWT_PRIVATE_KEY` y `TRIPMAP_JWT_PUBLIC_KEY`; la plantilla dice cómo generarlo). Sin él, la app no arranca. Que solo lo lea root: `chmod 600 /opt/tripmap/.env`. No se sube a git.

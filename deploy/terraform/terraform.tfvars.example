@@ -5,6 +5,6 @@ budget_email = "tu-correo@example.com"
 # Opcionales, con su valor por defecto:
 # region           = "eu-west-3"
 # instance_type    = "t4g.small"
-# github_repo      = "unaibermudez/TripMap-v2"
+# github_repo_immutable = "unaibermudez@81079750/TripMap-v2@1492680840"
 # budget_limit_usd = 20
 # create_github_oidc_provider = true

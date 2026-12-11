@@ -15,10 +15,10 @@ variable "domain" {
   type        = string
 }
 
-variable "github_repo" {
-  description = "Repositorio de GitHub (propietario/nombre) que puede desplegar."
+variable "github_repo_immutable" {
+  description = "Repositorio con sus ids (propietario@id/nombre@id), como lo pone GitHub en el sub del token OIDC. Sale de `gh api repos/<repo>/actions/oidc/customization/sub`."
   type        = string
-  default     = "unaibermudez/TripMap-v2"
+  default     = "unaibermudez@81079750/TripMap-v2@1492680840"
 }
 
 variable "create_github_oidc_provider" {
