@@ -1,0 +1,4 @@
+# Un fichero por slice. Un changelog ya aplicado no se edita: se añade otro.
+databaseChangeLog:
+  - include:
+      file: db/changelog/0.2-trip-model.sql

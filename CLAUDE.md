@@ -37,7 +37,8 @@ autor lo pida. **No hacer commits salvo petición expresa.**
 | Comando | Dónde | Qué hace |
 | --- | --- | --- |
 | `./mvnw verify` | `api/` | Compila, tests unitarios y de integración, verificación de módulos |
-| `./mvnw spring-boot:run` | `api/` | Arranca la API en el 8080 |
+| `./mvnw spring-boot:run` | `api/` | Arranca la API en el 8080 (necesita PostgreSQL con PostGIS) |
+| `./mvnw spring-boot:test-run` | `api/` | Arranca la API con PostGIS en un contenedor de Testcontainers |
 | `npm run typecheck` | `web/` | `tsc --noEmit` |
 | `npm run test` | `web/` | Vitest, una pasada |
 

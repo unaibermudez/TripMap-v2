@@ -346,3 +346,28 @@ que entra está en este plan; esto es lo que se descarta y por qué:
 
 - **0.1** (2026-12-11) Estructura del monorepo, `CLAUDE.md`, este plan,
   Spring Boot 4.2.0 con actuator y Spring Modulith 2.2.0, CI y ADR 0001.
+- **0.2** (2026-12-11) Imagen `docker/postgis` (PostgreSQL 18 y PostGIS 3.7)
+  con su workflow de publicación en GHCR para amd64 y arm64; Testcontainers
+  2.0.5 con `@ServiceConnection`; changelog `0.2-trip-model.sql` con
+  `app_user`, `trip`, `chapter`, `stop` y `route_segment` y el autor sembrado
+  (`00000000-0000-0000-0000-000000000001`); entidades en `trips` e
+  `identity` con `ddl-auto: validate`; ADR 0002. Desviaciones:
+  - PostGIS 3.7 y no 3.6: apt.postgresql.org solo conserva la última versión
+    menor.
+  - **Pendiente:** los tests usan `postgis/postgis:18-3.7` (solo amd64)
+    hasta que se publique la imagen de GHCR. Cuando esté, el defecto de
+    `TestcontainersConfiguration` pasa a
+    `ghcr.io/unaibermudez/tripmap-postgis:latest`. Mientras, se puede
+    probar con `TRIPMAP_POSTGIS_IMAGE` (propiedad de sistema o variable de
+    entorno).
+  - `arrival_via` es `geography(MultiPoint,4326)`, en orden.
+  - `trip.owner_id` es FK a `app_user` con borrado en cascada (pensado para
+    el borrado de cuenta de 4.3); en Java, `Trip` guarda solo el UUID para
+    que `trips` no dependa de `identity`.
+  - `stop` tiene una FK compuesta `(chapter_id, trip_id)` para que la parada
+    y su capítulo sean del mismo viaje, y los UNIQUE de posición y de slug
+    son diferibles para poder reordenar en una transacción (slice 1.6).
+  - El email es único con un índice sobre `lower(email)`, sin `citext`.
+  - `./mvnw spring-boot:run` ya necesita una base de datos;
+    `./mvnw spring-boot:test-run` arranca la API con PostGIS en un
+    contenedor.
