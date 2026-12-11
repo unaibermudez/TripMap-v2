@@ -18,9 +18,11 @@ Contenido de esta carpeta:
 
 | Fichero | Qué es |
 |---|---|
-| `terraform/` | VPC por defecto, grupo de seguridad (solo 80 y 443), instancia, IP elástica, ECR, bucket de fotos, roles de IAM, proveedor OIDC de GitHub y alerta de presupuesto |
+| `terraform/` | VPC por defecto, grupo de seguridad (solo 80 y 443), instancia, IP elástica, dos repositorios ECR (app y PostGIS), bucket de fotos, roles de IAM, proveedor OIDC de GitHub y alerta de presupuesto |
 | `compose.yml` | Producción: Caddy, la app y PostGIS. Solo Caddy publica puertos |
-| `compose.local.yml` | Override para probar en local sin TLS; sustituye la app por `traefik/whoami` hasta que exista su imagen |
+| `compose.local.yml` | Override para probar en local sin TLS, con la imagen de la app construida en local (`tripmap-app:local`) |
+| `remote-deploy.sh` | Script que SSM ejecuta en la instancia en cada despliegue |
+| `backup/pg-dump.sh` | Volcado nocturno de PostgreSQL, lanzado por un temporizador de systemd |
 | `Caddyfile` | TLS automático, compresión, cabeceras de seguridad y proxy a `app:8080` |
 | `.env.example` | Plantilla del `.env` de la instancia |
 
@@ -32,7 +34,7 @@ Región por defecto: `eu-west-3` (París). Es una región UE sin activación pre
 - Terraform 1.10 o superior y AWS CLI.
 - Un dominio o subdominio cuyo DNS puedas editar.
 - Un correo para los avisos de presupuesto.
-- El paquete `tripmap-postgis` de GHCR público, o un `docker login ghcr.io` hecho en la instancia: si es privado, `docker compose pull` falla.
+- Docker en tu máquina, solo para el primer push de la imagen de PostGIS si no quieres esperar al workflow (opcional).
 
 ## Pasos manuales
 
@@ -58,8 +60,8 @@ Región por defecto: `eu-west-3` (París). Es una región UE sin activación pre
    ```
 5. **Aplicar.** `terraform apply`. Confirma la suscripción del correo de presupuesto cuando llegue el mensaje de AWS.
 6. **DNS.** Crea un registro `A` de tu dominio hacia la IP elástica (`terraform output dns_record`). Caddy no consigue el certificado hasta que el dominio resuelve a la instancia.
-7. **Copiar los ficheros a la instancia.** El cloud-init tarda unos minutos; comprueba que terminó con `cloud-init status` dentro de la sesión. Después, entra por Session Manager (ver abajo) y trae `compose.yml` y `Caddyfile` a `/opt/tripmap` (el despliegue del 0.7 lo automatiza; hasta entonces, pega su contenido).
-8. **El `.env`.** Dentro de la sesión, crea `/opt/tripmap/.env` a partir de `.env.example`, con una contraseña de Postgres real, `TRIPMAP_DOMAIN`, `APP_IMAGE` y `PHOTOS_BUCKET` (`terraform output`). Que solo lo lea root: `chmod 600 /opt/tripmap/.env`. No se sube a git.
+7. **Esperar al cloud-init.** Tarda unos minutos; comprueba que terminó con `cloud-init status` dentro de la sesión (ver abajo). `compose.yml`, el `Caddyfile` y el script de copias no se copian a mano: cada despliegue los sube al bucket y la instancia los baja a `/opt/tripmap`.
+8. **El `.env`.** Dentro de la sesión, crea `/opt/tripmap/.env` a partir de `.env.example`, con una contraseña de Postgres real, `TRIPMAP_DOMAIN`, `POSTGIS_IMAGE` (`ecr_postgis_repository_url` con la etiqueta `latest`), `APP_IMAGE` (se reescribe en cada despliegue; vale cualquier valor al principio) y `PHOTOS_BUCKET` (`terraform output`). Que solo lo lea root: `chmod 600 /opt/tripmap/.env`. No se sube a git.
 9. **Variables de GitHub** (Settings, Secrets and variables, Actions, pestaña Variables). No son secretos:
 
    | Variable | Valor |
@@ -68,7 +70,31 @@ Región por defecto: `eu-west-3` (París). Es una región UE sin activación pre
    | `AWS_REGION` | la región elegida, `eu-west-3` por defecto |
    | `ECR_REPOSITORY` | `tripmap-app` |
    | `INSTANCE_ID` | `terraform output instance_id` |
+   | `PHOTOS_BUCKET` | `terraform output photos_bucket`; por ahí pasan los ficheros de despliegue |
    | `DEPLOY_ENABLED` | `true` cuando el despliegue continuo deba actuar |
+
+10. **Primer despliegue.** Con `DEPLOY_ENABLED` en `true`: lanza a mano el workflow *Imagen PostGIS* (Actions, Run workflow, rama `main`), que publica también en ECR, y espera a que termine. Después, un push a `main` con la CI en verde despliega solo, o lanza *Despliegue* a mano. Comprueba `https://<dominio>/t/islandia-2026`.
+
+## Despliegue continuo
+
+`Despliegue` (`.github/workflows/deploy.yml`) se dispara cuando la CI de `main` termina en verde y solo actúa si `DEPLOY_ENABLED` es `true`. Un runner arm64 construye la imagen (`Dockerfile` de la raíz), la sube a ECR con la etiqueta del commit y `latest`, y un segundo job sube los ficheros de `deploy/` al bucket y lanza `remote-deploy.sh` en la instancia con SSM Run Command. Ese script baja la imagen, hace `docker compose up -d` y espera a que la app esté `healthy` (hasta 4 minutos). Si no lo está, vuelve a la imagen anterior (la de `APP_IMAGE` en el `.env`) y el job falla. El job muestra la salida del script. Solo hay un despliegue a la vez.
+
+
+### Rollback
+
+El automático ya cubre un despliegue que no arranca. *Despliegue* manual siempre usa el `HEAD` de `main`. Para volver a mano a un commit anterior, entra por Session Manager y ejecuta:
+
+```
+cd /opt/tripmap
+APP_IMAGE=<repositorio>:<sha-anterior> docker compose up -d
+sed -i 's|^APP_IMAGE=.*|APP_IMAGE=<repositorio>:<sha-anterior>|' .env
+```
+
+ECR conserva las 10 últimas imágenes. Si el fallo es de datos, las copias están en `/opt/tripmap/backups`.
+
+## Copia nocturna
+
+`tripmap-backup.timer` (instalado por el user-data) lanza `backup/pg-dump.sh` cada noche hacia las 03:30 UTC. Deja `tripmap-<fecha>.sql.gz` en `/opt/tripmap/backups` y borra los de más de 7 días. Restaurar: `gunzip -c <fichero> | docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"'`. Es una copia en el mismo disco; la de fuera de AWS llega en el slice 4.5.
 
 ## Entrar en la instancia
 
@@ -86,12 +112,13 @@ docker compose logs -f app
 
 ```
 cd deploy
+docker build -t tripmap-app:local ..
 docker compose --env-file .env.example -f compose.yml -f compose.local.yml up -d
-curl -i http://localhost:8080/
+curl -i http://localhost:8080/t/islandia-2026
 docker compose --env-file .env.example -f compose.yml -f compose.local.yml down -v
 ```
 
-Caddy sirve en `http://localhost:8080` sin TLS y enruta a `whoami` en lugar de la app. La base de datos usa `postgis/postgis` (amd64) porque la imagen propia vive en GHCR.
+Caddy sirve en `http://localhost:8080` sin TLS y enruta a la app construida en local (amd64). La base de datos usa `postgis/postgis` (amd64) porque la imagen propia está en ECR, que solo se alcanza con credenciales de AWS.
 
 ## Costes aproximados
 

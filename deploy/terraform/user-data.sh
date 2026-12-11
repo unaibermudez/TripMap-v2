@@ -40,7 +40,34 @@ swapon -a
 echo 'vm.swappiness=10' > /etc/sysctl.d/99-tripmap.conf
 sysctl --system
 
-mkdir -p /opt/tripmap
+mkdir -p /opt/tripmap/backups
+
+# Copia nocturna de PostgreSQL. El script llega con el despliegue
+# (deploy/backup/pg-dump.sh); el temporizador solo lo lanza.
+cat > /etc/systemd/system/tripmap-backup.service <<'UNIT'
+[Unit]
+Description=Volcado de PostgreSQL de TripMap
+Requires=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/opt/tripmap/backup/pg-dump.sh
+UNIT
+cat > /etc/systemd/system/tripmap-backup.timer <<'UNIT'
+[Unit]
+Description=Volcado diario de PostgreSQL de TripMap
+
+[Timer]
+OnCalendar=*-*-* 03:30:00
+RandomizedDelaySec=15min
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+UNIT
+systemctl daemon-reload
+systemctl enable --now tripmap-backup.timer
 
 # El agente SSM viene en la AMI de Ubuntu como snap; se asegura que existe y que arranca.
 snap list amazon-ssm-agent >/dev/null 2>&1 || snap install amazon-ssm-agent --classic

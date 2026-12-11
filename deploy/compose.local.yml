@@ -1,7 +1,8 @@
-# Prueba local sin TLS ni imagen de la app:
+# Prueba local sin TLS, con la imagen de la app construida en local:
+#   docker build -t tripmap-app:local ..
 #   docker compose --env-file .env.example -f compose.yml -f compose.local.yml up -d
-#   curl http://localhost:8080/
-# La app se sustituye por traefik/whoami hasta que exista su imagen (slice 0.7).
+#   curl http://localhost:8080/t/islandia-2026
+#   docker compose --env-file .env.example -f compose.yml -f compose.local.yml down -v
 
 services:
   caddy:
@@ -11,13 +12,8 @@ services:
       - "8080:8080"
 
   app:
-    image: traefik/whoami
-    command: ["--port", "8080"]
-    environment: !reset {}
-    healthcheck:
-      disable: true
+    image: tripmap-app:local
 
   db:
-    # La imagen propia está en GHCR (privada o sin publicar según el momento);
-    # en local basta la oficial, que es amd64.
+    # La imagen propia vive en ECR; en local basta la oficial, que es amd64.
     image: postgis/postgis:17-3.5
