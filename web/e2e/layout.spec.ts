@@ -286,6 +286,22 @@ async function dragGrabber(page: Page, name: string, dy: number): Promise<void> 
 }
 
 test.describe('layout del viaje', () => {
+  test('en escritorio la pista del capítulo abierto cabe sin desplazarse', async ({
+    page,
+  }, testInfo) => {
+    test.skip(testInfo.project.name !== 'escritorio', 'en móvil la pista se desplaza a propósito');
+
+    for (const width of [1280, 1440, 1920]) {
+      await page.setViewportSize({ width, height: 800 });
+      await openTrip(page);
+      const overflowX = await page.evaluate(() => {
+        const scroller = document.querySelector('[data-testid="timeline-scroller"]');
+        return scroller === null ? null : scroller.scrollWidth - scroller.clientWidth;
+      });
+      expect(overflowX, `ancho ${width}`).toBe(0);
+    }
+  });
+
   test('el mapa se pinta y nada se desborda', async ({ page }, testInfo) => {
     await openTrip(page);
 
