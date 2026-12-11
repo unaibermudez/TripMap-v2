@@ -12,13 +12,11 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import java.net.URI;
 import java.util.UUID;
-import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
-import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -125,12 +123,6 @@ class TripController {
         service.delete(id);
     }
 
-    /** Otra petición cambió el viaje entre la comprobación de If-Match y el guardado. */
-    @ExceptionHandler(OptimisticLockingFailureException.class)
-    ProblemDetail concurrentChange() {
-        return ProblemDetail.forStatusAndDetail(HttpStatus.PRECONDITION_FAILED,
-                "El viaje ha cambiado desde que lo leíste");
-    }
 
     private static ResponseEntity<TripService.TripDetails> withEtag(TripService.TripDetails trip) {
         return ResponseEntity.ok().eTag(TripService.etag(trip.version())).body(trip);

@@ -2,8 +2,10 @@ package com.unaibermudez.tripmap.trips;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.media.Schema.RequiredMode;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import org.locationtech.jts.geom.Point;
 
 /**
  * El itinerario como documento: capítulos con sus paradas anidadas, con la
@@ -12,6 +14,30 @@ import java.util.UUID;
 @Schema(description = "El itinerario de un viaje: capítulos en orden, cada uno con sus paradas.")
 public record ItineraryDocument(
         @Schema(requiredMode = RequiredMode.REQUIRED) List<ChapterDoc> chapters) {
+
+    /** El itinerario guardado de un viaje; hace falta una transacción abierta para cargar capítulos y paradas. */
+    static ItineraryDocument of(Trip trip) {
+        return new ItineraryDocument(trip.getChapters().stream()
+                .map(chapter -> new ChapterDoc(chapter.getId(), chapter.getTitle(), chapter.getSubtitle(),
+                        chapter.getColor(), chapter.getStops().stream().map(ItineraryDocument::stopDoc).toList()))
+                .toList());
+    }
+
+    private static StopDoc stopDoc(Stop stop) {
+        List<List<Double>> via = new ArrayList<>();
+        if (stop.getArrivalVia() != null) {
+            for (int i = 0; i < stop.getArrivalVia().getNumGeometries(); i++) {
+                via.add(lngLat((Point) stop.getArrivalVia().getGeometryN(i)));
+            }
+        }
+        return new StopDoc(stop.getId(), stop.getSlug(), stop.getName(), stop.getTitle(), stop.getCountry(),
+                lngLat(stop.getPoint()), stop.getDayStart(), stop.getDayEnd(), stop.getBody(), stop.getArrivalMode(),
+                via, stop.getPhotos());
+    }
+
+    private static List<Double> lngLat(Point point) {
+        return List.of(point.getX(), point.getY());
+    }
 
     /** {@code id} es nulo cuando el documento es una entrada (el servidor lo asigna). */
     @Schema(description = "Un capítulo: un tramo del viaje con su color y sus paradas.")

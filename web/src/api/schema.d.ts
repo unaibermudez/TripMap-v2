@@ -201,6 +201,27 @@ export interface paths {
         patch: operations["updateTrip"];
         trace?: never;
     };
+    "/api/v1/trips/{id}/itinerary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** El itinerario de un viaje */
+        get: operations["getItinerary"];
+        /**
+         * Sustituye el itinerario de un viaje
+         * @description El documento entero, aplicado por ids: una parada con un id que ya existe se actualiza, una nueva se crea y la que falta se borra. Los tramos calculados cuya llegada cambia se descartan. Exige `If-Match` con el ETag del viaje (`"<version>"`) y sube la versión.
+         */
+        put: operations["replaceItinerary"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -236,6 +257,22 @@ export interface components {
             subtitle: string | null;
             title: string;
         };
+        /** @description Un capítulo del documento de entrada. */
+        ChapterInput: {
+            /**
+             * @description Color hex de 6 dígitos.
+             * @example #2a7f62
+             */
+            color: string;
+            /**
+             * Format: uuid
+             * @description El id de un capítulo que ya existe en el viaje; sin id, el servidor crea uno.
+             */
+            id?: string | null;
+            stops: components["schemas"]["StopDoc"][];
+            subtitle?: string | null;
+            title: string;
+        };
         CreateTripRequest: {
             description?: string;
             /** @enum {string} */
@@ -252,6 +289,10 @@ export interface components {
         /** @description El itinerario de un viaje: capítulos en orden, cada uno con sus paradas. */
         ItineraryDocument: {
             chapters: components["schemas"]["ChapterDoc"][];
+        };
+        /** @description El itinerario que se guarda. Las paradas llevan su UUID, creado en el cliente; los capítulos nuevos van sin id. */
+        ItineraryInput: {
+            chapters: components["schemas"]["ChapterInput"][];
         };
         LineStringGeometry: {
             /** @description Posiciones [lng, lat]. */
@@ -939,6 +980,122 @@ export interface operations {
             };
             /** @description La versión de `If-Match` no es la actual */
             412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Falta `If-Match` */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    getItinerary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description El documento, con la versión del viaje en el ETag */
+            200: {
+                headers: {
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ItineraryDocument"];
+                };
+            };
+            /** @description No existe o no lo puedes leer */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    replaceItinerary: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description El ETag de la última lectura */
+                "If-Match"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ItineraryInput"];
+            };
+        };
+        responses: {
+            /** @description El documento guardado, con la nueva versión en el ETag */
+            200: {
+                headers: {
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ItineraryDocument"];
+                };
+            };
+            /** @description Lo puedes leer pero no editar */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description No existe o no lo puedes leer */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description La versión de `If-Match` no es la actual */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description El cuerpo pasa de 2 MB */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description El documento incumple las reglas, con un JSON Pointer por error */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

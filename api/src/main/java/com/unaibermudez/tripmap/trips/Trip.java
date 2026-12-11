@@ -98,6 +98,15 @@ public class Trip {
         return chapter;
     }
 
+    /**
+     * Marca el viaje como cambiado aunque solo cambie su itinerario, que se
+     * escribe por SQL: en el siguiente flush sube la versión, con la
+     * comprobación de {@code @Version} en el {@code WHERE}.
+     */
+    void touch() {
+        this.updatedAt = Instant.now();
+    }
+
     public UUID getId() {
         return id;
     }

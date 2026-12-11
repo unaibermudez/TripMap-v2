@@ -12,7 +12,6 @@ import java.util.UUID;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.media.Schema.RequiredMode;
 import org.locationtech.jts.geom.Coordinate;
-import org.locationtech.jts.geom.Point;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -54,7 +53,7 @@ class PublicTripService {
     Optional<TripView> findTrip(String slug) {
         return findPublic(slug).map(trip -> new TripView(trip.getId(), trip.getSlug(), trip.getTitle(),
                 trip.getDescription(), trip.getKind(), trip.getStartDate(), trip.getVisibility(),
-                trip.isFeatured(), trip.getVersion(), toDocument(trip)));
+                trip.isFeatured(), trip.getVersion(), ItineraryDocument.of(trip)));
     }
 
     Optional<Geometry> findGeometry(String slug) {
@@ -77,30 +76,6 @@ class PublicTripService {
 
     private Optional<Trip> findPublic(String slug) {
         return trips.findBySlug(slug).filter(trip -> trip.getVisibility() == Trip.Visibility.PUBLIC);
-    }
-
-    private static ItineraryDocument toDocument(Trip trip) {
-        return new ItineraryDocument(trip.getChapters().stream()
-                .map(chapter -> new ItineraryDocument.ChapterDoc(chapter.getId(), chapter.getTitle(),
-                        chapter.getSubtitle(), chapter.getColor(),
-                        chapter.getStops().stream().map(PublicTripService::toDocument).toList()))
-                .toList());
-    }
-
-    private static ItineraryDocument.StopDoc toDocument(Stop stop) {
-        List<List<Double>> via = new ArrayList<>();
-        if (stop.getArrivalVia() != null) {
-            for (int i = 0; i < stop.getArrivalVia().getNumGeometries(); i++) {
-                via.add(lngLat((Point) stop.getArrivalVia().getGeometryN(i)));
-            }
-        }
-        return new ItineraryDocument.StopDoc(stop.getId(), stop.getSlug(), stop.getName(), stop.getTitle(),
-                stop.getCountry(), lngLat(stop.getPoint()), stop.getDayStart(), stop.getDayEnd(), stop.getBody(),
-                stop.getArrivalMode(), via, stop.getPhotos());
-    }
-
-    private static List<Double> lngLat(Point point) {
-        return List.of(point.getX(), point.getY());
     }
 
     private static List<List<Double>> lngLat(RouteSegment segment) {

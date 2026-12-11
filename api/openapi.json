@@ -61,6 +61,35 @@
         "required" : [ "color", "id", "stops", "subtitle", "title" ],
         "type" : "object"
       },
+      "ChapterInput" : {
+        "description" : "Un capítulo del documento de entrada.",
+        "properties" : {
+          "color" : {
+            "description" : "Color hex de 6 dígitos.",
+            "example" : "#2a7f62",
+            "type" : "string"
+          },
+          "id" : {
+            "description" : "El id de un capítulo que ya existe en el viaje; sin id, el servidor crea uno.",
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "stops" : {
+            "items" : {
+              "$ref" : "#/components/schemas/StopDoc"
+            },
+            "type" : "array"
+          },
+          "subtitle" : {
+            "type" : [ "string", "null" ]
+          },
+          "title" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "color", "stops", "title" ],
+        "type" : "object"
+      },
       "CreateTripRequest" : {
         "properties" : {
           "description" : {
@@ -96,6 +125,19 @@
           "chapters" : {
             "items" : {
               "$ref" : "#/components/schemas/ChapterDoc"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "chapters" ],
+        "type" : "object"
+      },
+      "ItineraryInput" : {
+        "description" : "El itinerario que se guarda. Las paradas llevan su UUID, creado en el cliente; los capítulos nuevos van sin id.",
+        "properties" : {
+          "chapters" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ChapterInput"
             },
             "type" : "array"
           }
@@ -1167,6 +1209,171 @@
         "summary" : "Cambia los metadatos de un viaje",
         "tags" : [ "trips" ]
       }
+    },
+    "/api/v1/trips/{id}/itinerary" : {
+      "get" : {
+        "operationId" : "getItinerary",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ItineraryDocument"
+                }
+              }
+            },
+            "description" : "El documento, con la versión del viaje en el ETag",
+            "headers" : {
+              "ETag" : {
+                "schema" : {
+                  "type" : "string"
+                },
+                "style" : "simple"
+              }
+            }
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "No existe o no lo puedes leer"
+          }
+        },
+        "security" : [ {
+          "bearer" : [ ]
+        } ],
+        "summary" : "El itinerario de un viaje",
+        "tags" : [ "itinerary" ]
+      },
+      "put" : {
+        "description" : "El documento entero, aplicado por ids: una parada con un id que ya existe se actualiza, una nueva se crea y la que falta se borra. Los tramos calculados cuya llegada cambia se descartan. Exige `If-Match` con el ETag del viaje (`\"<version>\"`) y sube la versión.",
+        "operationId" : "replaceItinerary",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "description" : "El ETag de la última lectura",
+          "in" : "header",
+          "name" : "If-Match",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ItineraryInput"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ItineraryDocument"
+                }
+              }
+            },
+            "description" : "El documento guardado, con la nueva versión en el ETag",
+            "headers" : {
+              "ETag" : {
+                "schema" : {
+                  "type" : "string"
+                },
+                "style" : "simple"
+              }
+            }
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Lo puedes leer pero no editar"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "No existe o no lo puedes leer"
+          },
+          "412" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "La versión de `If-Match` no es la actual"
+          },
+          "413" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "El cuerpo pasa de 2 MB"
+          },
+          "422" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "El documento incumple las reglas, con un JSON Pointer por error"
+          },
+          "428" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Falta `If-Match`"
+          }
+        },
+        "security" : [ {
+          "bearer" : [ ]
+        } ],
+        "summary" : "Sustituye el itinerario de un viaje",
+        "tags" : [ "itinerary" ]
+      }
     }
   },
   "servers" : [ {
@@ -1181,6 +1388,9 @@
   }, {
     "description" : "Mis viajes: alta, metadatos y borrado",
     "name" : "trips"
+  }, {
+    "description" : "El itinerario de un viaje como documento",
+    "name" : "itinerary"
   }, {
     "description" : "Lectura de viajes públicos, sin sesión",
     "name" : "public"
