@@ -1,0 +1,66 @@
+import { describe, expect, it } from 'vitest';
+import { keyAction, type KeyInput } from '@/lib/keyboard';
+
+function key(name: string, modifiers: Partial<Omit<KeyInput, 'key'>> = {}): KeyInput {
+  return { key: name, altKey: false, ctrlKey: false, metaKey: false, ...modifiers };
+}
+
+const closed = { isGalleryOpen: false, isOverview: false };
+const open = { isGalleryOpen: true, isOverview: false };
+const overview = { isGalleryOpen: false, isOverview: true };
+
+describe('keyAction con la galería cerrada', () => {
+  it('las flechas cambian de parada', () => {
+    expect(keyAction(key('ArrowRight'), closed)).toBe('next');
+    expect(keyAction(key('ArrowLeft'), closed)).toBe('prev');
+  });
+
+  it('Escape no hace nada', () => {
+    expect(keyAction(key('Escape'), closed)).toBeNull();
+  });
+});
+
+describe('keyAction en la vista general', () => {
+  it('Escape sale de ella', () => {
+    expect(keyAction(key('Escape'), overview)).toBe('exitOverview');
+  });
+
+  it('las flechas siguen cambiando de parada', () => {
+    expect(keyAction(key('ArrowRight'), overview)).toBe('next');
+    expect(keyAction(key('ArrowLeft'), overview)).toBe('prev');
+  });
+
+  it('con la galería abierta encima, Escape cierra la galería', () => {
+    expect(keyAction(key('Escape'), { isGalleryOpen: true, isOverview: true })).toBe('closeGallery');
+  });
+});
+
+describe('keyAction con la galería abierta', () => {
+  it('las flechas cambian de foto', () => {
+    expect(keyAction(key('ArrowRight'), open)).toBe('nextPhoto');
+    expect(keyAction(key('ArrowLeft'), open)).toBe('prevPhoto');
+  });
+
+  it('Escape la cierra', () => {
+    expect(keyAction(key('Escape'), open)).toBe('closeGallery');
+  });
+});
+
+describe('keyAction con otras teclas o modificadores', () => {
+  it('ignora las teclas sin acción', () => {
+    for (const name of ['ArrowUp', 'ArrowDown', 'Enter', ' ', 'a']) {
+      expect(keyAction(key(name), closed)).toBeNull();
+      expect(keyAction(key(name), open)).toBeNull();
+    }
+  });
+
+  it('ignora cualquier combinación con Alt, Ctrl o Meta', () => {
+    for (const modifier of ['altKey', 'ctrlKey', 'metaKey'] as const) {
+      for (const name of ['ArrowRight', 'ArrowLeft', 'Escape']) {
+        expect(keyAction(key(name, { [modifier]: true }), closed)).toBeNull();
+        expect(keyAction(key(name, { [modifier]: true }), open)).toBeNull();
+        expect(keyAction(key(name, { [modifier]: true }), overview)).toBeNull();
+      }
+    }
+  });
+});
