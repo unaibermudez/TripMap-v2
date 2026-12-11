@@ -1,0 +1,17 @@
+# TRIPMAP_DOMAIN es el dominio sin esquema (TLS automático con Let's Encrypt).
+# En local vale http://localhost:8080, que desactiva el TLS para ese sitio.
+{$TRIPMAP_DOMAIN} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		# El prefijo ? respeta la cabecera si la app ya la manda; en ese caso
+		# la app tiene que incluir frame-ancestors 'none' en la suya.
+		?Content-Security-Policy "frame-ancestors 'none'"
+		-Server
+	}
+
+	reverse_proxy app:8080
+}
