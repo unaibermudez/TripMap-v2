@@ -7,9 +7,10 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HexFormat;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.media.Schema.RequiredMode;
 import org.locationtech.jts.geom.Coordinate;
 import org.locationtech.jts.geom.Point;
 import org.springframework.stereotype.Service;
@@ -21,12 +22,25 @@ import org.springframework.transaction.annotation.Transactional;
 class PublicTripService {
 
     /** Metadatos del viaje y su itinerario. */
-    record TripView(UUID id, String slug, String title, String description, Trip.Kind kind, LocalDate startDate,
-            Trip.Visibility visibility, boolean featured, long version, ItineraryDocument itinerary) {
+    @Schema(name = "TripView", description = "Un viaje con sus metadatos y su itinerario.")
+    record TripView(
+            @Schema(requiredMode = RequiredMode.REQUIRED) UUID id,
+            @Schema(requiredMode = RequiredMode.REQUIRED, description = "Identificador de la URL pública.")
+            String slug,
+            @Schema(requiredMode = RequiredMode.REQUIRED) String title,
+            @Schema(requiredMode = RequiredMode.REQUIRED, nullable = true) String description,
+            @Schema(requiredMode = RequiredMode.REQUIRED) Trip.Kind kind,
+            @Schema(requiredMode = RequiredMode.REQUIRED, nullable = true,
+                    description = "Fecha del día 1; sin ella (una plantilla) se muestra «Día N».")
+            LocalDate startDate,
+            @Schema(requiredMode = RequiredMode.REQUIRED) Trip.Visibility visibility,
+            @Schema(requiredMode = RequiredMode.REQUIRED) boolean featured,
+            @Schema(requiredMode = RequiredMode.REQUIRED) long version,
+            @Schema(requiredMode = RequiredMode.REQUIRED) ItineraryDocument itinerary) {
     }
 
-    /** GeoJSON FeatureCollection con un LineString por tramo, y el ETag que lo identifica. */
-    record Geometry(Map<String, Object> featureCollection, String etag) {
+    /** La geometría y el ETag que la identifica. */
+    record Geometry(TripGeometry featureCollection, String etag) {
     }
 
     private final TripRepository trips;
@@ -46,21 +60,18 @@ class PublicTripService {
     Optional<Geometry> findGeometry(String slug) {
         return findPublic(slug).map(trip -> {
             List<RouteSegment> segments = routeSegments.findByTripId(trip.getId());
-            List<Map<String, Object>> features = new ArrayList<>();
+            List<TripGeometry.SegmentFeature> features = new ArrayList<>();
             MessageDigest digest = sha256();
             for (RouteSegment segment : segments) {
                 digest.update(segment.getInputHash().getBytes(StandardCharsets.UTF_8));
-                features.add(Map.of(
-                        "type", "Feature",
-                        "properties", Map.of("stopId", segment.getStopId(), "source", segment.getSource()),
-                        "geometry", Map.of(
-                                "type", "LineString",
-                                "coordinates", lngLat(segment))));
+                features.add(new TripGeometry.SegmentFeature("Feature",
+                        new TripGeometry.SegmentProperties(segment.getStopId(), segment.getSource()),
+                        new TripGeometry.LineStringGeometry("LineString", lngLat(segment))));
             }
             // La versión cambia al editar el itinerario; el hash, al recalcular un tramo.
             String etag = "W/\"" + trip.getVersion() + "-"
                     + HexFormat.of().formatHex(digest.digest(), 0, 8) + "\"";
-            return new Geometry(Map.of("type", "FeatureCollection", "features", features), etag);
+            return new Geometry(new TripGeometry("FeatureCollection", features), etag);
         });
     }
 

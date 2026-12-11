@@ -1,0 +1,388 @@
+{
+  "components" : {
+    "schemas" : {
+      "ChapterDoc" : {
+        "description" : "Un capítulo: un tramo del viaje con su color y sus paradas.",
+        "properties" : {
+          "color" : {
+            "description" : "Color hex de 6 dígitos.",
+            "example" : "#2a7f62",
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "stops" : {
+            "items" : {
+              "$ref" : "#/components/schemas/StopDoc"
+            },
+            "type" : "array"
+          },
+          "subtitle" : {
+            "type" : [ "string", "null" ]
+          },
+          "title" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "color", "id", "stops", "subtitle", "title" ],
+        "type" : "object"
+      },
+      "ItineraryDocument" : {
+        "description" : "El itinerario de un viaje: capítulos en orden, cada uno con sus paradas.",
+        "properties" : {
+          "chapters" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ChapterDoc"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "chapters" ],
+        "type" : "object"
+      },
+      "LineStringGeometry" : {
+        "properties" : {
+          "coordinates" : {
+            "description" : "Posiciones [lng, lat].",
+            "items" : {
+              "items" : {
+                "format" : "double",
+                "type" : "number"
+              },
+              "type" : "array"
+            },
+            "type" : "array"
+          },
+          "type" : {
+            "enum" : [ "LineString" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "coordinates", "type" ],
+        "type" : "object"
+      },
+      "PhotoDoc" : {
+        "description" : "Una foto de la parada.",
+        "properties" : {
+          "caption" : {
+            "type" : [ "string", "null" ]
+          },
+          "date" : {
+            "description" : "Fecha ISO (AAAA-MM-DD).",
+            "type" : [ "string", "null" ]
+          },
+          "focus" : {
+            "description" : "Punto de enfoque para el recorte (`object-position`): \"50% 62%\".",
+            "example" : "50% 62%",
+            "type" : [ "string", "null" ]
+          },
+          "height" : {
+            "description" : "Alto en píxeles.",
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "src" : {
+            "description" : "Ruta o URL absoluta de la imagen.",
+            "type" : "string"
+          },
+          "width" : {
+            "description" : "Ancho en píxeles.",
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "caption", "date", "focus", "height", "src", "width" ],
+        "type" : "object"
+      },
+      "ProblemDetail" : {
+        "properties" : {
+          "detail" : {
+            "type" : "string"
+          },
+          "instance" : {
+            "format" : "uri",
+            "type" : "string"
+          },
+          "properties" : {
+            "additionalProperties" : { },
+            "type" : "object"
+          },
+          "status" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "type" : {
+            "format" : "uri",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "SegmentFeature" : {
+        "description" : "El tramo de llegada a una parada.",
+        "properties" : {
+          "geometry" : {
+            "$ref" : "#/components/schemas/LineStringGeometry"
+          },
+          "properties" : {
+            "$ref" : "#/components/schemas/SegmentProperties"
+          },
+          "type" : {
+            "enum" : [ "Feature" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "geometry", "properties", "type" ],
+        "type" : "object"
+      },
+      "SegmentProperties" : {
+        "properties" : {
+          "source" : {
+            "description" : "Cómo se calculó la geometría.",
+            "enum" : [ "SPLINE", "ARC", "OSRM" ],
+            "type" : "string"
+          },
+          "stopId" : {
+            "description" : "Parada a la que llega el tramo.",
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "required" : [ "source", "stopId" ],
+        "type" : "object"
+      },
+      "StopDoc" : {
+        "description" : "Una parada, con el tramo por el que se llega a ella.",
+        "properties" : {
+          "arrivalMode" : {
+            "description" : "Cómo se llega a la parada; nulo en la primera del viaje.",
+            "enum" : [ "bus", "train", "car", "boat", "plane", "foot" ],
+            "type" : [ "string", "null" ]
+          },
+          "arrivalVia" : {
+            "description" : "Puntos [lng, lat] por los que forzar el tramo de llegada.",
+            "items" : {
+              "items" : {
+                "format" : "double",
+                "type" : "number"
+              },
+              "type" : "array"
+            },
+            "type" : "array"
+          },
+          "body" : {
+            "description" : "Relato en Markdown.",
+            "type" : "string"
+          },
+          "coords" : {
+            "description" : "[lng, lat], como GeoJSON.",
+            "example" : [ -21.12, 64.27 ],
+            "items" : {
+              "format" : "double",
+              "type" : "number"
+            },
+            "maxLength" : 2,
+            "minLength" : 2,
+            "type" : "array"
+          },
+          "country" : {
+            "description" : "Código ISO 3166-1 alfa-2.",
+            "example" : "IS",
+            "type" : "string"
+          },
+          "dayEnd" : {
+            "description" : "Último día en la parada; nulo si es el mismo que `dayStart`.",
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "dayStart" : {
+            "description" : "Día del viaje, desde el 1.",
+            "format" : "int32",
+            "minimum" : 1,
+            "type" : "integer"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "photos" : {
+            "items" : {
+              "$ref" : "#/components/schemas/PhotoDoc"
+            },
+            "type" : "array"
+          },
+          "slug" : {
+            "description" : "Identificador legible, único en el viaje. Es el que lleva `?stop=` en la URL.",
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "arrivalMode", "arrivalVia", "body", "coords", "country", "dayEnd", "dayStart", "id", "name", "photos", "slug", "title" ],
+        "type" : "object"
+      },
+      "TripGeometry" : {
+        "description" : "GeoJSON FeatureCollection con un LineString por tramo.",
+        "properties" : {
+          "features" : {
+            "items" : {
+              "$ref" : "#/components/schemas/SegmentFeature"
+            },
+            "type" : "array"
+          },
+          "type" : {
+            "enum" : [ "FeatureCollection" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "features", "type" ],
+        "type" : "object"
+      },
+      "TripView" : {
+        "description" : "Un viaje con sus metadatos y su itinerario.",
+        "properties" : {
+          "description" : {
+            "type" : [ "string", "null" ]
+          },
+          "featured" : {
+            "type" : "boolean"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "itinerary" : {
+            "$ref" : "#/components/schemas/ItineraryDocument"
+          },
+          "kind" : {
+            "enum" : [ "JOURNEY", "TEMPLATE" ],
+            "type" : "string"
+          },
+          "slug" : {
+            "description" : "Identificador de la URL pública.",
+            "type" : "string"
+          },
+          "startDate" : {
+            "description" : "Fecha del día 1; sin ella (una plantilla) se muestra «Día N».",
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "version" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "visibility" : {
+            "enum" : [ "PRIVATE", "LINK", "PUBLIC" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "description", "featured", "id", "itinerary", "kind", "slug", "startDate", "title", "version", "visibility" ],
+        "type" : "object"
+      }
+    }
+  },
+  "info" : {
+    "title" : "TripMap API",
+    "version" : "v1"
+  },
+  "openapi" : "3.1.0",
+  "paths" : {
+    "/api/v1/public/trips/{slug}" : {
+      "get" : {
+        "operationId" : "getPublicTrip",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "slug",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TripView"
+                }
+              }
+            },
+            "description" : "El viaje"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "El viaje no existe o no es público"
+          }
+        },
+        "summary" : "Un viaje público con su itinerario",
+        "tags" : [ "public" ]
+      }
+    },
+    "/api/v1/public/trips/{slug}/geometry" : {
+      "get" : {
+        "description" : "Lleva ETag débil: con `If-None-Match` coincidente responde 304.",
+        "operationId" : "getPublicTripGeometry",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "slug",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/geo+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TripGeometry"
+                }
+              }
+            },
+            "description" : "FeatureCollection de LineString"
+          },
+          "304" : {
+            "description" : "Sin cambios"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "El viaje no existe o no es público"
+          }
+        },
+        "summary" : "Los tramos del viaje como GeoJSON",
+        "tags" : [ "public" ]
+      }
+    }
+  },
+  "servers" : [ {
+    "url" : "/"
+  } ],
+  "tags" : [ {
+    "description" : "Lectura de viajes públicos, sin sesión",
+    "name" : "public"
+  } ]
+}

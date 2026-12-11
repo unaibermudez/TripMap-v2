@@ -30,3 +30,7 @@ Thumbs.db
 
 # Worktrees de los agentes
 .claude/worktrees/
+
+# Capturas del e2e
+web/e2e/screenshots/
+web/e2e/.output/

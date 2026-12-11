@@ -9,6 +9,10 @@ export default defineConfig({
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },
+  server: {
+    // En desarrollo la API corre aparte (./mvnw spring-boot:test-run en pi/).
+    proxy: { '/api': 'http://localhost:8080' },
+  },
   // Los tests que necesiten DOM lo piden por fichero con `// @vitest-environment jsdom`.
   test: {
     include: ['src/**/*.test.ts', 'src/**/*.test.tsx'],

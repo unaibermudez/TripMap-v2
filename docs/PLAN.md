@@ -414,3 +414,30 @@ que entra está en este plan; esto es lo que se descarta y por qué:
     perder la base de datos.
   - El presupuesto cubre toda la cuenta: filtrar por etiqueta exige
     activarla antes en facturación.
+- **0.5** (2026-12-11) El visor lee la API; Spring sirve la SPA y las OG.
+  springdoc 3.2.1 con Swagger UI en `/swagger-ui`; `OpenApiContractTest`
+  escribe `api/openapi.json` (claves ordenadas) en `mvn verify` y la CI falla
+  si difiere. `web/src/api/schema.d.ts` sale de él (`npm run api:types`) y el
+  loader de `/t/:slug` llama a la API con `openapi-fetch`; `src/lib/apiTrip.ts`
+  adapta la respuesta (el `slug` de la parada es su `id` en el cliente y en
+  `?stop=`) y la valida con el loader. Estados de carga, «Viaje no encontrado»
+  (404) y error genérico. `platform` sirve la SPA (`tripmap.web.dist` o
+  `classpath:/static/`) con fallback a `index.html`; `trips` inyecta
+  `<title>` y `og:*` (escapados) en `/t/{slug}`, y 404 con el index intacto si
+  no existe o no es público. Proxy de `/api` en Vite. E2E de Playwright en
+  `web/e2e/` (layout de escritorio y móvil portado de la v1, con la API
+  simulada desde el seed) y job `e2e` en la CI. Desviaciones:
+  - `openapi-typescript` 7 necesita la API de compilador de TypeScript 5 y el
+    proyecto usa TypeScript 7: `api:types` lo lanza con `npx -p typescript@5.9
+    -p openapi-typescript@7.13`, sin dependencia de desarrollo.
+  - La geometría pasa de `Map` a records (`TripGeometry`) para que el contrato
+    tenga tipos; los DTO del itinerario llevan `@Schema` (los campos nulos
+    son `required` y `nullable`). `ChapterDoc.id` es obligatorio en el
+    contrato: M1 separará entrada y salida.
+  - Un asset que falta (ruta con extensión) responde 404 y no `index.html`.
+  - `server.forward-headers-strategy: framework` para que `og:url` y
+    `og:image` usen el host público detrás de Caddy.
+  - El e2e usa los CDN reales del mapa (como la v1); ignora los 404 de
+    `/api/v1/` en la consola, que son los esperados del test de viaje
+    inexistente.
+  - No se ha hecho `/s/{token}` (M3).
