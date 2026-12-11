@@ -1,51 +1,76 @@
 package com.unaibermudez.tripmap.identity;
 
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.enums.ParameterIn;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import java.net.URI;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
+import org.springframework.web.bind.annotation.CookieValue;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@Tag(name = "auth", description = "Registro y login")
+@Tag(name = "auth", description = "Registro, login y sesión")
 @RequestMapping("/api/v1/auth")
 class AuthController {
 
     static final URI INVALID_CREDENTIALS = URI.create("urn:tripmap:problem:invalid-credentials");
+    static final URI INVALID_REFRESH_TOKEN = URI.create("urn:tripmap:problem:invalid-refresh-token");
+    static final URI REGISTRATION_CLOSED = URI.create("urn:tripmap:problem:registration-closed");
+    static final URI MISSING_CSRF_HEADER = URI.create("urn:tripmap:problem:missing-csrf-header");
+
+    /**
+     * Cabecera obligatoria en las operaciones que usan la cookie. Un formulario
+     * de otra web no puede ponerla, y un {@code fetch} de otro origen que la
+     * ponga necesita un preflight de CORS que la API no concede (ADR 0004).
+     */
+    static final String CSRF_HEADER = "X-Requested-With";
+    static final String CSRF_HEADER_VALUE = "tripmap";
 
     private final AuthService auth;
     private final SessionIssuer sessions;
+    private final RegistrationProperties registration;
 
-    AuthController(AuthService auth, SessionIssuer sessions) {
+    AuthController(AuthService auth, SessionIssuer sessions, RegistrationProperties registration) {
         this.auth = auth;
         this.sessions = sessions;
+        this.registration = registration;
     }
 
     @PostMapping("/register")
     @ResponseStatus(HttpStatus.ACCEPTED)
     @Operation(operationId = "register", summary = "Alta con email y contraseña",
             description = "Responde 202 tanto si la cuenta se crea como si el email ya existía, para no revelar "
-                    + "qué emails tienen cuenta. Después se entra con `/login`.")
+                    + "qué emails tienen cuenta. Después se entra con `/login`. Con el registro cerrado, 403.")
     @ApiResponse(responseCode = "202", description = "Solicitud aceptada", content = @Content)
     @ApiResponse(responseCode = "400", description = "Email o contraseña no válidos",
             content = @Content(mediaType = "application/problem+json",
                     schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(responseCode = "403", description = "El registro está cerrado",
+            content = @Content(mediaType = "application/problem+json",
+                    schema = @Schema(implementation = ProblemDetail.class)))
     void register(@Valid @RequestBody Credentials.RegisterRequest request) {
+        if (!registration.enabled()) {
+            throw new RegistrationClosedException();
+        }
         auth.register(request);
     }
 
     @PostMapping("/login")
-    @Operation(operationId = "login", summary = "Login con email y contraseña")
+    @Operation(operationId = "login", summary = "Login con email y contraseña",
+            description = "Abre una sesión: devuelve el token de acceso y pone la cookie de refresh.")
     @ApiResponse(responseCode = "200", description = "Token de acceso",
             content = @Content(mediaType = "application/json",
                     schema = @Schema(implementation = AccessTokenResponse.class)))
@@ -55,16 +80,102 @@ class AuthController {
     @ApiResponse(responseCode = "401", description = "Email o contraseña incorrectos, o cuenta desactivada",
             content = @Content(mediaType = "application/problem+json",
                     schema = @Schema(implementation = ProblemDetail.class)))
-    AccessTokenResponse login(@Valid @RequestBody Credentials.LoginRequest request) {
-        return sessions.issue(auth.login(request));
+    AccessTokenResponse login(@Valid @RequestBody Credentials.LoginRequest request, HttpServletResponse response) {
+        return sessions.issue(auth.login(request), response);
+    }
+
+    @PostMapping("/refresh")
+    @Operation(operationId = "refresh", summary = "Renueva la sesión",
+            description = "Lee el refresh de la cookie `" + SessionIssuer.COOKIE + "`, lo rota y devuelve un token "
+                    + "de acceso nuevo. Un 401 sin `Set-Cookie` que borre la cookie es una renovación simultánea "
+                    + "desde otra pestaña: basta con reintentar.")
+    @ApiResponse(responseCode = "200", description = "Token de acceso nuevo",
+            content = @Content(mediaType = "application/json",
+                    schema = @Schema(implementation = AccessTokenResponse.class)))
+    @ApiResponse(responseCode = "401", description = "No hay sesión, ha caducado o se ha revocado",
+            content = @Content(mediaType = "application/problem+json",
+                    schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(responseCode = "403", description = "Falta la cabecera `X-Requested-With: tripmap`",
+            content = @Content(mediaType = "application/problem+json",
+                    schema = @Schema(implementation = ProblemDetail.class)))
+    AccessTokenResponse refresh(
+            @Parameter(hidden = true) @CookieValue(name = SessionIssuer.COOKIE, required = false) String cookie,
+            @Parameter(in = ParameterIn.HEADER, required = true, schema = @Schema(allowableValues = CSRF_HEADER_VALUE))
+            @RequestHeader(name = CSRF_HEADER, required = false) String requestedWith,
+            HttpServletResponse response) {
+        requireCsrfHeader(requestedWith);
+        return sessions.refresh(cookie, response);
+    }
+
+    @PostMapping("/logout")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(operationId = "logout", summary = "Cierra la sesión",
+            description = "Revoca la sesión de la cookie de refresh, si hay, y la borra. Responde 204 siempre.")
+    @ApiResponse(responseCode = "204", description = "Sesión cerrada", content = @Content)
+    @ApiResponse(responseCode = "403", description = "Falta la cabecera `X-Requested-With: tripmap`",
+            content = @Content(mediaType = "application/problem+json",
+                    schema = @Schema(implementation = ProblemDetail.class)))
+    void logout(
+            @Parameter(hidden = true) @CookieValue(name = SessionIssuer.COOKIE, required = false) String cookie,
+            @Parameter(in = ParameterIn.HEADER, required = true, schema = @Schema(allowableValues = CSRF_HEADER_VALUE))
+            @RequestHeader(name = CSRF_HEADER, required = false) String requestedWith,
+            HttpServletResponse response) {
+        requireCsrfHeader(requestedWith);
+        sessions.close(cookie, response);
+    }
+
+    private static void requireCsrfHeader(String value) {
+        if (!CSRF_HEADER_VALUE.equals(value)) {
+            throw new MissingCsrfHeaderException();
+        }
     }
 
     /** El mismo error para email inexistente, contraseña incorrecta, cuenta sin contraseña o desactivada. */
     @ExceptionHandler(AuthService.InvalidCredentialsException.class)
     ProblemDetail invalidCredentials(AuthService.InvalidCredentialsException exception) {
-        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, exception.getMessage());
-        problem.setType(INVALID_CREDENTIALS);
-        problem.setTitle("Credenciales incorrectas");
+        return problem(HttpStatus.UNAUTHORIZED, INVALID_CREDENTIALS, "Credenciales incorrectas",
+                exception.getMessage());
+    }
+
+    @ExceptionHandler(SessionIssuer.InvalidRefreshTokenException.class)
+    ProblemDetail invalidRefreshToken(SessionIssuer.InvalidRefreshTokenException exception,
+            HttpServletResponse response) {
+        if (exception.clearCookie()) {
+            SessionIssuer.clearCookie(response);
+        }
+        return problem(HttpStatus.UNAUTHORIZED, INVALID_REFRESH_TOKEN, "Sesión no válida", exception.getMessage());
+    }
+
+    @ExceptionHandler(RegistrationClosedException.class)
+    ProblemDetail registrationClosed(RegistrationClosedException exception) {
+        return problem(HttpStatus.FORBIDDEN, REGISTRATION_CLOSED, "Registro cerrado", exception.getMessage());
+    }
+
+    @ExceptionHandler(MissingCsrfHeaderException.class)
+    ProblemDetail missingCsrfHeader(MissingCsrfHeaderException exception) {
+        return problem(HttpStatus.FORBIDDEN, MISSING_CSRF_HEADER, "Falta la cabecera anti-CSRF",
+                exception.getMessage());
+    }
+
+    private static ProblemDetail problem(HttpStatus status, URI type, String title, String detail) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(status, detail);
+        problem.setType(type);
+        problem.setTitle(title);
         return problem;
+    }
+
+    static class RegistrationClosedException extends RuntimeException {
+
+        RegistrationClosedException() {
+            super("Ahora mismo no se pueden crear cuentas nuevas.", null, false, false);
+        }
+    }
+
+    static class MissingCsrfHeaderException extends RuntimeException {
+
+        MissingCsrfHeaderException() {
+            super("Esta operación necesita la cabecera " + CSRF_HEADER + ": " + CSRF_HEADER_VALUE + ".", null, false,
+                    false);
+        }
     }
 }

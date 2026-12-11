@@ -1,0 +1,5 @@
+tripmap:
+  registration:
+    # En producción el registro empieza cerrado; se abre con
+    # TRIPMAP_REGISTRATION_ENABLED=true.
+    enabled: false

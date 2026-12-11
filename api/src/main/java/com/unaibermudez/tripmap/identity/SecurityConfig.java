@@ -39,7 +39,7 @@ import tools.jackson.databind.json.JsonMapper;
  * páginas con OG, actuator y Swagger) queda abierto.
  */
 @Configuration
-@EnableConfigurationProperties(JwtProperties.class)
+@EnableConfigurationProperties({JwtProperties.class, RefreshTokenProperties.class, RegistrationProperties.class})
 class SecurityConfig {
 
     /** Las rutas de la API que no piden token. */
@@ -56,7 +56,8 @@ class SecurityConfig {
         http
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 // Sin cookies de sesión no hay CSRF en /api/**: el token va en una cabecera que
-                // otro origen no puede poner. El refresh en cookie lo cubre SameSite=Strict (ADR 0004).
+                // otro origen no puede poner. El refresh en cookie lo cubren SameSite=Strict y la
+                // cabecera X-Requested-With que exige AuthController (ADR 0004).
                 .csrf(csrf -> csrf.ignoringRequestMatchers("/api/**"))
                 .logout(logout -> logout.disable())
                 .authorizeHttpRequests(requests -> requests

@@ -39,6 +39,19 @@ tripmap:
     # arrancar (desarrollo y tests); con el perfil `prod` la API no arranca.
     private-key: ${TRIPMAP_JWT_PRIVATE_KEY:}
     public-key: ${TRIPMAP_JWT_PUBLIC_KEY:}
+  refresh-token:
+    # Lo que dura cada refresh desde que se emite; cada renovación lo alarga.
+    ttl: 30d
+    # Vida absoluta de la sesión: pasado esto hay que volver a entrar.
+    family-ttl: 90d
+    # Un token recién rotado que llega dentro de este margen es otra pestaña
+    # renovando a la vez (401 sin revocar nada), no una reutilización.
+    reuse-grace: 10s
+  registration:
+    # Alta de cuentas nuevas (con contraseña y, desde 1.3, con Google). En
+    # `prod` está cerrada (application-prod.yaml); se abre con
+    # TRIPMAP_REGISTRATION_ENABLED=true.
+    enabled: true
 
 management:
   endpoints:
