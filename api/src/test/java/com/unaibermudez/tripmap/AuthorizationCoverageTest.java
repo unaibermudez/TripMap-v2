@@ -1,0 +1,338 @@
+package com.unaibermudez.tripmap;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.jayway.jsonpath.JsonPath;
+import jakarta.servlet.http.Cookie;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
+import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.oauth2.jose.jws.SignatureAlgorithm;
+import org.springframework.security.oauth2.jwt.JwsHeader;
+import org.springframework.security.oauth2.jwt.JwtClaimsSet;
+import org.springframework.security.oauth2.jwt.JwtEncoder;
+import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
+import org.springframework.test.web.servlet.assertj.MockMvcTester;
+import org.springframework.test.web.servlet.assertj.MvcTestResult;
+import org.springframework.web.method.HandlerMethod;
+import org.springframework.web.servlet.mvc.method.RequestMappingInfo;
+import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
+import tools.jackson.databind.json.JsonMapper;
+
+/**
+ * Todos los endpoints registrados tienen su caso de autorización. La tabla de
+ * {@link #rules()} dice, para cada endpoint, qué código recibe cada tipo de
+ * llamante (anónimo, dueño del viaje, otro usuario y administrador) sobre un
+ * viaje privado y sobre uno público. El primer test falla si aparece un
+ * endpoint sin entrada o queda una entrada sin endpoint; el segundo hace las
+ * peticiones de verdad.
+ *
+ * <p>Cada petición que cambia algo va contra un viaje recién creado y con un
+ * cuerpo válido, para que el código medido sea el de la autorización y no uno
+ * de validación o de versión.
+ *
+ * <p>Fuera de la tabla quedan las rutas de infraestructura de
+ * {@link #INFRASTRUCTURE} y las que no pasan por
+ * {@code RequestMappingHandlerMapping}: actuator, el fallback de la SPA y el
+ * baile con Google ({@code /oauth2/**}, que gestiona la cadena de seguridad y
+ * prueba {@code GoogleLoginTest}).
+ */
+@SpringBootTest
+@AutoConfigureMockMvc
+@Import(TestcontainersConfiguration.class)
+class AuthorizationCoverageTest {
+
+    /** Springdoc y la página de error de Spring Boot. */
+    private static final Set<String> INFRASTRUCTURE = Set.of(
+            "* /error",
+            "GET /v3/api-docs",
+            "GET /v3/api-docs.yaml",
+            "GET /v3/api-docs/swagger-config",
+            "GET /swagger-ui");
+
+    private static final MediaType MERGE_PATCH = MediaType.parseMediaType("application/merge-patch+json");
+    private static final String PASSWORD = "una contraseña larga";
+    private static final String REFRESH_COOKIE = "tripmap_refresh";
+
+    enum Caller { ANONYMOUS, OWNER, OTHER, ADMIN }
+
+    enum Visibility { PRIVATE, PUBLIC }
+
+    /** El código que espera cada llamante. */
+    record Expect(int anonymous, int owner, int other, int admin) {
+
+        static Expect everyone(int status) {
+            return new Expect(status, status, status, status);
+        }
+
+        int of(Caller caller) {
+            return switch (caller) {
+                case ANONYMOUS -> anonymous;
+                case OWNER -> owner;
+                case OTHER -> other;
+                case ADMIN -> admin;
+            };
+        }
+    }
+
+    /** El viaje del dueño contra el que va la petición. */
+    record Target(String id, String slug) {
+    }
+
+    /**
+     * Un endpoint ({@code "MÉTODO /patrón"}) con lo que espera cada llamante.
+     * Si no depende de un viaje, {@code onPublic} es nulo y se prueba una vez.
+     */
+    record Rule(String endpoint, Expect onPrivate, Expect onPublic,
+            Function<Target, MockMvcTester.MockMvcRequestBuilder> request) {
+
+        boolean perTrip() {
+            return onPublic != null;
+        }
+    }
+
+    @Autowired
+    private MockMvcTester mvc;
+
+    @Autowired
+    @Qualifier("requestMappingHandlerMapping")
+    private RequestMappingHandlerMapping mappings;
+
+    @Autowired
+    private JdbcTemplate jdbc;
+
+    @Autowired
+    private JwtEncoder encoder;
+
+    @Autowired
+    private JsonMapper json;
+
+    @Value("${tripmap.jwt.issuer}")
+    private String issuer;
+
+    private String other;
+    private String admin;
+    private String passwordUser;
+
+    @BeforeEach
+    void createUsers() {
+        other = token(user("USER"), "USER");
+        admin = token(user("ADMIN"), "ADMIN");
+        passwordUser = "cov-" + UUID.randomUUID() + "@example.com";
+        assertThat(mvc.post().uri("/api/v1/auth/register").contentType(MediaType.APPLICATION_JSON)
+                .content(credentials(passwordUser))).hasStatus(HttpStatus.ACCEPTED);
+    }
+
+    private List<Rule> rules() {
+        Expect protectedEndpoint = new Expect(401, 200, 200, 200);
+        // Leer un viaje: el otro usuario no sabe que existe uno privado y lee uno público.
+        Expect readPrivate = new Expect(401, 200, 404, 200);
+        Expect readPublic = new Expect(401, 200, 200, 200);
+        // Editarlo: 404 si ni lo puede leer, 403 si lo lee pero no es suyo.
+        Expect editPrivate = new Expect(401, 200, 404, 200);
+        Expect editPublic = new Expect(401, 200, 403, 200);
+
+        return List.of(
+                // Públicos: sin token y con cualquier token.
+                new Rule("GET /", Expect.everyone(200), null, t -> mvc.get().uri("/")),
+                new Rule("GET /t/{slug}", Expect.everyone(404), Expect.everyone(200),
+                        t -> mvc.get().uri("/t/{slug}", t.slug())),
+                new Rule("GET /api/v1/public/trips/{slug}", Expect.everyone(404), Expect.everyone(200),
+                        t -> mvc.get().uri("/api/v1/public/trips/{slug}", t.slug())),
+                new Rule("GET /api/v1/public/trips/{slug}/geometry", Expect.everyone(404), Expect.everyone(200),
+                        t -> mvc.get().uri("/api/v1/public/trips/{slug}/geometry", t.slug())),
+                new Rule("GET /api/v1/auth/providers", Expect.everyone(200), null,
+                        t -> mvc.get().uri("/api/v1/auth/providers")),
+                new Rule("POST /api/v1/auth/register", Expect.everyone(202), null,
+                        t -> mvc.post().uri("/api/v1/auth/register").contentType(MediaType.APPLICATION_JSON)
+                                .content(credentials("cov-" + UUID.randomUUID() + "@example.com"))),
+                new Rule("POST /api/v1/auth/login", Expect.everyone(200), null,
+                        t -> mvc.post().uri("/api/v1/auth/login").contentType(MediaType.APPLICATION_JSON)
+                                .content(credentials(passwordUser))),
+                new Rule("POST /api/v1/auth/refresh", Expect.everyone(200), null,
+                        t -> mvc.post().uri("/api/v1/auth/refresh").header("X-Requested-With", "tripmap")
+                                .cookie(new Cookie(REFRESH_COOKIE, loginCookie()))),
+                new Rule("POST /api/v1/auth/logout", Expect.everyone(204), null,
+                        t -> mvc.post().uri("/api/v1/auth/logout").header("X-Requested-With", "tripmap")
+                                .cookie(new Cookie(REFRESH_COOKIE, loginCookie()))),
+
+                // La cuenta y «Mis viajes»: solo con token.
+                new Rule("GET /api/v1/me", protectedEndpoint, null, t -> mvc.get().uri("/api/v1/me")),
+                new Rule("GET /api/v1/trips", protectedEndpoint, null, t -> mvc.get().uri("/api/v1/trips")),
+                new Rule("POST /api/v1/trips", new Expect(401, 201, 201, 201), null,
+                        t -> mvc.post().uri("/api/v1/trips").contentType(MediaType.APPLICATION_JSON)
+                                .content(tripBody("PRIVATE"))),
+
+                // Un viaje concreto: TripAccessPolicy.
+                new Rule("GET /api/v1/trips/{id}", readPrivate, readPublic,
+                        t -> mvc.get().uri("/api/v1/trips/{id}", t.id())),
+                new Rule("PATCH /api/v1/trips/{id}", editPrivate, editPublic,
+                        t -> mvc.patch().uri("/api/v1/trips/{id}", t.id()).header(HttpHeaders.IF_MATCH, "\"0\"")
+                                .contentType(MERGE_PATCH).content("{\"title\":\"Cambiado\"}")),
+                new Rule("DELETE /api/v1/trips/{id}", new Expect(401, 204, 404, 204), new Expect(401, 204, 403, 204),
+                        t -> mvc.delete().uri("/api/v1/trips/{id}", t.id())),
+                new Rule("GET /api/v1/trips/{id}/itinerary", readPrivate, readPublic,
+                        t -> mvc.get().uri("/api/v1/trips/{id}/itinerary", t.id())),
+                new Rule("PUT /api/v1/trips/{id}/itinerary", editPrivate, editPublic,
+                        t -> mvc.put().uri("/api/v1/trips/{id}/itinerary", t.id())
+                                .header(HttpHeaders.IF_MATCH, "\"0\"").contentType(MediaType.APPLICATION_JSON)
+                                .content(itinerary())));
+    }
+
+    @Test
+    void everyRegisteredEndpointHasARuleAndEveryRuleAnEndpoint() {
+        Set<String> registered = registeredEndpoints();
+        Set<String> inTable = rules().stream().map(Rule::endpoint).collect(Collectors.toCollection(TreeSet::new));
+
+        Set<String> withoutRule = new TreeSet<>(registered);
+        withoutRule.removeAll(inTable);
+        withoutRule.removeAll(INFRASTRUCTURE);
+        Set<String> withoutEndpoint = new TreeSet<>(inTable);
+        withoutEndpoint.removeAll(registered);
+
+        assertThat(withoutRule).as("Endpoints sin caso de autorización en AuthorizationCoverageTest.rules()")
+                .isEmpty();
+        assertThat(withoutEndpoint).as("Casos de AuthorizationCoverageTest.rules() cuyo endpoint ya no existe")
+                .isEmpty();
+        assertThat(registered).as("Rutas de INFRASTRUCTURE que ya no existen").containsAll(INFRASTRUCTURE);
+        assertThat(rules()).extracting(Rule::endpoint).doesNotHaveDuplicates();
+    }
+
+    @Test
+    void everyEndpointAnswersEachCallerAsTheTableSays() throws Exception {
+        List<String> failures = new ArrayList<>();
+        for (Rule rule : rules()) {
+            for (Visibility visibility : Visibility.values()) {
+                if (!rule.perTrip() && visibility == Visibility.PUBLIC) {
+                    continue;
+                }
+                Expect expect = visibility == Visibility.PUBLIC ? rule.onPublic() : rule.onPrivate();
+                for (Caller caller : Caller.values()) {
+                    // Un dueño y un viaje nuevos en cada petición: ninguna depende de lo que hizo otra.
+                    UUID ownerId = user("USER");
+                    String owner = token(ownerId, "USER");
+                    Target target = rule.perTrip() ? createTrip(owner, visibility) : null;
+                    MockMvcTester.MockMvcRequestBuilder request = rule.request().apply(target);
+                    String token = switch (caller) {
+                        case ANONYMOUS -> null;
+                        case OWNER -> owner;
+                        case OTHER -> other;
+                        case ADMIN -> admin;
+                    };
+                    if (token != null) {
+                        request.header(HttpHeaders.AUTHORIZATION, "Bearer " + token);
+                    }
+                    int status = request.exchange().getResponse().getStatus();
+                    if (status != expect.of(caller)) {
+                        failures.add(rule.endpoint() + (rule.perTrip() ? " (viaje " + visibility + ")" : "")
+                                + " como " + caller + ": se esperaba " + expect.of(caller) + " y fue " + status);
+                    }
+                }
+            }
+        }
+        assertThat(failures).as("Respuestas que no coinciden con la tabla").isEmpty();
+    }
+
+    private Set<String> registeredEndpoints() {
+        Set<String> endpoints = new TreeSet<>();
+        for (Map.Entry<RequestMappingInfo, HandlerMethod> entry : mappings.getHandlerMethods().entrySet()) {
+            RequestMappingInfo info = entry.getKey();
+            Set<String> methods = info.getMethodsCondition().getMethods().stream().map(Enum::name)
+                    .collect(Collectors.toSet());
+            if (methods.isEmpty()) {
+                methods = Set.of("*");
+            }
+            for (String pattern : info.getPatternValues()) {
+                for (String method : methods) {
+                    endpoints.add(method + " " + pattern);
+                }
+            }
+        }
+        return endpoints;
+    }
+
+    private Target createTrip(String owner, Visibility visibility) throws Exception {
+        MvcTestResult created = mvc.post().uri("/api/v1/trips").header(HttpHeaders.AUTHORIZATION, "Bearer " + owner)
+                .contentType(MediaType.APPLICATION_JSON).content(tripBody(visibility.name())).exchange();
+        assertThat(created).hasStatus(HttpStatus.CREATED);
+        String body = created.getResponse().getContentAsString();
+        return new Target(JsonPath.read(body, "$.id"), JsonPath.read(body, "$.slug"));
+    }
+
+    /** Abre una sesión con contraseña y devuelve su cookie de refresh, que se rota en cada uso. */
+    private String loginCookie() {
+        MvcTestResult login = mvc.post().uri("/api/v1/auth/login").contentType(MediaType.APPLICATION_JSON)
+                .content(credentials(passwordUser)).exchange();
+        assertThat(login).hasStatus(HttpStatus.OK);
+        Cookie cookie = login.getResponse().getCookie(REFRESH_COOKIE);
+        assertThat(cookie).isNotNull();
+        return cookie.getValue();
+    }
+
+    private static String credentials(String email) {
+        return "{\"email\":\"" + email + "\",\"password\":\"" + PASSWORD + "\"}";
+    }
+
+    private static String tripBody(String visibility) {
+        return "{\"title\":\"Viaje\",\"kind\":\"JOURNEY\",\"visibility\":\"" + visibility + "\"}";
+    }
+
+    /** Un capítulo con dos paradas, con ids nuevos para no chocar con los de otro viaje. */
+    private String itinerary() {
+        Map<String, Object> chapter = new LinkedHashMap<>();
+        chapter.put("id", null);
+        chapter.put("title", "Costa");
+        chapter.put("color", "#c2410c");
+        chapter.put("stops", List.of(stop("reikiavik", -21.94, 64.14, null), stop("vik", -19.01, 63.42, "car")));
+        return json.writeValueAsString(Map.of("chapters", List.of(chapter)));
+    }
+
+    private static Map<String, Object> stop(String slug, double lng, double lat, String arrivalMode) {
+        Map<String, Object> stop = new LinkedHashMap<>();
+        stop.put("id", UUID.randomUUID().toString());
+        stop.put("slug", slug);
+        stop.put("name", slug);
+        stop.put("title", slug);
+        stop.put("country", "IS");
+        stop.put("coords", List.of(lng, lat));
+        stop.put("dayStart", 1);
+        stop.put("body", "");
+        stop.put("arrivalMode", arrivalMode);
+        stop.put("arrivalVia", List.of());
+        stop.put("photos", List.of());
+        return stop;
+    }
+
+    private UUID user(String role) {
+        UUID id = UUID.randomUUID();
+        jdbc.update("INSERT INTO app_user (id, email, role) VALUES (?, ?, ?)", id, "u-" + id + "@example.com", role);
+        return id;
+    }
+
+    private String token(UUID userId, String role) {
+        Instant now = Instant.now();
+        JwtClaimsSet claims = JwtClaimsSet.builder().issuer(issuer).subject(userId.toString()).issuedAt(now)
+                .expiresAt(now.plusSeconds(600)).claim("roles", List.of(role)).build();
+        return encoder.encode(JwtEncoderParameters.from(JwsHeader.with(SignatureAlgorithm.RS256).build(), claims))
+                .getTokenValue();
+    }
+}

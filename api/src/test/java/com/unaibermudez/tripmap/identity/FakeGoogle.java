@@ -30,10 +30,10 @@ import tools.jackson.databind.json.JsonMapper;
  * userinfo, con un {@code id_token} firmado RS256 con una clave de test. Uno
  * para toda la ejecución; cada login cambia los stubs de token y userinfo.
  */
-final class FakeGoogle {
+public final class FakeGoogle {
 
-    static final String CLIENT_ID = "test-client";
-    static final String CLIENT_SECRET = "test-secret";
+    public static final String CLIENT_ID = "test-client";
+    public static final String CLIENT_SECRET = "test-secret";
 
     private static FakeGoogle instance;
 
@@ -63,14 +63,14 @@ final class FakeGoogle {
         server.stubFor(get(urlEqualTo("/jwks")).willReturn(okJson(new JWKSet(key.toPublicJWK()).toString())));
     }
 
-    static synchronized FakeGoogle instance() {
+    public static synchronized FakeGoogle instance() {
         if (instance == null) {
             instance = new FakeGoogle();
         }
         return instance;
     }
 
-    String issuer() {
+    public String issuer() {
         return "http://localhost:" + server.port();
     }
 
@@ -78,7 +78,7 @@ final class FakeGoogle {
      * Lo que responderá Google al canjear el código: un {@code id_token} con
      * el {@code nonce} de la petición de autorización y estos datos.
      */
-    void willAuthenticate(String nonce, String subject, String email, boolean emailVerified) {
+    public void willAuthenticate(String nonce, String subject, String email, boolean emailVerified) {
         Map<String, Object> userInfo = Map.of("sub", subject, "email", email, "email_verified", emailVerified,
                 "name", "Persona de prueba");
         server.stubFor(post(urlPathEqualTo("/token")).willReturn(okJson(json.writeValueAsString(Map.of(

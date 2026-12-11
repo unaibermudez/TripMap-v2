@@ -99,6 +99,73 @@ class TripQuotaTest {
     }
 
     @Test
+    void aRefusedCreationLeavesNoTripAndConsumesNothing() throws Exception {
+        UUID user = user("USER");
+        String token = token(user, "USER");
+        assertThat(create(token)).hasStatus(HttpStatus.CREATED);
+        // Un alta que no pasa la validación no reserva nada.
+        assertThat(mvc.post().uri("/api/v1/trips").header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"title\":\"Plantilla\",\"kind\":\"TEMPLATE\",\"startDate\":\"2027-01-01\","
+                        + "\"visibility\":\"PRIVATE\"}")).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(used(user)).isEqualTo(1);
+        assertThat(create(token)).hasStatus(HttpStatus.CREATED);
+
+        String title = "Rechazado " + UUID.randomUUID();
+        assertThat(create(token, title)).hasStatus(HttpStatus.CONFLICT);
+        assertThat(create(token, title)).hasStatus(HttpStatus.CONFLICT);
+
+        // Ni el viaje ni la reserva: lo que ve el usuario y lo contado siguen en 2.
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM trip WHERE slug LIKE ?", Integer.class,
+                TripService.slugify(title) + "%")).isZero();
+        String list = mvc.get().uri("/api/v1/trips").header(HttpHeaders.AUTHORIZATION, "Bearer " + token).exchange()
+                .getResponse().getContentAsString();
+        assertThat(JsonPath.<Integer>read(list, "$.totalItems")).isEqualTo(2);
+        assertThat(used(user)).isEqualTo(2);
+    }
+
+    @Test
+    void oneUsersQuotaDoesNotAffectAnother() throws Exception {
+        UUID full = user("USER");
+        String fullToken = token(full, "USER");
+        assertThat(create(fullToken)).hasStatus(HttpStatus.CREATED);
+        assertThat(create(fullToken)).hasStatus(HttpStatus.CREATED);
+        assertThat(create(fullToken)).hasStatus(HttpStatus.CONFLICT);
+
+        UUID fresh = user("USER");
+        String freshToken = token(fresh, "USER");
+        assertThat(create(freshToken)).hasStatus(HttpStatus.CREATED);
+        assertThat(create(freshToken)).hasStatus(HttpStatus.CREATED);
+
+        assertThat(used(full)).isEqualTo(2);
+        assertThat(used(fresh)).isEqualTo(2);
+        assertThat(create(fullToken)).hasStatus(HttpStatus.CONFLICT);
+    }
+
+    /** La cuota cuenta viajes: con ella agotada, los que ya tienes se siguen editando. */
+    @Test
+    void atTheLimitExistingTripsCanStillBeEdited() throws Exception {
+        UUID user = user("USER");
+        String token = token(user, "USER");
+        String id = JsonPath.read(create(token).getResponse().getContentAsString(), "$.id");
+        assertThat(create(token)).hasStatus(HttpStatus.CREATED);
+
+        assertThat(mvc.patch().uri("/api/v1/trips/" + id).header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                .header(HttpHeaders.IF_MATCH, "\"0\"").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"title\":\"Cambiado\"}")).hasStatus(HttpStatus.OK);
+        String itinerary = """
+                {"chapters":[{"id":null,"title":"Costa","color":"#c2410c","stops":[
+                  {"id":"%s","slug":"reikiavik","name":"Reikiavik","title":"Reikiavik","country":"IS",
+                   "coords":[-21.94,64.14],"dayStart":1,"body":"","arrivalMode":null,"arrivalVia":[],"photos":[]}
+                ]}]}""".formatted(UUID.randomUUID());
+        assertThat(mvc.put().uri("/api/v1/trips/" + id + "/itinerary")
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + token).header(HttpHeaders.IF_MATCH, "\"1\"")
+                .contentType(MediaType.APPLICATION_JSON).content(itinerary)).hasStatus(HttpStatus.OK);
+
+        assertThat(used(user)).isEqualTo(2);
+    }
+
+    @Test
     void anAdminHasNoLimit() throws Exception {
         String token = token(user("ADMIN"), "ADMIN");
         for (int i = 0; i < 4; i++) {
