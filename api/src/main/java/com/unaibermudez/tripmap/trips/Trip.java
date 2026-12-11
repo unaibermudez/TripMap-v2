@@ -1,0 +1,168 @@
+package com.unaibermudez.tripmap.trips;
+
+import jakarta.persistence.CascadeType;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.Id;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.OrderBy;
+import jakarta.persistence.Table;
+import jakarta.persistence.Version;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.UpdateTimestamp;
+
+@Entity
+@Table(name = "trip")
+public class Trip {
+
+    public enum Kind {
+        JOURNEY,
+        TEMPLATE
+    }
+
+    public enum Visibility {
+        PRIVATE,
+        LINK,
+        PUBLIC
+    }
+
+    @Id
+    private UUID id;
+
+    // Solo el id: trips no depende de las clases de identity.
+    @Column(nullable = false)
+    private UUID ownerId;
+
+    @Column(nullable = false)
+    private String slug;
+
+    @Column(nullable = false)
+    private String title;
+
+    private String description;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private Kind kind;
+
+    private LocalDate startDate;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private Visibility visibility;
+
+    private boolean featured;
+
+    private UUID coverPhotoId;
+
+    private UUID sourceTripId;
+
+    // Envoltorio y no primitivo: con null, Spring Data sabe que el viaje es nuevo.
+    @Version
+    private Long version;
+
+    @CreationTimestamp
+    @Column(nullable = false, updatable = false)
+    private Instant createdAt;
+
+    @UpdateTimestamp
+    @Column(nullable = false)
+    private Instant updatedAt;
+
+    @OneToMany(mappedBy = "trip", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderBy("position")
+    private List<Chapter> chapters = new ArrayList<>();
+
+    protected Trip() {
+    }
+
+    public Trip(UUID ownerId, String slug, String title, Kind kind, Visibility visibility) {
+        this.id = UUID.randomUUID();
+        this.ownerId = ownerId;
+        this.slug = slug;
+        this.title = title;
+        this.kind = kind;
+        this.visibility = visibility;
+    }
+
+    public Chapter addChapter(int position, String title, String color) {
+        Chapter chapter = new Chapter(this, position, title, color);
+        chapters.add(chapter);
+        return chapter;
+    }
+
+    public UUID getId() {
+        return id;
+    }
+
+    public UUID getOwnerId() {
+        return ownerId;
+    }
+
+    public String getSlug() {
+        return slug;
+    }
+
+    public String getTitle() {
+        return title;
+    }
+
+    public String getDescription() {
+        return description;
+    }
+
+    public void setDescription(String description) {
+        this.description = description;
+    }
+
+    public Kind getKind() {
+        return kind;
+    }
+
+    public LocalDate getStartDate() {
+        return startDate;
+    }
+
+    public void setStartDate(LocalDate startDate) {
+        this.startDate = startDate;
+    }
+
+    public Visibility getVisibility() {
+        return visibility;
+    }
+
+    public boolean isFeatured() {
+        return featured;
+    }
+
+    public UUID getCoverPhotoId() {
+        return coverPhotoId;
+    }
+
+    public UUID getSourceTripId() {
+        return sourceTripId;
+    }
+
+    public Long getVersion() {
+        return version;
+    }
+
+    public Instant getCreatedAt() {
+        return createdAt;
+    }
+
+    public Instant getUpdatedAt() {
+        return updatedAt;
+    }
+
+    public List<Chapter> getChapters() {
+        return chapters;
+    }
+}

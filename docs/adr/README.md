@@ -7,4 +7,5 @@ slice donde se aplica. Las decisiones pendientes de ADR están marcadas con
 | ADR | Decisión | Estado |
 |---|---|---|
 | [0001](0001-monorepo.md) | Monorepo | Aceptada (2026-12-11) |
+| [0002](0002-fechas-relativas.md) | Fechas relativas | Aceptada (2026-12-11) |
 | [0003](0003-despliegue-aws.md) | Despliegue en AWS: EC2, Compose, Terraform, OIDC y SSM | Aceptada (2026-12-11) |

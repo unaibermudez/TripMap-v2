@@ -1,0 +1,48 @@
+name: Imagen PostGIS
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "docker/postgis/**"
+      - ".github/workflows/postgis-image.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  IMAGE: ghcr.io/unaibermudez/tripmap-postgis
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      # Las versiones salen de los ARG del Dockerfile para no escribirlas dos veces.
+      - id: versions
+        run: |
+          pg=$(grep -oP '^ARG PG_MAJOR=\K.+' docker/postgis/Dockerfile)
+          postgis=$(grep -oP '^ARG POSTGIS_VERSION=\K.+' docker/postgis/Dockerfile)
+          echo "tag=${pg}-${postgis}" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: docker/build-push-action@v6
+        with:
+          context: docker/postgis
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: |
+            ${{ env.IMAGE }}:${{ steps.versions.outputs.tag }}
+            ${{ env.IMAGE }}:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

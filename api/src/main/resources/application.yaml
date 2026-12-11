@@ -4,6 +4,12 @@ spring:
   mvc:
     problemdetails:
       enabled: true
+  jpa:
+    open-in-view: false
+    hibernate:
+      # El esquema lo crea Liquibase; Hibernate solo comprueba que las
+      # entidades coinciden con él y no arranca si divergen.
+      ddl-auto: validate
 
 management:
   endpoints:
