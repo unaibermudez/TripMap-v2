@@ -11,6 +11,11 @@ spring:
       # entidades coinciden con él y no arranca si divergen.
       ddl-auto: validate
 
+tripmap:
+  seed:
+    # Carga el viaje a Islandia si no existe (idempotente).
+    islandia: true
+
 management:
   endpoints:
     web:
