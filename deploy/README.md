@@ -75,6 +75,22 @@ Región por defecto: `eu-west-3` (París). Es una región UE sin activación pre
 
 10. **Primer despliegue.** Con `DEPLOY_ENABLED` en `true`: lanza a mano el workflow *Imagen PostGIS* (Actions, Run workflow, rama `main`), que publica también en ECR, y espera a que termine. Después, un push a `main` con la CI en verde despliega solo, o lanza *Despliegue* a mano. Comprueba `https://<dominio>/t/islandia-2026`.
 
+## Acceso con Google
+
+Opcional: sin `TRIPMAP_GOOGLE_CLIENT_ID` la app arranca igual y la web no pinta el botón. El proyecto de Google Cloud es gratis y, con solo `openid email profile`, la pantalla de consentimiento no necesita que Google la verifique (ADR 0005).
+
+1. En [console.cloud.google.com](https://console.cloud.google.com), crea un proyecto propio (por ejemplo `tripmap`).
+2. **Pantalla de consentimiento** (Google Auth Platform, Branding y Audience): tipo *External*, nombre de la app, correo de soporte y, en *Data Access*, solo los ámbitos `openid`, `.../auth/userinfo.email` y `.../auth/userinfo.profile`. Mientras esté en modo *Testing* solo entran los usuarios de prueba que añadas; publícala (*In production*) cuando quieras abrir el acceso.
+3. **Cliente OAuth** (Clients, Create client): tipo *Web application*, con estas URIs de redirección autorizadas:
+   - `http://localhost:8080/login/oauth2/code/google` (desarrollo)
+   - `https://<dominio>/login/oauth2/code/google` (producción)
+
+   No hacen falta orígenes de JavaScript: el baile lo hace el servidor.
+4. Copia el ID y el secreto del cliente a `TRIPMAP_GOOGLE_CLIENT_ID` y `TRIPMAP_GOOGLE_CLIENT_SECRET` en `/opt/tripmap/.env` (en local, como variables de entorno) y reinicia la app. El secreto no se sube a git.
+5. Comprueba que `https://<dominio>/api/v1/auth/providers` responde `{"google":true}`.
+
+Con el registro cerrado (`TRIPMAP_REGISTRATION_ENABLED=false`), Google no crea cuentas nuevas: solo entran, o se vinculan por email verificado, las que ya existen.
+
 ## Despliegue continuo
 
 `Despliegue` (`.github/workflows/deploy.yml`) se dispara cuando la CI de `main` termina en verde y solo actúa si `DEPLOY_ENABLED` es `true`. Un runner arm64 construye la imagen (`Dockerfile` de la raíz), la sube a ECR con la etiqueta del commit y `latest`, y un segundo job sube los ficheros de `deploy/` al bucket y lanza `remote-deploy.sh` en la instancia con SSM Run Command. Ese script baja la imagen, hace `docker compose up -d` y espera a que la app esté `healthy` (hasta 4 minutos). Si no lo está, vuelve a la imagen anterior (la de `APP_IMAGE` en el `.env`) y el job falla; en el primer despliegue no hay imagen anterior válida, así que solo falla. Tras un despliegue sano se borran las imágenes de la app salvo la actual y la anterior. El job muestra la salida del script. Solo hay un despliegue a la vez.

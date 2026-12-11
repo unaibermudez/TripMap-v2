@@ -22,6 +22,17 @@
         "required" : [ "accessToken", "expiresIn", "tokenType" ],
         "type" : "object"
       },
+      "AuthProvidersResponse" : {
+        "description" : "Formas de entrar además de email y contraseña",
+        "properties" : {
+          "google" : {
+            "description" : "Si está activo el acceso con Google (`GET /oauth2/authorization/google`)",
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "google" ],
+        "type" : "object"
+      },
       "ChapterDoc" : {
         "description" : "Un capítulo: un tramo del viaje con su color y sus paradas.",
         "properties" : {
@@ -632,6 +643,26 @@
           }
         },
         "summary" : "Cierra la sesión",
+        "tags" : [ "auth" ]
+      }
+    },
+    "/api/v1/auth/providers" : {
+      "get" : {
+        "description" : "Para saber si pintar el botón «Entrar con Google». El acceso con Google empieza en GET /oauth2/authorization/google, fuera de la API, y vuelve a /auth/callback con la cookie de refresh puesta, o a /login?error=<código>.",
+        "operationId" : "authProviders",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AuthProvidersResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Formas de entrar disponibles",
         "tags" : [ "auth" ]
       }
     },

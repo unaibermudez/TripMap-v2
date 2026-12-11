@@ -16,8 +16,17 @@ spring:
       ddl-auto: validate
 
 server:
-  # Detrás de Caddy: las URLs absolutas (og:url, og:image) usan el host público.
+  # Detrás de Caddy: las URLs absolutas (og:url, og:image, la redirección a
+  # Google) usan el host y el esquema públicos.
   forward-headers-strategy: framework
+  servlet:
+    session:
+      # Solo hay sesión HTTP durante el baile con Google (ADR 0005).
+      timeout: 10m
+      cookie:
+        http-only: true
+        # Lax y no Strict: la vuelta desde Google es una navegación entre sitios.
+        same-site: lax
 
 springdoc:
   swagger-ui:
@@ -52,6 +61,11 @@ tripmap:
     # `prod` está cerrada (application-prod.yaml); se abre con
     # TRIPMAP_REGISTRATION_ENABLED=true.
     enabled: true
+  google:
+    # Cliente OAuth de Google (deploy/README.md). Sin client-id el acceso con
+    # Google queda desactivado y la API arranca igual.
+    client-id: ${TRIPMAP_GOOGLE_CLIENT_ID:}
+    client-secret: ${TRIPMAP_GOOGLE_CLIENT_SECRET:}
 
 management:
   endpoints:

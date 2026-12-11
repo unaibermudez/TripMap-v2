@@ -54,6 +54,19 @@ public class AppUser {
         this.passwordHash = passwordHash;
     }
 
+    /** Alta con Google: sin contraseña y con el email ya verificado por Google. */
+    static AppUser verifiedWithoutPassword(String email, Instant verifiedAt) {
+        AppUser user = new AppUser(email, Role.USER);
+        user.emailVerifiedAt = verifiedAt;
+        return user;
+    }
+
+    void markEmailVerified(Instant at) {
+        if (emailVerifiedAt == null) {
+            emailVerifiedAt = at;
+        }
+    }
+
     public boolean isDisabled() {
         return disabledAt != null;
     }

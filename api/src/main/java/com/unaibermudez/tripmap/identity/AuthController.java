@@ -14,6 +14,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.annotation.CookieValue;
 import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
@@ -42,11 +43,23 @@ class AuthController {
     private final AuthService auth;
     private final SessionIssuer sessions;
     private final RegistrationProperties registration;
+    private final GoogleProperties google;
 
-    AuthController(AuthService auth, SessionIssuer sessions, RegistrationProperties registration) {
+    AuthController(AuthService auth, SessionIssuer sessions, RegistrationProperties registration,
+            GoogleProperties google) {
         this.auth = auth;
         this.sessions = sessions;
         this.registration = registration;
+        this.google = google;
+    }
+
+    @GetMapping("/providers")
+    @Operation(operationId = "authProviders", summary = "Formas de entrar disponibles",
+            description = "Para saber si pintar el botón «Entrar con Google». El acceso con Google empieza en "
+                    + "GET /oauth2/authorization/google, fuera de la API, y vuelve a /auth/callback con la "
+                    + "cookie de refresh puesta, o a /login?error=<código>.")
+    AuthProvidersResponse providers() {
+        return new AuthProvidersResponse(google.enabled());
     }
 
     @PostMapping("/register")
