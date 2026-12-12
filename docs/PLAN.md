@@ -581,6 +581,16 @@ que entra está en este plan; esto es lo que se descarta y por qué:
     recibe los ids de los capítulos nuevos y los slugs asignados
     (`adoptSaved`); si no, el siguiente guardado duplicaría esos capítulos.
   - Un itinerario sin paradas no abre el visor: mensaje con enlace al editor.
+- **2.6** (2026-12-12) E2E del criterio de hecho (`editor-flow.spec.ts`): desde
+  «Mis viajes», 3 capítulos y 10 paradas con buscador y clic en el mapa, guardar
+  y recorrerlas en el visor; `MilestoneTwoAcceptanceTest` en la API. Encontró que
+  el mapa del editor tenía altura 0 (la hoja de MapLibre fuerza `position:
+  relative`). Review de M2 aplicada: «Sobrescribir» marca como nuevos los
+  capítulos borrados en el servidor, guardar viaje e itinerario se serializa,
+  colocar con clic solo si la parada no tiene coordenadas («Mover en el mapa»),
+  `TripDetails.canEdit` para no abrir el editor en viajes ajenos, `/geocode` a 10
+  por minuto, caché sin `limit` en la clave con purga a 90 días y búsquedas
+  iguales agrupadas.
 - **2.7** (2026-12-12) Descartado en M2: el visor no admite cambiar de viaje sin
   recrear el mapa (`MapView` lee las fuentes al crearlo y el store fija el viaje),
   así que la vista previa en vivo exige un cambio mediano. Se ve con
