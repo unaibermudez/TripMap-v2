@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { TripView } from '@/api/client';
-import { tripFromApi } from '@/lib/apiTrip';
+import { tripFromApi, tripFromItinerary } from '@/lib/apiTrip';
 import { TripDataError } from '@/lib/loader';
 import { islandia, islandiaGeometries } from '@/fixtures/islandia';
 import { islandiaTripGeometry, islandiaTripView } from '@/fixtures/islandiaApi';
@@ -40,5 +40,23 @@ describe('tripFromApi', () => {
     const view: TripView = { ...islandiaTripView, title: '' };
 
     expect(() => tripFromApi(view, islandiaTripGeometry)).toThrow(TripDataError);
+  });
+});
+
+describe('tripFromItinerary', () => {
+  it('da el mismo viaje que la vista pública, sin geometrías de carretera', () => {
+    const loaded = tripFromItinerary({ title: islandiaTripView.title, startDate: islandiaTripView.startDate }, islandiaTripView.itinerary);
+
+    expect(loaded?.trip).toEqual(tripFromApi(islandiaTripView, islandiaTripGeometry).trip);
+    expect(loaded?.geometries).toEqual({});
+  });
+
+  it('un itinerario sin paradas no se puede ver', () => {
+    expect(tripFromItinerary({ title: 'Nuevo', startDate: null }, { chapters: [] })).toBeNull();
+  });
+
+  it('una plantilla sin fecha de inicio no la lleva', () => {
+    const loaded = tripFromItinerary({ title: 'Plantilla', startDate: null }, islandiaTripView.itinerary);
+    expect(loaded?.trip.startDate).toBeUndefined();
   });
 });

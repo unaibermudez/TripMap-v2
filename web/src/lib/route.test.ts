@@ -244,3 +244,26 @@ describe('tripBounds', () => {
 });
 
 
+
+describe('viajes mínimos del editor', () => {
+  it('una sola parada no tiene tramos y su encuadre es el punto', () => {
+    const trip = loadTrip({ title: 'Uno', chapters: [{ id: 'u', title: 'U', color: '#c2410c', stops: [stop('a', [-20, 64])] }] });
+    const legs = legGeometries(trip, {});
+    expect(legs).toEqual([]);
+    expect(tripBounds(trip, legs)).toEqual([-20, 64, -20, 64]);
+  });
+
+  it('dos paradas en el mismo sitio dan un tramo finito, por spline y por arco', () => {
+    const trip = loadTrip({
+      title: 'Mismo sitio',
+      chapters: [
+        { id: 'u', title: 'U', color: '#c2410c', stops: [stop('a', [-20, 64])] },
+        { id: 'v', title: 'V', color: '#0f766e', stops: [stop('b', [-20, 64], { arrivalMode: 'car' }), stop('c', [-20, 64], { arrivalMode: 'plane' })] },
+      ],
+    });
+    const legs = legGeometries(trip, {});
+    expect(legs).toHaveLength(2);
+    expect(legs.flat().flat().every(Number.isFinite)).toBe(true);
+    expect(tripBounds(trip, legs).every(Number.isFinite)).toBe(true);
+  });
+});

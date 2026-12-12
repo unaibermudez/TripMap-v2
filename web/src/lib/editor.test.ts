@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import {
   addChapter,
+  adoptSaved,
   addStop,
   fromDocument,
   locateError,
@@ -102,6 +103,41 @@ describe('fromDocument y toInput', () => {
     moveStop(draft, 'a', 'down');
     updateChapter(draft, 'norte', { title: 'X' });
     expect(draft).toEqual(before);
+  });
+});
+
+describe('adoptSaved', () => {
+  /** Lo que respondería el servidor a `toInput(sent)`: ids nuevos para los capítulos sin id. */
+  function savedFor(sent: Draft): ItineraryDocument {
+    const input = toInput(sent);
+    return { chapters: input.chapters.map(({ id, ...chapter }, i) => ({ ...chapter, subtitle: chapter.subtitle ?? null, id: id ?? `srv-${i}` })) };
+  }
+
+  it('da a lo editado en vuelo los ids de los capítulos nuevos y los slugs de las paradas nuevas', () => {
+    const sent = addStop(addChapter(fromDocument(document()), sequence('local')), 'local', sequence('e'));
+    const sentWithName = updateStop(sent, 'e', { name: 'Vík' });
+    const current = addStop(updateStop(sentWithName, 'e', { name: 'Otro nombre' }), 'local', sequence('f'));
+
+    const adopted = adoptSaved(current, sentWithName, savedFor(sentWithName));
+    expect(adopted.chapters.map((c) => [c.id, c.isNew])).toEqual([
+      ['norte', false],
+      ['sur', false],
+      ['srv-2', false],
+    ]);
+    // El nombre editado en vuelo se queda; el slug es el que guardó el servidor.
+    expect(stopById(adopted, 'e')).toMatchObject({ name: 'Otro nombre', slug: 'vik' });
+    // La parada creada en vuelo sigue sin slug: lo recibirá al guardarse.
+    expect(stopById(adopted, 'f')?.slug).toBe('');
+  });
+
+  it('no toca los capítulos nuevos que no se enviaron ni los borrados en vuelo', () => {
+    const sent = fromDocument(document());
+    const current = removeChapter(addChapter(sent, sequence('n1')), 'sur');
+    const adopted = adoptSaved(current, sent, savedFor(sent));
+    expect(adopted.chapters.map((c) => [c.id, c.isNew])).toEqual([
+      ['norte', false],
+      ['n1', true],
+    ]);
   });
 });
 

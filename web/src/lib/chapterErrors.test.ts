@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { chapterErrors } from '@/lib/chapterErrors';
+import { chapterErrors, firstError, locatedErrors } from '@/lib/chapterErrors';
 import { addChapter, addStop, fromDocument, type Draft } from '@/lib/editor';
 import type { ServerError } from '@/lib/editorStore';
 
@@ -49,5 +49,26 @@ describe('chapterErrors', () => {
     const draft = addChapter(EMPTY, () => 'c1');
     const server: ServerError = { pointer: '/chapters/0/stops/0/photos', message: 'x', chapterId: 'c1', stopId: 's1', field: 'photos' };
     expect(chapterErrors(draft, [server]).byStop['s1']?.general).toBe('x');
+  });
+});
+
+describe('firstError', () => {
+  const draft = addStop(addStop(addChapter(addStop(addChapter(EMPTY, () => 'c1'), 'c1', () => 's1'), () => 'c2'), 'c2', () => 's2'), 'c2', () => 's3');
+  const at = (chapterId: string | null, stopId: string | null) => ({ chapterId, stopId, field: null });
+
+  it('sigue el orden del itinerario: capítulo y, dentro, el propio capítulo antes que sus paradas', () => {
+    expect(firstError(draft, [at('c2', 's3'), at('c2', 's2'), at('c2', null)])).toEqual(at('c2', null));
+    expect(firstError(draft, [at('c2', 's3'), at('c1', 's1')])).toEqual(at('c1', 's1'));
+    expect(firstError(draft, [at('c2', 's3'), at('c2', 's2')])).toEqual(at('c2', 's2'));
+  });
+
+  it('salta los errores del viaje y los de capítulos que ya no están', () => {
+    expect(firstError(draft, [at(null, null), at('otro', null), at('c2', 's3')])).toEqual(at('c2', 's3'));
+    expect(firstError(draft, [at(null, null)])).toBeNull();
+    expect(firstError(draft, [])).toBeNull();
+  });
+
+  it('con locatedErrors señala el primer capítulo incompleto del borrador', () => {
+    expect(firstError(draft, locatedErrors(draft, []))).toMatchObject({ chapterId: 'c1', stopId: null });
   });
 });

@@ -560,6 +560,22 @@ que entra está en este plan; esto es lo que se descarta y por qué:
   (503 si la espera pasa de 2 s) y 30 búsquedas por minuto y usuario. Devuelve
   `coords` en `[lng, lat]`, como las paradas. Desviación: el límite por usuario
   lo aplica el controlador, porque el filtro corre antes de la autenticación.
+- **2.5** (2026-12-12) Guardar el itinerario: «Guardar» hace `PUT` con
+  `If-Match` y el estado se ve («Cambios sin guardar», «Guardando…»,
+  «Guardado»). Con errores del cliente no envía y muestra «N errores», que
+  lleva al primero. El 412 abre un aviso con «Recargar la versión guardada» y
+  «Sobrescribir con mis cambios» (GET para el ETag y otra vez el PUT); el 422
+  pinta cada puntero en su campo y abre la primera parada; red, 5xx y 428 dan
+  un error reintentable. Aviso al salir con cambios (`useBlocker` y
+  `beforeunload`). Vista del dueño en `/mis-viajes/:id/ver` con los endpoints
+  privados y sin geometrías de carretera (spline o arco), con «Ver» en «Mis
+  viajes» y «Ver en el visor» en el editor. Desviaciones:
+  - Las acciones de guardado viven en el store y reciben un `ItineraryApi`
+    (`api/itinerary.ts`), para probarlas sin red.
+  - Lo editado con el PUT en vuelo se conserva: el borrador sigue sucio y
+    recibe los ids de los capítulos nuevos y los slugs asignados
+    (`adoptSaved`); si no, el siguiente guardado duplicaría esos capítulos.
+  - Un itinerario sin paradas no abre el visor: mensaje con enlace al editor.
 - **2.7** (2026-12-12) Descartado en M2: el visor no admite cambiar de viaje sin
   recrear el mapa (`MapView` lee las fuentes al crearlo y el store fija el viaje),
   así que la vista previa en vivo exige un cambio mediano. Se ve con
