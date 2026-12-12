@@ -554,3 +554,13 @@ que entra está en este plan; esto es lo que se descarta y por qué:
   primera) y Markdown con vista previa. Los errores de cliente y servidor van a
   su campo y marcan la fila. Desviación: `arrivalVia` solo se cuenta y se vacía;
   editarlo queda para el mapa.
+- **2.4a** (2026-12-12) `GET /api/v1/geocode?q=&limit=` en el módulo nuevo
+  `geocoding`: proxy de Nominatim con User-Agent propio, caché permanente en
+  `geocode_cache` (también los vacíos), un turno por segundo para toda la app
+  (503 si la espera pasa de 2 s) y 30 búsquedas por minuto y usuario. Devuelve
+  `coords` en `[lng, lat]`, como las paradas. Desviación: el límite por usuario
+  lo aplica el controlador, porque el filtro corre antes de la autenticación.
+- **2.7** (2026-12-12) Descartado en M2: el visor no admite cambiar de viaje sin
+  recrear el mapa (`MapView` lee las fuentes al crearlo y el store fija el viaje),
+  así que la vista previa en vivo exige un cambio mediano. Se ve con
+  «Ver en el visor».

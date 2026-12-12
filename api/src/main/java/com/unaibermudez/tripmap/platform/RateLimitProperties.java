@@ -4,12 +4,12 @@ import java.time.Duration;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 /**
- * Límites de peticiones en las rutas de autenticación. Cada regla es una
+ * Límites de peticiones (rutas de autenticación y geocodificación). Cada regla es una
  * capacidad que se recupera de forma continua a lo largo del periodo.
  */
 @ConfigurationProperties("tripmap.rate-limit")
 public record RateLimitProperties(boolean enabled, Rule loginIp, Rule loginEmail, Rule loginEmailIp, Rule register, Rule refresh,
-        Rule oauth) {
+        Rule oauth, Rule geocode) {
 
     public record Rule(int capacity, Duration period) {
     }
