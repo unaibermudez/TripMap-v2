@@ -178,6 +178,8 @@ class AuthorizationCoverageTest {
                 // La cuenta y «Mis viajes»: solo con token.
                 new Rule("GET /api/v1/me", protectedEndpoint, null, t -> mvc.get().uri("/api/v1/me")),
                 new Rule("GET /api/v1/trips", protectedEndpoint, null, t -> mvc.get().uri("/api/v1/trips")),
+                new Rule("GET /api/v1/geocode", new Expect(401, 503, 503, 503), null, // 503: base-url de test sin servidor,
+                        t -> mvc.get().uri("/api/v1/geocode?q=reikiavik")),
                 new Rule("POST /api/v1/trips", new Expect(401, 201, 201, 201), null,
                         t -> mvc.post().uri("/api/v1/trips").contentType(MediaType.APPLICATION_JSON)
                                 .content(tripBody("PRIVATE"))),

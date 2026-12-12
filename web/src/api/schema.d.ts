@@ -104,6 +104,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/geocode": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Busca lugares por nombre
+         * @description Proxy de Nominatim con caché permanente. Los resultados llevan `coords` como [lng, lat], listas para una parada.
+         */
+        get: operations["geocode"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me": {
         parameters: {
             query?: never;
@@ -285,6 +305,32 @@ export interface components {
             title: string;
             /** @enum {string} */
             visibility: "PRIVATE" | "LINK" | "PUBLIC";
+        };
+        /** @description Un lugar encontrado por la geocodificación. */
+        GeocodeResult: {
+            /**
+             * @description [lng, lat], como GeoJSON y como `coords` de una parada: se puede copiar tal cual.
+             * @example [
+             *       -21.94,
+             *       64.14
+             *     ]
+             */
+            coords: number[];
+            /**
+             * @description Código ISO 3166-1 alfa-2 en mayúsculas, el mismo formato que `country` de una parada; nulo si Nominatim no lo da.
+             * @example IS
+             */
+            country?: string | null;
+            /**
+             * @description Nombre completo, con la jerarquía de regiones.
+             * @example Reikiavik, Capital Region, Islandia
+             */
+            displayName: string;
+            /**
+             * @description Nombre corto del lugar.
+             * @example Reikiavik
+             */
+            name: string;
         };
         /** @description El itinerario de un viaje: capítulos en orden, cada uno con sus paradas. */
         ItineraryDocument: {
@@ -707,6 +753,58 @@ export interface operations {
             };
             /** @description Demasiadas peticiones; `Retry-After` dice cuánto esperar */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    geocode: {
+        parameters: {
+            query: {
+                /** @description Texto a buscar, de 2 a 200 caracteres una vez recortado. */
+                q: string;
+                /** @description Máximo de resultados, de 1 a 10. */
+                limit?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hasta `limit` lugares; la lista puede estar vacía */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GeocodeResult"][];
+                };
+            };
+            /** @description `q` o `limit` fuera de rango */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Demasiadas búsquedas de este usuario */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Nominatim no disponible (`geocoding-unavailable`) */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
