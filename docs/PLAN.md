@@ -542,3 +542,9 @@ que entra está en este plan; esto es lo que se descarta y por qué:
   editor aparte del visor, con los errores del servidor guardados por ids.
   Desviaciones: subir y bajar no cruza capítulos; la primera parada pierde el
   modo de llegada tras cada operación.
+- **2.2** (2026-12-12) Editor en `/mis-viajes/:id/editar`: carga el viaje y
+  el itinerario con sesión; formulario del viaje con `PATCH` (merge patch con
+  solo lo cambiado e `If-Match`) y capítulos con título, subtítulo, color,
+  orden y borrado sobre el store del editor. Enlace «Editar» en «Mis viajes».
+  Desviación: el `PATCH` y el `PUT` del itinerario comparten versión, así que
+  el store la actualiza tras guardar los datos del viaje.
