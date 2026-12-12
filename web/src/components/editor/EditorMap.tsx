@@ -13,6 +13,7 @@ import {
   editorLayers,
   editorLegs,
   editorStops,
+  placementTarget,
   roundCoords,
   stopCoordsOf,
   stopIdOf,
@@ -28,7 +29,8 @@ const SELECT_ZOOM = 6;
 export function EditorMap() {
   const store = useEditorStoreApi();
   const containerRef = useRef<HTMLDivElement>(null);
-  const needsPlacing = useEditorStore((s) => s.selectedStopId !== null && stopCoordsOf(s.draft, s.selectedStopId) === null);
+  const needsPlacing = useEditorStore((s) => placementTarget(s.draft, s.selectedStopId, s.placing) !== null);
+  const moving = useEditorStore((s) => s.placing);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -48,7 +50,8 @@ export function EditorMap() {
     let isOverStop = false;
 
     const applyCursor = () => {
-      map.getCanvas().style.cursor = isOverStop ? 'pointer' : store.getState().selectedStopId === null ? '' : 'crosshair';
+      const { draft, selectedStopId, placing } = store.getState();
+      map.getCanvas().style.cursor = isOverStop ? 'pointer' : placementTarget(draft, selectedStopId, placing) === null ? '' : 'crosshair';
     };
 
     const pushData = () => {
@@ -80,16 +83,14 @@ export function EditorMap() {
 
     map.on('click', (event: MapMouseEvent) => {
       if (!isReady) return;
-      const { selectStop, updateStop } = store.getState();
+      const { selectStop, placeSelected } = store.getState();
       const hit = map.queryRenderedFeatures(event.point, { layers: [...EDITOR_STOP_LAYER_IDS] })[0];
       const stopId = stopIdOf(hit?.properties);
       if (stopId !== null) {
         selectStop(stopId);
         return;
       }
-      const { selectedStopId } = store.getState();
-      if (selectedStopId === null) return;
-      updateStop(selectedStopId, { coords: roundCoords(event.lngLat.lng, event.lngLat.lat) });
+      placeSelected(roundCoords(event.lngLat.lng, event.lngLat.lat));
     });
     map.on('mouseenter', EDITOR_LAYER.stops, () => {
       isOverStop = true;
@@ -105,9 +106,11 @@ export function EditorMap() {
       if (!isReady) return;
       const selectionChanged = state.selectedStopId !== previous.selectedStopId;
       const draftChanged = state.draft !== previous.draft;
+      const placingChanged = state.placing !== previous.placing;
+      if (placingChanged) applyCursor();
       if (!selectionChanged && !draftChanged) return;
       pushData();
-      if (selectionChanged) applyCursor();
+      if (selectionChanged || draftChanged) applyCursor();
 
       const target = stopCoordsOf(state.draft, state.selectedStopId);
       if (target === null) return;
@@ -119,7 +122,14 @@ export function EditorMap() {
       }
     });
 
+    // Escape sale del modo «Mover en el mapa».
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') store.getState().cancelPlacing();
+    };
+    document.addEventListener('keydown', onKeyDown);
+
     return () => {
+      document.removeEventListener('keydown', onKeyDown);
       unsubscribe();
       map.remove();
     };
@@ -130,7 +140,7 @@ export function EditorMap() {
       <div ref={containerRef} className="absolute inset-0" />
       {needsPlacing ? (
         <p role="status" className="pointer-events-none absolute left-3 top-3 rounded-[3px] border border-hairline bg-black/70 px-3 py-2 text-sm text-title">
-          Haz clic en el mapa para colocar la parada
+          {moving ? 'Haz clic en el mapa para mover la parada (Esc cancela)' : 'Haz clic en el mapa para colocar la parada'}
         </p>
       ) : null}
     </div>

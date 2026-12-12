@@ -47,7 +47,8 @@ export function SaveControls({ api }: { api: ItineraryApi }) {
   const serverErrors = useEditorStore((s) => s.serverErrors);
   const errorCount = useMemo(() => locatedErrors(draft, serverErrors).length, [draft, serverErrors]);
 
-  const busy = status === 'saving' || status === 'reloading';
+  const tripSaving = useEditorStore((s) => s.tripStatus === 'saving');
+  const busy = status === 'saving' || status === 'reloading' || tripSaving;
   const label = saveLabel(status, dirty);
 
   const showFirstError = () => {

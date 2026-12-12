@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { DraftStop, IdGenerator, ItineraryDocument, ItineraryInput } from '@/lib/editor';
 import type { ItineraryApi, LoadResult, PutResult } from '@/lib/itinerarySave';
+import type { TripDetails, TripPatch } from '@/lib/tripPatch';
+import type { TripApi, TripPatchResult } from '@/lib/tripSave';
 import { createEditorStore, type EditorStore } from '@/lib/editorStore';
 
 function stop(id: string, extra: Partial<DraftStop> = {}): DraftStop {
@@ -165,14 +167,124 @@ describe('markSaved', () => {
   });
 });
 
-describe('setVersion', () => {
-  it('cambia la versión sin tocar el borrador ni marcarlo como sucio', () => {
+describe('saveTripDetails', () => {
+  const trip = { id: 't', title: 'Nuevo' } as TripDetails;
+
+  function tripApi(overrides: Partial<TripApi> = {}) {
+    const patches: { patch: TripPatch; version: string; resolve: (r: TripPatchResult) => void }[] = [];
+    const api: TripApi = {
+      patch: (patch, version) => new Promise<TripPatchResult>((resolve) => patches.push({ patch, version, resolve })),
+      load: () => Promise.resolve({ kind: 'loaded', trip: { ...trip, title: 'Del servidor' }, version: '"v7"' }),
+      ...overrides,
+    };
+    return { api, patches };
+  }
+
+  it('envía con la versión del store y, al guardar, la adopta sin tocar el borrador', async () => {
     const store = createEditorStore(DOC, '"v1"');
     const draft = store.getState().draft;
-    store.getState().setVersion('"v2"');
-    expect(store.getState().version).toBe('"v2"');
-    expect(store.getState().draft).toBe(draft);
+    const { api, patches } = tripApi();
+    const saving = store.getState().saveTripDetails(api, { title: 'Nuevo' });
+    expect(store.getState().tripStatus).toBe('saving');
+    expect(patches[0]?.version).toBe('"v1"');
+    patches[0]?.resolve({ kind: 'saved', trip, version: '"v2"' });
+    expect(await saving).toEqual({ kind: 'saved', trip });
+    expect(store.getState()).toMatchObject({ version: '"v2"', tripStatus: 'saved', dirty: false, draft });
+  });
+
+  it('no corre a la vez que un guardado del itinerario, ni al revés', async () => {
+    const store = makeStore();
+    store.getState().updateStop('a', { name: 'X' });
+    const itinerary = fakeApi();
+    const saving = store.getState().save(itinerary.api);
+    const { api, patches } = tripApi();
+    expect(await store.getState().saveTripDetails(api, { title: 'N' })).toBeNull();
+    expect(patches).toHaveLength(0);
+    const put = await vi.waitFor(() => nextPut(itinerary.puts));
+    put.resolve({ kind: 'saved', document: savedFrom(put.input), version: '"v2"' });
+    await saving;
+
+    const trips = tripApi();
+    const tripSaving = store.getState().saveTripDetails(trips.api, { title: 'N' });
+    store.getState().updateStop('b', { name: 'Y' });
+    await store.getState().save(itinerary.api);
+    expect(itinerary.puts).toHaveLength(1);
+    trips.patches[0]?.resolve({ kind: 'saved', trip, version: '"v3"' });
+    await tripSaving;
+  });
+
+  it('ante un 412 relee el viaje, conserva el itinerario y reintenta con la versión leída', async () => {
+    const store = makeStore();
+    store.getState().updateStop('a', { name: 'Editada' });
+    const { api, patches } = tripApi();
+    const saving = store.getState().saveTripDetails(api, { title: 'Nuevo' });
+    patches[0]?.resolve({ kind: 'conflict' });
+    const outcome = await saving;
+    expect(outcome).toMatchObject({ kind: 'conflict', trip: { title: 'Del servidor' } });
+    expect(store.getState()).toMatchObject({ tripStatus: 'conflict', version: '"v1"', dirty: true });
+    expect(store.getState().draft.chapters[0]?.stops[0]?.name).toBe('Editada');
+
+    const retry = store.getState().saveTripDetails(api, { title: 'Nuevo' });
+    expect(patches[1]?.version).toBe('"v7"');
+    patches[1]?.resolve({ kind: 'saved', trip, version: '"v8"' });
+    await retry;
+    expect(store.getState()).toMatchObject({ version: '"v8"', tripRetryVersion: null, tripStatus: 'saved' });
+  });
+
+  it('guarda los errores por campo, los mensajes y los fallos de red', async () => {
+    const store = makeStore();
+    const { api, patches } = tripApi();
+    const invalid = store.getState().saveTripDetails(api, { title: '' });
+    patches[0]?.resolve({ kind: 'invalid', fields: { title: 'Obligatorio' }, message: null });
+    expect(await invalid).toBeNull();
+    expect(store.getState()).toMatchObject({ tripStatus: 'invalid', tripFields: { title: 'Obligatorio' } });
+
+    const down: TripApi = { patch: () => Promise.reject(new TypeError('x')), load: () => Promise.reject(new TypeError('x')) };
+    await store.getState().saveTripDetails(down, { title: 'N' });
+    expect(store.getState()).toMatchObject({ tripStatus: 'failed', tripFields: {} });
+    expect(store.getState().tripMessage).toBeTruthy();
+  });
+});
+
+describe('modo «Mover en el mapa»', () => {
+  it('una parada con coordenadas no se mueve con un clic suelto', () => {
+    const store = makeStore();
+    store.getState().selectStop('a');
+    store.getState().placeSelected([1, 2]);
+    expect(store.getState().draft.chapters[0]?.stops[0]?.coords).toEqual([-20, 64]);
     expect(store.getState().dirty).toBe(false);
+  });
+
+  it('con el modo activo, un clic la mueve y el modo termina', () => {
+    const store = makeStore();
+    store.getState().selectStop('a');
+    store.getState().startPlacing();
+    store.getState().placeSelected([1, 2]);
+    expect(store.getState().draft.chapters[0]?.stops[0]?.coords).toEqual([1, 2]);
+    expect(store.getState().placing).toBe(false);
+    store.getState().placeSelected([3, 4]);
+    expect(store.getState().draft.chapters[0]?.stops[0]?.coords).toEqual([1, 2]);
+  });
+
+  it('una parada sin coordenadas se coloca con un clic', () => {
+    const store = makeStore();
+    store.getState().updateStop('a', { coords: [] });
+    store.getState().selectStop('a');
+    store.getState().placeSelected([5, 6]);
+    expect(store.getState().draft.chapters[0]?.stops[0]?.coords).toEqual([5, 6]);
+  });
+
+  it('Escape (cancelPlacing) y cambiar de parada salen del modo; sin selección no empieza', () => {
+    const store = makeStore();
+    store.getState().startPlacing();
+    expect(store.getState().placing).toBe(false);
+    store.getState().selectStop('a');
+    store.getState().startPlacing();
+    store.getState().cancelPlacing();
+    expect(store.getState().placing).toBe(false);
+    store.getState().startPlacing();
+    store.getState().selectStop('b');
+    expect(store.getState().placing).toBe(false);
   });
 });
 
@@ -311,6 +423,19 @@ describe('conflicto (412)', () => {
     put.resolve({ kind: 'saved', document: savedFrom(put.input), version: '"v10"' });
     await overwriting;
     expect(store.getState()).toMatchObject({ saveStatus: 'saved', dirty: false, version: '"v10"' });
+  });
+
+  it('sobrescribir crea de nuevo los capítulos que el servidor ya no tiene', async () => {
+    // El servidor de `conflicted` solo conserva el capítulo «sur».
+    const { store, api, puts } = await conflicted();
+    const overwriting = store.getState().overwrite(api);
+    await vi.waitFor(() => expect(puts).toHaveLength(2));
+    const put = nextPut(puts);
+    expect(put.input.chapters.map((c) => c.id)).toEqual([undefined, 'sur']);
+    expect(store.getState().draft.chapters.map((c) => c.isNew)).toEqual([true, false]);
+    put.resolve({ kind: 'saved', document: savedFrom(put.input), version: '"v10"' });
+    await overwriting;
+    expect(store.getState().saveStatus).toBe('saved');
   });
 
   it('si no se puede leer la versión actual, sigue en conflicto con el mensaje', async () => {

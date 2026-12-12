@@ -1,13 +1,12 @@
 import { useState, type FormEvent } from 'react';
-import { api } from '@/api/client';
+import { tripApi } from '@/api/trip';
 import { Field, FormError } from '@/components/Field';
-import { useEditorStoreApi } from '@/components/editor/EditorStoreProvider';
+import { useEditorStore, useEditorStoreApi } from '@/components/editor/EditorStoreProvider';
 import { buttonClass, inputClass } from '@/components/SiteHeader';
 import { kindLabel, visibilityLabel, type TripKind, type TripVisibility } from '@/lib/tripList';
 import {
   buildPatch,
   formValues,
-  patchFailure,
   validateTripForm,
   type TripDetails,
   type TripFormValues,
@@ -24,9 +23,10 @@ export function TripForm({ trip, onSaved }: TripFormProps) {
   const [saved, setSaved] = useState<TripDetails>(trip);
   const [values, setValues] = useState<TripFormValues>(() => formValues(trip));
   const [fields, setFields] = useState<Record<string, string>>({});
-  const [error, setError] = useState<string | null>(null);
-  const [conflict, setConflict] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const tripStatus = useEditorStore((s) => s.tripStatus);
+  const message = useEditorStore((s) => s.tripMessage);
+  // El PATCH y el PUT del itinerario comparten versión: mientras uno guarda, el otro espera.
+  const busy = useEditorStore((s) => s.tripStatus === 'saving' || s.saveStatus === 'saving' || s.saveStatus === 'reloading');
   const [done, setDone] = useState(false);
 
   const set = <K extends keyof TripFormValues>(key: K, value: TripFormValues[K]) => {
@@ -36,8 +36,6 @@ export function TripForm({ trip, onSaved }: TripFormProps) {
 
   async function submit(event: FormEvent): Promise<void> {
     event.preventDefault();
-    setError(null);
-    setConflict(false);
     setDone(false);
     const invalid = validateTripForm(values);
     setFields(invalid);
@@ -47,28 +45,17 @@ export function TripForm({ trip, onSaved }: TripFormProps) {
       setDone(true);
       return;
     }
-    setBusy(true);
-    const { data, response, error: body } = await api.PATCH('/api/v1/trips/{id}', {
-      params: { path: { id: saved.id }, header: { 'If-Match': store.getState().version } },
-      body: patch,
-      // El valor por defecto sería application/json; el servidor solo acepta merge patch.
-      headers: { 'Content-Type': 'application/merge-patch+json' },
-    });
-    setBusy(false);
-    if (data === undefined) {
-      const failure = patchFailure(response.status, body);
-      if (failure.kind === 'conflict') setConflict(true);
-      else if (failure.kind === 'invalid') {
-        setFields(failure.fields);
-        setError(failure.message);
-      } else setError(failure.message);
-      return;
+    const outcome = await store.getState().saveTripDetails(tripApi(saved.id), patch);
+    const { tripStatus, tripFields } = store.getState();
+    if (tripStatus === 'invalid') setFields(tripFields);
+    if (outcome === null) return;
+    // Con un conflicto, el formulario conserva lo escrito y se compara con la versión que hay ahora en el servidor.
+    setSaved(outcome.trip);
+    if (outcome.kind === 'saved') {
+      setValues(formValues(outcome.trip));
+      setDone(true);
+      onSaved(outcome.trip);
     }
-    store.getState().setVersion(response.headers.get('ETag') ?? `"${data.version}"`);
-    setSaved(data);
-    setValues(formValues(data));
-    setDone(true);
-    onSaved(data);
   }
 
   return (
@@ -111,14 +98,11 @@ export function TripForm({ trip, onSaved }: TripFormProps) {
         </label>
         <Field label="Fecha de inicio (opcional)" type="date" value={values.startDate} onChange={(e) => set('startDate', e.target.value)} error={fields['startDate']} />
       </div>
-      <FormError message={error} />
-      {conflict ? (
-        <div role="alert" className="flex flex-wrap items-center gap-3 text-sm text-red-300">
-          <span>Alguien ha cambiado el viaje; recarga.</span>
-          <button type="button" className={buttonClass} onClick={() => window.location.reload()}>
-            Recargar
-          </button>
-        </div>
+      <FormError message={tripStatus === 'invalid' || tripStatus === 'failed' ? message : null} />
+      {tripStatus === 'conflict' ? (
+        <p role="alert" className="text-sm text-red-300">
+          Alguien ha cambiado el viaje. Se ha leído su versión actual; revisa tus cambios y vuelve a guardar. El itinerario no se toca.
+        </p>
       ) : null}
       {done ? (
         <p role="status" className="text-sm text-secondary">
@@ -127,7 +111,7 @@ export function TripForm({ trip, onSaved }: TripFormProps) {
       ) : null}
       <div>
         <button type="submit" className={buttonClass} disabled={busy}>
-          Guardar datos del viaje
+          {tripStatus === 'conflict' ? 'Reintentar guardar datos del viaje' : 'Guardar datos del viaje'}
         </button>
       </div>
     </form>
