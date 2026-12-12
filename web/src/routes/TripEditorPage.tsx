@@ -1,12 +1,14 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { data, isRouteErrorResponse, Link, redirect, useLoaderData, useParams, useRouteError, type LoaderFunctionArgs } from 'react-router';
 import { api } from '@/api/client';
+import { itineraryApi } from '@/api/itinerary';
 import { ChapterList } from '@/components/editor/ChapterList';
 import { EditorMap } from '@/components/editor/EditorMap';
 import { EditorStoreProvider } from '@/components/editor/EditorStoreProvider';
+import { LeaveGuard, SaveControls } from '@/components/editor/SaveControls';
 import { TripForm } from '@/components/editor/TripForm';
 import { MessagePage } from '@/components/MessagePage';
-import { buttonClass, linkClass } from '@/components/SiteHeader';
+import { linkClass } from '@/components/SiteHeader';
 import { initAuth, useAuth } from '@/lib/auth';
 import type { ItineraryDocument } from '@/lib/editor';
 import type { TripDetails } from '@/lib/tripPatch';
@@ -44,6 +46,7 @@ export function TripEditorPage() {
   const { id = '' } = useParams();
   const { trip, document, version } = useLoaderData<LoadedEditor>();
   const [title, setTitle] = useState(trip.title);
+  const itinerary = useMemo(() => itineraryApi(id), [id]);
 
   return (
     // La `key` remonta el store al cambiar de viaje: hay un store por viaje.
@@ -56,11 +59,15 @@ export function TripEditorPage() {
             </Link>
             <h1 className="font-serif text-2xl font-medium text-title">{title}</h1>
           </div>
-          {/* El guardado del itinerario es el slice 2.5. */}
-          <button type="button" className={buttonClass} disabled>
-            Guardar
-          </button>
+          <div className="flex flex-wrap items-center gap-4">
+            {/* Con cambios sin guardar, LeaveGuard pregunta antes de salir. */}
+            <Link to={`/mis-viajes/${id}/ver`} className={linkClass}>
+              Ver en el visor
+            </Link>
+            <SaveControls api={itinerary} />
+          </div>
         </header>
+        <LeaveGuard />
         <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
           <div className="flex flex-col gap-6 overflow-y-auto px-6 py-6 lg:w-[28rem] lg:shrink-0 xl:w-[34rem]">
             <TripForm trip={trip} onSaved={(saved) => setTitle(saved.title)} />

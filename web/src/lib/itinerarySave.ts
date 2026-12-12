@@ -1,0 +1,73 @@
+import type { EditorError, ItineraryDocument, ItineraryInput } from '@/lib/editor';
+import { parseProblem, problemMessage, problemViolations } from '@/lib/problem';
+
+/** Un itinerario leído del servidor con su ETag. */
+export interface VersionedDocument {
+  document: ItineraryDocument;
+  version: string;
+}
+
+export type PutResult =
+  | ({ kind: 'saved' } & VersionedDocument)
+  /** 412: alguien ha guardado otra versión desde que se leyó la nuestra. */
+  | { kind: 'conflict' }
+  /** 422: errores con su JSON Pointer sobre el cuerpo enviado. */
+  | { kind: 'invalid'; errors: EditorError[]; message: string }
+  | { kind: 'failed'; message: string };
+
+export type LoadResult = ({ kind: 'loaded' } & VersionedDocument) | { kind: 'failed'; message: string };
+
+/** El acceso al itinerario de un viaje. El store lo recibe en cada acción para poder probarlo sin red. */
+export interface ItineraryApi {
+  put: (input: ItineraryInput, version: string) => Promise<PutResult>;
+  load: () => Promise<LoadResult>;
+}
+
+export const NETWORK_ERROR = 'No se ha podido conectar con el servidor. Inténtalo de nuevo.';
+const SAVE_ERROR = 'No se ha podido guardar el itinerario. Inténtalo de nuevo.';
+const LOAD_ERROR = 'No se ha podido leer la versión guardada. Inténtalo de nuevo.';
+
+/** Una respuesta HTTP ya leída, sin depender de `fetch`. */
+export interface ApiResponse {
+  status: number;
+  data: ItineraryDocument | undefined;
+  error: unknown;
+  etag: string | null;
+}
+
+/**
+ * Interpreta la respuesta del PUT. Un 428 (falta `If-Match`) no debería pasar
+ * nunca, porque el editor siempre lo envía: se trata como un error más.
+ */
+export function putResult({ status, data, error, etag }: ApiResponse): PutResult {
+  if (data !== undefined && etag !== null) return { kind: 'saved', document: data, version: etag };
+  if (status === 412) return { kind: 'conflict' };
+  const problem = parseProblem(error);
+  if (status === 422) {
+    return { kind: 'invalid', errors: problemViolations(error), message: problemMessage(problem, 'El itinerario no cumple las reglas del servidor.') };
+  }
+  if (status === 403) return { kind: 'failed', message: 'No tienes permiso para editar este viaje.' };
+  if (status === 413) return { kind: 'failed', message: 'El itinerario es demasiado grande para guardarlo.' };
+  return { kind: 'failed', message: status >= 500 ? SAVE_ERROR : problemMessage(problem, SAVE_ERROR) };
+}
+
+/** Interpreta la respuesta del GET del itinerario. */
+export function loadResult({ data, etag }: ApiResponse): LoadResult {
+  if (data !== undefined && etag !== null) return { kind: 'loaded', document: data, version: etag };
+  return { kind: 'failed', message: LOAD_ERROR };
+}
+
+export type SaveStatus = 'idle' | 'saving' | 'reloading' | 'saved' | 'invalid' | 'conflict' | 'failed';
+
+/** El estado de guardado que se ve en la cabecera; `null` si no hay nada que decir. */
+export function saveLabel(status: SaveStatus, dirty: boolean): string | null {
+  if (status === 'saving') return 'Guardando…';
+  if (status === 'reloading') return 'Recargando…';
+  if (dirty) return 'Cambios sin guardar';
+  return status === 'saved' ? 'Guardado' : null;
+}
+
+/** «1 error», «3 errores». */
+export function errorCountLabel(count: number): string {
+  return count === 1 ? '1 error' : `${count} errores`;
+}

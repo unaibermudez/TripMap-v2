@@ -31,6 +31,19 @@ export function parseProblem(body: unknown): Problem {
   return { title, detail, fields };
 }
 
+export interface Violation {
+  pointer: string;
+  message: string;
+}
+
+/** Todos los errores de un problema con su JSON Pointer completo, en el orden en que llegan. */
+export function problemViolations(body: unknown): Violation[] {
+  const parsed = problemSchema.safeParse(body);
+  if (!parsed.success) return [];
+  const { errors, properties } = parsed.data;
+  return (errors ?? properties?.errors ?? []).map(({ pointer, message }) => ({ pointer, message: message ?? 'No es válido.' }));
+}
+
 /** Texto para mostrar de un problema: el detalle si lo hay, el título si no, y si no, `fallback`. */
 export function problemMessage(problem: Problem, fallback: string): string {
   return problem.detail ?? problem.title ?? fallback;

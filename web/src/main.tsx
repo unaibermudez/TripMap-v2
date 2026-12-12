@@ -46,6 +46,16 @@ const router = createBrowserRouter([
     },
   },
   {
+    path: '/mis-viajes/:id/ver',
+    // Como en /t/:slug: ?stop= se escribe por fuera del router y no debe volver a pedir el viaje.
+    shouldRevalidate: ({ currentParams, nextParams }) => currentParams['id'] !== nextParams['id'],
+    HydrateFallback: () => <LoadingPage label="Cargando el viaje…" />,
+    lazy: async () => {
+      const page = await import('@/routes/OwnerTripPage');
+      return { Component: page.OwnerTripPage, loader: page.loader, ErrorBoundary: page.OwnerTripError };
+    },
+  },
+  {
     path: '*',
     element: <MessagePage title="Página no encontrada" />,
     HydrateFallback: () => null,

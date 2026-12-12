@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { DraftStop, IdGenerator, ItineraryDocument } from '@/lib/editor';
+import type { DraftStop, IdGenerator, ItineraryDocument, ItineraryInput } from '@/lib/editor';
+import type { ItineraryApi, LoadResult, PutResult } from '@/lib/itinerarySave';
 import { createEditorStore, type EditorStore } from '@/lib/editorStore';
 
 function stop(id: string, extra: Partial<DraftStop> = {}): DraftStop {
@@ -172,5 +173,169 @@ describe('setVersion', () => {
     expect(store.getState().version).toBe('"v2"');
     expect(store.getState().draft).toBe(draft);
     expect(store.getState().dirty).toBe(false);
+  });
+});
+
+/** Una API simulada: cada PUT espera a que el test lo resuelva, para poder editar con él en vuelo. */
+function fakeApi(loaded: LoadResult = { kind: 'loaded', document: DOC, version: '"v9"' }) {
+  const puts: { input: ItineraryInput; version: string; resolve: (result: PutResult) => void }[] = [];
+  const api: ItineraryApi = {
+    put: (input, version) => new Promise<PutResult>((resolve) => puts.push({ input, version, resolve })),
+    load: () => Promise.resolve(loaded),
+  };
+  return { api, puts };
+}
+
+/** La respuesta del servidor a un cuerpo: los capítulos sin id reciben uno. */
+function savedFrom(input: ItineraryInput): ItineraryDocument {
+  return { chapters: input.chapters.map(({ id, ...chapter }, i) => ({ ...chapter, subtitle: chapter.subtitle ?? null, id: id ?? `srv-${i}` })) };
+}
+
+function nextPut(puts: ReturnType<typeof fakeApi>['puts']) {
+  const put = puts.at(-1);
+  if (put === undefined) throw new Error('No se ha enviado ningún PUT.');
+  return put;
+}
+
+describe('save', () => {
+  it('sin cambios no envía nada', async () => {
+    const { api, puts } = fakeApi();
+    await makeStore().getState().save(api);
+    expect(puts).toHaveLength(0);
+  });
+
+  it('con errores del cliente no envía y pasa a invalid', async () => {
+    const { api, puts } = fakeApi();
+    const store = makeStore();
+    store.getState().updateStop('c', { name: '' });
+    await store.getState().save(api);
+    expect(puts).toHaveLength(0);
+    expect(store.getState().saveStatus).toBe('invalid');
+  });
+
+  it('envía el borrador con If-Match y adopta la respuesta', async () => {
+    const { api, puts } = fakeApi();
+    const store = makeStore();
+    store.getState().addChapter();
+    store.getState().updateChapter('n1', { title: 'Este' });
+    store.getState().moveStopToChapter('d', 'n1');
+    const saving = store.getState().save(api);
+    expect(store.getState().saveStatus).toBe('saving');
+    const put = nextPut(puts);
+    expect(put.version).toBe('"v1"');
+    expect(put.input.chapters[2]?.id).toBeUndefined();
+    put.resolve({ kind: 'saved', document: savedFrom(put.input), version: '"v2"' });
+    await saving;
+    expect(store.getState()).toMatchObject({ saveStatus: 'saved', dirty: false, version: '"v2"' });
+    expect(store.getState().draft.chapters[2]).toMatchObject({ id: 'srv-2', isNew: false });
+  });
+
+  it('lo editado con el PUT en vuelo no se pierde y sigue sucio', async () => {
+    const { api, puts } = fakeApi();
+    const store = makeStore(sequence('e1'));
+    store.getState().addStop('sur');
+    store.getState().updateStop('e1', { name: 'Vík', title: 'Vík', country: 'IS', coords: [-19, 63.4] });
+    const saving = store.getState().save(api);
+    store.getState().updateStop('e1', { body: 'Playa negra' });
+    // Un segundo guardado con el primero en vuelo no hace nada.
+    await store.getState().save(api);
+    expect(puts).toHaveLength(1);
+
+    const put = nextPut(puts);
+    put.resolve({ kind: 'saved', document: savedFrom(put.input), version: '"v2"' });
+    await saving;
+    const state = store.getState();
+    expect(state).toMatchObject({ dirty: true, version: '"v2"', saveStatus: 'saved' });
+    const e1 = state.draft.chapters[1]?.stops.find((s) => s.id === 'e1');
+    expect(e1).toMatchObject({ body: 'Playa negra', slug: 'vik' });
+
+    const again = store.getState().save(api);
+    const second = nextPut(puts);
+    expect(second.version).toBe('"v2"');
+    expect(second.input.chapters[1]?.stops.find((s) => s.id === 'e1')).toMatchObject({ slug: 'vik', body: 'Playa negra' });
+    second.resolve({ kind: 'saved', document: savedFrom(second.input), version: '"v3"' });
+    await again;
+    expect(store.getState().dirty).toBe(false);
+  });
+
+  it('un 422 pinta los errores en su parada y la selecciona', async () => {
+    const { api, puts } = fakeApi();
+    const store = makeStore();
+    store.getState().updateStop('d', { name: 'Hella' });
+    const saving = store.getState().save(api);
+    // Reordenar en vuelo no mueve el error: se resuelve contra lo enviado.
+    store.getState().moveChapter('sur', 'up');
+    nextPut(puts).resolve({ kind: 'invalid', errors: [{ pointer: '/chapters/1/stops/1/slug', message: 'Slug repetido.' }], message: 'No válido' });
+    await saving;
+    expect(store.getState()).toMatchObject({ saveStatus: 'invalid', saveMessage: 'No válido', selectedStopId: 'd', dirty: true });
+    expect(store.getState().serverErrors).toMatchObject([{ chapterId: 'sur', stopId: 'd', field: 'slug' }]);
+  });
+
+  it('un error de red o del servidor deja el borrador sucio con su mensaje', async () => {
+    const store = makeStore();
+    store.getState().updateStop('d', { name: 'Hella' });
+    const api: ItineraryApi = { put: () => Promise.reject(new TypeError('Failed to fetch')), load: () => Promise.reject(new TypeError('x')) };
+    await store.getState().save(api);
+    expect(store.getState()).toMatchObject({ saveStatus: 'failed', dirty: true });
+    expect(store.getState().saveMessage).toContain('conectar');
+  });
+});
+
+describe('conflicto (412)', () => {
+  async function conflicted() {
+    const fake = fakeApi({ kind: 'loaded', document: { chapters: DOC.chapters.slice(1) }, version: '"v9"' });
+    const store = makeStore();
+    store.getState().updateStop('d', { name: 'Hella' });
+    store.getState().selectStop('a');
+    const saving = store.getState().save(fake.api);
+    nextPut(fake.puts).resolve({ kind: 'conflict' });
+    await saving;
+    expect(store.getState().saveStatus).toBe('conflict');
+    return { store, ...fake };
+  }
+
+  it('recargar descarta el borrador y parte de la versión guardada', async () => {
+    const { store, api } = await conflicted();
+    await store.getState().reloadSaved(api);
+    expect(store.getState()).toMatchObject({ saveStatus: 'idle', dirty: false, version: '"v9"', selectedStopId: null });
+    expect(order(store)).toEqual([['c', 'd']]);
+  });
+
+  it('sobrescribir repite el PUT con el borrador y el ETag actual', async () => {
+    const { store, api, puts } = await conflicted();
+    const overwriting = store.getState().overwrite(api);
+    await vi.waitFor(() => expect(puts).toHaveLength(2));
+    const put = nextPut(puts);
+    expect(put.version).toBe('"v9"');
+    expect(put.input.chapters.flatMap((c) => c.stops.map((s) => s.name))).toEqual(['A', 'B', 'C', 'Hella']);
+    put.resolve({ kind: 'saved', document: savedFrom(put.input), version: '"v10"' });
+    await overwriting;
+    expect(store.getState()).toMatchObject({ saveStatus: 'saved', dirty: false, version: '"v10"' });
+  });
+
+  it('si no se puede leer la versión actual, sigue en conflicto con el mensaje', async () => {
+    const store = makeStore();
+    store.getState().updateStop('d', { name: 'Hella' });
+    const { api } = fakeApi({ kind: 'failed', message: 'No se ha podido leer' });
+    await store.getState().reloadSaved(api);
+    expect(store.getState()).toMatchObject({ saveStatus: 'conflict', saveMessage: 'No se ha podido leer', dirty: true });
+  });
+});
+
+describe('selectFirstError', () => {
+  it('selecciona la primera parada con error y devuelve dónde está', () => {
+    const store = makeStore();
+    store.getState().updateStop('d', { title: '' });
+    store.getState().updateStop('b', { country: 'islandia' });
+    expect(store.getState().selectFirstError()).toMatchObject({ chapterId: 'norte', stopId: 'b' });
+    expect(store.getState().selectedStopId).toBe('b');
+  });
+
+  it('un error de capítulo no cambia la selección', () => {
+    const store = makeStore();
+    store.getState().selectStop('c');
+    store.getState().updateChapter('sur', { title: '' });
+    expect(store.getState().selectFirstError()).toMatchObject({ chapterId: 'sur', stopId: null });
+    expect(store.getState().selectedStopId).toBe('c');
   });
 });

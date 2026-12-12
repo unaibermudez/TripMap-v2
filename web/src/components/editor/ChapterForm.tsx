@@ -23,7 +23,7 @@ export function ChapterForm({ chapterId, index, count, errors, stopErrors }: Cha
   const number = index + 1;
 
   return (
-    <li className="plate flex flex-col gap-3 p-4" aria-label={`Capítulo ${number}`}>
+    <li id={`chapter-${chapterId}`} className="plate flex flex-col gap-3 p-4" aria-label={`Capítulo ${number}`}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h3 className="flex items-center gap-2 font-serif text-lg text-title">
           <span aria-hidden="true" className="inline-block h-3 w-3 rounded-full" style={{ backgroundColor: chapter.color }} />

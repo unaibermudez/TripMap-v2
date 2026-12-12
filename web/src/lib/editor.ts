@@ -287,3 +287,29 @@ export function locateError(draft: Draft, pointer: string): ErrorLocation {
   const stopId = chapter?.stops[Number(stopIndex)]?.id ?? null;
   return { chapterId, stopId, field: stopField ?? null };
 }
+
+/**
+ * Lo que el servidor asignó al guardar `sent` (los ids de los capítulos nuevos
+ * y los slugs de las paradas nuevas), aplicado a `current`: el borrador que se
+ * ha seguido editando mientras el PUT estaba en vuelo. Sin esto, el siguiente
+ * guardado enviaría otra vez sin id esos capítulos y el servidor los
+ * duplicaría.
+ */
+export function adoptSaved(current: Draft, sent: Draft, saved: ItineraryDocument): Draft {
+  const chapterIds = new Map<string, string>();
+  sent.chapters.forEach((chapter, i) => {
+    const savedChapter = saved.chapters[i];
+    if (chapter.isNew && savedChapter !== undefined) chapterIds.set(chapter.id, savedChapter.id);
+  });
+  const slugs = new Map(saved.chapters.flatMap((chapter) => chapter.stops.map((stop) => [stop.id, stop.slug] as const)));
+  return {
+    chapters: current.chapters.map((chapter) => {
+      const id = chapterIds.get(chapter.id);
+      return {
+        ...chapter,
+        ...(id === undefined ? {} : { id, isNew: false }),
+        stops: chapter.stops.map((stop) => (stop.slug === '' ? { ...stop, slug: slugs.get(stop.id) ?? '' } : stop)),
+      };
+    }),
+  };
+}

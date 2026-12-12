@@ -1,5 +1,6 @@
 import type { Position } from 'geojson';
 import type { TripGeometry, TripView } from '@/api/client';
+import type { ItineraryDocument } from '@/lib/editor';
 import { loadTrip, TripDataError } from '@/lib/loader';
 import type { GeometryTable } from '@/lib/route';
 import type { Trip, TripInput } from '@/lib/schema';
@@ -9,18 +10,23 @@ export interface LoadedTrip {
   geometries: GeometryTable;
 }
 
+interface TripHeader {
+  title: string;
+  startDate: string | null;
+}
+
 /**
- * Pasa la respuesta de la API al modelo del visor. El cliente identifica las
- * paradas por su `slug` (es lo que lleva `?stop=`), así que el `slug` pasa a
- * ser el `id` y la geometría se reindexa por él. Los `null` de la API son
- * campos ausentes para el esquema del cliente, que además valida el resultado.
+ * El documento del itinerario en el formato de entrada del visor. El cliente
+ * identifica las paradas por su `slug` (es lo que lleva `?stop=`), así que el
+ * `slug` pasa a ser el `id`; `slugById` sirve para reindexar la geometría. Los
+ * `null` de la API son campos ausentes para el esquema del cliente.
  */
-export function tripFromApi(view: TripView, geometry: TripGeometry): LoadedTrip {
+function viewerInput({ title, startDate }: TripHeader, itinerary: ItineraryDocument): { input: TripInput; slugById: Map<string, string> } {
   const slugById = new Map<string, string>();
   const input: TripInput = {
-    title: view.title,
-    ...(view.startDate === null ? {} : { startDate: view.startDate }),
-    chapters: view.itinerary.chapters.map((chapter) => ({
+    title,
+    ...(startDate === null ? {} : { startDate }),
+    chapters: itinerary.chapters.map((chapter) => ({
       id: chapter.id,
       title: chapter.title,
       ...(chapter.subtitle === null ? {} : { subtitle: chapter.subtitle }),
@@ -51,7 +57,12 @@ export function tripFromApi(view: TripView, geometry: TripGeometry): LoadedTrip 
       }),
     })),
   };
+  return { input, slugById };
+}
 
+/** Pasa la respuesta pública de la API al modelo del visor, que además valida el resultado. */
+export function tripFromApi(view: TripView, geometry: TripGeometry): LoadedTrip {
+  const { input, slugById } = viewerInput(view, view.itinerary);
   const geometries: GeometryTable = {};
   for (const feature of geometry.features) {
     const slug = slugById.get(feature.properties.stopId);
@@ -60,6 +71,15 @@ export function tripFromApi(view: TripView, geometry: TripGeometry): LoadedTrip 
     }
     geometries[slug] = feature.geometry.coordinates.map((position): Position => position);
   }
-
   return { trip: loadTrip(input), geometries };
+}
+
+/**
+ * El viaje del dueño, leído de los endpoints privados, en el modelo del visor.
+ * Va sin geometrías de carretera: cada tramo cae a su spline o a su arco.
+ * Un itinerario sin paradas aún no se puede ver y da `null`.
+ */
+export function tripFromItinerary(header: TripHeader, itinerary: ItineraryDocument): LoadedTrip | null {
+  if (itinerary.chapters.every((chapter) => chapter.stops.length === 0)) return null;
+  return { trip: loadTrip(viewerInput(header, itinerary).input), geometries: {} };
 }

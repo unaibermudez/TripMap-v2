@@ -1,0 +1,60 @@
+import { data, isRouteErrorResponse, Link, redirect, useLoaderData, useParams, useRouteError, type LoaderFunctionArgs } from 'react-router';
+import { api } from '@/api/client';
+import { App } from '@/components/App';
+import { MessagePage } from '@/components/MessagePage';
+import { linkClass } from '@/components/SiteHeader';
+import { TripStoreProvider } from '@/components/TripStoreProvider';
+import { tripFromItinerary, type LoadedTrip } from '@/lib/apiTrip';
+import { initAuth, useAuth } from '@/lib/auth';
+
+/**
+ * El viaje del dueño en el visor, leído de los endpoints privados: sirve para
+ * ver un viaje privado o sin publicar. Sin sesión, al login con el retorno a
+ * esta página. `null` si el itinerario aún no tiene paradas.
+ */
+export async function loader({ params, request }: LoaderFunctionArgs): Promise<LoadedTrip | null> {
+  await initAuth();
+  if (useAuth.getState().status !== 'authenticated') {
+    const url = new URL(request.url);
+    throw redirect(`/login?next=${encodeURIComponent(url.pathname + url.search)}`);
+  }
+  const path = { id: params['id'] ?? '' };
+  const [trip, itinerary] = await Promise.all([
+    api.GET('/api/v1/trips/{id}', { params: { path }, signal: request.signal }),
+    api.GET('/api/v1/trips/{id}/itinerary', { params: { path }, signal: request.signal }),
+  ]);
+  if (trip.response.status === 404 || itinerary.response.status === 404) throw data(null, { status: 404 });
+  if (trip.data === undefined || itinerary.data === undefined) {
+    throw new Error(`La API respondió ${trip.response.status} y ${itinerary.response.status}.`);
+  }
+  return tripFromItinerary(trip.data, itinerary.data);
+}
+
+export function OwnerTripPage() {
+  const { id = '' } = useParams();
+  const loaded = useLoaderData<LoadedTrip | null>();
+
+  if (loaded === null) {
+    return (
+      <MessagePage title="Este viaje aún no tiene paradas">
+        <Link to={`/mis-viajes/${id}/editar`} className={linkClass}>
+          Añadir paradas en el editor
+        </Link>
+      </MessagePage>
+    );
+  }
+  return (
+    // La `key` remonta el store al cambiar de viaje: hay un store por viaje.
+    <TripStoreProvider key={id} trip={loaded.trip}>
+      <App geometries={loaded.geometries} />
+    </TripStoreProvider>
+  );
+}
+
+export function OwnerTripError() {
+  const error = useRouteError();
+  if (isRouteErrorResponse(error) && error.status === 404) {
+    return <MessagePage title="Viaje no encontrado">No existe o no es tuyo.</MessagePage>;
+  }
+  return <MessagePage title="No se ha podido cargar el viaje">Prueba de nuevo en unos minutos.</MessagePage>;
+}

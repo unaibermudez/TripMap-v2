@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { oauthErrorMessage, parseProblem, problemMessage, safeNext } from '@/lib/problem';
+import { oauthErrorMessage, parseProblem, problemMessage, problemViolations, safeNext } from '@/lib/problem';
 
 describe('parseProblem', () => {
   it('saca un mensaje por campo desde el JSON Pointer', () => {
@@ -21,6 +21,28 @@ describe('parseProblem', () => {
   it('tolera cuerpos que no son un problema', () => {
     expect(parseProblem('hola')).toEqual({ title: undefined, detail: undefined, fields: {} });
     expect(parseProblem(null).fields).toEqual({});
+  });
+});
+
+describe('problemViolations', () => {
+  it('devuelve todos los errores con su puntero completo', () => {
+    expect(
+      problemViolations({
+        errors: [
+          { pointer: '/chapters/0/stops/1/name', code: 'blank', message: 'vacío' },
+          { pointer: '/chapters/0/stops/1/name', code: 'other', message: null },
+        ],
+      }),
+    ).toEqual([
+      { pointer: '/chapters/0/stops/1/name', message: 'vacío' },
+      { pointer: '/chapters/0/stops/1/name', message: 'No es válido.' },
+    ]);
+  });
+
+  it('lee errors bajo properties y tolera otros cuerpos', () => {
+    expect(problemViolations({ properties: { errors: [{ pointer: '/chapters', message: 'm' }] } })).toEqual([{ pointer: '/chapters', message: 'm' }]);
+    expect(problemViolations('hola')).toEqual([]);
+    expect(problemViolations({ title: 'T' })).toEqual([]);
   });
 });
 

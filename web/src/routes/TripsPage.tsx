@@ -95,6 +95,9 @@ function TripRow({ trip, onDelete }: { trip: TripSummary; onDelete: (id: string)
         </p>
       </div>
       <div className="flex items-center gap-4">
+        <Link to={`/mis-viajes/${trip.id}/ver`} className={linkClass} aria-label={`Ver ${trip.title}`}>
+          Ver
+        </Link>
         <Link to={`/mis-viajes/${trip.id}/editar`} className={linkClass} aria-label={`Editar ${trip.title}`}>
           Editar
         </Link>

@@ -124,6 +124,7 @@ test('un login correcto lleva a Mis viajes con la lista', async ({ page }) => {
   await expect(row).toContainText('Público');
   await expect(row).toContainText('7 paradas');
   await expect(row.getByRole('link', { name: 'Islandia', exact: true })).toHaveAttribute('href', '/t/islandia');
+  await expect(row.getByRole('link', { name: 'Ver Islandia' })).toHaveAttribute('href', '/mis-viajes/1/ver');
   await expect(page.getByRole('navigation', { name: 'Cuenta' })).toContainText('Salir');
 });
 
@@ -244,7 +245,8 @@ test('crear y borrar un viaje', async ({ page }) => {
   await page.getByRole('button', { name: 'Crear viaje' }).click();
   const row = page.getByRole('listitem').filter({ hasText: 'Japón' });
   await expect(row).toContainText('Con enlace');
-  await expect(row.getByRole('link')).toHaveCount(0);
+  // Sin publicar, el título no enlaza al visor público; «Ver» lleva a la vista del dueño.
+  await expect(row.getByRole('link', { name: 'Japón', exact: true })).toHaveCount(0);
 
   await row.getByRole('button', { name: 'Borrar' }).click();
   await row.getByRole('button', { name: 'Sí, borrar' }).click();
