@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { data, isRouteErrorResponse, Link, redirect, useLoaderData, useParams, useRouteError, type LoaderFunctionArgs } from 'react-router';
 import { api } from '@/api/client';
 import { ChapterList } from '@/components/editor/ChapterList';
+import { EditorMap } from '@/components/editor/EditorMap';
 import { EditorStoreProvider } from '@/components/editor/EditorStoreProvider';
 import { TripForm } from '@/components/editor/TripForm';
 import { MessagePage } from '@/components/MessagePage';
@@ -65,7 +66,9 @@ export function TripEditorPage() {
             <TripForm trip={trip} onSaved={(saved) => setTitle(saved.title)} />
             <ChapterList />
           </div>
-          <div data-testid="editor-map-slot" className="min-h-64 flex-1 border-t border-hairline lg:min-h-0 lg:border-t-0 lg:border-l" />
+          <div data-testid="editor-map-slot" className="min-h-64 flex-1 border-t border-hairline lg:min-h-0 lg:border-t-0 lg:border-l">
+            <EditorMap />
+          </div>
         </div>
       </div>
     </EditorStoreProvider>

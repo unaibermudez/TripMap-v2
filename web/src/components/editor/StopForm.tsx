@@ -3,6 +3,7 @@ import { Field } from '@/components/Field';
 import { Markdown } from '@/components/Markdown';
 import { TravelModeIcon } from '@/components/TravelModeIcon';
 import { useEditorStore, useEditorStoreApi } from '@/components/editor/EditorStoreProvider';
+import { PlaceSearch } from '@/components/editor/PlaceSearch';
 import { inputClass, linkClass } from '@/components/SiteHeader';
 import type { StopErrors } from '@/lib/chapterErrors';
 import { coordText, numberText, parseNumber, setCoord, type Axis } from '@/lib/stopFields';
@@ -142,7 +143,9 @@ export function StopForm({ stopId, chapterId, number, isFirstOfTrip, isFirstInCh
         />
       </div>
 
-      <div data-testid="stop-place-slot" />
+      <div data-testid="stop-place-slot">
+        <PlaceSearch stopId={stopId} />
+      </div>
 
       <fieldset className="flex flex-col gap-1.5">
         <legend className="text-sm text-secondary-strong">Coordenadas (longitud primero, luego latitud)</legend>

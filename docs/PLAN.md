@@ -564,3 +564,8 @@ que entra está en este plan; esto es lo que se descarta y por qué:
   recrear el mapa (`MapView` lee las fuentes al crearlo y el store fija el viaje),
   así que la vista previa en vivo exige un cambio mediano. Se ve con
   «Ver en el visor».
+- **2.4b** (2026-12-12) Mapa del editor: paradas y tramos rectos como fuentes
+  GeoJSON que siguen al store con `setData`; clic en una parada la selecciona y
+  clic en el mapa coloca la seleccionada. Buscador de lugares accesible contra
+  `/geocode` con debounce y cancelación, que rellena coordenadas, país y, si
+  falta, nombre. Desviación: los tramos del editor son rectos, no el spline.
