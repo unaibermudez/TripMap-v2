@@ -163,3 +163,14 @@ describe('markSaved', () => {
     expect(store.getState().selectedStopId).toBe('a');
   });
 });
+
+describe('setVersion', () => {
+  it('cambia la versión sin tocar el borrador ni marcarlo como sucio', () => {
+    const store = createEditorStore(DOC, '"v1"');
+    const draft = store.getState().draft;
+    store.getState().setVersion('"v2"');
+    expect(store.getState().version).toBe('"v2"');
+    expect(store.getState().draft).toBe(draft);
+    expect(store.getState().dirty).toBe(false);
+  });
+});

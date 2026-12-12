@@ -1,0 +1,37 @@
+import { useMemo } from 'react';
+import { ChapterForm } from '@/components/editor/ChapterForm';
+import { useEditorStore, useEditorStoreApi } from '@/components/editor/EditorStoreProvider';
+import { buttonClass } from '@/components/SiteHeader';
+import { chapterErrors } from '@/lib/chapterErrors';
+
+export function ChapterList() {
+  const store = useEditorStoreApi();
+  const draft = useEditorStore((s) => s.draft);
+  const serverErrors = useEditorStore((s) => s.serverErrors);
+  const errors = useMemo(() => chapterErrors(draft, serverErrors), [draft, serverErrors]);
+  const chapters = draft.chapters;
+
+  return (
+    <section aria-labelledby="chapters-heading" className="flex flex-col gap-3">
+      <h2 id="chapters-heading" className="font-serif text-xl text-title">
+        Capítulos
+      </h2>
+      {errors.trip.map((message) => (
+        <p key={message} role="alert" className="text-sm text-red-300">
+          {message}
+        </p>
+      ))}
+      {chapters.length === 0 ? <p className="text-body">Aún no hay capítulos.</p> : null}
+      <ol className="flex flex-col gap-3">
+        {chapters.map((chapter, index) => (
+          <ChapterForm key={chapter.id} chapterId={chapter.id} index={index} count={chapters.length} errors={errors.byChapter[chapter.id] ?? {}} />
+        ))}
+      </ol>
+      <div>
+        <button type="button" className={buttonClass} onClick={() => store.getState().addChapter()}>
+          Añadir capítulo
+        </button>
+      </div>
+    </section>
+  );
+}

@@ -94,21 +94,26 @@ function TripRow({ trip, onDelete }: { trip: TripSummary; onDelete: (id: string)
           {formatDate(trip.updatedAt)}
         </p>
       </div>
-      {confirming ? (
-        <div className="flex items-center gap-3" role="group" aria-label={`Borrar ${trip.title}`}>
-          <span className="text-sm text-body">¿Borrar este viaje?</span>
-          <button type="button" className={linkClass} onClick={() => void onDelete(trip.id)}>
-            Sí, borrar
+      <div className="flex items-center gap-4">
+        <Link to={`/mis-viajes/${trip.id}/editar`} className={linkClass} aria-label={`Editar ${trip.title}`}>
+          Editar
+        </Link>
+        {confirming ? (
+          <div className="flex items-center gap-3" role="group" aria-label={`Borrar ${trip.title}`}>
+            <span className="text-sm text-body">¿Borrar este viaje?</span>
+            <button type="button" className={linkClass} onClick={() => void onDelete(trip.id)}>
+              Sí, borrar
+            </button>
+            <button type="button" className={linkClass} onClick={() => setConfirming(false)}>
+              No
+            </button>
+          </div>
+        ) : (
+          <button type="button" className={linkClass} onClick={() => setConfirming(true)} aria-label={`Borrar ${trip.title}`}>
+            Borrar
           </button>
-          <button type="button" className={linkClass} onClick={() => setConfirming(false)}>
-            No
-          </button>
-        </div>
-      ) : (
-        <button type="button" className={linkClass} onClick={() => setConfirming(true)} aria-label={`Borrar ${trip.title}`}>
-          Borrar
-        </button>
-      )}
+        )}
+      </div>
     </li>
   );
 }

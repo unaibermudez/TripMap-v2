@@ -51,6 +51,8 @@ export interface EditorState {
   setServerErrors: (errors: readonly EditorError[]) => void;
   /** El servidor ha aceptado el PUT: el borrador pasa a ser su respuesta. */
   markSaved: (doc: ItineraryDocument, version: string) => void;
+  /** Guardar los datos del viaje sube la misma versión que usa el itinerario: sin esto, el siguiente PUT daría 412. */
+  setVersion: (version: string) => void;
 }
 
 export type EditorStore = StoreApi<EditorState>;
@@ -119,6 +121,8 @@ export function createEditorStore(doc: ItineraryDocument, version: string, newId
         const { draft } = get();
         set({ serverErrors: errors.map((error) => ({ ...error, ...locateError(draft, error.pointer) })) });
       },
+
+      setVersion: (version) => set({ version }),
 
       markSaved: (saved, savedVersion) => {
         const draft = fromDocument(saved);
