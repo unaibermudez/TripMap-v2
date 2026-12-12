@@ -24,7 +24,7 @@ export function ChapterList() {
       {chapters.length === 0 ? <p className="text-body">Aún no hay capítulos.</p> : null}
       <ol className="flex flex-col gap-3">
         {chapters.map((chapter, index) => (
-          <ChapterForm key={chapter.id} chapterId={chapter.id} index={index} count={chapters.length} errors={errors.byChapter[chapter.id] ?? {}} />
+          <ChapterForm key={chapter.id} chapterId={chapter.id} index={index} count={chapters.length} errors={errors.byChapter[chapter.id] ?? {}} stopErrors={errors.byStop} />
         ))}
       </ol>
       <div>

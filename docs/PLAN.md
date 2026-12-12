@@ -548,3 +548,9 @@ que entra está en este plan; esto es lo que se descarta y por qué:
   orden y borrado sobre el store del editor. Enlace «Editar» en «Mis viajes».
   Desviación: el `PATCH` y el `PUT` del itinerario comparten versión, así que
   el store la actualiza tras guardar los datos del viaje.
+- **2.3** (2026-12-12) Paradas en el editor: lista por capítulo con la
+  seleccionada desplegada, subir, bajar, mover de capítulo y borrar; formulario
+  con nombre, título, país, días, coordenadas, modo de llegada (no en la
+  primera) y Markdown con vista previa. Los errores de cliente y servidor van a
+  su campo y marcan la fila. Desviación: `arrivalVia` solo se cuenta y se vacía;
+  editarlo queda para el mapa.
