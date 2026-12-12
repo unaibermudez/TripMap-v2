@@ -2,16 +2,18 @@ import { useState } from 'react';
 import { Field } from '@/components/Field';
 import { useEditorStore, useEditorStoreApi } from '@/components/editor/EditorStoreProvider';
 import { linkClass } from '@/components/SiteHeader';
-import type { ChapterErrors } from '@/lib/chapterErrors';
+import { StopList } from '@/components/editor/StopList';
+import type { ChapterErrors, StopErrors } from '@/lib/chapterErrors';
 
 interface ChapterFormProps {
   chapterId: string;
   index: number;
   count: number;
   errors: ChapterErrors;
+  stopErrors: Record<string, StopErrors>;
 }
 
-export function ChapterForm({ chapterId, index, count, errors }: ChapterFormProps) {
+export function ChapterForm({ chapterId, index, count, errors, stopErrors }: ChapterFormProps) {
   const store = useEditorStoreApi();
   const chapter = useEditorStore((s) => s.draft.chapters.find((c) => c.id === chapterId));
   const [confirming, setConfirming] = useState(false);
@@ -82,6 +84,7 @@ export function ChapterForm({ chapterId, index, count, errors }: ChapterFormProp
       </div>
       <div data-testid="chapter-stops-slot">
         {errors.stops === undefined ? null : <p className="text-sm text-red-300">{errors.stops}</p>}
+        <StopList chapterId={chapterId} errors={stopErrors} />
       </div>
       {errors.general === undefined ? null : (
         <p role="alert" className="text-sm text-red-300">

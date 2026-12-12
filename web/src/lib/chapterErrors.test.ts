@@ -28,9 +28,26 @@ describe('chapterErrors', () => {
     expect(chapterErrors(draft, [server]).byChapter['c1']?.title).toBeDefined();
   });
 
-  it('un error de parada se resume en el capítulo', () => {
+  it('un error de parada va a su campo y no al capítulo', () => {
     const draft = addChapter(EMPTY, () => 'c1');
     const server: ServerError = { pointer: '/chapters/0/stops/0/name', message: 'x', chapterId: 'c1', stopId: 's1', field: 'name' };
-    expect(chapterErrors(draft, [server]).byChapter['c1']?.general).toBeDefined();
+    const errors = chapterErrors(draft, [server]);
+    expect(errors.byStop['s1']?.name).toBe('x');
+    expect(errors.byChapter['c1']?.general).toBeUndefined();
+  });
+
+  it('una parada nueva vacía tiene errores en nombre, título, país y coordenadas', () => {
+    const draft = addStop(addChapter(EMPTY, () => 'c1'), 'c1', () => 's1');
+    const errors = chapterErrors(draft, []).byStop['s1'];
+    expect(errors?.name).toBeDefined();
+    expect(errors?.title).toBeDefined();
+    expect(errors?.country).toBeDefined();
+    expect(errors?.coords).toBeDefined();
+  });
+
+  it('un campo de parada sin formulario propio va a su general', () => {
+    const draft = addChapter(EMPTY, () => 'c1');
+    const server: ServerError = { pointer: '/chapters/0/stops/0/photos', message: 'x', chapterId: 'c1', stopId: 's1', field: 'photos' };
+    expect(chapterErrors(draft, [server]).byStop['s1']?.general).toBe('x');
   });
 });
