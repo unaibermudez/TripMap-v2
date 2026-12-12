@@ -5,6 +5,7 @@ import {
   editorLegs,
   editorStops,
   hasValidCoords,
+  placementTarget,
   roundCoords,
   stopCoordsOf,
   stopIdOf,
@@ -105,5 +106,21 @@ describe('stopIdOf', () => {
     expect(stopIdOf({ id: 3 })).toBeNull();
     expect(stopIdOf(null)).toBeNull();
     expect(stopIdOf({})).toBeNull();
+  });
+});
+
+describe('placementTarget', () => {
+  it('sin selección o con una parada que no existe, ninguna', () => {
+    expect(placementTarget(draft, null, true)).toBeNull();
+    expect(placementTarget(draft, 'zz', true)).toBeNull();
+  });
+
+  it('una parada sin coordenadas recibe el clic aunque no se pida', () => {
+    expect(placementTarget(draft, 'b', false)).toBe('b');
+  });
+
+  it('una parada colocada solo recibe el clic si se ha pedido moverla', () => {
+    expect(placementTarget(draft, 'a', false)).toBeNull();
+    expect(placementTarget(draft, 'a', true)).toBe('a');
   });
 });

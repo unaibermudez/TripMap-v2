@@ -46,6 +46,18 @@ export function fromDocument(doc: ItineraryDocument): Draft {
   return { chapters: doc.chapters.map((chapter) => ({ ...chapter, isNew: false })) };
 }
 
+/**
+ * Tras leer el documento actual del servidor: los capítulos del borrador que
+ * ya no existen allí pasan a `isNew`, para que el PUT los cree sin id en vez de
+ * fallar con `chapter-not-found`. Las paradas no hacen falta: el servidor solo
+ * rechaza ids de paradas de otro viaje, no los desconocidos.
+ */
+export function markMissingChaptersNew(draft: Draft, current: ItineraryDocument): Draft {
+  const known = new Set(current.chapters.map((chapter) => chapter.id));
+  if (draft.chapters.every((chapter) => chapter.isNew || known.has(chapter.id))) return draft;
+  return { chapters: draft.chapters.map((chapter) => (chapter.isNew || known.has(chapter.id) ? chapter : { ...chapter, isNew: true })) };
+}
+
 /** El cuerpo del PUT. Las paradas nuevas reciben aquí su slug, a partir del nombre. */
 export function toInput(draft: Draft): ItineraryInput {
   const taken = new Set(allStops(draft).map((stop) => stop.slug).filter((slug) => slug !== ''));

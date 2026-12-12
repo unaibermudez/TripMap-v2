@@ -37,6 +37,7 @@ export function StopForm({ stopId, chapterId, number, isFirstOfTrip, isFirstInCh
   const store = useEditorStoreApi();
   const stop = useEditorStore((s) => s.draft.chapters.flatMap((c) => c.stops).find((x) => x.id === stopId));
   const chapters = useEditorStore((s) => s.draft.chapters);
+  const placing = useEditorStore((s) => s.placing);
   const [confirming, setConfirming] = useState(false);
   const [preview, setPreview] = useState(false);
   const uid = useId();
@@ -152,6 +153,16 @@ export function StopForm({ stopId, chapterId, number, isFirstOfTrip, isFirstInCh
         <div className="grid gap-3 sm:grid-cols-2">
           {coordInput('lon', 'Longitud (este-oeste, de -180 a 180)')}
           {coordInput('lat', 'Latitud (norte-sur, de -90 a 90)')}
+        </div>
+        <div>
+          <button
+            type="button"
+            className={linkClass}
+            aria-pressed={placing}
+            onClick={() => (placing ? store.getState().cancelPlacing() : store.getState().startPlacing())}
+          >
+            {placing ? 'Cancelar el movimiento' : 'Mover en el mapa'}
+          </button>
         </div>
         <ErrorText id={`${uid}-coords-error`} message={errors.coords} />
       </fieldset>

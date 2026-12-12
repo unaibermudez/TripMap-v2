@@ -127,6 +127,18 @@ export function stopCoordsOf(draft: Draft, stopId: string | null): [number, numb
   return null;
 }
 
+/**
+ * La parada que recibiría un clic en el mapa: la seleccionada si aún no tiene
+ * coordenadas, o si se ha pedido moverla. Con coordenadas y sin pedirlo, ninguna:
+ * un clic suelto (o un doble clic para hacer zoom) no la desplaza.
+ */
+export function placementTarget(draft: Draft, selectedStopId: string | null, placing: boolean): string | null {
+  if (selectedStopId === null) return null;
+  const exists = draft.chapters.some((chapter) => chapter.stops.some((stop) => stop.id === selectedStopId));
+  if (!exists) return null;
+  return placing || stopCoordsOf(draft, selectedStopId) === null ? selectedStopId : null;
+}
+
 /** `id` de la parada que lleva un feature del mapa; MapLibre entrega las propiedades sin tipar. */
 export function stopIdOf(properties: unknown): string | null {
   if (typeof properties !== 'object' || properties === null || !('id' in properties)) return null;

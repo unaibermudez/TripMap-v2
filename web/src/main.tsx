@@ -38,7 +38,7 @@ const router = createBrowserRouter([
   {
     path: '/mis-viajes/:id/editar',
     // Un PATCH de los datos del viaje no debe volver a pedirlo: el editor tiene su propio estado.
-    shouldRevalidate: () => false,
+    shouldRevalidate: ({ currentParams, nextParams }) => currentParams['id'] !== nextParams['id'],
     HydrateFallback: () => <LoadingPage label="Cargando el editor…" />,
     lazy: async () => {
       const page = await import('@/routes/TripEditorPage');

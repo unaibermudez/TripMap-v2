@@ -6,6 +6,7 @@ import {
   addStop,
   fromDocument,
   locateError,
+  markMissingChaptersNew,
   moveChapter,
   moveStop,
   moveStopToChapter,
@@ -26,6 +27,9 @@ import {
   type StopPatch,
 } from '@/lib/editor';
 import { NETWORK_ERROR, type ItineraryApi, type PutResult, type SaveStatus } from '@/lib/itinerarySave';
+import { placementTarget } from '@/lib/editorMap';
+import type { TripPatch } from '@/lib/tripPatch';
+import type { TripApi, TripLoadResult, TripPatchResult, TripSaveOutcome, TripSaveStatus } from '@/lib/tripSave';
 
 /**
  * Un error del servidor ya resuelto contra el borrador. Se guarda por ids, no
@@ -44,6 +48,18 @@ export interface EditorState {
   saveStatus: SaveStatus;
   /** El mensaje del último guardado o recarga fallidos. */
   saveMessage: string | null;
+  /** Guardado de los datos del viaje (PATCH), que comparte versión con el itinerario. */
+  tripStatus: TripSaveStatus;
+  tripFields: Record<string, string>;
+  tripMessage: string | null;
+  /** Versión leída tras un 412 del PATCH: solo vale para reintentarlo, el itinerario sigue con la suya. */
+  tripRetryVersion: string | null;
+  /** Modo «Mover en el mapa»: el siguiente clic recoloca la parada seleccionada. */
+  placing: boolean;
+  startPlacing: () => void;
+  cancelPlacing: () => void;
+  /** Coloca la parada que toque según `placementTarget` y sale del modo; sin objetivo no hace nada. */
+  placeSelected: (coords: [number, number]) => void;
   addChapter: () => void;
   removeChapter: (chapterId: string) => void;
   moveChapter: (chapterId: string, direction: Direction) => void;
@@ -74,8 +90,13 @@ export interface EditorState {
   overwrite: (api: ItineraryApi) => Promise<void>;
   /** Selecciona la parada del primer error y dice dónde está, para llevar allí la vista. */
   selectFirstError: () => ErrorLocation | null;
-  /** Guardar los datos del viaje sube la misma versión que usa el itinerario: sin esto, el siguiente PUT daría 412. */
-  setVersion: (version: string) => void;
+  /**
+   * Guarda los datos del viaje con `If-Match`. Comparte versión con el
+   * itinerario, así que no corre a la vez que un guardado de este (daría un
+   * 412 falso). Ante un 412 relee el viaje y devuelve su versión del servidor
+   * para reintentar sin tocar el itinerario.
+   */
+  saveTripDetails: (api: TripApi, patch: TripPatch) => Promise<TripSaveOutcome | null>;
 }
 
 export type EditorStore = StoreApi<EditorState>;
@@ -146,6 +167,23 @@ export function createEditorStore(doc: ItineraryDocument, version: string, newId
       serverErrors: [],
       saveStatus: 'idle',
       saveMessage: null,
+      tripStatus: 'idle',
+      tripFields: {},
+      tripMessage: null,
+      tripRetryVersion: null,
+      placing: false,
+
+      startPlacing: () => {
+        if (get().selectedStopId !== null) set({ placing: true });
+      },
+      cancelPlacing: () => set({ placing: false }),
+      placeSelected: (coords) => {
+        const { draft, selectedStopId, placing } = get();
+        const target = placementTarget(draft, selectedStopId, placing);
+        if (target === null) return;
+        get().updateStop(target, { coords });
+        set({ placing: false });
+      },
 
       addChapter: () => edit(addChapter(get().draft, newId), (e) => e.field !== 'chapters'),
       removeChapter: (chapterId) => {
@@ -170,7 +208,7 @@ export function createEditorStore(doc: ItineraryDocument, version: string, newId
       },
       removeStop: (stopId) => {
         edit(removeStop(get().draft, stopId), (e) => e.stopId !== stopId);
-        if (get().selectedStopId === stopId) set({ selectedStopId: null });
+        if (get().selectedStopId === stopId) set({ selectedStopId: null, placing: false });
       },
       moveStop: (stopId, direction) => edit(moveStop(get().draft, stopId, direction)),
       moveStopToChapter: (stopId, chapterId) => edit(moveStopToChapter(get().draft, stopId, chapterId)),
@@ -180,14 +218,49 @@ export function createEditorStore(doc: ItineraryDocument, version: string, newId
           (e) => !(e.stopId === stopId && e.field !== null && e.field in patch),
         ),
 
-      selectStop: (stopId) => set({ selectedStopId: stopId }),
+      selectStop: (stopId) => set({ selectedStopId: stopId, placing: false }),
 
       setServerErrors: (errors) => {
         const { draft } = get();
         set({ serverErrors: errors.map((error) => ({ ...error, ...locateError(draft, error.pointer) })) });
       },
 
-      setVersion: (version) => set({ version }),
+      saveTripDetails: async (api, patch) => {
+        const { saveStatus, tripStatus, version, tripRetryVersion } = get();
+        if (tripStatus === 'saving' || saveStatus === 'saving' || saveStatus === 'reloading') return null;
+        set({ tripStatus: 'saving', tripFields: {}, tripMessage: null });
+        let result: TripPatchResult;
+        try {
+          result = await api.patch(patch, tripRetryVersion ?? version);
+        } catch {
+          result = { kind: 'failed', message: NETWORK_ERROR };
+        }
+        switch (result.kind) {
+          case 'saved':
+            set({ version: result.version, tripRetryVersion: null, tripStatus: 'saved' });
+            return { kind: 'saved', trip: result.trip };
+          case 'conflict': {
+            let loaded: TripLoadResult;
+            try {
+              loaded = await api.load();
+            } catch {
+              loaded = { kind: 'failed', message: NETWORK_ERROR };
+            }
+            if (loaded.kind === 'failed') {
+              set({ tripStatus: 'failed', tripMessage: loaded.message });
+              return null;
+            }
+            set({ tripStatus: 'conflict', tripRetryVersion: loaded.version });
+            return { kind: 'conflict', trip: loaded.trip };
+          }
+          case 'invalid':
+            set({ tripStatus: 'invalid', tripFields: result.fields, tripMessage: result.message });
+            return null;
+          case 'failed':
+            set({ tripStatus: 'failed', tripMessage: result.message });
+            return null;
+        }
+      },
 
       markSaved: (saved, savedVersion, sent) => {
         const { draft: current, selectedStopId } = get();
@@ -205,7 +278,7 @@ export function createEditorStore(doc: ItineraryDocument, version: string, newId
 
       save: async (api) => {
         const { dirty, saveStatus, draft, version } = get();
-        if (!dirty || saveStatus === 'saving' || saveStatus === 'reloading') return;
+        if (!dirty || saveStatus === 'saving' || saveStatus === 'reloading' || get().tripStatus === 'saving') return;
         if (validateDraft(draft).length > 0) {
           set({ saveStatus: 'invalid', saveMessage: null });
           return;
@@ -231,6 +304,9 @@ export function createEditorStore(doc: ItineraryDocument, version: string, newId
           set({ saveStatus: 'conflict', saveMessage: loaded.message });
           return;
         }
+        // Un capítulo borrado en el servidor ya no se puede enviar con su id: se crea de nuevo.
+        const draft = markMissingChaptersNew(get().draft, loaded.document);
+        if (draft !== get().draft) set({ draft });
         await put(api, loaded.version);
       },
 
