@@ -123,7 +123,7 @@ test('un login correcto lleva a Mis viajes con la lista', async ({ page }) => {
   await expect(row).toContainText('Viaje');
   await expect(row).toContainText('Público');
   await expect(row).toContainText('7 paradas');
-  await expect(row.getByRole('link', { name: 'Islandia' })).toHaveAttribute('href', '/t/islandia');
+  await expect(row.getByRole('link', { name: 'Islandia', exact: true })).toHaveAttribute('href', '/t/islandia');
   await expect(page.getByRole('navigation', { name: 'Cuenta' })).toContainText('Salir');
 });
 
