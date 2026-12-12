@@ -83,12 +83,14 @@ class TripService {
             @Schema(requiredMode = RequiredMode.REQUIRED) boolean featured,
             @Schema(requiredMode = RequiredMode.REQUIRED, description = "La misma que va en el ETag.") long version,
             @Schema(requiredMode = RequiredMode.REQUIRED) Instant createdAt,
-            @Schema(requiredMode = RequiredMode.REQUIRED) Instant updatedAt) {
+            @Schema(requiredMode = RequiredMode.REQUIRED) Instant updatedAt,
+            @Schema(requiredMode = RequiredMode.REQUIRED,
+                    description = "Si quien pregunta puede editarlo (según TripAccessPolicy).") boolean canEdit) {
 
-        static TripDetails of(Trip trip) {
+        static TripDetails of(Trip trip, boolean canEdit) {
             return new TripDetails(trip.getId(), trip.getSlug(), trip.getTitle(), trip.getDescription(),
                     trip.getKind(), trip.getStartDate(), trip.getVisibility(), trip.isFeatured(), trip.getVersion(),
-                    trip.getCreatedAt(), trip.getUpdatedAt());
+                    trip.getCreatedAt(), trip.getUpdatedAt(), canEdit);
         }
     }
 
@@ -146,12 +148,16 @@ class TripService {
         Trip trip = new Trip(CurrentUser.id(), uniqueSlug(title), title, request.kind(), request.visibility());
         trip.setDescription(blankToNull(request.description()));
         trip.setStartDate(request.startDate());
-        return TripDetails.of(trips.saveAndFlush(trip));
+        return details(trips.saveAndFlush(trip));
+    }
+
+    private TripDetails details(Trip trip) {
+        return TripDetails.of(trip, policy.canEdit(TripAccessPolicy.Viewer.current(), trip));
     }
 
     @Transactional(readOnly = true)
     TripDetails get(UUID id) {
-        return TripDetails.of(policy.requireReadable(id));
+        return details(policy.requireReadable(id));
     }
 
     /**
@@ -245,7 +251,7 @@ class TripService {
 
         changes.forEach(change -> change.accept(trip));
         // El flush sube la versión y updated_at, que van en la respuesta y en el ETag.
-        return TripDetails.of(trips.saveAndFlush(trip));
+        return details(trips.saveAndFlush(trip));
     }
 
     void delete(UUID id) {

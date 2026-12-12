@@ -151,6 +151,10 @@ class TripApiTest {
         String id = createdId(owner, "PUBLIC");
 
         assertThat(get(other, id)).hasStatus(HttpStatus.OK);
+        // canEdit sale de TripAccessPolicy: el dueño y el administrador editan, un ajeno no.
+        assertThat(json(get(other, id)).<Boolean>read("$.canEdit")).isFalse();
+        assertThat(json(get(owner, id)).<Boolean>read("$.canEdit")).isTrue();
+        assertThat(json(get(admin, id)).<Boolean>read("$.canEdit")).isTrue();
         MvcTestResult patched = patch(other, id, "\"0\"", "{\"title\":\"Mío\"}");
         assertThat(patched).hasStatus(HttpStatus.FORBIDDEN);
         assertThat(patched.getResponse().getContentType()).isEqualTo("application/problem+json");

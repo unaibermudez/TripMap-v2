@@ -82,7 +82,8 @@ tripmap:
     refresh: {capacity: 30, period: 1m}
     oauth: {capacity: 20, period: 1m}
     # Búsquedas de lugares, por usuario (no por IP: ya van autenticadas).
-    geocode: {capacity: 30, period: 1m}
+    # 10/min: con 30 un solo usuario gastaría la mitad del cupo global a Nominatim (1 por segundo).
+    geocode: {capacity: 10, period: 1m}
   quota:
     # Por cuenta; los administradores no tienen límite. Superarlo da 409.
     max-trips: 20
@@ -99,6 +100,8 @@ tripmap:
     min-interval: 1s
     # Si el turno cae más lejos que esto se contesta 503 en vez de bloquear el hilo.
     max-wait: 2s
+    # Las entradas de la caché más viejas que esto se purgan al insertar.
+    cache-ttl: 90d
 
 management:
   endpoints:

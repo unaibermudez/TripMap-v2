@@ -11,7 +11,7 @@ class UpstreamThrottleTest {
 
     private static UpstreamThrottle throttle(Duration interval, Duration maxWait) {
         return new UpstreamThrottle(new GeocodingProperties("http://unused", "ua", Duration.ofSeconds(1), interval,
-                maxWait));
+                maxWait, Duration.ofDays(90)));
     }
 
     @Test
