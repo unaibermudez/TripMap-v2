@@ -37,6 +37,7 @@ const TRIP = {
   version: 1,
   createdAt: '2026-12-01T10:00:00Z',
   updatedAt: '2026-12-01T10:00:00Z',
+  canEdit: true,
 };
 
 type PutReply = 'ok' | 'conflict' | 'invalid';
@@ -48,7 +49,7 @@ interface Server {
   replies: PutReply[];
 }
 
-async function mockApi(page: Page, replies: PutReply[] = []): Promise<Server> {
+async function mockApi(page: Page, replies: PutReply[] = [], canEdit = true): Promise<Server> {
   const server: Server = { version: 1, puts: [], replies };
   let document = structuredClone(ITINERARY);
   const json = (route: Route, status: number, body: unknown, headers: Record<string, string> = {}) =>
@@ -61,7 +62,7 @@ async function mockApi(page: Page, replies: PutReply[] = []): Promise<Server> {
     if (path === '/auth/providers') return json(route, 200, { google: false });
     if (path === '/auth/refresh') return json(route, 200, { accessToken: 'tok', expiresIn: 900, tokenType: 'Bearer' });
     if (path === '/me') return json(route, 200, { id: 'u1', email: 'ana@example.com', emailVerified: true, roles: ['USER'] });
-    if (path === '/trips/t1' && method === 'GET') return json(route, 200, { ...TRIP, version: server.version }, { ETag: `"${server.version}"` });
+    if (path === '/trips/t1' && method === 'GET') return json(route, 200, { ...TRIP, canEdit, version: server.version }, { ETag: `"${server.version}"` });
     if (path === '/trips/t1/itinerary' && method === 'GET') return json(route, 200, document, { ETag: `"${server.version}"` });
     if (path === '/trips/t1/itinerary' && method === 'PUT') {
       const body = request.postDataJSON() as typeof ITINERARY;
@@ -190,6 +191,13 @@ test.describe('guardar el itinerario', () => {
     await dialog.getByRole('button', { name: 'Salir sin guardar' }).click();
     await expect(page).toHaveURL(/\/mis-viajes\/t1\/ver$/);
   });
+});
+
+test('un viaje público ajeno se lee pero el editor dice «Sin permiso»', async ({ page }) => {
+  await mockApi(page, [], false);
+  await page.goto('/mis-viajes/t1/editar');
+  await expect(page.getByRole('heading', { name: 'Sin permiso' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Guardar', exact: true })).toHaveCount(0);
 });
 
 test('el dueño ve en el visor un viaje privado sin fotos y con un capítulo de una parada', async ({ page }) => {

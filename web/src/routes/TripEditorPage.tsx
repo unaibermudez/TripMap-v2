@@ -38,6 +38,8 @@ export async function loader({ params, request }: LoaderFunctionArgs): Promise<L
   if (trip.data === undefined || itinerary.data === undefined) {
     throw new Error(`La API respondió ${trip.response.status} y ${itinerary.response.status}.`);
   }
+  // Un viaje ajeno pero público se lee con 200; el editor solo es para quien puede editarlo.
+  if (!trip.data.canEdit) throw data(null, { status: 403 });
   const version = itinerary.response.headers.get('ETag') ?? `"${trip.data.version}"`;
   return { trip: trip.data, document: itinerary.data, version };
 }

@@ -6,6 +6,9 @@ import java.net.URI;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
+import java.util.concurrent.ConcurrentHashMap;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.stereotype.Service;
@@ -20,6 +23,8 @@ class GeocodeService {
     static final int MAX_LIMIT = 10;
     private static final URI INVALID_REQUEST = URI.create("urn:tripmap:problem:invalid-request");
 
+    private final ConcurrentHashMap<String, CompletableFuture<List<GeocodeResult>>> inFlight =
+            new ConcurrentHashMap<>();
     private final GeocodeCache cache;
     private final NominatimClient nominatim;
 
@@ -39,11 +44,41 @@ class GeocodeService {
             throw invalid("/limit", "range", "Debe estar entre 1 y " + MAX_LIMIT + ".");
         }
         String key = query.toLowerCase(Locale.ROOT).replaceAll("\\s+", " ");
-        return cache.find(key, limit).orElseGet(() -> {
-            List<GeocodeResult> results = nominatim.search(key, limit);
-            cache.put(key, limit, results);
+        List<GeocodeResult> all = lookup(key);
+        return all.size() > limit ? all.subList(0, limit) : all;
+    }
+
+    /**
+     * Caché primero; si falla, una sola petición a Nominatim por clave aunque lleguen varias iguales a
+     * la vez (las demás esperan el resultado de la primera). Siempre se pide y guarda el máximo.
+     */
+    private List<GeocodeResult> lookup(String key) {
+        CompletableFuture<List<GeocodeResult>> mine = new CompletableFuture<>();
+        CompletableFuture<List<GeocodeResult>> running = inFlight.putIfAbsent(key, mine);
+        if (running != null) {
+            try {
+                return running.join();
+            } catch (CompletionException e) {
+                if (e.getCause() instanceof RuntimeException cause) {
+                    throw cause;
+                }
+                throw e;
+            }
+        }
+        try {
+            List<GeocodeResult> results = cache.find(key).orElseGet(() -> {
+                List<GeocodeResult> fetched = nominatim.search(key, MAX_LIMIT);
+                cache.put(key, fetched);
+                return fetched;
+            });
+            mine.complete(results);
             return results;
-        });
+        } catch (RuntimeException e) {
+            mine.completeExceptionally(e);
+            throw e;
+        } finally {
+            inFlight.remove(key);
+        }
     }
 
     private static ErrorResponseException invalid(String pointer, String code, String message) {

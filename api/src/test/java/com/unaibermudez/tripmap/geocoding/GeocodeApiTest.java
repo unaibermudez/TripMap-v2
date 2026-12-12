@@ -121,7 +121,7 @@ class GeocodeApiTest {
                 .withHeader("Accept-Language", equalTo("es"))
                 .withQueryParam("format", equalTo("jsonv2"))
                 .withQueryParam("addressdetails", equalTo("1"))
-                .withQueryParam("limit", equalTo("5"))
+                .withQueryParam("limit", equalTo("10"))
                 .withQueryParam("q", equalTo("mapea reikiavik")));
     }
 
@@ -151,14 +151,76 @@ class GeocodeApiTest {
     }
 
     @Test
-    void limitIsPartOfTheCacheKeyAndIsForwarded() throws Exception {
+    void alwaysAsksForTheMaximumAndTrimsOnReturn() throws Exception {
+        StringBuilder places = new StringBuilder("[");
+        for (int i = 0; i < 6; i++) {
+            places.append(i > 0 ? "," : "").append(place("P" + i, "P" + i + ", Mar", "1", "2", "is"));
+        }
+        NOMINATIM.stubFor(get(urlPathEqualTo("/search")).willReturn(okJson(places + "]")));
+
+        MvcTestResult two = geocode("/api/v1/geocode?q={q}&limit=2", "con limite");
+        MvcTestResult three = geocode("/api/v1/geocode?q={q}&limit=3", "con limite");
+        MvcTestResult dflt = geocode("/api/v1/geocode?q={q}", "con limite");
+
+        assertThat((List<?>) JsonPath.read(two.getResponse().getContentAsString(), "$")).hasSize(2);
+        assertThat((List<?>) JsonPath.read(three.getResponse().getContentAsString(), "$")).hasSize(3);
+        assertThat((List<?>) JsonPath.read(dflt.getResponse().getContentAsString(), "$")).hasSize(5);
+        NOMINATIM.verify(1, getRequestedFor(urlPathEqualTo("/search")).withQueryParam("limit", equalTo("10")));
+    }
+
+    @Test
+    void insertingPurgesEntriesOlderThanTheTtl() throws Exception {
+        jdbc.update("INSERT INTO geocode_cache (query, results, created_at) VALUES ('vieja purga', '[]', now() - interval '91 days')");
+        jdbc.update("INSERT INTO geocode_cache (query, results, created_at) VALUES ('reciente purga', '[]', now() - interval '89 days')");
         NOMINATIM.stubFor(get(urlPathEqualTo("/search")).willReturn(okJson("[]")));
 
-        assertThat(geocode("/api/v1/geocode?q={q}&limit=2", "con limite")).hasStatus(HttpStatus.OK);
-        assertThat(geocode("/api/v1/geocode?q={q}&limit=3", "con limite")).hasStatus(HttpStatus.OK);
+        assertThat(geocode("/api/v1/geocode?q={q}", "dispara purga")).hasStatus(HttpStatus.OK);
 
-        NOMINATIM.verify(1, getRequestedFor(urlPathEqualTo("/search")).withQueryParam("limit", equalTo("2")));
-        NOMINATIM.verify(1, getRequestedFor(urlPathEqualTo("/search")).withQueryParam("limit", equalTo("3")));
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM geocode_cache WHERE query = 'vieja purga'", Integer.class))
+                .isZero();
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM geocode_cache WHERE query = 'reciente purga'",
+                Integer.class)).isEqualTo(1);
+    }
+
+    @Test
+    void expiredEntriesAreNotServedAndAreRefreshed() throws Exception {
+        jdbc.update("INSERT INTO geocode_cache (query, results, created_at) VALUES ('caducada', '[]', now() - interval '100 days')");
+        NOMINATIM.stubFor(get(urlPathEqualTo("/search")).willReturn(okJson("[" + place("Vik", "Vik, Islandia",
+                "63.4", "-19.0", "is") + "]")));
+
+        MvcTestResult result = geocode("/api/v1/geocode?q=caducada");
+
+        assertThat((List<?>) JsonPath.read(result.getResponse().getContentAsString(), "$")).hasSize(1);
+        NOMINATIM.verify(1, getRequestedFor(urlPathEqualTo("/search")));
+    }
+
+    @Test
+    void simultaneousIdenticalSearchesMakeASingleRequestToNominatim() throws Exception {
+        NOMINATIM.stubFor(get(urlPathEqualTo("/search")).willReturn(okJson("[" + place("Vik", "Vik, Islandia",
+                "63.4", "-19.0", "is") + "]").withFixedDelay(800)));
+
+        int callers = 4;
+        java.util.concurrent.ExecutorService pool = java.util.concurrent.Executors.newFixedThreadPool(callers);
+        try {
+            java.util.concurrent.CountDownLatch start = new java.util.concurrent.CountDownLatch(1);
+            List<java.util.concurrent.Future<MvcTestResult>> calls = new java.util.ArrayList<>();
+            for (int i = 0; i < callers; i++) {
+                calls.add(pool.submit(() -> {
+                    start.await();
+                    return geocode("/api/v1/geocode?q={q}", "simultanea");
+                }));
+            }
+            start.countDown();
+            for (java.util.concurrent.Future<MvcTestResult> call : calls) {
+                MvcTestResult result = call.get(10, java.util.concurrent.TimeUnit.SECONDS);
+                assertThat(result).hasStatus(HttpStatus.OK);
+                assertThat((String) JsonPath.read(result.getResponse().getContentAsString(), "$[0].name"))
+                        .isEqualTo("Vik");
+            }
+        } finally {
+            pool.shutdownNow();
+        }
+        NOMINATIM.verify(1, getRequestedFor(urlPathEqualTo("/search")));
     }
 
     @Test

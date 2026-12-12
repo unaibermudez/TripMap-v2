@@ -466,6 +466,8 @@ export interface components {
         };
         /** @description Los metadatos de un viaje, sin su itinerario. */
         TripDetails: {
+            /** @description Si quien pregunta puede editarlo (según TripAccessPolicy). */
+            canEdit: boolean;
             /** Format: date-time */
             createdAt: string;
             description: string | null;

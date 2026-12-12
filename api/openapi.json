@@ -425,6 +425,10 @@
       "TripDetails" : {
         "description" : "Los metadatos de un viaje, sin su itinerario.",
         "properties" : {
+          "canEdit" : {
+            "description" : "Si quien pregunta puede editarlo (según TripAccessPolicy).",
+            "type" : "boolean"
+          },
           "createdAt" : {
             "format" : "date-time",
             "type" : "string"
@@ -467,7 +471,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "createdAt", "description", "featured", "id", "kind", "slug", "startDate", "title", "updatedAt", "version", "visibility" ],
+        "required" : [ "canEdit", "createdAt", "description", "featured", "id", "kind", "slug", "startDate", "title", "updatedAt", "version", "visibility" ],
         "type" : "object"
       },
       "TripGeometry" : {
