@@ -534,3 +534,11 @@ que entra está en este plan; esto es lo que se descarta y por qué:
   tras 401 y renovación antes de caducar) y «Mis viajes» con alta y borrado.
   Desviaciones: el refresh del arranque no reintenta; el registro intenta
   entrar con las mismas credenciales; el proxy de Vite cubre `/oauth2`.
+- **2.1** (2026-12-12) `lib/editor.ts`: borrador del itinerario con
+  operaciones puras de capítulos y paradas, `toInput` (capítulos nuevos sin id,
+  slugs generados desde el nombre y únicos) y `validateDraft`, que reutiliza el
+  esquema Zod y las reglas de coherencia del loader (`coherenceViolations`) y
+  devuelve todos los errores con los mismos punteros que el servidor. Store del
+  editor aparte del visor, con los errores del servidor guardados por ids.
+  Desviaciones: subir y bajar no cruza capítulos; la primera parada pierde el
+  modo de llegada tras cada operación.

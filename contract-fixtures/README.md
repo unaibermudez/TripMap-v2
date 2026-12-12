@@ -60,10 +60,7 @@ Un caso inválido añade las violaciones que el servidor tiene que devolver:
 
 - JUnit: los válidos no producen violaciones; en los inválidos, la lista de
   `{pointer, code}` coincide exactamente con `expected`.
-- Vitest: `loadTrip` acepta los válidos y rechaza los inválidos. Cuando el
-  error es de esquema (Zod), el primer `pointer` esperado tiene que estar entre
-  las rutas del error. Las reglas de coherencia del loader (ids repetidos,
-  llegadas) solo nombran entidades, así que ahí basta con el rechazo.
+- Vitest: `loadTrip` acepta los válidos y rechaza los inválidos, y`n  `validateDraft` (el editor) devuelve exactamente los `pointer` de`n  `expected`. Los casos `parseError` solo tienen que dar algún error.
 
 ## Añadir un caso
 
