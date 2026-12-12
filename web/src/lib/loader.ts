@@ -21,29 +21,85 @@ function formatZodError(error: z.ZodError): string {
   return `Los datos del viaje no cumplen el esquema:\n${lines.join('\n')}`;
 }
 
-function findDuplicate(ids: readonly string[]): string | undefined {
-  const seen = new Set<string>();
-  for (const id of ids) {
-    if (seen.has(id)) return id;
-    seen.add(id);
-  }
-  return undefined;
+/** Una regla incumplida, con un JSON Pointer al campo dentro del itinerario, como en el servidor. */
+export interface ItineraryViolation {
+  pointer: string;
+  message: string;
+}
+
+interface CoherenceStop {
+  id: string;
+  arrivalMode?: string | null | undefined;
+  arrivalVia?: readonly unknown[] | undefined;
+}
+
+interface CoherenceChapter {
+  id: string;
+  stops: readonly CoherenceStop[];
 }
 
 /**
- * La primera parada no tiene llegada y todas las demás sí: es lo que la forma
- * anidada no puede garantizar por sí sola.
+ * Las reglas que el esquema no puede expresar porque cruzan entidades: ids
+ * únicos y que la primera parada no tenga llegada y todas las demás sí. Los
+ * punteros son los del servidor: el id repetido se señala en su segunda
+ * aparición.
  */
-function assertArrivals(stops: readonly Stop[]): void {
-  for (const [index, stop] of stops.entries()) {
-    if (index === 0) {
-      if (stop.arrivalMode !== undefined || stop.arrivalVia.length > 0) {
-        fail(`La primera parada "${stop.id}" no puede tener llegada: no se llega desde ninguna parte.`);
+export function coherenceViolations(chapters: readonly CoherenceChapter[]): ItineraryViolation[] {
+  const violations: ItineraryViolation[] = [];
+
+  const chapterIds = new Set<string>();
+  for (const [i, chapter] of chapters.entries()) {
+    if (chapterIds.has(chapter.id)) {
+      violations.push({
+        pointer: `/chapters/${i}/id`,
+        message: `Hay más de un capítulo con el id "${chapter.id}".`,
+      });
+    }
+    chapterIds.add(chapter.id);
+  }
+
+  const stopIds = new Set<string>();
+  for (const [i, chapter] of chapters.entries()) {
+    for (const [j, stop] of chapter.stops.entries()) {
+      if (stopIds.has(stop.id)) {
+        violations.push({
+          pointer: `/chapters/${i}/stops/${j}/id`,
+          message: `Hay más de una parada con el id "${stop.id}".`,
+        });
       }
-    } else if (stop.arrivalMode === undefined) {
-      fail(`La parada "${stop.id}" no tiene arrivalMode: todas menos la primera necesitan llegada.`);
+      stopIds.add(stop.id);
     }
   }
+
+  let first = true;
+  for (const [i, chapter] of chapters.entries()) {
+    for (const [j, stop] of chapter.stops.entries()) {
+      const at = `/chapters/${i}/stops/${j}`;
+      const hasMode = stop.arrivalMode !== undefined && stop.arrivalMode !== null;
+      if (first) {
+        if (hasMode) {
+          violations.push({
+            pointer: `${at}/arrivalMode`,
+            message: `La primera parada "${stop.id}" no puede tener llegada: no se llega desde ninguna parte.`,
+          });
+        }
+        if ((stop.arrivalVia ?? []).length > 0) {
+          violations.push({
+            pointer: `${at}/arrivalVia`,
+            message: `La primera parada "${stop.id}" no puede tener llegada, así que tampoco puntos de paso.`,
+          });
+        }
+      } else if (!hasMode) {
+        violations.push({
+          pointer: `${at}/arrivalMode`,
+          message: `La parada "${stop.id}" no tiene arrivalMode: todas menos la primera necesitan llegada.`,
+        });
+      }
+      first = false;
+    }
+  }
+
+  return violations;
 }
 
 /**
@@ -57,18 +113,12 @@ export function loadTrip(raw: unknown): Trip {
   if (!parsed.success) fail(formatZodError(parsed.error));
   const { title, startDate, chapters: parsedChapters } = parsed.data;
 
-  const duplicateChapter = findDuplicate(parsedChapters.map((chapter) => chapter.id));
-  if (duplicateChapter !== undefined) {
-    fail(`Hay más de un capítulo con el id "${duplicateChapter}".`);
-  }
+  const [violation] = coherenceViolations(parsedChapters);
+  if (violation !== undefined) fail(violation.message);
 
   const stops: Stop[] = parsedChapters.flatMap((chapter) =>
     chapter.stops.map((stop) => ({ ...stop, chapterId: chapter.id })),
   );
-  const duplicateStop = findDuplicate(stops.map((stop) => stop.id));
-  if (duplicateStop !== undefined) fail(`Hay más de una parada con el id "${duplicateStop}".`);
-
-  assertArrivals(stops);
 
   const chapters: Chapter[] = parsedChapters.map((chapter) => {
     const days = chapter.stops.flatMap((stop) => [stop.dayStart, stop.dayEnd ?? stop.dayStart]);
