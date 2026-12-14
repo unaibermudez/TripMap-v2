@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { Link, Navigate, useLocation } from 'react-router';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router';
 import { api } from '@/api/client';
 import type { components } from '@/api/schema';
 import { Field, FormError } from '@/components/Field';
@@ -16,7 +16,7 @@ function apiError(body: unknown, fallback: string): string {
   return problemMessage(parseProblem(body), fallback);
 }
 
-function NewTripForm({ onCreated, onCancel }: { onCreated: () => void; onCancel: () => void }) {
+function NewTripForm({ onCreated, onCancel }: { onCreated: (id: string) => void; onCancel: () => void }) {
   const [title, setTitle] = useState('');
   const [kind, setKind] = useState<TripKind>('JOURNEY');
   const [visibility, setVisibility] = useState<TripVisibility>('PRIVATE');
@@ -29,10 +29,10 @@ function NewTripForm({ onCreated, onCancel }: { onCreated: () => void; onCancel:
     setBusy(true);
     setError(null);
     setFields({});
-    const { response, error: body } = await api.POST('/api/v1/trips', { body: { title, kind, visibility } });
+    const { data, error: body } = await api.POST('/api/v1/trips', { body: { title, kind, visibility } });
     setBusy(false);
-    if (response.ok) {
-      onCreated();
+    if (data !== undefined) {
+      onCreated(data.id);
       return;
     }
     const problem = parseProblem(body);
@@ -125,6 +125,7 @@ function TripsList() {
   const [trips, setTrips] = useState<TripSummary[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
+  const navigate = useNavigate();
 
   const load = useCallback(async () => {
     const { data, error: body } = await api.GET('/api/v1/trips', { params: { query: { size: 100 } } });
@@ -157,10 +158,8 @@ function TripsList() {
         {creating ? (
           <NewTripForm
             onCancel={() => setCreating(false)}
-            onCreated={() => {
-              setCreating(false);
-              void load();
-            }}
+            // Un viaje recién creado está vacío: lo siguiente es siempre el editor.
+            onCreated={(id) => void navigate(`/mis-viajes/${id}/editar`)}
           />
         ) : null}
         <FormError message={error} />

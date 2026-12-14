@@ -116,8 +116,10 @@ export function EditorMap() {
       if (target === null) return;
       const moved = target.join() !== (stopCoordsOf(previous.draft, previous.selectedStopId)?.join() ?? '');
       // Al cambiar de parada se centra siempre; si solo cambian sus coordenadas
-      // (una búsqueda, escribirlas), solo cuando han quedado fuera de la vista.
-      if (selectionChanged || (moved && !map.getBounds().contains(target))) {
+      // (una búsqueda, escribirlas), cuando han quedado fuera de la vista o el
+      // mapa está tan lejos (un viaje vacío abre en todo el mundo) que no se ve
+      // dónde ha caído.
+      if (selectionChanged || (moved && (!map.getBounds().contains(target) || map.getZoom() < SELECT_ZOOM))) {
         map.easeTo({ center: target, zoom: Math.max(map.getZoom(), SELECT_ZOOM), duration: 800 });
       }
     });
