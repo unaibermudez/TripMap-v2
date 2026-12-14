@@ -1,7 +1,7 @@
 import { TravelModeIcon } from '@/components/TravelModeIcon';
 import { formatDays } from '@/lib/dates';
 import { formatCoords, formatIndex } from '@/lib/format';
-import { stopCounter, stopEyebrow } from '@/lib/panelText';
+import { chapterEyebrow, stopCounter, stopEyebrow } from '@/lib/panelText';
 import { selectCurrentChapter, selectCurrentStop } from '@/lib/store';
 import { arrivalLabel, travelModeHeading } from '@/lib/travel';
 import { useTripStore } from '@/components/TripStoreProvider';
@@ -32,13 +32,16 @@ export function StopMeta({ compact = false }: StopMetaProps) {
 
   const total = trip.stops.length;
   const arrivalMode = stop.arrivalMode;
+  const chapterNumber = trip.chapters.findIndex((candidate) => candidate.id === chapter.id) + 1;
 
   return (
     <div className={compact ? 'flex flex-col gap-1.5 px-4 pt-3.5' : undefined}>
       <p className="flex items-baseline justify-between gap-3 font-mono text-[10px] leading-[1.3] tracking-[0.12em] uppercase md:text-[11px]">
         <span className="min-w-0 truncate" style={{ color: chapter.color }}>
           <span className="md:hidden">{stopEyebrow(trip.startDate, stop)}</span>
-          <span className="max-md:hidden">{chapter.title}</span>
+          <span className="max-md:hidden">
+            {chapterEyebrow(chapterNumber, trip.chapters.length, chapter.title)}
+          </span>
         </span>
         <span className="shrink-0 text-muted md:tracking-normal md:normal-case">
           <span className="md:hidden">{formatIndex(currentStopIndex, total)}</span>

@@ -111,7 +111,7 @@ export function coherenceViolations(chapters: readonly CoherenceChapter[]): Itin
 export function loadTrip(raw: unknown): Trip {
   const parsed = tripSchema.safeParse(raw);
   if (!parsed.success) fail(formatZodError(parsed.error));
-  const { title, startDate, chapters: parsedChapters } = parsed.data;
+  const { title, summary, startDate, chapters: parsedChapters } = parsed.data;
 
   const [violation] = coherenceViolations(parsedChapters);
   if (violation !== undefined) fail(violation.message);
@@ -132,5 +132,5 @@ export function loadTrip(raw: unknown): Trip {
     };
   });
 
-  return { title, startDate, chapters, stops };
+  return { title, summary, startDate, chapters, stops };
 }

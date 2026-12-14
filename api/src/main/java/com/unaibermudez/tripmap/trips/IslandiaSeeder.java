@@ -41,8 +41,8 @@ class IslandiaSeeder implements ApplicationRunner {
     record Seed(SeedTrip trip, ItineraryDocument itinerary, List<SeedGeometry> geometries) {
     }
 
-    record SeedTrip(String slug, String title, Trip.Kind kind, LocalDate startDate, Trip.Visibility visibility,
-            boolean featured) {
+    record SeedTrip(String slug, String title, String description, Trip.Kind kind, LocalDate startDate,
+            Trip.Visibility visibility, boolean featured) {
     }
 
     record SeedGeometry(UUID stopId, RouteSegment.Source source, List<List<Double>> coordinates) {
@@ -85,6 +85,7 @@ class IslandiaSeeder implements ApplicationRunner {
     private void insert(Seed seed) {
         SeedTrip meta = seed.trip();
         Trip trip = new Trip(AUTHOR_ID, meta.slug(), meta.title(), meta.kind(), meta.visibility());
+        trip.setDescription(meta.description());
         trip.setStartDate(meta.startDate());
         trip.setFeatured(meta.featured());
 

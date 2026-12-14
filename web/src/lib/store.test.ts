@@ -16,7 +16,7 @@ function photos(count: number): { src: string; width: number; height: number }[]
  * Cuatro paradas en dos capítulos: "norte" es a y b, "sur" es c y d. La a tiene
  * tres fotos, la c dos, y la b y la d ninguna.
  */
-function makeStore(): TripStore {
+function makeStore({ intro = false }: { intro?: boolean } = {}): TripStore {
   return createTripStore(
     testTrip([
       [
@@ -28,6 +28,7 @@ function makeStore(): TripStore {
         [testStop('c', [2, 0], { photos: photos(2) }), testStop('d', [3, 0])],
       ],
     ]),
+    { intro },
   );
 }
 function indexOf(store: TripStore): number {
@@ -629,3 +630,77 @@ describe('selectCurrentPhoto', () => {
   });
 });
 
+describe('portada', () => {
+  it('sin ella, la app empieza en la primera parada como siempre', () => {
+    const state = makeStore().getState();
+    expect(state.isIntro).toBe(false);
+    expect(state.hasIntro).toBe(false);
+    expect(state.isOverview).toBe(false);
+  });
+
+  it('con ella, empieza en la vista general de la parada 0', () => {
+    const state = makeStore({ intro: true }).getState();
+    expect(state.isIntro).toBe(true);
+    expect(state.hasIntro).toBe(true);
+    expect(state.isOverview).toBe(true);
+    expect(state.currentStopIndex).toBe(0);
+  });
+
+  it('empezar el viaje lleva a la parada 0 sin saltársela', () => {
+    const store = makeStore({ intro: true });
+    store.getState().startTrip();
+    expect(store.getState().isIntro).toBe(false);
+    expect(store.getState().isOverview).toBe(false);
+    expect(indexOf(store)).toBe(0);
+  });
+
+  it('desde la portada, siguiente empieza el viaje y anterior no hace nada', () => {
+    const store = makeStore({ intro: true });
+    store.getState().prev();
+    expect(store.getState().isIntro).toBe(true);
+    store.getState().next();
+    expect(store.getState().isIntro).toBe(false);
+    expect(indexOf(store)).toBe(0);
+  });
+
+  it('ir a cualquier parada o capítulo sale de la portada', () => {
+    const store = makeStore({ intro: true });
+    store.getState().goToChapter('sur');
+    expect(store.getState().isIntro).toBe(false);
+    expect(indexOf(store)).toBe(2);
+  });
+
+  it('volver a la portada deja la parada 0 y cierra hoja y galería', () => {
+    const store = makeStore({ intro: true });
+    store.getState().goToStop(2);
+    store.getState().openGallery(1);
+    store.getState().showIntro();
+    const state = store.getState();
+    expect(state.isIntro).toBe(true);
+    expect(state.isOverview).toBe(true);
+    expect(state.currentStopIndex).toBe(0);
+    expect(state.isGalleryOpen).toBe(false);
+    expect(state.isPanelOpen).toBe(false);
+  });
+});
+
+describe('pistas de uso', () => {
+  it('abrir la hoja da por vista la pista de deslizar, y solo una vez', () => {
+    const store = makeStore();
+    expect(store.getState().seenHints).toEqual([]);
+    store.getState().togglePanel();
+    expect(store.getState().seenHints).toEqual(['swipe']);
+    store.getState().togglePanel();
+    store.getState().togglePanel();
+    expect(store.getState().seenHints).toEqual(['swipe']);
+  });
+
+  it('dismissHint apunta una pista sin repetirla', () => {
+    const store = makeStore();
+    store.getState().dismissHint('keys');
+    const after = store.getState().seenHints;
+    store.getState().dismissHint('keys');
+    expect(store.getState().seenHints).toBe(after);
+    expect(after).toEqual(['keys']);
+  });
+});

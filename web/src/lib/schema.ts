@@ -64,6 +64,8 @@ export const tripSchema = z.object({
   title: z.string().min(1),
   // Sin fecha de inicio (una plantilla) se muestra «Día N».
   startDate: z.iso.date().optional(),
+  /** Una o dos frases que presentan el viaje en la portada. */
+  summary: z.string().min(1).optional(),
   chapters: z.array(chapterSchema).min(1),
 });
 
@@ -98,6 +100,8 @@ export interface Chapter {
  */
 export interface Trip {
   title: string;
+  /** Una o dos frases que presentan el viaje en la portada. */
+  summary?: string | undefined;
   startDate?: string | undefined;
   chapters: Chapter[];
   stops: Stop[];

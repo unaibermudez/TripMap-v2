@@ -42,6 +42,8 @@ function passes(filter: Filter, index: number): boolean {
       return index >= value;
     case '==':
       return index === value;
+    case '!=':
+      return index !== value;
     default:
       throw new Error(`Operador inesperado: ${String(operator)}`);
   }
@@ -60,6 +62,7 @@ describe('tripLayers', () => {
       LAYER.travelledLegs,
       LAYER.pendingLegs,
       LAYER.halo,
+      LAYER.nextRing,
       LAYER.visitedStops,
       LAYER.pendingStops,
       LAYER.currentStop,
@@ -184,6 +187,12 @@ describe('filtersFor', () => {
     expect(matching(filters[LAYER.pendingStops], STOPS)).toEqual([3, 4]);
   });
 
+  it('el anillo marca la parada siguiente, y en la última no hay', () => {
+    expect(matching(filtersFor(1)[LAYER.nextRing], STOPS)).toEqual([2]);
+    expect(matching(filtersFor(STOPS - 1)[LAYER.nextRing], STOPS)).toEqual([]);
+    expect(matching(filtersFor(0, true)[LAYER.nextRing], STOPS)).toEqual([]);
+  });
+
   it('el halo y la etiqueta siguen a la parada actual', () => {
     const filters = filtersFor(3);
 
@@ -215,5 +224,17 @@ describe('minimapLayers', () => {
     expect(dark).not.toBe('#E2B35C');
     expect(halo?.paint).toMatchObject({ 'circle-stroke-color': dark });
     expect(stop?.paint).toMatchObject({ 'circle-color': dark, 'circle-stroke-color': '#FFFFFF' });
+  });
+});
+
+describe('filtersFor en la portada (preview)', () => {
+  it('pinta el viaje entero como recorrido y solo marca la parada de salida', () => {
+    const filters = filtersFor(0, true);
+    expect(matching(filters[LAYER.travelledLegs], 4)).toEqual([0, 1, 2, 3]);
+    expect(matching(filters[LAYER.pendingLegs], 4)).toEqual([]);
+    expect(matching(filters[LAYER.visitedStops], 5)).toEqual([1, 2, 3, 4]);
+    expect(matching(filters[LAYER.pendingStops], 5)).toEqual([]);
+    expect(matching(filters[LAYER.currentStop], 5)).toEqual([0]);
+    expect(matching(filters[LAYER.label], 5)).toEqual([0]);
   });
 });

@@ -272,6 +272,8 @@ test('M2: de «Mis viajes» a un viaje de 3 capítulos y 10 paradas visto en el 
   await page.getByRole('link', { name: 'Ver en el visor' }).click();
   await expect(page).toHaveURL(/\/mis-viajes\/t1\/ver$/);
   await expect(page.getByRole('heading', { name: 'Vuelta a Islandia', level: 1 })).toBeVisible();
+  // Sin `?stop=` abre la portada, como lo verá cualquiera.
+  await page.getByRole('button', { name: 'Empezar el viaje' }).click();
   const timeline = page.getByRole('region', { name: 'Línea de tiempo del viaje' });
   const panel = page.getByRole('complementary', { name: 'Detalle de la parada' });
   // El capítulo abierto es el primero; los otros dos están colapsados en la timeline.

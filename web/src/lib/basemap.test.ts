@@ -85,7 +85,7 @@ describe('style de satélite', () => {
     }
   });
 
-  it('oscurece la foto, pero no las etiquetas de referencia', () => {
+  it('oscurece la foto y atenúa las etiquetas de referencia sin oscurecerlas', () => {
     const { style } = basemapById('satellite');
     if (typeof style === 'string') return;
 
@@ -95,7 +95,7 @@ describe('style de satélite', () => {
     };
     expect(paint('esri-imagery')).toEqual({ 'raster-brightness-max': SATELLITE_BRIGHTNESS_MAX });
     expect(SATELLITE_BRIGHTNESS_MAX).toBeLessThan(1);
-    expect(paint('esri-places')).toBeUndefined();
+    expect(paint('esri-places')).toEqual({ 'raster-opacity': 0.55 });
   });
 
   it('cada capa apunta a una source declarada', () => {

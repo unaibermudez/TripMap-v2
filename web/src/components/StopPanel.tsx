@@ -1,10 +1,15 @@
+import { ChapterStart } from '@/components/ChapterStart';
+import { KeysHint } from '@/components/KeysHint';
 import { Markdown } from '@/components/Markdown';
 import { OverviewChip } from '@/components/OverviewChip';
 import { PhotoStrip } from '@/components/PhotoStrip';
+import { SheetPeek } from '@/components/SheetPeek';
 import { StopHero } from '@/components/StopHero';
 import { StopMeta } from '@/components/StopMeta';
 import { StopNav } from '@/components/StopNav';
-import { selectCurrentStop } from '@/lib/store';
+import { TripEnd } from '@/components/TripEnd';
+import { tripProgress } from '@/lib/panelText';
+import { selectCurrentChapter, selectCurrentStop } from '@/lib/store';
 import { useTripStore } from '@/components/TripStoreProvider';
 
 /** El `aria-controls` del asa que despliega la hoja en móvil. */
@@ -30,6 +35,10 @@ const CHIP = 'md:top-[var(--margin)] md:w-[var(--chip-w)] md:overflow-visible wi
  */
 export function StopPanel() {
   const stop = useTripStore(selectCurrentStop);
+  const chapter = useTripStore(selectCurrentChapter);
+  const progress = useTripStore((state) =>
+    tripProgress(state.currentStopIndex, state.trip.stops.length),
+  );
   const isPanelOpen = useTripStore((state) => state.isPanelOpen);
   const isOverview = useTripStore((state) => state.isOverview);
 
@@ -40,6 +49,18 @@ export function StopPanel() {
         isOverview ? CHIP : CARD
       }`}
     >
+      {/* Cuánto del viaje se lleva: una línea fina en el color del capítulo. */}
+      <div
+        role="progressbar"
+        aria-label="Progreso del viaje"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={Math.round(progress * 100)}
+        className={`h-[3px] shrink-0 bg-white/8 ${isOverview ? 'md:hidden' : ''}`}
+      >
+        <div className="h-full" style={{ width: `${progress * 100}%`, backgroundColor: chapter.color }} />
+      </div>
+
       {/* Móvil con la hoja recogida, y escritorio en la vista general. Mientras
           se arrastra la hoja deja sitio al relato (`data-expanding`). */}
       <div
@@ -47,7 +68,7 @@ export function StopPanel() {
           isPanelOpen ? 'hidden' : ''
         } ${isOverview ? 'md:block' : 'md:hidden'}`}
       >
-        {isOverview ? <OverviewChip /> : <StopMeta compact />}
+        {isOverview ? <OverviewChip /> : <SheetPeek />}
       </div>
 
       <div
@@ -58,6 +79,7 @@ export function StopPanel() {
       >
         {/* Escritorio: la foto y las miniaturas, fijas encima del relato. */}
         <div className="hidden shrink-0 md:block">
+          <ChapterStart />
           <StopHero />
           <PhotoStrip />
         </div>
@@ -67,6 +89,7 @@ export function StopPanel() {
             el foco (una miniatura, la pantalla completa) siga ahí. */}
         <div key={stop.id} className="thin-scroll min-h-0 flex-1 overflow-y-auto">
           <div className="md:hidden">
+            <ChapterStart />
             <StopHero />
           </div>
           <div className="px-4 pt-4 pb-5 md:px-7 md:pt-[18px] md:pb-6">
@@ -74,10 +97,12 @@ export function StopPanel() {
             <div className="mt-3.5 md:mt-[18px]">
               <Markdown body={stop.body} />
             </div>
+            <TripEnd />
           </div>
         </div>
       </div>
 
+      {!isOverview && <KeysHint />}
       <StopNav className={isOverview ? 'md:hidden' : ''} />
     </aside>
   );

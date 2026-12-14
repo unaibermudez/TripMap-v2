@@ -1,5 +1,6 @@
 import { createStore, type StoreApi } from 'zustand/vanilla';
 import { DEFAULT_BASEMAP_ID, type BasemapId } from '@/lib/basemap';
+import type { HintId } from '@/lib/hints';
 import type { Chapter, Photo, Stop, Trip } from '@/lib/schema';
 
 export interface TripState {
@@ -18,6 +19,16 @@ export interface TripState {
   isPanelOpen: boolean;
   /** Vista general del viaje entero en vez de la parada activa. */
   isOverview: boolean;
+  /**
+   * La app se abre con portada (`createTripStore(trip, { intro: true })`). Lo
+   * mira la URL: volver atrás hasta una entrada sin parada lleva a la portada.
+   */
+  readonly hasIntro: boolean;
+  /**
+   * Portada: la vista general con la presentación del viaje y «Empezar el
+   * viaje». Siempre va con `isOverview` y la parada 0.
+   */
+  isIntro: boolean;
   /** Foto visible de la parada activa; vuelve a 0 al cambiar de parada. */
   photoIndex: number;
   /** Galería a pantalla completa abierta sobre las fotos de la parada activa. */
@@ -33,14 +44,25 @@ export interface TripState {
   showOverview: () => void;
   exitOverview: () => void;
   openStory: () => void;
+  /** Sale de la portada a la primera parada. */
+  startTrip: () => void;
+  /** Vuelve a la portada, desde la primera parada. */
+  showIntro: () => void;
   setPhoto: (index: number) => void;
   nextPhoto: () => void;
   prevPhoto: () => void;
   openGallery: (index?: number) => void;
   closeGallery: () => void;
+  /** Pistas de uso que ya no hace falta enseñar (`@/lib/hints`). */
+  seenHints: readonly HintId[];
+  dismissHint: (id: HintId) => void;
 }
 
 export type TripStore = StoreApi<TripState>;
+
+const withHint = (seen: readonly HintId[], id: HintId): Pick<TripState, 'seenHints'> => ({
+  seenHints: seen.includes(id) ? seen : [...seen, id],
+});
 
 /**
  * El estado central del que leen y en el que escriben mapa, timeline y panel
@@ -49,7 +71,10 @@ export type TripStore = StoreApi<TripState>;
  * Es una factoría en vez de un módulo con estado para poder montar un store
  * limpio por test; el visor crea uno por viaje en `TripStoreProvider`.
  */
-export function createTripStore(trip: Trip): TripStore {
+export function createTripStore(
+  trip: Trip,
+  { intro = false, seenHints = [] }: { intro?: boolean; seenHints?: readonly HintId[] } = {},
+): TripStore {
   const lastIndex = trip.stops.length - 1;
 
   const photoCount = (state: TripState): number =>
@@ -69,7 +94,10 @@ export function createTripStore(trip: Trip): TripStore {
     isScrubbing: false,
     // Cerrada de entrada: en un móvil el mapa es lo primero que hay que ver.
     isPanelOpen: false,
-    isOverview: false,
+    isOverview: intro,
+    hasIntro: intro,
+    isIntro: intro,
+    seenHints,
     photoIndex: 0,
     isGalleryOpen: false,
 
@@ -79,13 +107,20 @@ export function createTripStore(trip: Trip): TripStore {
       // Sin cambio no se notifica: la capa de URL cuenta cada aviso como una
       // navegación y metería entradas de historial de más.
       if (target === get().currentStopIndex) {
-        // Elegir la parada que ya está activa sí saca de la vista general.
-        if (get().isOverview) set({ isOverview: false });
+        // Elegir la parada que ya está activa sí saca de la vista general (y de
+        // la portada).
+        if (get().isOverview) set({ isOverview: false, isIntro: false });
         return;
       }
       // Todo en un solo `set` para que nadie vea la foto o la galería de una
       // parada aplicadas a otra.
-      set({ currentStopIndex: target, photoIndex: 0, isGalleryOpen: false, isOverview: false });
+      set({
+        currentStopIndex: target,
+        photoIndex: 0,
+        isGalleryOpen: false,
+        isOverview: false,
+        isIntro: false,
+      });
     },
 
     goToChapter: (chapterId) => {
@@ -103,8 +138,15 @@ export function createTripStore(trip: Trip): TripStore {
       set({ basemapId: id });
     },
 
-    next: () => get().goToStop(get().currentStopIndex + 1),
-    prev: () => get().goToStop(get().currentStopIndex - 1),
+    // Desde la portada, «siguiente» es empezar por la primera parada, no
+    // saltársela; «anterior» no tiene a dónde ir.
+    next: () => {
+      if (get().isIntro) get().startTrip();
+      else get().goToStop(get().currentStopIndex + 1);
+    },
+    prev: () => {
+      if (!get().isIntro) get().goToStop(get().currentStopIndex - 1);
+    },
 
     startScrub: () => {
       if (!get().isScrubbing) set({ isScrubbing: true });
@@ -113,7 +155,15 @@ export function createTripStore(trip: Trip): TripStore {
       if (get().isScrubbing) set({ isScrubbing: false });
     },
 
-    togglePanel: () => set({ isPanelOpen: !get().isPanelOpen }),
+    // Abrir la hoja es justo lo que enseña la pista de deslizar: ya no hace falta.
+    togglePanel: () => {
+      const isPanelOpen = !get().isPanelOpen;
+      set({ isPanelOpen, ...(isPanelOpen ? withHint(get().seenHints, 'swipe') : {}) });
+    },
+
+    dismissHint: (id) => {
+      if (!get().seenHints.includes(id)) set(withHint(get().seenHints, id));
+    },
 
     showOverview: () => {
       const { isOverview, isPanelOpen } = get();
@@ -122,7 +172,7 @@ export function createTripStore(trip: Trip): TripStore {
       set({ isOverview: true, isPanelOpen: false });
     },
     exitOverview: () => {
-      if (get().isOverview) set({ isOverview: false });
+      if (get().isOverview) set({ isOverview: false, isIntro: false });
     },
     openStory: () => {
       const { isOverview, isPanelOpen } = get();
@@ -130,7 +180,23 @@ export function createTripStore(trip: Trip): TripStore {
       // Lo que pide la ficha de la vista general: volver a la parada con su
       // relato a la vista. En móvil eso es desplegar la hoja; en escritorio la
       // hoja no se mira y basta con salir de la vista general.
-      set({ isOverview: false, isPanelOpen: true });
+      set({ isOverview: false, isIntro: false, isPanelOpen: true, ...withHint(get().seenHints, 'swipe') });
+    },
+
+    startTrip: () => {
+      if (!get().isIntro) return;
+      set({ isIntro: false, isOverview: false });
+    },
+    showIntro: () => {
+      if (get().isIntro) return;
+      set({
+        isIntro: true,
+        isOverview: true,
+        isPanelOpen: false,
+        currentStopIndex: 0,
+        photoIndex: 0,
+        isGalleryOpen: false,
+      });
     },
 
     setPhoto: (index) => {

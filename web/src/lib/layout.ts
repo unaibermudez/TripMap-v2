@@ -42,6 +42,10 @@ const PLATE_ALPHA = 0.9;
 const OVERVIEW_PLATE_ALPHA = 0.92;
 const RAIL_ALPHA = 0.92;
 const OVERVIEW_RAIL_ALPHA = 0.94;
+/** Portada en escritorio: la placa de presentación, arriba a la izquierda. */
+const INTRO_WIDTH = 448;
+/** Portada en móvil: la presentación ocupa el sitio de la hoja, con esta altura. */
+export const MOBILE_INTRO_HEIGHT = 380;
 /** Hueco entre la atribución y la placa que tiene debajo. */
 const ATTRIBUTION_GAP = 8;
 
@@ -80,6 +84,8 @@ export interface Size {
 interface LayoutState {
   isOverview: boolean;
   isPanelOpen: boolean;
+  /** Portada: no hay raíl ni tarjeta, sino la presentación y la leyenda. */
+  isIntro?: boolean;
 }
 
 export interface Padding {
@@ -150,8 +156,19 @@ export function cameraPadding(size: Size, state: LayoutState): Padding {
     return {
       top: MOBILE_MARGIN + MOBILE_TITLE_PLATE_HEIGHT,
       right: MOBILE_MARGIN,
-      bottom: sheetHeight(size.height, state.isPanelOpen),
+      bottom: state.isIntro === true ? MOBILE_INTRO_HEIGHT : sheetHeight(size.height, state.isPanelOpen),
       left: MOBILE_MARGIN,
+    };
+  }
+
+  // En la portada la presentación tapa la izquierda y la leyenda la derecha;
+  // no hay raíl abajo ni título aparte arriba.
+  if (state.isIntro === true) {
+    return {
+      top: MARGIN,
+      right: CHIP_WIDTH + 2 * MARGIN,
+      bottom: MARGIN,
+      left: INTRO_WIDTH + 2 * MARGIN,
     };
   }
 
@@ -236,11 +253,12 @@ export function layoutCssVars(
     '--toolbar-stack-top': px(MARGIN + TITLE_PLATE_HEIGHT + TOOLBAR_STACK_GAP),
     '--chip-w': px(CHIP_WIDTH),
     '--chip-top': px(MARGIN + TOOLBAR_HEIGHT + CHIP_GAP),
-    '--legend-bottom': px(MARGIN + RAIL_HEIGHT + LEGEND_GAP),
+    '--legend-bottom': px(state.isIntro === true ? MARGIN : MARGIN + RAIL_HEIGHT + LEGEND_GAP),
+    '--intro-w': px(INTRO_WIDTH),
     '--minimap-w': px(MINIMAP_WIDTH),
     '--plate-alpha': String(state.isOverview ? OVERVIEW_PLATE_ALPHA : PLATE_ALPHA),
     '--rail-alpha': String(state.isOverview ? OVERVIEW_RAIL_ALPHA : RAIL_ALPHA),
-    '--attrib-bottom': px(MARGIN + RAIL_HEIGHT + ATTRIBUTION_GAP),
+    '--attrib-bottom': px(state.isIntro === true ? MARGIN : MARGIN + RAIL_HEIGHT + ATTRIBUTION_GAP),
     '--attrib-right': px(state.isOverview ? CHIP_WIDTH + 2 * MARGIN : cardGutter),
     '--m-margin': px(MOBILE_MARGIN),
     '--m-rail-h': px(MOBILE_RAIL_HEIGHT),
@@ -251,7 +269,9 @@ export function layoutCssVars(
     '--sheet-collapsed': px(SHEET_COLLAPSED_HEIGHT),
     '--sheet-half': half,
     '--sheet-h':
-      dragHeight !== null
+      state.isIntro === true
+        ? px(MOBILE_INTRO_HEIGHT)
+        : dragHeight !== null
         ? px(dragHeight)
         : state.isPanelOpen
           ? 'var(--sheet-half)'

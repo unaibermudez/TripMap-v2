@@ -44,6 +44,7 @@ function setOpen(store: TripStore, open: boolean) {
 export function BottomSheet({ dragHeight, onDragHeight, children }: BottomSheetProps) {
   const tripStore = useTripStoreApi();
   const isPanelOpen = useTripStore((state) => state.isPanelOpen);
+  const showHint = useTripStore((state) => !state.isPanelOpen && !state.seenHints.includes('swipe'));
   const drag = useRef<Drag | null>(null);
   // El `click` que sigue al `pointerup` de un arrastre con ratón no debe
   // alternar. Con el dedo ese `click` no llega, así que se olvida en el
@@ -126,7 +127,25 @@ export function BottomSheet({ dragHeight, onDragHeight, children }: BottomSheetP
         // hueco que queda bajo la atribución (WCAG 2.5.8).
         className="relative flex h-[var(--grabber-h)] shrink-0 cursor-grab touch-none items-center justify-center before:absolute before:inset-x-0 before:-top-1.5 before:bottom-0 before:content-[''] md:hidden"
       >
-        <span className="h-1 w-9 rounded-sm bg-white/[0.28]" />
+        {/* Hasta que se despliega por primera vez, el asa dice qué hace. */}
+        {showHint ? (
+          <span className="flex items-center gap-1.5 text-[11px] leading-none text-secondary-strong">
+            <svg
+              width={10}
+              height={10}
+              viewBox="0 0 16 16"
+              aria-hidden="true"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={2}
+            >
+              <path d="M3 10l5-5 5 5" />
+            </svg>
+            Desliza hacia arriba para leer el relato
+          </span>
+        ) : (
+          <span className="h-1 w-9 rounded-sm bg-white/[0.28]" />
+        )}
       </button>
       {children}
     </div>

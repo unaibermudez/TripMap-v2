@@ -196,7 +196,7 @@ function GalleryContent() {
             derecho y un hueco igual. Si el pie no cabe en su fila (en
             escritorio estrecho), la fila crece y la foto encoge; el relleno de
             abajo lo separa del anillo de la miniatura activa. */}
-        <figcaption className="mt-3 flex shrink-0 flex-wrap items-baseline gap-x-4 gap-y-1 gallery-wide:mt-5 gallery-wide:mr-[calc(var(--minimap-w)+48px)] gallery-wide:ml-24 gallery-wide:min-h-14 gallery-wide:content-start gallery-wide:pb-3">
+        <figcaption className={`mt-3 flex shrink-0 flex-wrap items-baseline gap-x-4 gap-y-1 gallery-wide:mt-5 gallery-wide:mr-[calc(var(--minimap-w)+48px)] gallery-wide:ml-24 ${total > 1 ? 'gallery-wide:min-h-14' : 'gallery-wide:min-h-32'} gallery-wide:content-start gallery-wide:pb-3`}>
           {photo.caption !== undefined && (
             <span className="text-sm leading-[normal] text-ui gallery-wide:text-base">
               {photo.caption}
@@ -213,8 +213,9 @@ function GalleryContent() {
         </figcaption>
       </figure>
 
-      <StepButton direction="prev" enabled={photoIndex > 0} />
-      <StepButton direction="next" enabled={photoIndex < total - 1} />
+      {/* Con una sola foto no hay a dónde pasar. */}
+      {total > 1 && <StepButton direction="prev" enabled={photoIndex > 0} />}
+      {total > 1 && <StepButton direction="next" enabled={photoIndex < total - 1} />}
       <GalleryThumbs />
       <GalleryMinimap />
     </div>

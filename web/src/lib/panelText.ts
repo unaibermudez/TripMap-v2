@@ -1,4 +1,4 @@
-import { formatDays } from '@/lib/dates';
+import { formatDays, tripDateRange, tripDayCount } from '@/lib/dates';
 import { formatIndex } from '@/lib/format';
 import type { Photo, Stop, Trip } from '@/lib/schema';
 import type { ChapterSegment } from '@/lib/timeline';
@@ -90,3 +90,50 @@ export function legendDetail(
   return `${formatDays(startDate, chapter.dayStart, chapter.dayEnd, 'short')} · ${stopCount}`;
 }
 
+/** Las cifras de la portada: días, paradas y capítulos, en singular o plural. */
+export function introStats(
+  trip: Pick<Trip, 'stops' | 'chapters'>,
+): { value: number; label: string }[] {
+  const plural = (value: number, one: string, many: string) => ({
+    value,
+    label: value === 1 ? one : many,
+  });
+  return [
+    plural(tripDayCount(trip), 'día', 'días'),
+    plural(trip.stops.length, 'parada', 'paradas'),
+    plural(trip.chapters.length, 'capítulo', 'capítulos'),
+  ];
+}
+
+/** "Cap. 3 de 6 · Glaciares del sureste": la línea de arriba de la tarjeta. */
+export function chapterEyebrow(number: number, count: number, title: string): string {
+  return `Cap. ${number} de ${count} · ${title}`;
+}
+
+/** "Empieza el capítulo 4 de 6": la cabecera de la primera parada de un capítulo. */
+export function chapterStartLabel(number: number, count: number): string {
+  return `Empieza el capítulo ${number} de ${count}`;
+}
+
+/** "3–5 may · 6 paradas" (o "Días 3–5 · 6 paradas"): fechas y tamaño de un capítulo, en palabras. */
+export function chapterDetail(startDate: string | undefined, { chapter, stopCount }: ChapterSegment): string {
+  const stops = stopCount === 1 ? '1 parada' : `${stopCount} paradas`;
+  return `${formatDays(startDate, chapter.dayStart, chapter.dayEnd, 'short')} · ${stops}`;
+}
+
+/** Cuánto del viaje se lleva recorrido al estar en la parada `index`, de 0 a 1. */
+export function tripProgress(index: number, total: number): number {
+  return total <= 0 ? 0 : Math.min(1, Math.max(0, (index + 1) / total));
+}
+
+/** El cierre del viaje: "30 paradas en 11 días" y "6 capítulos · 29 abr – 9 may 2026". */
+export function endSummary(trip: Pick<Trip, 'stops' | 'chapters' | 'startDate'>): {
+  title: string;
+  detail: string;
+} {
+  const [days, stops, chapters] = introStats(trip);
+  return {
+    title: `${stops?.value} ${stops?.label} en ${days?.value} ${days?.label}`,
+    detail: `${chapters?.value} ${chapters?.label} · ${tripDateRange(trip)}`,
+  };
+}

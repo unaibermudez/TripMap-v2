@@ -45,18 +45,26 @@ describe('tripFromApi', () => {
 
 describe('tripFromItinerary', () => {
   it('da el mismo viaje que la vista pública, sin geometrías de carretera', () => {
-    const loaded = tripFromItinerary({ title: islandiaTripView.title, startDate: islandiaTripView.startDate }, islandiaTripView.itinerary);
+    const loaded = tripFromItinerary({ title: islandiaTripView.title, description: islandiaTripView.description, startDate: islandiaTripView.startDate }, islandiaTripView.itinerary);
 
     expect(loaded?.trip).toEqual(tripFromApi(islandiaTripView, islandiaTripGeometry).trip);
     expect(loaded?.geometries).toEqual({});
   });
 
   it('un itinerario sin paradas no se puede ver', () => {
-    expect(tripFromItinerary({ title: 'Nuevo', startDate: null }, { chapters: [] })).toBeNull();
+    expect(tripFromItinerary({ title: 'Nuevo', description: null, startDate: null }, { chapters: [] })).toBeNull();
   });
 
   it('una plantilla sin fecha de inicio no la lleva', () => {
-    const loaded = tripFromItinerary({ title: 'Plantilla', startDate: null }, islandiaTripView.itinerary);
+    const loaded = tripFromItinerary({ title: 'Plantilla', description: null, startDate: null }, islandiaTripView.itinerary);
     expect(loaded?.trip.startDate).toBeUndefined();
+  });
+});
+
+describe('resumen de la portada', () => {
+  it('la descripción del viaje es su resumen, y vacía no hay resumen', () => {
+    const header = { title: 'Islandia', startDate: null };
+    expect(tripFromItinerary({ ...header, description: 'Once días.' }, islandiaTripView.itinerary)?.trip.summary).toBe('Once días.');
+    expect(tripFromItinerary({ ...header, description: '  ' }, islandiaTripView.itinerary)?.trip.summary).toBeUndefined();
   });
 });

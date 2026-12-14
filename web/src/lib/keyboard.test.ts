@@ -64,3 +64,16 @@ describe('keyAction con otras teclas o modificadores', () => {
     }
   });
 });
+
+describe('keyAction en la portada', () => {
+  const intro = { isGalleryOpen: false, isOverview: true, isIntro: true };
+
+  it('las flechas siguen siendo siguiente y anterior (el store decide qué hacen)', () => {
+    expect(keyAction(key('ArrowRight'), intro)).toBe('next');
+    expect(keyAction(key('ArrowLeft'), intro)).toBe('prev');
+  });
+
+  it('Escape no sale de la portada', () => {
+    expect(keyAction(key('Escape'), intro)).toBeNull();
+  });
+});
