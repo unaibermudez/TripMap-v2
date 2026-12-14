@@ -39,7 +39,8 @@ class TripPageTest {
         assertThat(html).contains("<title>Islandia · TripMap</title>");
         assertThat(html).doesNotContain("<title>TripMap</title>");
         assertThat(html).contains("<meta property=\"og:title\" content=\"Islandia · TripMap\" />");
-        assertThat(html).contains("property=\"og:description\" content=\"30 paradas en 6 capítulos\"");
+        // La descripción del viaje, que también es el resumen de su portada.
+        assertThat(html).contains("property=\"og:description\" content=\"La vuelta a la isla en once días");
         assertThat(html).contains("property=\"og:type\" content=\"website\"");
         assertThat(html).contains("property=\"og:url\" content=\"http://localhost/t/islandia-2026\"");
         assertThat(html).contains("property=\"og:image\" content=\"http://localhost/photos/islandia/keflavik-1.jpg\"");
@@ -64,6 +65,16 @@ class TripPageTest {
         assertThat(html).contains("content=\"Dice &quot;hola&quot; y &lt;b&gt;negrita&lt;/b&gt;\"");
         // Sin fotos no hay og:image.
         assertThat(html).doesNotContain("og:image");
+    }
+
+    @Test
+    void withoutDescriptionTheOpenGraphDescriptionCountsStopsAndChapters() throws Exception {
+        String slug = "sin-descripcion-" + UUID.randomUUID();
+        trips.save(new Trip(AUTHOR_ID, slug, "Sin descripción", Trip.Kind.JOURNEY, Trip.Visibility.PUBLIC));
+
+        String html = mvc.get().uri("/t/" + slug).exchange().getResponse().getContentAsString();
+
+        assertThat(html).contains("property=\"og:description\" content=\"0 paradas en 0 capítulos\"");
     }
 
     @Test

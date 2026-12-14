@@ -22,7 +22,10 @@ export function StopHero() {
   return (
     <figure className="shrink-0">
       <div className="relative h-[196px] bg-basalt md:h-[264px] md:bg-[#1A2328]">
+        {/* Con la foto como `key`, al cambiar de parada se monta otra imagen y
+            no se queda la anterior a la vista con el pie de la nueva. */}
         <img
+          key={photo.src}
           src={withBase(photo.src)}
           alt={photoAlt(photo, stop.name)}
           decoding="async"

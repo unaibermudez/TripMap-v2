@@ -11,7 +11,7 @@ export const islandiaTripView: TripView = {
   id: '00000000-0000-4000-8000-000000000a01',
   slug: seed.trip.slug,
   title: seed.trip.title,
-  description: null,
+  description: seed.trip.description,
   kind: 'JOURNEY',
   startDate: seed.trip.startDate,
   visibility: 'PUBLIC',

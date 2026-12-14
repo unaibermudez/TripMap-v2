@@ -7,6 +7,7 @@ import {
   formatShortDay,
   formatShortRange,
   tripDateRange,
+  tripDayCount,
 } from '@/lib/dates';
 
 describe('formatShortDay', () => {
@@ -133,5 +134,16 @@ describe('tripDateRange', () => {
 
   it('sin fecha de inicio da el rango de días', () => {
     expect(tripDateRange({ stops: [{ dayStart: 1 }, { dayStart: 2, dayEnd: 4 }] })).toBe('Días 1–4');
+  });
+});
+
+describe('tripDayCount', () => {
+  it('cuenta el primer y el último día del viaje', () => {
+    const trip = { stops: [{ dayStart: 1 }, { dayStart: 4, dayEnd: 5 }, { dayStart: 11 }] };
+    expect(tripDayCount(trip)).toBe(11);
+  });
+
+  it('un viaje de un solo día dura uno', () => {
+    expect(tripDayCount({ stops: [{ dayStart: 3 }] })).toBe(1);
   });
 });

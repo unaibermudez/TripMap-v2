@@ -99,7 +99,9 @@ const SATELLITE_STYLE: StyleSpec = {
       source: 'esri-imagery',
       paint: { 'raster-brightness-max': SATELLITE_BRIGHTNESS_MAX },
     },
-    { id: 'esri-places', type: 'raster', source: 'esri-places' },
+    // Los topónimos vienen en inglés y en la imagen: no se pueden traducir, así
+    // que se atenúan para que no compitan con la ruta ni con las placas.
+    { id: 'esri-places', type: 'raster', source: 'esri-places', paint: { 'raster-opacity': 0.55 } },
   ],
 };
 

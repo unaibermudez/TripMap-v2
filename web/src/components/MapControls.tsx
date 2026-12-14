@@ -49,6 +49,7 @@ const ICON_BUTTON =
  */
 export function MapControls({ onFocusStop, onShowOverview }: MapControlsProps) {
   const isOverview = useTripStore((state) => state.isOverview);
+  const isIntro = useTripStore((state) => state.isIntro);
 
   return (
     <>
@@ -56,7 +57,12 @@ export function MapControls({ onFocusStop, onShowOverview }: MapControlsProps) {
         // Bajo el título y solo con iconos hasta `wide`; desde ahí, en la fila
         // del título, a la izquierda de la tarjeta (en la vista general, que no
         // tiene tarjeta, contra el margen derecho).
-        className={`plate absolute top-[var(--toolbar-stack-top)] left-[var(--margin)] hidden h-[var(--toolbar-h)] items-stretch md:flex wide:top-[var(--margin)] wide:right-[var(--plates-right)] wide:left-auto ${
+        // En la portada no hay título encima: va siempre arriba a la derecha.
+        className={`plate absolute hidden h-[var(--toolbar-h)] items-stretch md:flex ${
+          isIntro
+            ? 'top-[var(--margin)] right-[var(--margin)]'
+            : 'top-[var(--toolbar-stack-top)] left-[var(--margin)] wide:top-[var(--margin)] wide:right-[var(--plates-right)] wide:left-auto'
+        } ${
           isOverview ? 'text-secondary-strong' : 'text-ui'
         }`}
       >

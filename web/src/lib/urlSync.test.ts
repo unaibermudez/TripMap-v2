@@ -8,7 +8,7 @@ import { readStopId, syncStoreWithUrl, withStopId } from '@/lib/urlSync';
  * Cuatro paradas en dos capítulos, con ids cortos para leerlos en la URL. La b
  * tiene dos fotos para poder mover la foto y la galería.
  */
-function makeStore(): TripStore {
+function makeStore(intro = false): TripStore {
   const photos = [
     { src: '/b0.jpg', width: 4, height: 3 },
     { src: '/b1.jpg', width: 4, height: 3 },
@@ -18,14 +18,15 @@ function makeStore(): TripStore {
       ['norte', [testStop('a', [0, 0]), testStop('b', [1, 0], { photos })]],
       ['sur', [testStop('c', [2, 0]), testStop('d', [3, 0])]],
     ]),
+    { intro },
   );
 }
 let disconnect: (() => void) | undefined;
 
 /** Arranca la sincronización sobre la URL actual y devuelve el store conectado. */
-function connect(url = '/'): TripStore {
+function connect(url = '/', intro = false): TripStore {
   window.history.replaceState(null, '', url);
-  const store = makeStore();
+  const store = makeStore(intro);
   disconnect = syncStoreWithUrl(store);
   return store;
 }
@@ -318,3 +319,43 @@ describe('al desconectar', () => {
   });
 });
 
+describe('syncStoreWithUrl con portada', () => {
+  it('sin parámetro se queda en la portada y no toca la URL', () => {
+    const store = connect('/', true);
+    expect(store.getState().isIntro).toBe(true);
+    expect(currentUrl()).toBe('/');
+  });
+
+  it('con una parada en la URL entra directo en ella, también si es la primera', () => {
+    expect(connect('/?stop=c', true).getState().currentStopIndex).toBe(2);
+    disconnect?.();
+    const store = connect('/?stop=a', true);
+    expect(store.getState().isIntro).toBe(false);
+    expect(store.getState().currentStopIndex).toBe(0);
+  });
+
+  it('empezar el viaje deja una entrada con la primera parada', () => {
+    const store = connect('/', true);
+    store.getState().startTrip();
+    expect(currentUrl()).toBe('/?stop=a');
+  });
+
+  it('volver a la portada quita el parámetro', () => {
+    const store = connect('/?stop=c', true);
+    store.getState().showIntro();
+    expect(currentUrl()).toBe('/');
+  });
+
+  it('atrás hasta una entrada sin parámetro vuelve a la portada', () => {
+    const store = connect('/', true);
+    store.getState().startTrip();
+    store.getState().next();
+
+    window.history.replaceState(null, '', '/');
+    window.dispatchEvent(new PopStateEvent('popstate'));
+
+    expect(store.getState().isIntro).toBe(true);
+    expect(store.getState().currentStopIndex).toBe(0);
+    expect(currentUrl()).toBe('/');
+  });
+});

@@ -27,6 +27,8 @@ interface StopTicksProps {
   /** Posición de la parada actual dentro de `stops`. */
   localIndex: number;
   currentName: string;
+  /** Parada bajo el ratón, dentro de `stops`, o null. */
+  hoverLocalIndex?: number | null;
   color: string;
 }
 
@@ -36,12 +38,24 @@ interface StopTicksProps {
  * control es el `slider` que lo contiene, y por eso las marcas no son botones;
  * con 100 paradas serían 100 paradas de tabulador (§3.5).
  */
-export function StopTicks({ stops, localIndex, currentName, color }: StopTicksProps) {
+export function StopTicks({
+  stops,
+  localIndex,
+  currentName,
+  hoverLocalIndex = null,
+  color,
+}: StopTicksProps) {
   const count = stops.length;
   const startDate = useTripStore((state) => state.trip.startDate);
   const days = useMemo(() => dayMarks(startDate, stops, DAY_MARK_GAP_SLOTS), [startDate, stops]);
   const currentCenter = `${stopCenterRatio(localIndex, count) * 100}%`;
-  const align = labelAlign(localIndex, count);
+  // Bajo la pista va el nombre de la actual o, mientras el ratón está sobre
+  // otra marca, el de esa, más apagado.
+  const hovered =
+    hoverLocalIndex !== null && hoverLocalIndex !== localIndex ? stops[hoverLocalIndex] : undefined;
+  const labelIndex = hovered === undefined ? localIndex : (hoverLocalIndex ?? localIndex);
+  const labelCenter = `${stopCenterRatio(labelIndex, count) * 100}%`;
+  const align = labelAlign(labelIndex, count);
 
   return (
     <div aria-hidden="true" className="pointer-events-none absolute inset-0">
@@ -75,14 +89,16 @@ export function StopTicks({ stops, localIndex, currentName, color }: StopTicksPr
       ))}
 
       <span
-        className="absolute top-[58px] truncate text-xs leading-none font-semibold whitespace-nowrap text-title max-md:hidden"
+        className={`absolute top-[58px] truncate text-xs leading-none font-semibold whitespace-nowrap max-md:hidden ${
+          hovered === undefined ? 'text-title' : 'text-secondary-strong'
+        }`}
         style={{
-          left: currentCenter,
+          left: labelCenter,
           transform: LABEL_SHIFT[align],
-          maxWidth: `calc(${labelRoom(localIndex, count) * 100}% + ${align === 'center' ? 0 : 8}px)`,
+          maxWidth: `max(11rem, calc(${labelRoom(labelIndex, count) * 100}% + ${align === 'center' ? 0 : 8}px))`,
         }}
       >
-        {currentName}
+        {hovered?.name ?? currentName}
       </span>
     </div>
   );

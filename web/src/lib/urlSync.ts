@@ -53,7 +53,18 @@ export function syncStoreWithUrl(store: TripStore): () => void {
   };
 
   const onPopState = (): void => {
-    applyIndex(indexOfId(readStopId(window.location.search)));
+    const stopId = readStopId(window.location.search);
+    // Una entrada sin parada es la portada, si la app la tiene.
+    if (stopId === null && store.getState().hasIntro) {
+      applyingUrl = true;
+      try {
+        store.getState().showIntro();
+      } finally {
+        applyingUrl = false;
+      }
+      return;
+    }
+    applyIndex(indexOfId(stopId));
   };
 
   const unsubscribe = store.subscribe((state, previous) => {
@@ -61,9 +72,12 @@ export function syncStoreWithUrl(store: TripStore): () => void {
 
     const moved = state.currentStopIndex !== previous.currentStopIndex;
     const released = previous.isScrubbing && !state.isScrubbing;
-    if (!moved && !released) return;
+    // Entrar o salir de la portada también es navegar, aunque no cambie la
+    // parada: la portada no lleva `?stop=`.
+    const introChanged = state.isIntro !== previous.isIntro;
+    if (!moved && !released && !introChanged) return;
 
-    const url = urlWith(idAt(state.currentStopIndex));
+    const url = urlWith(state.isIntro ? null : idAt(state.currentStopIndex));
 
     if (released) {
       const start = scrubStartUrl;
@@ -89,7 +103,8 @@ export function syncStoreWithUrl(store: TripStore): () => void {
 
   const initialId = readStopId(window.location.search);
   const initialIndex = indexOfId(initialId);
-  applyIndex(initialIndex);
+  // Sin parámetro, la app se queda como empieza: en la portada si la tiene.
+  if (initialId !== null || !store.getState().isIntro) applyIndex(initialIndex);
   if (initialId !== null && initialIndex === -1) {
     window.history.replaceState(null, '', urlWith(null));
   }

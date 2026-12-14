@@ -83,7 +83,8 @@ function Minimap() {
         ref={containerRef}
         className="gallery-minimap h-[150px] w-[var(--minimap-w)] overflow-hidden rounded-[2px] border border-white/12"
       />
-      <figcaption className="flex justify-between font-mono text-[11px] leading-[normal] text-secondary">
+      {/* En dos líneas: en 240 px un nombre largo partía las coordenadas. */}
+      <figcaption className="flex flex-col gap-0.5 font-mono text-[11px] leading-[normal] text-secondary">
         <span>{stop.name}</span>
         <span>{formatCoords(stop.coords)}</span>
       </figcaption>

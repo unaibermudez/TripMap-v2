@@ -12,6 +12,7 @@ export interface LoadedTrip {
 
 interface TripHeader {
   title: string;
+  description: string | null;
   startDate: string | null;
 }
 
@@ -21,10 +22,12 @@ interface TripHeader {
  * `slug` pasa a ser el `id`; `slugById` sirve para reindexar la geometría. Los
  * `null` de la API son campos ausentes para el esquema del cliente.
  */
-function viewerInput({ title, startDate }: TripHeader, itinerary: ItineraryDocument): { input: TripInput; slugById: Map<string, string> } {
+function viewerInput({ title, description, startDate }: TripHeader, itinerary: ItineraryDocument): { input: TripInput; slugById: Map<string, string> } {
   const slugById = new Map<string, string>();
   const input: TripInput = {
     title,
+    // La descripción del viaje es el resumen de la portada.
+    ...(description === null || description.trim() === '' ? {} : { summary: description }),
     ...(startDate === null ? {} : { startDate }),
     chapters: itinerary.chapters.map((chapter) => ({
       id: chapter.id,

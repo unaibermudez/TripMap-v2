@@ -14,6 +14,7 @@ import {
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { MapControls } from '@/components/MapControls';
+import { type StopHover, StopTooltip } from '@/components/StopTooltip';
 import { basemapById } from '@/lib/basemap';
 import { cameraMove, type Flight, type Framing } from '@/lib/camera';
 import {
@@ -82,11 +83,11 @@ function addTripLayers(
   store: TripStore,
   { legs, stops, chapterColors }: TripData,
 ): void {
-  const { currentStopIndex, basemapId } = store.getState();
+  const { currentStopIndex, basemapId, isIntro } = store.getState();
 
   map.addSource(SOURCE_LEGS, { type: 'geojson', data: legs });
   map.addSource(SOURCE_STOPS, { type: 'geojson', data: stops });
-  for (const layer of tripLayers(basemapById(basemapId).palette, chapterColors, currentStopIndex)) {
+  for (const layer of tripLayers(basemapById(basemapId).palette, chapterColors, currentStopIndex, isIntro)) {
     map.addLayer(layer);
   }
 }
@@ -114,12 +115,14 @@ export function MapView({ geometries: roadGeometries }: MapViewProps) {
   // Tamaño del contenedor del mapa: decide si la interfaz es la de móvil y
   // cuánto tapan las placas (`cameraPadding`).
   const [size, setSize] = useState<Size | null>(null);
+  const [hover, setHover] = useState<StopHover | null>(null);
 
   const trip = useTripStore((state) => state.trip);
   const currentStopIndex = useTripStore((state) => state.currentStopIndex);
   const basemapId = useTripStore((state) => state.basemapId);
   const isOverview = useTripStore((state) => state.isOverview);
   const isPanelOpen = useTripStore((state) => state.isPanelOpen);
+  const isIntro = useTripStore((state) => state.isIntro);
   // El style que tiene puesto el mapa. El constructor ya pone el primero, así
   // que la comparación evita un `setStyle` de más al montar.
   const appliedBasemapId = useRef(basemapId);
@@ -170,8 +173,13 @@ export function MapView({ geometries: roadGeometries }: MapViewProps) {
     const onStopEnter = () => {
       map.getCanvas().style.cursor = 'pointer';
     };
+    const onStopMove = (event: MapLayerMouseEvent) => {
+      const index = stopIndexOf(event.features?.[0]?.properties);
+      setHover(index === null ? null : { index, x: event.point.x, y: event.point.y });
+    };
     const onStopLeave = () => {
       map.getCanvas().style.cursor = '';
+      setHover(null);
     };
 
     // Los listeners por capa se registran una sola vez, aunque sus capas todavía
@@ -179,7 +187,10 @@ export function MapView({ geometries: roadGeometries }: MapViewProps) {
     const stopLayers = [...STOP_LAYER_IDS];
     map.on('click', stopLayers, onStopClick);
     map.on('mouseenter', stopLayers, onStopEnter);
+    map.on('mousemove', stopLayers, onStopMove);
     map.on('mouseleave', stopLayers, onStopLeave);
+    // Si el mapa se mueve, el punto se va de debajo del ratón.
+    map.on('movestart', () => setHover(null));
 
     // `style.load` salta con el primer style y con cada uno que venga después.
     map.on('style.load', () => {
@@ -214,10 +225,10 @@ export function MapView({ geometries: roadGeometries }: MapViewProps) {
     // Cambiar de parada solo mueve los filtros: los datos no se tocan. MapLibre
     // vuelve a teselar la source GeoJSON con cada filtro, de sobra rápido para
     // cientos de paradas.
-    for (const [layerId, filter] of Object.entries(filtersFor(currentStopIndex))) {
+    for (const [layerId, filter] of Object.entries(filtersFor(currentStopIndex, isIntro))) {
       map.setFilter(layerId, filter);
     }
-  }, [isStyleReady, currentStopIndex]);
+  }, [isStyleReady, currentStopIndex, isIntro]);
 
   // La cámara sigue al store: la parada activa, la vista general y lo que tapan
   // las placas en cada momento.
@@ -226,7 +237,7 @@ export function MapView({ geometries: roadGeometries }: MapViewProps) {
     const stop = trip.stops[currentStopIndex];
     if (map === null || !isStyleReady || size === null || stop === undefined) return;
 
-    const padding = cameraPadding(size, { isOverview, isPanelOpen });
+    const padding = cameraPadding(size, { isOverview, isPanelOpen, isIntro });
     const next = { stopIndex: currentStopIndex, isOverview, padding };
     const move = cameraMove({
       previous: framing.current,
@@ -256,7 +267,7 @@ export function MapView({ geometries: roadGeometries }: MapViewProps) {
         map.jumpTo({ padding });
         return;
     }
-  }, [isStyleReady, size, currentStopIndex, isOverview, isPanelOpen, trip, bounds]);
+  }, [isStyleReady, size, currentStopIndex, isOverview, isPanelOpen, isIntro, trip, bounds]);
 
   const flyToStop = (map: MapLibreMap, target: Flight, padding?: Padding) => {
     map.flyTo({ ...target, ...(padding === undefined ? {} : { padding }), duration: FLY_DURATION_MS });
@@ -286,13 +297,18 @@ export function MapView({ geometries: roadGeometries }: MapViewProps) {
     }
     const map = mapRef.current;
     if (map === null || size === null) return;
-    const padding = cameraPadding(size, { isOverview: true, isPanelOpen: state.isPanelOpen });
+    const padding = cameraPadding(size, {
+      isOverview: true,
+      isPanelOpen: state.isPanelOpen,
+      isIntro: state.isIntro,
+    });
     fitTrip(map, bounds, padding, size.width, true);
   };
 
   return (
     <div className="absolute inset-0">
       <div ref={containerRef} className="h-full w-full" />
+      <StopTooltip hover={hover} />
       <MapControls onFocusStop={focusCurrentStop} onShowOverview={showOverview} />
     </div>
   );

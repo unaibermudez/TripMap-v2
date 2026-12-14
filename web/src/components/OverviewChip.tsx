@@ -43,7 +43,7 @@ export function OverviewChip() {
       )}
       <span className="flex min-w-0 flex-1 flex-col gap-1">
         <span
-          className="truncate font-mono text-[10px] leading-[1.3] tracking-[0.12em] uppercase"
+          className="font-mono text-[10px] leading-[1.3] tracking-[0.12em] uppercase"
           style={{ color: chapter.color }}
         >
           {chipEyebrow(chapter.title, currentStopIndex, trip.stops.length)}

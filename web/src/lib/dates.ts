@@ -142,3 +142,16 @@ export function tripDateRange(
   if (first === undefined || last === undefined) throw new Error('El viaje no tiene paradas.');
   return formatDays(trip.startDate, first, last, style);
 }
+
+/** Cuántos días dura el viaje, contando el primero y el último. */
+export function tripDayCount(trip: {
+  stops: readonly { dayStart: number; dayEnd?: number | undefined }[];
+}): number {
+  let first = Infinity;
+  let last = -Infinity;
+  for (const stop of trip.stops) {
+    first = Math.min(first, stop.dayStart);
+    last = Math.max(last, stop.dayEnd ?? stop.dayStart);
+  }
+  return trip.stops.length === 0 ? 0 : last - first + 1;
+}

@@ -204,6 +204,10 @@ test('el dueño ve en el visor un viaje privado sin fotos y con un capítulo de 
   await mockApi(page);
   await page.goto('/mis-viajes/t1/ver');
   await expect(page.getByRole('heading', { name: 'Islandia corta', level: 1 })).toBeVisible();
+  // Desde la portada, → empieza el viaje y otra vez pasa a la segunda parada.
+  await page.keyboard.press('ArrowRight');
+  await expect(page).toHaveURL(/\?stop=reikiavik$/);
+  await expect(page.getByRole('link', { name: 'Editar' })).toHaveAttribute('href', '/mis-viajes/t1/editar');
   await page.keyboard.press('ArrowRight');
   await expect(page).toHaveURL(/\?stop=vik$/);
 });

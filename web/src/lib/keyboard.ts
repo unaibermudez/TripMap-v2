@@ -15,7 +15,7 @@ export interface KeyInput {
  */
 export function keyAction(
   event: KeyInput,
-  state: { isGalleryOpen: boolean; isOverview: boolean },
+  state: { isGalleryOpen: boolean; isOverview: boolean; isIntro?: boolean },
 ): KeyAction | null {
   // Con modificadores son atajos del navegador (Alt+← es «atrás»).
   if (event.altKey || event.ctrlKey || event.metaKey) return null;
@@ -29,6 +29,8 @@ export function keyAction(
 
   if (event.key === 'ArrowRight') return 'next';
   if (event.key === 'ArrowLeft') return 'prev';
-  if (event.key === 'Escape' && state.isOverview) return 'exitOverview';
+  // En la portada Esc no hace nada: salir de ella es empezar el viaje, y eso
+  // se pide con → o con el botón.
+  if (event.key === 'Escape' && state.isOverview && state.isIntro !== true) return 'exitOverview';
   return null;
 }
