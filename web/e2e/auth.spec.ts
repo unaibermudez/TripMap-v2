@@ -46,7 +46,8 @@ async function mockApi(page: Page, options: MockOptions = {}) {
     if (path === '/auth/refresh') {
       calls.refresh += 1;
       expect(request.headers()['x-requested-with']).toBe('tripmap');
-      return cookie ? json(route, 200, JSON.stringify(token), 'application/json') : json(route, 401, problem(401, 'Unauthorized'));
+      // Sin cookie no hay sesión: 204, como el servidor.
+      return cookie ? json(route, 200, JSON.stringify(token), 'application/json') : route.fulfill({ status: 204 });
     }
     if (path === '/auth/login') {
       calls.login += 1;

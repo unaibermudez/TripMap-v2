@@ -36,7 +36,9 @@ instancia y ningún proveedor de identidad externo.
   porque el navegador ya puede tener la nueva y borrarla cerraría la sesión.
   El cliente solo tiene que reintentar. Token desconocido, caducado o de una
   cuenta desactivada (en este caso se revoca la familia): 401 y se borra la
-  cookie.
+  cookie. Sin cookie no hay sesión que renovar y la respuesta es 204, no 401:
+  es lo que hace cualquier visitante al abrir la web, y un 401 ensuciaba la
+  consola (2026-12-14).
 - **Logout:** revoca la familia de la cookie, si la hay, y la borra; 204
   siempre. Los refresh caducados hace más de 7 días se borran cada noche.
 - **Clave RSA:** par de 2048 bits o más en PEM (`tripmap.jwt.private-key` y

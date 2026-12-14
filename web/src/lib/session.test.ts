@@ -61,6 +61,16 @@ describe('createSession', () => {
     expect(onSignedOut).toHaveBeenCalledTimes(1);
   });
 
+  it('un 204 (no hay sesión) cierra sin reintentar ni dejar token', async () => {
+    const refresh = vi.fn(async (): Promise<RefreshResult> => ({ ok: false, status: 204 }));
+    const onSignedOut = vi.fn();
+    const session = createSession({ refresh, onSignedOut });
+    expect(await session.renew()).toBeNull();
+    expect(refresh).toHaveBeenCalledTimes(1);
+    expect(onSignedOut).toHaveBeenCalledTimes(1);
+    expect(session.getToken()).toBeNull();
+  });
+
   it('un fallo de red no cierra la sesión ni borra el token', async () => {
     const refresh = vi.fn(() => Promise.resolve<RefreshResult>({ ok: false, status: 0 }));
     const onSignedOut = vi.fn();
