@@ -212,7 +212,6 @@ test('M2: de «Mis viajes» a un viaje de 3 capítulos y 10 paradas visto en el 
   await page.getByRole('button', { name: 'Nuevo viaje' }).click();
   await page.getByLabel('Título', { exact: true }).fill('Vuelta a Islandia');
   await page.getByRole('button', { name: 'Crear viaje' }).click();
-  await page.getByRole('link', { name: 'Editar Vuelta a Islandia' }).click();
   await expect(page).toHaveURL(/\/mis-viajes\/t1\/editar$/);
   await expect(page.getByText('Aún no hay capítulos.')).toBeVisible();
 

@@ -4,16 +4,28 @@ import { Link } from 'react-router';
 interface MessagePageProps {
   title: string;
   children?: ReactNode;
+  /** La acción que resuelve la pantalla. Con ella, la salida pasa a ser un enlace discreto. */
+  action?: { to: string; label: string };
+  /** A dónde se vuelve; por defecto, a la portada. */
+  back?: { to: string; label: string };
 }
 
+const plateLinkClass = 'plate px-4 py-2.5 font-mono text-xs tracking-[0.12em] text-ui uppercase hover:text-title';
+const textLinkClass = 'font-mono text-xs tracking-[0.12em] text-ui uppercase hover:text-title';
+
 /** Pantalla de una sola idea (cargando, no encontrado, error) con salida a la portada. */
-export function MessagePage({ title, children }: MessagePageProps) {
+export function MessagePage({ title, children, action, back = { to: '/', label: 'Volver a la portada' } }: MessagePageProps) {
   return (
     <main className="flex h-full flex-col items-center justify-center gap-4 px-6 text-center">
       <h1 className="font-serif text-3xl font-medium text-title">{title}</h1>
       {children === undefined ? null : <p className="max-w-md text-body">{children}</p>}
-      <Link to="/" className="plate px-4 py-2.5 font-mono text-xs tracking-[0.12em] text-ui uppercase hover:text-title">
-        Volver a la portada
+      {action === undefined ? null : (
+        <Link to={action.to} className={plateLinkClass}>
+          {action.label}
+        </Link>
+      )}
+      <Link to={back.to} className={action === undefined ? plateLinkClass : textLinkClass}>
+        {back.label}
       </Link>
     </main>
   );

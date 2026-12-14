@@ -254,6 +254,21 @@ function schemaInput(draft: Draft): unknown[] {
 const spanish = z.locales.es().localeError;
 
 /**
+ * Las listas vacías que el editor deja a medias tienen mensaje propio: el
+ * genérico de Zod («se esperaba que arreglo tuviera >=1 elementos») no dice
+ * qué hacer.
+ */
+function editorMessage(issue: z.core.$ZodIssue): string {
+  if (issue.code === 'too_small' && issue.origin === 'array') {
+    const field = issue.path.at(-1);
+    if (field === 'coords') return 'Coloca la parada: búscala o haz clic en el mapa';
+    if (field === 'stops') return 'Añade al menos una parada a este capítulo';
+    if (issue.path.length === 0) return 'Añade al menos un capítulo';
+  }
+  return issue.message;
+}
+
+/**
  * Las reglas del cliente sobre el borrador, con los punteros del servidor
  * sobre `toInput(draft)`. Son las mismas que aplica el loader (esquema y
  * coherencia); las que solo comprueba el servidor (slugs, límites de tamaño)
@@ -266,7 +281,7 @@ export function validateDraft(draft: Draft): EditorError[] {
     ? []
     : parsed.error.issues.map((issue) => ({
         pointer: `/chapters${issue.path.map((segment) => `/${String(segment)}`).join('')}`,
-        message: issue.message,
+        message: editorMessage(issue),
       }));
   return [...schemaErrors, ...coherenceViolations(draft.chapters)];
 }

@@ -1,8 +1,7 @@
-import { data, isRouteErrorResponse, Link, redirect, useLoaderData, useParams, useRouteError, type LoaderFunctionArgs } from 'react-router';
+import { data, isRouteErrorResponse, redirect, useLoaderData, useParams, useRouteError, type LoaderFunctionArgs } from 'react-router';
 import { api } from '@/api/client';
 import { App } from '@/components/App';
 import { MessagePage } from '@/components/MessagePage';
-import { linkClass } from '@/components/SiteHeader';
 import { TripStoreProvider } from '@/components/TripStoreProvider';
 import { tripFromItinerary, type LoadedTrip } from '@/lib/apiTrip';
 import { initAuth, useAuth } from '@/lib/auth';
@@ -30,17 +29,19 @@ export async function loader({ params, request }: LoaderFunctionArgs): Promise<L
   return tripFromItinerary(trip.data, itinerary.data);
 }
 
+const MY_TRIPS = { to: '/mis-viajes', label: 'Volver a mis viajes' };
+
 export function OwnerTripPage() {
   const { id = '' } = useParams();
   const loaded = useLoaderData<LoadedTrip | null>();
 
   if (loaded === null) {
     return (
-      <MessagePage title="Este viaje aún no tiene paradas">
-        <Link to={`/mis-viajes/${id}/editar`} className={linkClass}>
-          Añadir paradas en el editor
-        </Link>
-      </MessagePage>
+      <MessagePage
+        title="Este viaje aún no tiene paradas"
+        action={{ to: `/mis-viajes/${id}/editar`, label: 'Añadir paradas en el editor' }}
+        back={MY_TRIPS}
+      />
     );
   }
   return (
@@ -54,7 +55,15 @@ export function OwnerTripPage() {
 export function OwnerTripError() {
   const error = useRouteError();
   if (isRouteErrorResponse(error) && error.status === 404) {
-    return <MessagePage title="Viaje no encontrado">No existe o no es tuyo.</MessagePage>;
+    return (
+      <MessagePage title="Viaje no encontrado" back={MY_TRIPS}>
+        No existe o no es tuyo.
+      </MessagePage>
+    );
   }
-  return <MessagePage title="No se ha podido cargar el viaje">Prueba de nuevo en unos minutos.</MessagePage>;
+  return (
+    <MessagePage title="No se ha podido cargar el viaje" back={MY_TRIPS}>
+      Prueba de nuevo en unos minutos.
+    </MessagePage>
+  );
 }

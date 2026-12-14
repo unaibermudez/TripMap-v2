@@ -245,6 +245,15 @@ describe('paradas', () => {
     expect(moveStopToChapter(draft, 'b', 'x')).toBe(draft);
   });
 
+  it('las listas vacías dicen qué falta, sin el mensaje genérico de Zod', () => {
+    const empty = addStop(addChapter({ chapters: [] }, sequence('c1')), 'c1', sequence('s1'));
+    const messages = new Map(validateDraft(empty).map((e) => [e.pointer, e.message]));
+    expect(messages.get('/chapters/0/stops/0/coords')).toBe('Coloca la parada: búscala o haz clic en el mapa');
+    expect(validateDraft({ chapters: [] })).toContainEqual({ pointer: '/chapters', message: 'Añade al menos un capítulo' });
+    const noStops = moveStopToChapter(moveStopToChapter(fromDocument(document()), 'c', 'norte'), 'd', 'norte');
+    expect(validateDraft(noStops)).toContainEqual({ pointer: '/chapters/1/stops', message: 'Añade al menos una parada a este capítulo' });
+  });
+
   it('dejar un capítulo sin paradas es un error de validación', () => {
     const draft = moveStopToChapter(moveStopToChapter(fromDocument(document()), 'c', 'norte'), 'd', 'norte');
     expect(validateDraft(draft).map((e) => e.pointer)).toEqual(['/chapters/1/stops']);

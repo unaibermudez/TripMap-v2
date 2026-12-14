@@ -77,9 +77,10 @@ async function mockApi(page: Page, options: MockOptions = {}) {
     if (path === '/trips' && method === 'POST') {
       if (options.createTrip !== undefined) return json(route, options.createTrip.status, JSON.stringify(options.createTrip.body));
       const body = request.postDataJSON() as Pick<Trip, 'title' | 'kind' | 'visibility'>;
-      trips.push({ ...body, id: String(nextId), slug: `viaje-${nextId}`, startDate: null, stopCount: 0, updatedAt: '2026-06-01T10:00:00Z', version: 1 });
+      const created = { ...body, id: String(nextId), slug: `viaje-${nextId}`, startDate: null, stopCount: 0, updatedAt: '2026-06-01T10:00:00Z', version: 1 };
+      trips.push(created);
       nextId += 1;
-      return json(route, 201, '{}', 'application/json');
+      return json(route, 201, JSON.stringify(created), 'application/json');
     }
     const match = /^\/trips\/(.+)$/.exec(path);
     if (match !== null && method === 'DELETE') {
@@ -243,6 +244,9 @@ test('crear y borrar un viaje', async ({ page }) => {
   await page.getByLabel('Título').fill('Japón');
   await page.getByLabel('Visibilidad').selectOption('LINK');
   await page.getByRole('button', { name: 'Crear viaje' }).click();
+  // Crear lleva al editor del viaje nuevo.
+  await expect(page).toHaveURL(/\/mis-viajes\/[^/]+\/editar$/);
+  await page.goto('/mis-viajes');
   const row = page.getByRole('listitem').filter({ hasText: 'Japón' });
   await expect(row).toContainText('Con enlace');
   // Sin publicar, el título no enlaza al visor público; «Ver» lleva a la vista del dueño.
