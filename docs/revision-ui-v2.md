@@ -37,14 +37,18 @@ Playwright en verde, y cada arreglo visto en el navegador.
 
 Por orden de lo que más se nota:
 
-1. **El visor de la v2 no tiene el pulido de la v1.** El PR #6 de `TripMap`
+1. ~~**El visor de la v2 no tiene el pulido de la v1.** El PR #6 de `TripMap`
    (portada con «Empezar el viaje», «Siguiente» en el color del capítulo,
    progreso, entrada y cierre de capítulo, tooltips en el mapa, miniatura en
    la hoja de móvil, pistas) se fusionó el 2026-12-13, después de portar el
    visor. A 1440 px la v2 aún corta «Glaciares …» y «Oeste y Sn…» en el
    raíl, que la v1 ya arregló. El parche no entra limpio (la v2 tiene fechas
    relativas y datos de la API), así que es un port a mano de unas 1.300
-   líneas: un slice propio.
+   líneas: un slice propio.~~ Hecho en la rama `ux/pulido-visor`
+   (2026-12-14), con una fusión a tres bandas por fichero y la adaptación a
+   los días relativos. El resumen de la portada es la descripción del viaje:
+   la semilla de Islandia la trae, pero el viaje ya creado en producción no
+   la tiene y hay que escribirla en el editor.
 2. **No hay botón principal.** Todos los botones usan el mismo
    `buttonClass` (marco fino y texto en mayúsculas): «Crear cuenta», «Crear
    viaje», «Cancelar» y «Guardar» pesan lo mismo. Hace falta una variante
