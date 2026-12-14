@@ -44,7 +44,8 @@ async function requestRefresh(): Promise<RefreshResult> {
       params: { header: CSRF_HEADER },
       credentials: 'same-origin',
     });
-    if (data === undefined) return { ok: false, status: response.status };
+    // Antes de mirar `data`: un 204 es un 2xx sin cuerpo, no una sesión renovada.
+    if (response.status === 204 || data === undefined) return { ok: false, status: response.status };
     setSessionHint(true);
     return { ok: true, accessToken: data.accessToken, expiresIn: data.expiresIn };
   } catch {

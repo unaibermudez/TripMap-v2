@@ -4,6 +4,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseCookie;
@@ -45,20 +46,22 @@ class SessionIssuer {
     }
 
     /**
-     * Rota el refresh de la cookie y emite un token de acceso nuevo. Si no
-     * vale lanza {@link InvalidRefreshTokenException}.
+     * Rota el refresh de la cookie y emite un token de acceso nuevo. Sin
+     * cookie no hay sesión que renovar y devuelve vacío: es el caso de
+     * cualquier visitante, no un error. Con una cookie que no vale lanza
+     * {@link InvalidRefreshTokenException}.
      */
-    AccessTokenResponse refresh(String cookieValue, HttpServletResponse response) {
+    Optional<AccessTokenResponse> refresh(String cookieValue, HttpServletResponse response) {
         if (cookieValue == null || cookieValue.isBlank()) {
-            throw new InvalidRefreshTokenException(true);
+            return Optional.empty();
         }
-        return switch (refreshTokens.rotate(cookieValue)) {
+        return Optional.of(switch (refreshTokens.rotate(cookieValue)) {
             case RefreshTokenService.Rotated(AppUser user, RefreshTokenService.Issued token) -> {
                 setCookie(response, token);
                 yield accessToken(user);
             }
             case RefreshTokenService.Rejected(boolean clearCookie) -> throw new InvalidRefreshTokenException(clearCookie);
-        };
+        });
     }
 
     void close(String cookieValue, HttpServletResponse response) {

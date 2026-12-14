@@ -2,7 +2,7 @@ import type { Middleware } from 'openapi-fetch';
 
 export type RefreshResult =
   | { ok: true; accessToken: string; expiresIn: number }
-  /** `status` 0: fallo de red, no una respuesta del servidor. */
+  /** `status` 0: fallo de red, no una respuesta del servidor. 204: no hay sesión. */
   | { ok: false; status: number };
 
 export interface SessionOptions {
@@ -75,9 +75,10 @@ export function createSession(options: SessionOptions): Session {
       setToken(result.accessToken, result.expiresIn);
       return result.accessToken;
     }
-    // Solo el servidor decide que la sesión terminó (401 o 403). Un 429, un 5xx o un
-    // fallo de red no dicen nada de la cookie: la sesión sigue y se reintenta más tarde.
-    if (isSessionRejected(result.status)) {
+    // Solo el servidor decide que no hay sesión: 204 si no llega la cookie, 401 o 403 si no
+    // vale. Un 429, un 5xx o un fallo de red no dicen nada de la cookie: la sesión sigue y
+    // se reintenta más tarde.
+    if (result.status === 204 || isSessionRejected(result.status)) {
       clear();
       options.onSignedOut();
     }
