@@ -464,3 +464,27 @@ describe('selectFirstError', () => {
     expect(store.getState().selectedStopId).toBe('c');
   });
 });
+
+describe('errores visibles', () => {
+  it('editar o salir de un campo lo marca como tocado, una sola vez', () => {
+    const store = makeStore();
+    store.getState().updateStop('a', { name: '' });
+    expect(store.getState().touched).toEqual({ 'a/name': true });
+    const before = store.getState().touched;
+    store.getState().touch('a', 'name');
+    expect(store.getState().touched).toBe(before);
+    store.getState().touch('norte', 'title');
+    expect(store.getState().touched).toEqual({ 'a/name': true, 'norte/title': true });
+  });
+
+  it('un guardado con errores del cliente los enseña todos', async () => {
+    const store = makeStore();
+    store.getState().addChapter();
+    expect(store.getState().revealErrors).toBe(false);
+    const api: ItineraryApi = { load: vi.fn<() => Promise<LoadResult>>(), put: vi.fn<() => Promise<PutResult>>() };
+    await store.getState().save(api);
+    expect(store.getState().saveStatus).toBe('invalid');
+    expect(store.getState().revealErrors).toBe(true);
+    expect(api.put).not.toHaveBeenCalled();
+  });
+});

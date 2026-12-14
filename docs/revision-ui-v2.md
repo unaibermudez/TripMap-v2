@@ -49,31 +49,36 @@ Por orden de lo que más se nota:
    `buttonClass` (marco fino y texto en mayúsculas): «Crear cuenta», «Crear
    viaje», «Cancelar» y «Guardar» pesan lo mismo. Hace falta una variante
    primaria en el sistema de diseño.
-3. **Errores antes de escribir.** Al añadir un capítulo o una parada salen
+3. ~~**Errores antes de escribir.** Al añadir un capítulo o una parada salen
    en rojo «no puede estar vacío» y «debe ser un código ISO2» en todos los
    campos a la vez. Lo normal es enseñarlos al salir del campo o al
-   intentar guardar.
-4. **La vista del dueño es un callejón.** En `/mis-viajes/:id/ver` no hay
+   intentar guardar.~~ Hecho en la rama `fix/editor-pulido` (2026-12-14):
+   un capítulo o una parada nuevos solo enseñan el error de los campos
+   tocados (al escribir o al salir de ellos) y, tras intentar guardar, todos.
+4. ~~**La vista del dueño es un callejón.** En `/mis-viajes/:id/ver` no hay
    cabecera ni enlace para volver al editor o a «Mis viajes»; solo el botón
-   atrás del navegador.
+   atrás del navegador.~~ Hecho en `fix/editor-pulido`: «Editar» en la placa
+   del título.
 5. **Dos botones de guardar en el editor.** «Guardar datos del viaje» (los
    metadatos, PATCH) y «Guardar» arriba (el itinerario, PUT). Para quien lo
    usa es un único viaje; o se unifican o se explica la diferencia.
-6. **País a mano.** Hay que escribir el código ISO2 («ES»). Al elegir un
-   resultado de la búsqueda debería rellenarse solo; la segunda parada ya
-   hereda el de la anterior.
+6. ~~**País a mano.**~~ No era un fallo: al elegir un resultado de la
+   búsqueda el país ya se rellena solo, y una parada nueva hereda el de la
+   anterior. Aquí no se vio porque Nominatim no respondía.
 7. **El editor en móvil.** La cabecera ocupa tres líneas y el formulario y
    el mapa se reparten la pantalla a medias; editar en el móvil es incómodo.
    Puede bastar con decidir que el editor es de escritorio y decirlo.
 8. **Detalles.**
    - La portada es solo el título y un botón «Islandia 2026», con «TripMap»
      repetido en la cabecera. Es el sitio del catálogo de M3.
-   - «Mover a» del selector de capítulo y la etiqueta de longitud se
-     parten en dos líneas en la columna del editor.
-   - El aviso «El buscador no responde» sigue en rojo después de colocar la
-     parada a mano.
-   - Barra de scroll clara del sistema en la columna del editor, sobre fondo
-     oscuro.
+   - ~~«Mover a» del selector de capítulo y la etiqueta de longitud se
+     parten en dos líneas en la columna del editor.~~ Hecho en
+     `fix/editor-pulido`.
+   - ~~El aviso «El buscador no responde» sigue en rojo después de colocar la
+     parada a mano.~~ Hecho en `fix/editor-pulido`.
+   - ~~Barra de scroll clara del sistema en la columna del editor, sobre fondo
+     oscuro.~~ Hecho en `fix/editor-pulido`, con `color-scheme: dark` para
+     todos los controles nativos.
    - En el visor, el nombre de la parada se pisa con el rótulo del mapa base
      («Gijón» dos veces). Pasa igual en la v1.
    - Cada página sin sesión deja un 401 en la consola (la comprobación de

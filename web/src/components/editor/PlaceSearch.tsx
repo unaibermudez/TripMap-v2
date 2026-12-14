@@ -1,5 +1,5 @@
 import { useId, useState, type KeyboardEvent } from 'react';
-import { useEditorStoreApi } from '@/components/editor/EditorStoreProvider';
+import { useEditorStore, useEditorStoreApi } from '@/components/editor/EditorStoreProvider';
 import { usePlaceSearch, type PlaceResult } from '@/components/editor/usePlaceSearch';
 import { inputClass } from '@/components/SiteHeader';
 import { roundCoords } from '@/lib/editorMap';
@@ -21,6 +21,8 @@ export function PlaceSearch({ stopId }: { stopId: string }) {
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
 
+  // Si la parada ya está colocada (con un clic o a mano), el fallo del buscador deja de importar.
+  const placed = useEditorStore((s) => s.draft.chapters.some((c) => c.stops.some((x) => x.id === stopId && x.coords.length === 2)));
   const results = state.status === 'done' ? state.results : [];
   const isExpanded = open && results.length > 0;
 
@@ -110,7 +112,7 @@ export function PlaceSearch({ stopId }: { stopId: string }) {
       </div>
       <p role="status" aria-live="polite" className={`text-sm ${state.status === 'error' ? 'text-red-300' : 'text-body'}`}>
         {state.status === 'loading' ? 'Buscando…' : null}
-        {state.status === 'error' ? state.message : null}
+        {state.status === 'error' && !placed ? state.message : null}
         {state.status === 'done' && state.results.length === 0 ? 'Sin resultados' : null}
       </p>
     </div>

@@ -19,7 +19,7 @@ export function ChapterForm({ chapterId, index, count, errors, stopErrors }: Cha
   const [confirming, setConfirming] = useState(false);
   if (chapter === undefined) return null;
 
-  const { updateChapter, moveChapter, removeChapter } = store.getState();
+  const { updateChapter, moveChapter, removeChapter, touch } = store.getState();
   const number = index + 1;
 
   return (
@@ -61,7 +61,7 @@ export function ChapterForm({ chapterId, index, count, errors, stopErrors }: Cha
           </button>
         </div>
       ) : null}
-      <Field label="Título del capítulo" required value={chapter.title} onChange={(e) => updateChapter(chapterId, { title: e.target.value })} error={errors.title} />
+      <Field label="Título del capítulo" required value={chapter.title} onChange={(e) => updateChapter(chapterId, { title: e.target.value })} onBlur={() => touch(chapterId, 'title')} error={errors.title} />
       <Field
         label="Subtítulo (opcional)"
         value={chapter.subtitle ?? ''}

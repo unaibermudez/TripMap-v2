@@ -15,13 +15,15 @@ import { syncStoreWithUrl } from '@/lib/urlSync';
 interface AppProps {
   /** Rutas de carretera por parada de llegada. */
   geometries: GeometryTable;
+  /** En la vista del dueño, el enlace al editor del viaje. */
+  editHref?: string;
 }
 
 /**
  * El visor de un viaje. Mapa, timeline y panel viven aquí dentro y se hablan
  * solo a través del store.
  */
-export function App({ geometries }: AppProps) {
+export function App({ geometries, editHref }: AppProps) {
   const tripStore = useTripStoreApi();
   const isPanelOpen = useTripStore((state) => state.isPanelOpen);
   const isOverview = useTripStore((state) => state.isOverview);
@@ -63,7 +65,7 @@ export function App({ geometries }: AppProps) {
       style={layoutCssVars({ isOverview, isPanelOpen }, sheetDragHeight) as CSSProperties}
     >
       <MapView geometries={geometries} />
-      <TripTitle />
+      <TripTitle editHref={editHref} />
       <BottomSheet dragHeight={sheetDragHeight} onDragHeight={setSheetDragHeight}>
         <Timeline />
         <StopPanel />

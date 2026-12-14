@@ -8,7 +8,9 @@ export function ChapterList() {
   const store = useEditorStoreApi();
   const draft = useEditorStore((s) => s.draft);
   const serverErrors = useEditorStore((s) => s.serverErrors);
-  const errors = useMemo(() => chapterErrors(draft, serverErrors), [draft, serverErrors]);
+  const touched = useEditorStore((s) => s.touched);
+  const reveal = useEditorStore((s) => s.revealErrors);
+  const errors = useMemo(() => chapterErrors(draft, serverErrors, { touched, reveal }), [draft, serverErrors, touched, reveal]);
   const chapters = draft.chapters;
 
   return (

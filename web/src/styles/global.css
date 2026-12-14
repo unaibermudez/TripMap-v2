@@ -35,6 +35,8 @@
 
 body {
   font-family: var(--font-sans);
+  /* La app es solo oscura: barras de scroll, selectores y calendarios nativos también. */
+  color-scheme: dark;
 }
 
 /* Con la galería abierta, detrás del velo solo se ve el mapa, como en el

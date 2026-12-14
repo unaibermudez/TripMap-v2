@@ -45,7 +45,7 @@ export function StopForm({ stopId, chapterId, number, isFirstOfTrip, isFirstInCh
   const focusOnMount = useCallback((element: HTMLDivElement | null) => element?.focus(), []);
   if (stop === undefined) return null;
 
-  const { updateStop, moveStop, moveStopToChapter, removeStop } = store.getState();
+  const { updateStop, moveStop, moveStopToChapter, removeStop, touch } = store.getState();
   const coordInput = (axis: Axis, label: string) => (
     <Field
       label={label}
@@ -54,6 +54,7 @@ export function StopForm({ stopId, chapterId, number, isFirstOfTrip, isFirstInCh
       inputMode="decimal"
       value={coordText(stop.coords, axis)}
       onChange={(e) => updateStop(stopId, { coords: setCoord(stop.coords, axis, e.target.value) })}
+      onBlur={() => touch(stopId, 'coords')}
     />
   );
 
@@ -73,7 +74,7 @@ export function StopForm({ stopId, chapterId, number, isFirstOfTrip, isFirstInCh
         <button type="button" className={`${linkClass} disabled:opacity-40`} disabled={isLastInChapter} onClick={() => moveStop(stopId, 'down')} aria-label={`Bajar la parada ${number}`}>
           Bajar
         </button>
-        <label className="flex items-center gap-2 text-sm text-secondary-strong">
+        <label className="flex items-center gap-2 text-sm whitespace-nowrap text-secondary-strong">
           Mover a
           <select
             className={`${inputClass} w-auto`}
@@ -111,8 +112,8 @@ export function StopForm({ stopId, chapterId, number, isFirstOfTrip, isFirstInCh
         </p>
       )}
 
-      <Field label="Nombre" required value={stop.name} onChange={(e) => updateStop(stopId, { name: e.target.value })} error={errors.name} />
-      <Field label="Título" required value={stop.title} onChange={(e) => updateStop(stopId, { title: e.target.value })} error={errors.title} />
+      <Field label="Nombre" required value={stop.name} onChange={(e) => updateStop(stopId, { name: e.target.value })} onBlur={() => touch(stopId, 'name')} error={errors.name} />
+      <Field label="Título" required value={stop.title} onChange={(e) => updateStop(stopId, { title: e.target.value })} onBlur={() => touch(stopId, 'title')} error={errors.title} />
       <Field
         label="País (código de dos letras, como IS)"
         required
@@ -120,6 +121,7 @@ export function StopForm({ stopId, chapterId, number, isFirstOfTrip, isFirstInCh
         autoCapitalize="characters"
         value={stop.country}
         onChange={(e) => updateStop(stopId, { country: e.target.value.toUpperCase() })}
+        onBlur={() => touch(stopId, 'country')}
         error={errors.country}
       />
       <div className="grid gap-3 sm:grid-cols-2">
@@ -131,6 +133,7 @@ export function StopForm({ stopId, chapterId, number, isFirstOfTrip, isFirstInCh
           step={1}
           value={numberText(stop.dayStart)}
           onChange={(e) => updateStop(stopId, { dayStart: parseNumber(e.target.value) })}
+          onBlur={() => touch(stopId, 'dayStart')}
           error={errors.dayStart}
         />
         <Field
@@ -140,6 +143,7 @@ export function StopForm({ stopId, chapterId, number, isFirstOfTrip, isFirstInCh
           step={1}
           value={numberText(stop.dayEnd ?? undefined)}
           onChange={(e) => updateStop(stopId, { dayEnd: e.target.value === '' ? null : parseNumber(e.target.value) })}
+          onBlur={() => touch(stopId, 'dayEnd')}
           error={errors.dayEnd}
         />
       </div>
@@ -149,10 +153,10 @@ export function StopForm({ stopId, chapterId, number, isFirstOfTrip, isFirstInCh
       </div>
 
       <fieldset className="flex flex-col gap-1.5">
-        <legend className="text-sm text-secondary-strong">Coordenadas (longitud primero, luego latitud)</legend>
+        <legend className="text-sm text-secondary-strong">Coordenadas (longitud este-oeste, latitud norte-sur)</legend>
         <div className="grid gap-3 sm:grid-cols-2">
-          {coordInput('lon', 'Longitud (este-oeste, de -180 a 180)')}
-          {coordInput('lat', 'Latitud (norte-sur, de -90 a 90)')}
+          {coordInput('lon', 'Longitud (de -180 a 180)')}
+          {coordInput('lat', 'Latitud (de -90 a 90)')}
         </div>
         <div>
           <button

@@ -64,14 +64,46 @@ export function firstError(draft: Draft, errors: readonly ErrorLocation[]): Erro
   return best === null ? null : best.error;
 }
 
+/** La clave de un campo en `touched`: el id del capítulo o de la parada y el campo. */
+export function touchedKey(id: string, field: string): string {
+  return `${id}/${field}`;
+}
+
+/** Qué errores del cliente se enseñan: los de campos tocados o, tras intentar guardar, todos. */
+export interface ErrorVisibility {
+  touched: Readonly<Record<string, true>>;
+  reveal: boolean;
+}
+
+/**
+ * Un capítulo o una parada recién añadidos empiezan vacíos y, por tanto, con
+ * errores. No se enseñan hasta que se toca el campo o se intenta guardar: lo
+ * que viene del servidor ya era válido, así que sus errores salen siempre.
+ */
+function isShown(draft: Draft, { chapterId, stopId, field }: ErrorLocation, { touched, reveal }: ErrorVisibility): boolean {
+  if (reveal) return true;
+  if (chapterId === null) return false;
+  const chapter = draft.chapters.find((c) => c.id === chapterId);
+  if (stopId !== null) {
+    const stop = chapter?.stops.find((s) => s.id === stopId);
+    if (stop === undefined || stop.slug !== '') return true;
+    return field !== null && touched[touchedKey(stopId, field)] !== undefined;
+  }
+  if (chapter === undefined || !chapter.isNew) return true;
+  return field !== null && touched[touchedKey(chapterId, field)] !== undefined;
+}
+
 /**
  * Reparte por capítulo, parada y campo los errores de validación del borrador y
  * los del servidor. Un error de parada sin campo propio va a su `general`; uno
  * cuya parada no se puede resolver, al `general` de su capítulo.
  */
-export function chapterErrors(draft: Draft, serverErrors: readonly ServerError[]): DraftErrors {
+export function chapterErrors(draft: Draft, serverErrors: readonly ServerError[], visibility: ErrorVisibility = { touched: {}, reveal: true }): DraftErrors {
   const result: DraftErrors = { byChapter: {}, byStop: {}, trip: [] };
-  for (const { chapterId, stopId, field, message } of locatedErrors(draft, serverErrors)) {
+  const client = validateDraft(draft)
+    .map((error) => ({ ...error, ...locateError(draft, error.pointer) }))
+    .filter((error) => isShown(draft, error, visibility));
+  for (const { chapterId, stopId, field, message } of [...client, ...serverErrors]) {
     if (chapterId === null) {
       if (!result.trip.includes(message)) result.trip.push(message);
       continue;
