@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { chapterErrors, firstError, locatedErrors } from '@/lib/chapterErrors';
+import { chapterErrors, firstError, locatedErrors, touchedKey } from '@/lib/chapterErrors';
 import { addChapter, addStop, fromDocument, type Draft } from '@/lib/editor';
 import type { ServerError } from '@/lib/editorStore';
 
@@ -49,6 +49,39 @@ describe('chapterErrors', () => {
     const draft = addChapter(EMPTY, () => 'c1');
     const server: ServerError = { pointer: '/chapters/0/stops/0/photos', message: 'x', chapterId: 'c1', stopId: 's1', field: 'photos' };
     expect(chapterErrors(draft, [server]).byStop['s1']?.general).toBe('x');
+  });
+});
+
+describe('chapterErrors con visibilidad', () => {
+  const hidden = { touched: {}, reveal: false };
+
+  it('un capítulo y una parada recién añadidos no enseñan errores hasta tocarlos', () => {
+    const draft = addStop(addChapter(EMPTY, () => 'c1'), 'c1', () => 's1');
+    const errors = chapterErrors(draft, [], hidden);
+    expect(errors.byChapter['c1']).toBeUndefined();
+    expect(errors.byStop['s1']).toBeUndefined();
+    expect(chapterErrors(EMPTY, [], hidden).trip).toEqual([]);
+  });
+
+  it('un campo tocado enseña su error y solo el suyo', () => {
+    const draft = addStop(addChapter(EMPTY, () => 'c1'), 'c1', () => 's1');
+    const errors = chapterErrors(draft, [], { touched: { [touchedKey('s1', 'name')]: true }, reveal: false });
+    expect(Object.keys(errors.byStop['s1'] ?? {})).toEqual(['name']);
+  });
+
+  it('tras intentar guardar se enseña todo', () => {
+    const draft = addStop(addChapter(EMPTY, () => 'c1'), 'c1', () => 's1');
+    const errors = chapterErrors(draft, [], { touched: {}, reveal: true });
+    expect(errors.byChapter['c1']?.title).toBeDefined();
+    expect(errors.byStop['s1']?.coords).toBeDefined();
+  });
+
+  it('lo que ya estaba guardado enseña sus errores sin tocarlo, y los del servidor siempre', () => {
+    const saved = fromDocument({ chapters: [{ id: 'c1', title: '', subtitle: null, color: '#c2410c', stops: [] }] });
+    expect(chapterErrors(saved, [], hidden).byChapter['c1']?.title).toBeDefined();
+    const draft = addChapter(EMPTY, () => 'c2');
+    const server: ServerError = { pointer: '/chapters/0/title', message: 'x', chapterId: 'c2', stopId: null, field: 'title' };
+    expect(chapterErrors(draft, [server], hidden).byChapter['c2']?.title).toBe('x');
   });
 });
 

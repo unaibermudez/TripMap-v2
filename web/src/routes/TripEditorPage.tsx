@@ -71,7 +71,7 @@ export function TripEditorPage() {
         </header>
         <LeaveGuard />
         <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
-          <div className="flex flex-col gap-6 overflow-y-auto px-6 py-6 lg:w-[28rem] lg:shrink-0 xl:w-[34rem]">
+          <div className="thin-scroll flex flex-col gap-6 overflow-y-auto px-6 py-6 lg:w-[28rem] lg:shrink-0 xl:w-[34rem]">
             <TripForm trip={trip} onSaved={(saved) => setTitle(saved.title)} />
             <ChapterList />
           </div>

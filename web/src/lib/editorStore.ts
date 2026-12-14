@@ -1,5 +1,5 @@
 import { createStore, type StoreApi } from 'zustand/vanilla';
-import { firstError, locatedErrors } from '@/lib/chapterErrors';
+import { firstError, locatedErrors, touchedKey } from '@/lib/chapterErrors';
 import {
   addChapter,
   adoptSaved,
@@ -56,6 +56,12 @@ export interface EditorState {
   tripRetryVersion: string | null;
   /** Modo «Mover en el mapa»: el siguiente clic recoloca la parada seleccionada. */
   placing: boolean;
+  /** Campos de capítulos y paradas nuevos que ya se han tocado, por `touchedKey`: solo ellos enseñan sus errores. */
+  touched: Readonly<Record<string, true>>;
+  /** Tras un intento de guardar fallido se enseñan todos los errores, tocados o no. */
+  revealErrors: boolean;
+  /** Marca un campo como tocado (al salir de él). */
+  touch: (id: string, field: string) => void;
   startPlacing: () => void;
   cancelPlacing: () => void;
   /** Coloca la parada que toque según `placementTarget` y sale del modo; sin objetivo no hace nada. */
@@ -101,6 +107,7 @@ export interface EditorState {
 
 export type EditorStore = StoreApi<EditorState>;
 
+
 /**
  * El estado del editor, aparte del del visor. Los formularios y la lista de
  * paradas leen de aquí y escriben con sus acciones, que envuelven las
@@ -117,6 +124,14 @@ export function createEditorStore(doc: ItineraryDocument, version: string, newId
       const { draft, serverErrors } = get();
       if (next === draft) return;
       set({ draft: next, dirty: true, serverErrors: serverErrors.filter(keep) });
+    };
+
+    /** Editar un campo cuenta como tocarlo: desde ahí dice si es válido. */
+    const markTouched = (id: string, fields: readonly string[]) => {
+      const { touched } = get();
+      const missing = fields.filter((field) => touched[touchedKey(id, field)] === undefined);
+      if (missing.length === 0) return;
+      set({ touched: { ...touched, ...Object.fromEntries(missing.map((field) => [touchedKey(id, field), true as const])) } });
     };
 
     const load = async (api: ItineraryApi) => {
@@ -149,6 +164,7 @@ export function createEditorStore(doc: ItineraryDocument, version: string, newId
           // Los punteros son sobre lo enviado; resueltos contra `sent` dan los ids, que siguen valiendo.
           set({
             saveStatus: 'invalid',
+            revealErrors: true,
             saveMessage: result.message,
             serverErrors: result.errors.map((error) => ({ ...error, ...locateError(sent, error.pointer) })),
           });
@@ -172,6 +188,13 @@ export function createEditorStore(doc: ItineraryDocument, version: string, newId
       tripMessage: null,
       tripRetryVersion: null,
       placing: false,
+      touched: {},
+      revealErrors: false,
+
+      touch: (id, field) => {
+        const key = touchedKey(id, field);
+        if (get().touched[key] === undefined) set({ touched: { ...get().touched, [key]: true } });
+      },
 
       startPlacing: () => {
         if (get().selectedStopId !== null) set({ placing: true });
@@ -193,11 +216,13 @@ export function createEditorStore(doc: ItineraryDocument, version: string, newId
         if (removed?.stops.some((stop) => stop.id === selectedStopId)) set({ selectedStopId: null });
       },
       moveChapter: (chapterId, direction) => edit(moveChapter(get().draft, chapterId, direction)),
-      updateChapter: (chapterId, patch) =>
+      updateChapter: (chapterId, patch) => {
         edit(
           updateChapter(get().draft, chapterId, patch),
           (e) => !(e.chapterId === chapterId && e.stopId === null && e.field !== null && e.field in patch),
-        ),
+        );
+        markTouched(chapterId, Object.keys(patch));
+      },
 
       addStop: (chapterId) => {
         const { draft } = get();
@@ -212,11 +237,13 @@ export function createEditorStore(doc: ItineraryDocument, version: string, newId
       },
       moveStop: (stopId, direction) => edit(moveStop(get().draft, stopId, direction)),
       moveStopToChapter: (stopId, chapterId) => edit(moveStopToChapter(get().draft, stopId, chapterId)),
-      updateStop: (stopId, patch) =>
+      updateStop: (stopId, patch) => {
         edit(
           updateStop(get().draft, stopId, patch),
           (e) => !(e.stopId === stopId && e.field !== null && e.field in patch),
-        ),
+        );
+        markTouched(stopId, Object.keys(patch));
+      },
 
       selectStop: (stopId) => set({ selectedStopId: stopId, placing: false }),
 
@@ -273,6 +300,7 @@ export function createEditorStore(doc: ItineraryDocument, version: string, newId
           dirty: !unchanged,
           serverErrors: [],
           selectedStopId: stillThere ? selectedStopId : null,
+          revealErrors: false,
         });
       },
 
@@ -280,7 +308,7 @@ export function createEditorStore(doc: ItineraryDocument, version: string, newId
         const { dirty, saveStatus, draft, version } = get();
         if (!dirty || saveStatus === 'saving' || saveStatus === 'reloading' || get().tripStatus === 'saving') return;
         if (validateDraft(draft).length > 0) {
-          set({ saveStatus: 'invalid', saveMessage: null });
+          set({ saveStatus: 'invalid', saveMessage: null, revealErrors: true });
           return;
         }
         await put(api, version);
