@@ -175,6 +175,11 @@ public class Trip {
         return sourceTripId;
     }
 
+    /** De qué plantilla viene, si es un duplicado. */
+    void setSourceTripId(UUID sourceTripId) {
+        this.sourceTripId = sourceTripId;
+    }
+
     public Long getVersion() {
         return version;
     }

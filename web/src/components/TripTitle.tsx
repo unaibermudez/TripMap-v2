@@ -7,7 +7,7 @@ import { useTripStore } from '@/components/TripStoreProvider';
  * rótulo de la aplicación y las fechas con año debajo; en móvil, título y
  * fechas cortas en una sola línea.
  */
-export function TripTitle({ editHref }: { editHref?: string | undefined }) {
+export function TripTitle({ editHref, onDuplicate }: { editHref?: string | undefined; onDuplicate?: (() => void) | undefined }) {
   const trip = useTripStore((state) => state.trip);
 
   return (
@@ -28,6 +28,11 @@ export function TripTitle({ editHref }: { editHref?: string | undefined }) {
         <Link to={editHref} className="font-mono text-[11px] leading-[1.3] tracking-[0.14em] text-ui uppercase underline-offset-2 hover:text-title hover:underline md:mt-1.5">
           Editar
         </Link>
+      )}
+      {onDuplicate === undefined ? null : (
+        <button type="button" onClick={onDuplicate} className="cursor-pointer text-left font-mono text-[11px] leading-[1.3] tracking-[0.14em] text-ui uppercase underline-offset-2 hover:text-title hover:underline md:mt-1.5">
+          Duplicar
+        </button>
       )}
     </header>
   );

@@ -12,7 +12,7 @@ const TITLE_ID = 'trip-intro-title';
  * escritorio es una placa arriba a la izquierda, con la leyenda de capítulos a
  * la derecha; en móvil ocupa el sitio de la hoja.
  */
-export function TripIntro({ editHref }: { editHref?: string | undefined }) {
+export function TripIntro({ editHref, onDuplicate }: { editHref?: string | undefined; onDuplicate?: (() => void) | undefined }) {
   const tripStore = useTripStoreApi();
   const trip = useTripStore((state) => state.trip);
   const color = trip.chapters[0]?.color ?? 'var(--color-title)';
@@ -37,6 +37,11 @@ export function TripIntro({ editHref }: { editHref?: string | undefined }) {
           <Link to={editHref} className="font-mono text-[11px] leading-[1.3] tracking-[0.14em] text-ui uppercase underline-offset-2 hover:text-title hover:underline">
             Editar
           </Link>
+        )}
+        {onDuplicate === undefined ? null : (
+          <button type="button" onClick={onDuplicate} className="cursor-pointer font-mono text-[11px] leading-[1.3] tracking-[0.14em] text-ui uppercase underline-offset-2 hover:text-title hover:underline">
+            Duplicar
+          </button>
         )}
       </div>
       <div className="flex items-baseline gap-3 md:flex-col md:gap-1.5">

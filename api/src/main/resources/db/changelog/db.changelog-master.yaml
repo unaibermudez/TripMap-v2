@@ -16,3 +16,5 @@ databaseChangeLog:
       file: db/changelog/2.4b-geocode-cache-key.sql
   - include:
       file: db/changelog/2.8-islandia-description.sql
+  - include:
+      file: db/changelog/3.2-share-link.sql

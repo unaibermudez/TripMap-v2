@@ -600,3 +600,75 @@ que entra está en este plan; esto es lo que se descarta y por qué:
   sesión» sin reintentar. Changelog `2.8-islandia-description`, que no es un
   slice: pone la descripción al viaje sembrado antes de que la semilla la
   trajera.
+- **3.1** (2026-12-15) Límite de lectura pública: cubo `public-read` por IP
+  (120 por minuto) para los `GET` de `/api/v1/public/**`, `/t/**` y `/s/**`,
+  con 429 y `Retry-After` como los de auth. Un viaje `LINK` o `PRIVATE` da 404
+  por su slug (test para los dos). Desviación: la visibilidad sale de
+  `TripForm` en 3.2, junto al diálogo de compartir, para que ningún commit
+  deje de poder cambiarla.
+- **3.2a** (2026-12-15) API de enlaces compartidos en el módulo nuevo `sharing` y ADR 0007.
+  `share_link` (changelog 3.2), `GET/POST /trips/{id}/share-links` y
+  `DELETE .../{linkId}` solo para quien puede editar, y `GET /public/shared/{token}
+  [/geometry]`. Del token (256 bits) solo se guarda su SHA-256 y se enseña una vez;
+  revocar corta en la petición siguiente. Tope de 20 enlaces activos (409).
+  `trips.SharedTrips` es la única puerta del módulo, y `TripView`/`GeometryView`/
+  `TripGeometry` pasan a públicos (el esquema de OpenAPI no cambia). Desviación:
+  el cubo `public-read` ya cubre estas rutas.
+- **3.2b** (2026-12-15) Web: botón «Compartir» en el editor y diálogo nativo con la
+  visibilidad (la guarda con el mismo `PATCH` e `If-Match` del store, así que no
+  compite con el guardado del itinerario) y los enlaces: crear con caducidad, enseñar
+  la dirección una sola vez («Cópialo ahora»), estado de cada uno y revocar.
+  La lógica va en `lib/shareLinks.ts`. Desviación: la visibilidad sale de `TripForm`
+  y se cambia solo en el diálogo; el botón enseña la actual. Nota: el e2e de layout
+  «la pista del capítulo abierto cabe sin desplazarse» falló una vez con la suite
+  entera y pasa suelto (carga de la máquina).
+- **3.3** (2026-12-15) Catálogo en la portada (diseño C+, elegido el 2026-12-15).
+  `GET /public/catalog` devuelve los viajes `featured` y `PUBLIC` en `journeys` (el
+  más reciente primero) y `templates` (por título), cada uno con cifras y un
+  `trace` de hasta 60 posiciones para dibujar su portada sin pedir la geometría;
+  un minuto de caché pública. La portada abre con el primer viaje hecho y debajo la
+  rejilla de itinerarios (con una segunda rejilla «Viajes hechos» si hay más de
+  uno); la portada de cada tarjeta es el trazado de su ruta en SVG (`lib/catalogCover.ts`), sin fotos
+  hasta M5. Desviaciones:
+  - No se crea el módulo `catalog` del `CLAUDE.md`: hoy solo sería una consulta
+    sobre `trip`, así que vive en `trips`.
+  - Sin filtros: con una plantilla no hacen falta.
+- **3.4** (2026-12-15) Primera plantilla, «Ring Road en 8 días»: 20 paradas en 4
+  capítulos (Sur, Sureste, Norte, Oeste), días 1 a 8, sin fechas, fotos ni
+  geometrías de carretera (el visor dibuja curvas). La genera
+  `web/scripts/export-ring-road.ts` (`npm run export:ring-road`), con los textos
+  escritos ahí y validada con el loader; los ids de parada son UUIDv5 de
+  `slug/parada`, estables y distintos de los de Islandia. `IslandiaSeeder` pasa a
+  `TripSeeder` y carga una lista de ficheros con la misma idempotencia por slug.
+  Los tests validan todas las semillas con `ItineraryValidator` (el cargador no
+  valida) y que los ids no choquen. **Los textos son un borrador y hay que
+  revisarlos antes de fusionar: salen en la portada en cuanto se despliega.**
+  Desviación: la propiedad `tripmap.seed.islandia` conserva su nombre aunque ya
+  carga más de un viaje.
+- **3.5** (2026-12-15) Duplicar una plantilla. `POST /trips/{id}/duplicate` con
+  `{title, startDate}`: hace falta poder leer la plantilla (404 si no; 422
+  `not-a-template` si es un viaje hecho), reserva la cuota de viajes (409) y crea un
+  viaje hecho, privado, del usuario, con la fecha de inicio y `source_trip_id`.
+  Los ids de capítulo y de parada son nuevos; los tramos calculados se copian
+  porque su hash no depende de los ids. Web: diálogo de duplicar (nombre, día 1 y
+  las fechas de cada capítulo antes de crear, lógica en `lib/duplicate.ts`) desde
+  la tarjeta del catálogo y desde el visor de una plantilla; sin sesión lleva a
+  `/login?next=` y vuelve a la misma página, y al crear va a Mis viajes.
+  Desviaciones:
+  - «Duplicar» vive solo en el catálogo y en el visor, no en Mis viajes (decidido
+    con Unai el 2026-12-15).
+  - El diálogo solo está en el DOM mientras está abierto: el visor ya tiene otro
+    `<dialog>` (la galería) y un test las busca como único.
+  - Al volver del login no se reabre el diálogo: hay que pulsar «Duplicar» otra vez.
+- **3.6** (2026-12-15) Vista previa de `/s/{token}` y cierre de M3. `trips.TripPages`
+  (público) construye las etiquetas de la cabecera y lo comparten `/t/{slug}` y
+  `/s/{token}`; esta última, en `sharing`, añade `noindex` (cabecera y `<meta>`),
+  `Referrer-Policy: no-referrer` (cabecera y `<meta>`, para que el token no salga hacia
+  las teselas del mapa) y `Cache-Control: private, no-cache`; un enlace que no vale da
+  el `index.html` intacto con 404. Web: ruta `/s/:token` con el visor de siempre y
+  «Enlace no válido» para el 404. `MilestoneThreeAcceptanceTest` cubre el criterio de
+  hecho de M3 con HTTP. Comprobado a mano con la API local y el navegador: registrarse,
+  duplicar la plantilla con fecha, compartir por enlace, abrir `/s/{token}` sin sesión
+  (ninguna petición lleva el token en `Referer`) y revocar (la recarga da 404).
+  Desviación: al sacar la inyección de `TripPageController` el test de «cualquier otra
+  ruta cae en el index» deja de usar `/s/token`, que ya tiene su controlador.

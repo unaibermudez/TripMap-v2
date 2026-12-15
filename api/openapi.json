@@ -33,6 +33,75 @@
         "required" : [ "google" ],
         "type" : "object"
       },
+      "Catalog" : {
+        "properties" : {
+          "journeys" : {
+            "description" : "Viajes hechos, el más reciente primero.",
+            "items" : {
+              "$ref" : "#/components/schemas/CatalogEntry"
+            },
+            "type" : "array"
+          },
+          "templates" : {
+            "description" : "Plantillas, por orden alfabético.",
+            "items" : {
+              "$ref" : "#/components/schemas/CatalogEntry"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "journeys", "templates" ],
+        "type" : "object"
+      },
+      "CatalogEntry" : {
+        "description" : "Un viaje destacado, con lo justo para pintar su tarjeta.",
+        "properties" : {
+          "chapters" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "days" : {
+            "description" : "El último día del viaje.",
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "description" : {
+            "type" : [ "string", "null" ]
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "slug" : {
+            "type" : "string"
+          },
+          "startDate" : {
+            "description" : "Fecha del día 1; las plantillas no la llevan.",
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          },
+          "stops" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "trace" : {
+            "description" : "Posiciones [lng, lat] de las paradas en orden, como mucho 60.",
+            "items" : {
+              "items" : {
+                "format" : "double",
+                "type" : "number"
+              },
+              "type" : "array"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "chapters", "days", "description", "id", "slug", "startDate", "stops", "title", "trace" ],
+        "type" : "object"
+      },
       "ChapterDoc" : {
         "description" : "Un capítulo: un tramo del viaje con su color y sus paradas.",
         "properties" : {
@@ -90,6 +159,16 @@
         "required" : [ "color", "stops", "title" ],
         "type" : "object"
       },
+      "CreateShareLinkRequest" : {
+        "properties" : {
+          "expiry" : {
+            "enum" : [ "DAYS_7", "DAYS_30", "NEVER" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "expiry" ],
+        "type" : "object"
+      },
       "CreateTripRequest" : {
         "properties" : {
           "description" : {
@@ -117,6 +196,36 @@
           }
         },
         "required" : [ "kind", "title", "visibility" ],
+        "type" : "object"
+      },
+      "CreatedShareLink" : {
+        "properties" : {
+          "link" : {
+            "$ref" : "#/components/schemas/ShareLink"
+          },
+          "token" : {
+            "description" : "Va en la dirección `/s/{token}`. No se puede volver a pedir.",
+            "type" : "string"
+          }
+        },
+        "required" : [ "link", "token" ],
+        "type" : "object"
+      },
+      "DuplicateTripRequest" : {
+        "description" : "Copia una plantilla como un viaje tuyo, privado y con fechas.",
+        "properties" : {
+          "startDate" : {
+            "description" : "La fecha del día 1 del viaje nuevo.",
+            "format" : "date",
+            "type" : "string"
+          },
+          "title" : {
+            "maxLength" : 200,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "required" : [ "startDate", "title" ],
         "type" : "object"
       },
       "GeocodeResult" : {
@@ -346,6 +455,34 @@
           }
         },
         "required" : [ "source", "stopId" ],
+        "type" : "object"
+      },
+      "ShareLink" : {
+        "description" : "Un enlace compartido, sin su token (que solo se enseña al crearlo).",
+        "properties" : {
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "expiresAt" : {
+            "description" : "Nulo si no caduca.",
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "revokedAt" : {
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          },
+          "status" : {
+            "enum" : [ "ACTIVE", "EXPIRED", "REVOKED" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "createdAt", "expiresAt", "id", "revokedAt", "status" ],
         "type" : "object"
       },
       "StopDoc" : {
@@ -976,6 +1113,104 @@
         "tags" : [ "me" ]
       }
     },
+    "/api/v1/public/catalog" : {
+      "get" : {
+        "description" : "Los viajes públicos destacados por un administrador: los viajes hechos y las plantillas.",
+        "operationId" : "getCatalog",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Catalog"
+                }
+              }
+            },
+            "description" : "El catálogo"
+          }
+        },
+        "summary" : "El catálogo de la portada",
+        "tags" : [ "public" ]
+      }
+    },
+    "/api/v1/public/shared/{token}" : {
+      "get" : {
+        "operationId" : "getSharedTrip",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "token",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TripView"
+                }
+              }
+            },
+            "description" : "El viaje"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "El enlace no vale o el viaje es privado"
+          }
+        },
+        "summary" : "Un viaje con su itinerario, por enlace compartido",
+        "tags" : [ "public" ]
+      }
+    },
+    "/api/v1/public/shared/{token}/geometry" : {
+      "get" : {
+        "description" : "Lleva ETag débil: con `If-None-Match` coincidente responde 304, tras comprobar el enlace.",
+        "operationId" : "getSharedTripGeometry",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "token",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/geo+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TripGeometry"
+                }
+              }
+            },
+            "description" : "FeatureCollection de LineString"
+          },
+          "304" : {
+            "description" : "Sin cambios"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "El enlace no vale o el viaje es privado"
+          }
+        },
+        "summary" : "Los tramos del viaje como GeoJSON, por enlace",
+        "tags" : [ "public" ]
+      }
+    },
     "/api/v1/public/trips/{slug}" : {
       "get" : {
         "operationId" : "getPublicTrip",
@@ -1364,6 +1599,96 @@
         "tags" : [ "trips" ]
       }
     },
+    "/api/v1/trips/{id}/duplicate" : {
+      "post" : {
+        "description" : "El viaje nuevo es un viaje hecho, privado, con la fecha de inicio que se pide y la plantilla de origen guardada. Cuenta para la cuota de viajes. El slug sale del título.",
+        "operationId" : "duplicateTrip",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/DuplicateTripRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TripDetails"
+                }
+              }
+            },
+            "description" : "El viaje nuevo, con su versión en el ETag",
+            "headers" : {
+              "ETag" : {
+                "schema" : {
+                  "type" : "string"
+                },
+                "style" : "simple"
+              }
+            }
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Datos no válidos"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "No existe o no lo puedes leer"
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Cuota de viajes de la cuenta agotada (`quota-exceeded`)"
+          },
+          "422" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "El viaje no es una plantilla (`not-a-template`)"
+          }
+        },
+        "security" : [ {
+          "bearer" : [ ]
+        } ],
+        "summary" : "Duplica una plantilla como un viaje tuyo",
+        "tags" : [ "trips" ]
+      }
+    },
     "/api/v1/trips/{id}/itinerary" : {
       "get" : {
         "operationId" : "getItinerary",
@@ -1528,6 +1853,184 @@
         "summary" : "Sustituye el itinerario de un viaje",
         "tags" : [ "itinerary" ]
       }
+    },
+    "/api/v1/trips/{id}/share-links" : {
+      "get" : {
+        "description" : "Incluye los caducados y los revocados, con su estado. Nunca devuelve el token.",
+        "operationId" : "listShareLinks",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/ShareLink"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "Los enlaces"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Lo puedes leer pero no editar"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "No existe o no lo puedes leer"
+          }
+        },
+        "security" : [ {
+          "bearer" : [ ]
+        } ],
+        "summary" : "Los enlaces de un viaje, del último al primero",
+        "tags" : [ "sharing" ]
+      },
+      "post" : {
+        "description" : "Devuelve el token una sola vez: del enlace solo se guarda su huella (SHA-256).",
+        "operationId" : "createShareLink",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreateShareLinkRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CreatedShareLink"
+                }
+              }
+            },
+            "description" : "El enlace y su token"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Lo puedes leer pero no editar"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "No existe o no lo puedes leer"
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "El viaje ya tiene 20 enlaces activos"
+          }
+        },
+        "security" : [ {
+          "bearer" : [ ]
+        } ],
+        "summary" : "Crea un enlace",
+        "tags" : [ "sharing" ]
+      }
+    },
+    "/api/v1/trips/{id}/share-links/{linkId}" : {
+      "delete" : {
+        "description" : "Deja de abrir en la siguiente petición. Revocar uno ya revocado no falla.",
+        "operationId" : "revokeShareLink",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "linkId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "Revocado"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Lo puedes leer pero no editar"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "El viaje o el enlace no existen"
+          }
+        },
+        "security" : [ {
+          "bearer" : [ ]
+        } ],
+        "summary" : "Revoca un enlace",
+        "tags" : [ "sharing" ]
+      }
     }
   },
   "servers" : [ {
@@ -1536,6 +2039,9 @@
   "tags" : [ {
     "description" : "Registro, login y sesión",
     "name" : "auth"
+  }, {
+    "description" : "Enlaces para compartir un viaje sin cuenta",
+    "name" : "sharing"
   }, {
     "description" : "La cuenta del usuario autenticado",
     "name" : "me"

@@ -3,7 +3,7 @@ import { tripApi } from '@/api/trip';
 import { Field, FormError } from '@/components/Field';
 import { useEditorStore, useEditorStoreApi } from '@/components/editor/EditorStoreProvider';
 import { buttonClass, inputClass } from '@/components/SiteHeader';
-import { kindLabel, visibilityLabel, type TripKind, type TripVisibility } from '@/lib/tripList';
+import { kindLabel, type TripKind } from '@/lib/tripList';
 import {
   buildPatch,
   formValues,
@@ -86,14 +86,6 @@ export function TripForm({ trip, onSaved }: TripFormProps) {
           <select className={inputClass} value={values.kind} onChange={(e) => set('kind', e.target.value as TripKind)}>
             <option value="JOURNEY">{kindLabel('JOURNEY')}</option>
             <option value="TEMPLATE">{kindLabel('TEMPLATE')}</option>
-          </select>
-        </label>
-        <label className="flex flex-col gap-1.5 text-sm text-secondary-strong">
-          Visibilidad
-          <select className={inputClass} value={values.visibility} onChange={(e) => set('visibility', e.target.value as TripVisibility)}>
-            <option value="PRIVATE">{visibilityLabel('PRIVATE')}</option>
-            <option value="LINK">{visibilityLabel('LINK')}</option>
-            <option value="PUBLIC">{visibilityLabel('PUBLIC')}</option>
           </select>
         </label>
         <Field label="Fecha de inicio (opcional)" type="date" value={values.startDate} onChange={(e) => set('startDate', e.target.value)} error={fields['startDate']} />

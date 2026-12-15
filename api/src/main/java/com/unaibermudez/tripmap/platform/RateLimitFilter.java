@@ -15,7 +15,7 @@ import org.springframework.web.util.UrlPathHelper;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * Límite por IP en las rutas de autenticación. Los límites por email del
+ * Límite por IP en las rutas de autenticación y en la lectura pública. Los límites por email del
  * login los aplica {@code AuthController}, que ya tiene el cuerpo leído.
  *
  * <p>Corre antes que Spring Security: la cadena de Google contesta
@@ -47,6 +47,7 @@ class RateLimitFilter extends OncePerRequestFilter {
             throws ServletException, IOException {
         String path = routedPath(request);
         boolean post = HttpMethod.POST.matches(request.getMethod());
+        boolean get = HttpMethod.GET.matches(request.getMethod());
         String ip = request.getRemoteAddr();
         try {
             if (post && path.equals("/api/v1/auth/login")) {
@@ -59,6 +60,8 @@ class RateLimitFilter extends OncePerRequestFilter {
                 limiter.check("oauth", ip, properties.oauth());
             } else if (path.startsWith("/login/oauth2/code/")) {
                 limiter.check("oauth-callback", ip, properties.oauth());
+            } else if (get && isPublicRead(path)) {
+                limiter.check("public-read", ip, properties.publicRead());
             }
         } catch (RateLimitedException e) {
             response.setStatus(e.getStatusCode().value());
@@ -70,6 +73,11 @@ class RateLimitFilter extends OncePerRequestFilter {
             return;
         }
         chain.doFilter(request, response);
+    }
+
+    /** La API pública y las páginas de un viaje, que también leen de la base. */
+    private static boolean isPublicRead(String path) {
+        return path.startsWith("/api/v1/public/") || path.startsWith("/t/") || path.startsWith("/s/");
     }
 
     /**

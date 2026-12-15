@@ -7,25 +7,25 @@ import java.util.UUID;
 
 /** La geometría de un viaje como GeoJSON: un LineString por tramo de llegada. */
 @Schema(name = "TripGeometry", description = "GeoJSON FeatureCollection con un LineString por tramo.")
-record TripGeometry(
+public record TripGeometry(
         @Schema(requiredMode = RequiredMode.REQUIRED, allowableValues = "FeatureCollection") String type,
         @Schema(requiredMode = RequiredMode.REQUIRED) List<SegmentFeature> features) {
 
     @Schema(description = "El tramo de llegada a una parada.")
-    record SegmentFeature(
+    public record SegmentFeature(
             @Schema(requiredMode = RequiredMode.REQUIRED, allowableValues = "Feature") String type,
             @Schema(requiredMode = RequiredMode.REQUIRED) SegmentProperties properties,
             @Schema(requiredMode = RequiredMode.REQUIRED) LineStringGeometry geometry) {
     }
 
-    record SegmentProperties(
+    public record SegmentProperties(
             @Schema(requiredMode = RequiredMode.REQUIRED, description = "Parada a la que llega el tramo.")
             UUID stopId,
             @Schema(requiredMode = RequiredMode.REQUIRED, description = "Cómo se calculó la geometría.")
             RouteSegment.Source source) {
     }
 
-    record LineStringGeometry(
+    public record LineStringGeometry(
             @Schema(requiredMode = RequiredMode.REQUIRED, allowableValues = "LineString") String type,
             @Schema(requiredMode = RequiredMode.REQUIRED, description = "Posiciones [lng, lat].")
             List<List<Double>> coordinates) {

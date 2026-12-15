@@ -33,7 +33,7 @@ class PublicTripApiTest {
     private JdbcTemplate jdbc;
 
     @Autowired
-    private IslandiaSeeder seeder;
+    private TripSeeder seeder;
 
     @Autowired
     private TripRepository trips;
@@ -123,10 +123,13 @@ class PublicTripApiTest {
 
     @Test
     void nonPublicTripsAreHidden() {
-        String slug = "privado-" + UUID.randomUUID();
-        trips.save(new Trip(AUTHOR_ID, slug, "Privado", Trip.Kind.JOURNEY, Trip.Visibility.PRIVATE));
+        // Por enlace tampoco sale por su slug: solo se abre con el token de un enlace.
+        for (Trip.Visibility visibility : List.of(Trip.Visibility.PRIVATE, Trip.Visibility.LINK)) {
+            String slug = "oculto-" + UUID.randomUUID();
+            trips.save(new Trip(AUTHOR_ID, slug, "Oculto", Trip.Kind.JOURNEY, visibility));
 
-        assertThat(mvc.get().uri("/api/v1/public/trips/" + slug)).hasStatus(HttpStatus.NOT_FOUND);
-        assertThat(mvc.get().uri("/api/v1/public/trips/" + slug + "/geometry")).hasStatus(HttpStatus.NOT_FOUND);
+            assertThat(mvc.get().uri("/api/v1/public/trips/" + slug)).hasStatus(HttpStatus.NOT_FOUND);
+            assertThat(mvc.get().uri("/api/v1/public/trips/" + slug + "/geometry")).hasStatus(HttpStatus.NOT_FOUND);
+        }
     }
 }

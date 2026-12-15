@@ -1,0 +1,384 @@
+{
+  "trip": {
+    "slug": "ring-road-8-dias",
+    "title": "Ring Road en 8 días",
+    "description": "La vuelta a Islandia por la carretera 1 en ocho días: el Círculo Dorado y la costa sur, los glaciares del sureste, Mývatn y Akureyri en el norte, y el regreso por el oeste.",
+    "kind": "TEMPLATE",
+    "startDate": null,
+    "visibility": "PUBLIC",
+    "featured": true
+  },
+  "itinerary": {
+    "chapters": [
+      {
+        "title": "Sur",
+        "subtitle": "Del Círculo Dorado a Vík",
+        "color": "#E2B35C",
+        "stops": [
+          {
+            "id": "f4b1cd21-fba6-57d3-8d9d-9d7382cb56ee",
+            "slug": "reikiavik",
+            "name": "Reikiavik",
+            "title": "Punto de partida",
+            "country": "IS",
+            "coords": [
+              -21.9328,
+              64.1461
+            ],
+            "dayStart": 1,
+            "dayEnd": null,
+            "body": "La capital es la base natural para empezar: aquí se recoge el coche y se hace la primera compra. Desde Reikiavik sale la carretera 1, la Ring Road, que rodea la isla entera.",
+            "arrivalMode": null,
+            "arrivalVia": [],
+            "photos": []
+          },
+          {
+            "id": "d1931eb2-a92b-5f84-a1fb-7f92b98e37ee",
+            "slug": "thingvellir",
+            "name": "Þingvellir",
+            "title": "Entre dos continentes",
+            "country": "IS",
+            "coords": [
+              -21.1171,
+              64.2659
+            ],
+            "dayStart": 1,
+            "dayEnd": null,
+            "body": "Parque nacional en el valle de una falla entre las placas norteamericana y euroasiática, a menos de una hora de Reikiavik. Es patrimonio de la humanidad de la UNESCO y el sitio del antiguo parlamento islandés.",
+            "arrivalMode": "car",
+            "arrivalVia": [],
+            "photos": []
+          },
+          {
+            "id": "d73cd81f-332b-5aac-923a-d7ad69a1c162",
+            "slug": "gullfoss",
+            "name": "Gullfoss",
+            "title": "La cascada dorada",
+            "country": "IS",
+            "coords": [
+              -20.1243,
+              64.3251
+            ],
+            "dayStart": 1,
+            "dayEnd": null,
+            "body": "La cascada del río Hvítá cae en dos saltos hasta un cañón estrecho. Un sendero baja casi hasta el borde, y con helada el suelo resbala.",
+            "arrivalMode": "car",
+            "arrivalVia": [],
+            "photos": []
+          },
+          {
+            "id": "9fab820a-468a-5dab-92b2-078d0a0a7606",
+            "slug": "seljalandsfoss",
+            "name": "Seljalandsfoss",
+            "title": "La cascada que se rodea",
+            "country": "IS",
+            "coords": [
+              -19.9915,
+              63.6159
+            ],
+            "dayStart": 2,
+            "dayEnd": null,
+            "body": "Cae desde unos 60 metros y un sendero permite pasar por detrás del agua. El suelo está mojado casi siempre: conviene calzado con agarre y un chubasquero.",
+            "arrivalMode": "car",
+            "arrivalVia": [],
+            "photos": []
+          },
+          {
+            "id": "5ed42fb7-e048-5c47-a83b-fbd5d563434a",
+            "slug": "skogafoss",
+            "name": "Skógafoss",
+            "title": "Sesenta metros de agua",
+            "country": "IS",
+            "coords": [
+              -19.5126,
+              63.5296
+            ],
+            "dayStart": 2,
+            "dayEnd": null,
+            "body": "Una caída recta, ancha y fácil de ver desde el aparcamiento. Una escalera sube a un mirador, y desde allí empieza la ruta de senderismo de Fimmvörðuháls.",
+            "arrivalMode": "car",
+            "arrivalVia": [],
+            "photos": []
+          },
+          {
+            "id": "dfc578ad-3eda-51d7-aadf-e4cac69e3dff",
+            "slug": "dyrholaey",
+            "name": "Dyrhólaey",
+            "title": "El arco sobre el mar",
+            "country": "IS",
+            "coords": [
+              -19.131,
+              63.4019
+            ],
+            "dayStart": 2,
+            "dayEnd": null,
+            "body": "Un promontorio de acantilados con un arco de roca por el que entra el Atlántico. A principios del verano anidan aquí los frailecillos y la subida puede cerrarse en la época de cría.",
+            "arrivalMode": "car",
+            "arrivalVia": [],
+            "photos": []
+          },
+          {
+            "id": "7cfcd4c0-8b75-5cac-a7ff-c98ae1e0be09",
+            "slug": "reynisfjara",
+            "name": "Playa de Reynisfjara",
+            "title": "Arena negra y columnas de basalto",
+            "country": "IS",
+            "coords": [
+              -19.0435,
+              63.4034
+            ],
+            "dayStart": 2,
+            "dayEnd": null,
+            "body": "Playa de arena negra con columnas de basalto y los farallones de Reynisdrangar en el mar. Las olas llegan de golpe y con mucha fuerza: no des la espalda al mar y no te acerques al agua.",
+            "arrivalMode": "car",
+            "arrivalVia": [],
+            "photos": []
+          },
+          {
+            "id": "57bcd9b5-aba6-520d-99e5-fe5d71a31a3e",
+            "slug": "vik",
+            "name": "Vík",
+            "title": "Noche en Vík í Mýrdal",
+            "country": "IS",
+            "coords": [
+              -19.0105,
+              63.419
+            ],
+            "dayStart": 2,
+            "dayEnd": null,
+            "body": "Uno de los pueblos más al sur de la isla, con una iglesia blanca de tejado rojo sobre una colina. Buen sitio para dormir y repostar antes del tramo largo hacia el este.",
+            "arrivalMode": "car",
+            "arrivalVia": [],
+            "photos": []
+          }
+        ]
+      },
+      {
+        "title": "Sureste",
+        "subtitle": "Glaciares, lagunas y el este",
+        "color": "#8EC9D6",
+        "stops": [
+          {
+            "id": "9065789c-ced4-516f-ac24-eef564817ff5",
+            "slug": "svinafellsjokull",
+            "name": "Glaciar Svínafellsjökull",
+            "title": "Una lengua del Vatnajökull",
+            "country": "IS",
+            "coords": [
+              -16.878,
+              64.0006
+            ],
+            "dayStart": 3,
+            "dayEnd": null,
+            "body": "Una de las lenguas del Vatnajökull, el mayor glaciar de Islandia. Se mira desde el mirador; para pisar el hielo hace falta una excursión guiada con equipo.",
+            "arrivalMode": "car",
+            "arrivalVia": [],
+            "photos": []
+          },
+          {
+            "id": "ed4987c8-7bd0-54d1-a7e2-6d8b7b65fe38",
+            "slug": "jokulsarlon",
+            "name": "Jökulsárlón",
+            "title": "Icebergs en la laguna",
+            "country": "IS",
+            "coords": [
+              -16.1807,
+              64.0489
+            ],
+            "dayStart": 3,
+            "dayEnd": null,
+            "body": "Laguna glaciar donde flotan trozos de hielo desprendidos del glaciar Breiðamerkurjökull. Salen al mar por un canal corto y acaban varados en la playa de enfrente, conocida como Diamond Beach.",
+            "arrivalMode": "car",
+            "arrivalVia": [],
+            "photos": []
+          },
+          {
+            "id": "f669af0c-e1bc-5272-b363-c5b26be22aef",
+            "slug": "hofn",
+            "name": "Höfn",
+            "title": "Noche en Höfn",
+            "country": "IS",
+            "coords": [
+              -15.2029,
+              64.2631
+            ],
+            "dayStart": 3,
+            "dayEnd": 4,
+            "body": "Pueblo pesquero con vistas al glaciar al otro lado de la bahía. Es la parada más práctica para dormir en el sureste.",
+            "arrivalMode": "car",
+            "arrivalVia": [],
+            "photos": []
+          },
+          {
+            "id": "727a458b-6543-5be2-a63c-fbf6f7833905",
+            "slug": "stokksnes",
+            "name": "Stokksnes",
+            "title": "Dunas negras y Vestrahorn",
+            "country": "IS",
+            "coords": [
+              -14.9802,
+              64.2502
+            ],
+            "dayStart": 4,
+            "dayEnd": null,
+            "body": "Península de dunas negras con la montaña Vestrahorn al fondo. El acceso es privado y se paga una entrada pequeña.",
+            "arrivalMode": "car",
+            "arrivalVia": [],
+            "photos": []
+          },
+          {
+            "id": "01770108-70d9-543b-99b5-e8e652f038b5",
+            "slug": "egilsstadir",
+            "name": "Egilsstaðir",
+            "title": "Capital del este",
+            "country": "IS",
+            "coords": [
+              -14.3948,
+              65.2669
+            ],
+            "dayStart": 4,
+            "dayEnd": null,
+            "body": "Pueblo junto al lago Lagarfljót y cruce de caminos entre los fiordos del este y el interior. Buen sitio para dormir antes de subir al norte.",
+            "arrivalMode": "car",
+            "arrivalVia": [],
+            "photos": []
+          }
+        ]
+      },
+      {
+        "title": "Norte",
+        "subtitle": "Dettifoss, Mývatn y Akureyri",
+        "color": "#9DC88D",
+        "stops": [
+          {
+            "id": "7a0254f9-627c-5403-baa5-52fcc558b72d",
+            "slug": "dettifoss",
+            "name": "Dettifoss",
+            "title": "La cascada más potente de Europa",
+            "country": "IS",
+            "coords": [
+              -16.3846,
+              65.8147
+            ],
+            "dayStart": 5,
+            "dayEnd": null,
+            "body": "En el cañón del Jökulsá á Fjöllum, se la considera la cascada de mayor caudal de Europa. Se puede ver desde las dos orillas del río, cada una con su aparcamiento y sus senderos.",
+            "arrivalMode": "car",
+            "arrivalVia": [],
+            "photos": []
+          },
+          {
+            "id": "ff68c0ca-53b6-5fce-8119-16e4f12f8142",
+            "slug": "myvatn",
+            "name": "Lago Mývatn",
+            "title": "Cráteres y fumarolas",
+            "country": "IS",
+            "coords": [
+              -16.8089,
+              65.6396
+            ],
+            "dayStart": 5,
+            "dayEnd": null,
+            "body": "Lago volcánico rodeado de pseudocráteres, campos de lava y zonas de vapor. Huele a azufre y el suelo de las zonas termales puede quemar: hay que seguir los senderos marcados.",
+            "arrivalMode": "car",
+            "arrivalVia": [],
+            "photos": []
+          },
+          {
+            "id": "84bc0fb6-1d59-5fca-acec-b9f31b518be3",
+            "slug": "godafoss",
+            "name": "Goðafoss",
+            "title": "La cascada de los dioses",
+            "country": "IS",
+            "coords": [
+              -17.5497,
+              65.6828
+            ],
+            "dayStart": 6,
+            "dayEnd": null,
+            "body": "Cascada ancha del río Skjálfandafljót, junto a la carretera 1 entre Mývatn y Akureyri. Según la saga, aquí se arrojaron las imágenes de los antiguos dioses cuando Islandia adoptó el cristianismo.",
+            "arrivalMode": "car",
+            "arrivalVia": [],
+            "photos": []
+          },
+          {
+            "id": "0bdaffef-37d5-506d-bc7c-e6b2289ead07",
+            "slug": "akureyri",
+            "name": "Akureyri",
+            "title": "Capital del norte",
+            "country": "IS",
+            "coords": [
+              -18.0894,
+              65.6809
+            ],
+            "dayStart": 6,
+            "dayEnd": null,
+            "body": "La ciudad más grande fuera del suroeste, al fondo de un fiordo largo. Tiene tiendas, restaurantes y un jardín botánico, y es buen sitio para reponer víveres.",
+            "arrivalMode": "car",
+            "arrivalVia": [],
+            "photos": []
+          }
+        ]
+      },
+      {
+        "title": "Oeste",
+        "subtitle": "De Hvítserkur a Reikiavik",
+        "color": "#E8907A",
+        "stops": [
+          {
+            "id": "5b21054c-9ee9-5963-94c5-935b4a80f787",
+            "slug": "hvitserkur",
+            "name": "Hvítserkur",
+            "title": "Un troll en el agua",
+            "country": "IS",
+            "coords": [
+              -20.6371,
+              65.6023
+            ],
+            "dayStart": 7,
+            "dayEnd": null,
+            "body": "Roca de basalto en la costa de la península de Vatnsnes, a la que la tradición popular da forma de troll petrificado. Hay un mirador con aparcamiento y un sendero corto hasta la orilla.",
+            "arrivalMode": "car",
+            "arrivalVia": [],
+            "photos": []
+          },
+          {
+            "id": "28626e07-aaa7-57be-a547-10c6bb47870f",
+            "slug": "borgarnes",
+            "name": "Borgarnes",
+            "title": "La última noche",
+            "country": "IS",
+            "coords": [
+              -21.9066,
+              64.5337
+            ],
+            "dayStart": 7,
+            "dayEnd": 8,
+            "body": "Pueblo junto a un fiordo, a poco más de una hora de Reikiavik. Es práctico para dormir la última noche sin madrugar demasiado.",
+            "arrivalMode": "car",
+            "arrivalVia": [],
+            "photos": []
+          },
+          {
+            "id": "23a255b1-3112-54f0-ab44-8f687b3cfa33",
+            "slug": "reikiavik-regreso",
+            "name": "Reikiavik",
+            "title": "Vuelta a la capital",
+            "country": "IS",
+            "coords": [
+              -21.9328,
+              64.1461
+            ],
+            "dayStart": 8,
+            "dayEnd": null,
+            "body": "Se cierra el círculo donde empezó. Queda tiempo para pasear por el centro, ver la iglesia de Hallgrímskirkja y devolver el coche.",
+            "arrivalMode": "car",
+            "arrivalVia": [],
+            "photos": []
+          }
+        ]
+      }
+    ]
+  },
+  "geometries": []
+}

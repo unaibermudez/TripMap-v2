@@ -25,17 +25,22 @@ import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * Carga el viaje a Islandia desde {@code seed/islandia-2026.json} (lo genera
- * {@code web/scripts/export-islandia.ts}). Es idempotente: si el slug ya
+ * Carga los viajes de {@link #SEEDS} al arrancar: Islandia y la primera
+ * plantilla del catálogo. Los genera {@code web/scripts/export-islandia.ts} y
+ * {@code web/scripts/export-ring-road.ts}. Es idempotente por slug: si ya
  * existe no toca nada, así que sirve en cada arranque. Se desactiva con
- * {@code tripmap.seed.islandia=false}.
+ * {@code tripmap.seed.islandia=false} (el nombre es de cuando solo estaba
+ * Islandia).
  */
 @Component
 @ConditionalOnProperty(name = "tripmap.seed.islandia", havingValue = "true")
-class IslandiaSeeder implements ApplicationRunner {
+class TripSeeder implements ApplicationRunner {
+
+    /** En orden: lo que se carga antes sale antes en las listas con empate. */
+    static final List<String> SEEDS = List.of("seed/islandia-2026.json", "seed/ring-road-8-dias.json");
 
     static final UUID AUTHOR_ID = UUID.fromString("00000000-0000-0000-0000-000000000001");
-    private static final Logger log = LoggerFactory.getLogger(IslandiaSeeder.class);
+    private static final Logger log = LoggerFactory.getLogger(TripSeeder.class);
     private static final GeometryFactory WGS84 = new GeometryFactory(new PrecisionModel(), 4326);
 
     record Seed(SeedTrip trip, ItineraryDocument itinerary, List<SeedGeometry> geometries) {
@@ -53,7 +58,7 @@ class IslandiaSeeder implements ApplicationRunner {
     private final TransactionTemplate tx;
     private final JsonMapper json;
 
-    IslandiaSeeder(TripRepository trips, RouteSegmentRepository routeSegments, TransactionTemplate tx,
+    TripSeeder(TripRepository trips, RouteSegmentRepository routeSegments, TransactionTemplate tx,
             JsonMapper json) {
         this.trips = trips;
         this.routeSegments = routeSegments;
@@ -63,21 +68,23 @@ class IslandiaSeeder implements ApplicationRunner {
 
     @Override
     public void run(ApplicationArguments args) throws IOException {
-        Seed seed = read();
-        Boolean created = tx.execute(status -> {
-            if (trips.existsBySlug(seed.trip().slug())) {
-                return false;
+        for (String file : SEEDS) {
+            Seed seed = read(file);
+            Boolean created = tx.execute(status -> {
+                if (trips.existsBySlug(seed.trip().slug())) {
+                    return false;
+                }
+                insert(seed);
+                return true;
+            });
+            if (Boolean.TRUE.equals(created)) {
+                log.info("Viaje '{}' cargado", seed.trip().slug());
             }
-            insert(seed);
-            return true;
-        });
-        if (Boolean.TRUE.equals(created)) {
-            log.info("Viaje '{}' cargado", seed.trip().slug());
         }
     }
 
-    private Seed read() throws IOException {
-        try (InputStream in = new ClassPathResource("seed/islandia-2026.json").getInputStream()) {
+    private Seed read(String file) throws IOException {
+        try (InputStream in = new ClassPathResource(file).getInputStream()) {
             return json.readValue(in, Seed.class);
         }
     }
@@ -107,7 +114,7 @@ class IslandiaSeeder implements ApplicationRunner {
                 stop.setPhotos(doc.photos());
                 if (doc.arrivalMode() != null) {
                     stop.setArrival(doc.arrivalMode(), doc.arrivalVia().isEmpty() ? null
-                            : WGS84.createMultiPoint(doc.arrivalVia().stream().map(IslandiaSeeder::point)
+                            : WGS84.createMultiPoint(doc.arrivalVia().stream().map(TripSeeder::point)
                                     .toArray(Point[]::new)));
                 }
                 SeedGeometry geometry = geometries.get(doc.id());

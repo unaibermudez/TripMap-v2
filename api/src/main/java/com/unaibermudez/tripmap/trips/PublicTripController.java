@@ -35,11 +35,11 @@ class PublicTripController {
     @Operation(operationId = "getPublicTrip", summary = "Un viaje público con su itinerario")
     @ApiResponse(responseCode = "200", description = "El viaje",
             content = @Content(mediaType = "application/json",
-                    schema = @Schema(implementation = PublicTripService.TripView.class)))
+                    schema = @Schema(implementation = TripView.class)))
     @ApiResponse(responseCode = "404", description = "El viaje no existe o no es público",
             content = @Content(mediaType = "application/problem+json",
                     schema = @Schema(implementation = ProblemDetail.class)))
-    PublicTripService.TripView trip(@PathVariable String slug) {
+    TripView trip(@PathVariable String slug) {
         return service.findTrip(slug).orElseThrow(PublicTripController::notFound);
     }
 
@@ -53,7 +53,7 @@ class PublicTripController {
             content = @Content(mediaType = "application/problem+json",
                     schema = @Schema(implementation = ProblemDetail.class)))
     ResponseEntity<TripGeometry> geometry(@PathVariable String slug, WebRequest request) {
-        PublicTripService.Geometry geometry = service.findGeometry(slug).orElseThrow(PublicTripController::notFound);
+        GeometryView geometry = service.findGeometry(slug).orElseThrow(PublicTripController::notFound);
         if (request.checkNotModified(geometry.etag())) {
             return null;
         }

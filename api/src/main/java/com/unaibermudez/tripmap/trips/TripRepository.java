@@ -15,6 +15,9 @@ public interface TripRepository extends JpaRepository<Trip, UUID> {
 
     boolean existsBySlug(String slug);
 
+    /** Los viajes públicos destacados, con sus capítulos y paradas por carga perezosa dentro de la transacción. */
+    List<Trip> findByFeaturedTrueAndVisibility(Trip.Visibility visibility);
+
     @Query(value = """
             select new com.unaibermudez.tripmap.trips.TripSummary(t.id, t.slug, t.title, t.kind, t.visibility,
                 t.startDate, (select count(s) from Stop s where s.trip = t), t.updatedAt, t.version)

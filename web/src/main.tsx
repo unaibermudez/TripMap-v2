@@ -12,13 +12,13 @@ import '@/styles/global.css';
 import { LoadingPage, MessagePage } from '@/components/MessagePage';
 import { initAuth } from '@/lib/auth';
 import { AuthCallbackPage } from '@/routes/AuthCallbackPage';
-import { HomePage } from '@/routes/HomePage';
+import { HomePage, loader as homeLoader } from '@/routes/HomePage';
 import { LoginPage } from '@/routes/LoginPage';
 import { RegisterPage } from '@/routes/RegisterPage';
 import { TripsPage } from '@/routes/TripsPage';
 
 const router = createBrowserRouter([
-  { path: '/', element: <HomePage />, HydrateFallback: () => null },
+  { path: '/', Component: HomePage, loader: homeLoader, HydrateFallback: () => <LoadingPage label="Cargando el catálogo…" /> },
   { path: '/login', element: <LoginPage />, HydrateFallback: () => null },
   { path: '/registro', element: <RegisterPage />, HydrateFallback: () => null },
   { path: '/auth/callback', element: <AuthCallbackPage />, HydrateFallback: () => null },
@@ -33,6 +33,16 @@ const router = createBrowserRouter([
     lazy: async () => {
       const page = await import('@/routes/TripPage');
       return { Component: page.TripPage, loader: page.loader, ErrorBoundary: page.TripError };
+    },
+  },
+  {
+    path: '/s/:token',
+    // Como en /t/:slug: ?stop= se escribe por fuera del router y no debe volver a pedir el viaje.
+    shouldRevalidate: ({ currentParams, nextParams }) => currentParams['token'] !== nextParams['token'],
+    HydrateFallback: () => <LoadingPage label="Cargando el viaje…" />,
+    lazy: async () => {
+      const page = await import('@/routes/SharedTripPage');
+      return { Component: page.SharedTripPage, loader: page.loader, ErrorBoundary: page.SharedTripError };
     },
   },
   {
