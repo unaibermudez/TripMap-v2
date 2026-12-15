@@ -595,3 +595,9 @@ que entra está en este plan; esto es lo que se descarta y por qué:
   recrear el mapa (`MapView` lee las fuentes al crearlo y el store fija el viaje),
   así que la vista previa en vivo exige un cambio mediano. Se ve con
   «Ver en el visor».
+- **3.1** (2026-12-15) Límite de lectura pública: cubo `public-read` por IP
+  (120 por minuto) para los `GET` de `/api/v1/public/**`, `/t/**` y `/s/**`,
+  con 429 y `Retry-After` como los de auth. Un viaje `LINK` o `PRIVATE` da 404
+  por su slug (test para los dos). Desviación: la visibilidad sale de
+  `TripForm` en 3.2, junto al diálogo de compartir, para que ningún commit
+  deje de poder cambiarla.

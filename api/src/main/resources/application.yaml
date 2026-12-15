@@ -84,6 +84,9 @@ tripmap:
     # Búsquedas de lugares, por usuario (no por IP: ya van autenticadas).
     # 10/min: con 30 un solo usuario gastaría la mitad del cupo global a Nominatim (1 por segundo).
     geocode: {capacity: 10, period: 1m}
+    # Lectura pública sin sesión (/api/v1/public, /t y /s), por IP. Un visor pide el viaje y su
+    # geometría, y el catálogo otra: 120/min deja de sobra a una persona y frena a un rastreador.
+    public-read: {capacity: 120, period: 1m}
   quota:
     # Por cuenta; los administradores no tienen límite. Superarlo da 409.
     max-trips: 20
