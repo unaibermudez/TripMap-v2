@@ -1,6 +1,7 @@
 import { data, isRouteErrorResponse, redirect, useLoaderData, useParams, useRouteError, type LoaderFunctionArgs } from 'react-router';
 import { api } from '@/api/client';
 import { App } from '@/components/App';
+import { ViewerShell } from '@/components/SiteHeader';
 import { MessagePage } from '@/components/MessagePage';
 import { TripStoreProvider } from '@/components/TripStoreProvider';
 import { tripFromItinerary, type LoadedTrip } from '@/lib/apiTrip';
@@ -47,7 +48,9 @@ export function OwnerTripPage() {
   return (
     // La `key` remonta el store al cambiar de viaje: hay un store por viaje.
     <TripStoreProvider key={id} trip={loaded.trip}>
-      <App geometries={loaded.geometries} editHref={`/mis-viajes/${id}/editar`} />
+      <ViewerShell>
+        <App geometries={loaded.geometries} editHref={`/mis-viajes/${id}/editar`} />
+      </ViewerShell>
     </TripStoreProvider>
   );
 }

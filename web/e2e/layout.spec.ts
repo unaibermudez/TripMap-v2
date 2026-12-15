@@ -232,6 +232,9 @@ async function expectNoOverlaps(page: Page, estado: string): Promise<void> {
 }
 
 /** Una caja que tiene que existir: falla con su nombre si no la hay. */
+/** Alto del header compartido sobre el visor (`SITE_HEADER_HEIGHT`). */
+const HEADER = 56;
+
 async function boxOf(locator: Locator, nombre: string): Promise<Box> {
   const box = await locator.boundingBox();
   expect(box, `${nombre} sin caja`).not.toBeNull();
@@ -251,7 +254,7 @@ async function expectOverviewLayout(page: Page): Promise<void> {
   const { controles, rail, leyenda } = overlays(page);
 
   const toolbar = await boxOf(controles, 'barra');
-  expect(toolbar.y, 'la barra sube a la fila del título').toBeCloseTo(24, 0);
+  expect(toolbar.y, 'la barra sube a la fila del título').toBeCloseTo(24 + HEADER, 0);
   expect(toolbar.x + toolbar.width, 'la barra va al margen derecho').toBeCloseTo(right, 0);
 
   const railBox = await boxOf(rail, 'raíl');
@@ -261,7 +264,7 @@ async function expectOverviewLayout(page: Page): Promise<void> {
   const chip = await boxOf(page.getByRole('button', { name: /^Abrir el relato de / }), 'ficha');
   expect(chip.width).toBeCloseTo(340, 0);
   expect(chip.x + chip.width).toBeCloseTo(right, 0);
-  expect(chip.y, 'la ficha va 16 px bajo la barra').toBeCloseTo(84, 0);
+  expect(chip.y, 'la ficha va 16 px bajo la barra').toBeCloseTo(84 + HEADER, 0);
 
   const legend = await boxOf(leyenda, 'leyenda');
   expect(legend.width).toBeCloseTo(340, 0);
