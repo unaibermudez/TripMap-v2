@@ -40,8 +40,8 @@ class ItineraryValidatorTest {
     }
 
     @Test
-    void theRingRoadTemplateIsAFeaturedPublicTemplateWithoutDatesOrPhotos() throws Exception {
-        try (InputStream in = getClass().getResourceAsStream("/seed/ring-road-8-dias.json")) {
+    void theDolomitesTemplateIsAFeaturedPublicTemplateWithoutDatesOrPhotos() throws Exception {
+        try (InputStream in = getClass().getResourceAsStream("/seed/dolomitas-5-dias.json")) {
             JsonNode seed = json.readTree(in);
             JsonNode trip = seed.get("trip");
             assertThat(trip.get("kind").asString()).isEqualTo("TEMPLATE");
@@ -52,10 +52,10 @@ class ItineraryValidatorTest {
             assertThat(seed.get("geometries")).isEmpty();
 
             ItineraryDocument document = json.treeToValue(seed.get("itinerary"), ItineraryDocument.class);
-            assertThat(document.chapters()).hasSize(4);
+            assertThat(document.chapters()).hasSize(3);
             var stops = document.chapters().stream().flatMap(chapter -> chapter.stops().stream()).toList();
-            assertThat(stops).hasSize(20).allSatisfy(stop -> assertThat(stop.photos()).isEmpty());
-            assertThat(stops.stream().mapToInt(ItineraryDocument.StopDoc::dayStart).max().orElse(0)).isEqualTo(8);
+            assertThat(stops).hasSize(9).allSatisfy(stop -> assertThat(stop.photos()).isEmpty());
+            assertThat(stops.stream().mapToInt(ItineraryDocument.StopDoc::dayStart).max().orElse(0)).isEqualTo(5);
         }
     }
 

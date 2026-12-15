@@ -4,18 +4,18 @@ import { islandiaTripGeometry, islandiaTripView } from '../src/fixtures/islandia
 /** La plantilla del catálogo: el itinerario de Islandia sin fecha de inicio, como un `TEMPLATE`. */
 const template = structuredClone(islandiaTripView);
 template.id = 'tpl-1';
-template.slug = 'ring-road-8-dias';
-template.title = 'Ring Road en 8 días';
+template.slug = 'dolomitas-5-dias';
+template.title = 'Dolomitas en 5 días';
 template.kind = 'TEMPLATE';
 template.startDate = null;
 
 const CATALOG = {
   journeys: [],
-  templates: [{ id: 'tpl-1', slug: 'ring-road-8-dias', title: 'Ring Road en 8 días', description: null, startDate: null, days: 11, stops: 30, chapters: 6, coverSrc: null, coverWidth: null, coverHeight: null, coverFocus: null, trace: [[-21.9, 64.1], [-19, 63.4], [-15.2, 64.25]] }],
+  templates: [{ id: 'tpl-1', slug: 'dolomitas-5-dias', title: 'Dolomitas en 5 días', description: null, startDate: null, days: 11, stops: 30, chapters: 6, coverSrc: null, coverWidth: null, coverHeight: null, coverFocus: null, trace: [[-21.9, 64.1], [-19, 63.4], [-15.2, 64.25]] }],
 };
 
 const NEW_TRIP = {
-  id: 'new-1', slug: 'mi-ring-road', title: 'Mi Ring Road', description: null, kind: 'JOURNEY', visibility: 'PRIVATE', startDate: '2027-06-12',
+  id: 'new-1', slug: 'mi-viaje-a-las-dolomitas', title: 'Mi viaje a las Dolomitas', description: null, kind: 'JOURNEY', visibility: 'PRIVATE', startDate: '2027-06-12',
   featured: false, version: 0, createdAt: '2026-12-15T10:00:00Z', updatedAt: '2026-12-15T10:00:00Z', canEdit: true,
 };
 
@@ -31,8 +31,8 @@ async function mockApi(page: Page, signedIn: boolean): Promise<Server> {
     const path = new URL(request.url()).pathname.replace('/api/v1', '');
     const json = (status: number, body: unknown, contentType = 'application/json') => route.fulfill({ status, contentType, body: JSON.stringify(body) });
     if (path === '/public/catalog') return json(200, CATALOG);
-    if (path === '/public/trips/ring-road-8-dias') return json(200, template);
-    if (path === '/public/trips/ring-road-8-dias/geometry') return json(200, islandiaTripGeometry, 'application/geo+json');
+    if (path === '/public/trips/dolomitas-5-dias') return json(200, template);
+    if (path === '/public/trips/dolomitas-5-dias/geometry') return json(200, islandiaTripGeometry, 'application/geo+json');
     if (path === '/auth/providers') return json(200, { google: false });
     if (path === '/auth/refresh') {
       return signedIn ? json(200, { accessToken: 'tok', expiresIn: 900, tokenType: 'Bearer' }) : json(401, { status: 401, title: 'Unauthorized' }, 'application/problem+json');
@@ -73,8 +73,8 @@ test.describe('duplicar una plantilla', () => {
     await page.getByRole('button', { name: 'Duplicar con mi fecha' }).click();
 
     const dialog = page.getByRole('dialog', { name: 'Duplicar itinerario' });
-    await expect(dialog.getByRole('heading', { name: 'Duplicar «Ring Road en 8 días»' })).toBeVisible();
-    await expect(dialog.getByLabel('Nombre del viaje')).toHaveValue('Ring Road en 8 días');
+    await expect(dialog.getByRole('heading', { name: 'Duplicar «Dolomitas en 5 días»' })).toBeVisible();
+    await expect(dialog.getByLabel('Nombre del viaje')).toHaveValue('Dolomitas en 5 días');
     await expect(dialog.getByText('Elige el día 1 y verás las fechas de cada capítulo.')).toBeVisible();
 
     // Sin fecha no se envía.
@@ -86,10 +86,10 @@ test.describe('duplicar una plantilla', () => {
     await expect(dialog.getByText('12–14 jun 2027')).toBeVisible();
     await expect(dialog.getByText('El viaje, de principio a fin')).toBeVisible();
 
-    await dialog.getByLabel('Nombre del viaje').fill('Mi Ring Road');
+    await dialog.getByLabel('Nombre del viaje').fill('Mi viaje a las Dolomitas');
     await dialog.getByRole('button', { name: 'Crear mi viaje' }).click();
     await expect(page).toHaveURL(/\/mis-viajes$/);
-    expect(server.posts).toEqual([{ id: 'tpl-1', body: { title: 'Mi Ring Road', startDate: '2027-06-12' } }]);
+    expect(server.posts).toEqual([{ id: 'tpl-1', body: { title: 'Mi viaje a las Dolomitas', startDate: '2027-06-12' } }]);
   });
 
   test('sin sesión lleva al login y vuelve a la misma página', async ({ page }) => {
@@ -115,7 +115,7 @@ test.describe('duplicar una plantilla', () => {
   test('en el visor de la plantilla hay un «Duplicar» que abre el mismo diálogo', async ({ page, isMobile }) => {
     test.skip(isMobile, 'El visor se prueba en escritorio.');
     await mockApi(page, true);
-    await page.goto('/t/ring-road-8-dias');
+    await page.goto('/t/dolomitas-5-dias');
     await page.getByRole('button', { name: 'Duplicar', exact: true }).click();
     await expect(page.getByRole('dialog', { name: 'Duplicar itinerario' }).getByLabel('Día 1')).toBeVisible();
     await page.keyboard.press('Escape');
@@ -125,9 +125,9 @@ test.describe('duplicar una plantilla', () => {
   test('un viaje hecho no ofrece duplicar', async ({ page, isMobile }) => {
     test.skip(isMobile, 'El visor se prueba en escritorio.');
     await mockApi(page, true);
-    await page.route('**/api/v1/public/trips/ring-road-8-dias', (route) => route.fulfill({ json: { ...template, kind: 'JOURNEY', startDate: '2026-04-29' } }));
-    await page.goto('/t/ring-road-8-dias');
-    await expect(page.getByRole('heading', { name: 'Ring Road en 8 días' })).toBeVisible();
+    await page.route('**/api/v1/public/trips/dolomitas-5-dias', (route) => route.fulfill({ json: { ...template, kind: 'JOURNEY', startDate: '2026-04-29' } }));
+    await page.goto('/t/dolomitas-5-dias');
+    await expect(page.getByRole('heading', { name: 'Dolomitas en 5 días' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Duplicar', exact: true })).toHaveCount(0);
   });
 });
