@@ -37,15 +37,25 @@ function Menu() {
   );
 }
 
-/** Cabecera mínima de las páginas con cuenta. El visor del viaje no la lleva: es de pantalla completa. */
+/** Cabecera de todas las páginas, también la del visor del viaje (`ViewerShell`). Mide `SITE_HEADER_HEIGHT`. */
 export function SiteHeader() {
   return (
-    <header className="flex items-center justify-between px-6 py-4">
+    <header className="flex h-14 shrink-0 items-center justify-between px-6">
       <Link to="/" className="font-serif text-xl text-title">
         TripMap
       </Link>
       <Menu />
     </header>
+  );
+}
+
+/** El visor de un viaje: el mismo header que el resto de páginas y, debajo, el visor a pantalla completa. */
+export function ViewerShell({ children }: { children: ReactNode }) {
+  return (
+    <div className="flex h-full flex-col bg-basalt">
+      <SiteHeader />
+      <div className="relative min-h-0 flex-1">{children}</div>
+    </div>
   );
 }
 

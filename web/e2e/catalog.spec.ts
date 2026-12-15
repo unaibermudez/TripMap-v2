@@ -46,38 +46,30 @@ const test = base.extend<{ consoleErrors: string[] }>({
 });
 
 test.describe('la portada es el catálogo', () => {
-  test('abre con el viaje hecho y debajo los itinerarios', async ({ page }) => {
+  test('explica qué es TripMap y reúne viajes e itinerarios', async ({ page }) => {
     await mockCatalog(page, { journeys: [ISLANDIA], templates: TEMPLATES });
     await page.goto('/');
 
-    const featured = page.getByRole('article').filter({ hasText: 'Islandia 2026' });
-    await expect(featured.getByRole('heading', { name: 'Islandia 2026' })).toBeVisible();
-    await expect(featured.getByText('La vuelta a la isla en once días.')).toBeVisible();
-    await expect(featured.getByText('11 días')).toBeVisible();
-    await expect(featured.getByText('30 paradas')).toBeVisible();
-    await expect(featured.getByRole('link', { name: 'Abrir el viaje' })).toHaveAttribute('href', '/t/islandia-2026');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Viajes que se recorren, no que se hojean');
+    await expect(page.getByRole('link', { name: 'Abrir Islandia 2026' })).toHaveAttribute('href', '/t/islandia-2026');
 
-    const section = page.getByRole('region', { name: 'Itinerarios' });
-    await expect(section.getByRole('article')).toHaveCount(2);
+    const section = page.getByRole('region', { name: 'Viajes e itinerarios' });
+    const hecho = section.getByRole('article').filter({ hasText: 'Islandia 2026' });
+    await expect(hecho.getByText('Hecho', { exact: true })).toBeVisible();
+    await expect(hecho.getByText('11 días')).toBeVisible();
+    await expect(hecho.getByText('30 paradas')).toBeVisible();
     await expect(section.getByRole('link', { name: 'Dolomitas en 5 días' }).first()).toHaveAttribute('href', '/t/dolomitas-5-dias');
     await expect(section.getByText('Itinerario de 5 días')).toBeVisible();
-    // Un solo viaje hecho: no hay segunda rejilla.
-    await expect(page.getByRole('region', { name: 'Viajes hechos' })).toHaveCount(0);
+    await expect(section.getByRole('link', { name: /Crea el tuyo/ })).toHaveAttribute('href', '/mis-viajes');
     // Ni la portada ni sus tarjetas desbordan en horizontal.
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   });
 
-  test('con varios viajes hechos, el resto va a su rejilla', async ({ page }) => {
-    await mockCatalog(page, { journeys: [ISLANDIA, { ...ISLANDIA, id: 'j2', slug: 'japon', title: 'Japón', startDate: '2025-04-01' }], templates: [] });
+  test('sin viajes hechos sigue explicando TripMap y ofrece los itinerarios', async ({ page }) => {
+    await mockCatalog(page, { journeys: [], templates: TEMPLATES });
     await page.goto('/');
-    await expect(page.getByRole('region', { name: 'Viajes hechos' }).getByRole('article')).toHaveCount(1);
-    await expect(page.getByRole('region', { name: 'Itinerarios' })).toHaveCount(0);
-  });
-
-  test('sin viajes destacados lo dice', async ({ page }) => {
-    await mockCatalog(page, { journeys: [], templates: [] });
-    await page.goto('/');
-    await expect(page.getByText('Todavía no hay ninguno publicado.')).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Ver los itinerarios' })).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Viajes e itinerarios' }).getByRole('article')).toHaveCount(TEMPLATES.length);
   });
 
   test('si el catálogo falla, la portada ofrece reintentar', async ({ page }) => {
@@ -90,7 +82,7 @@ test.describe('la portada es el catálogo', () => {
   test('una tarjeta lleva al visor del viaje', async ({ page }) => {
     await mockCatalog(page, { journeys: [ISLANDIA], templates: TEMPLATES });
     await page.goto('/');
-    await page.getByRole('region', { name: 'Itinerarios' }).getByRole('link', { name: 'Costa Vasca en 3 días' }).first().click();
+    await page.getByRole('region', { name: 'Viajes e itinerarios' }).getByRole('link', { name: 'Costa Vasca en 3 días' }).first().click();
     await expect(page).toHaveURL(/\/t\/costa-vasca$/);
   });
 });

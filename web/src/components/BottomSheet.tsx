@@ -1,7 +1,7 @@
 import { useRef, type MouseEvent, type PointerEvent, type ReactNode } from 'react';
 import { STOP_PANEL_CONTENT_ID } from '@/components/StopPanel';
 import type { TripStore } from '@/lib/store';
-import { sheetHalfHeight, sheetHeight, snapSheetOpen, SHEET_COLLAPSED_HEIGHT } from '@/lib/layout';
+import { sheetHalfHeight, sheetHeight, snapSheetOpen, SHEET_COLLAPSED_HEIGHT, viewerHeight } from '@/lib/layout';
 import { useTripStore, useTripStoreApi } from '@/components/TripStoreProvider';
 
 /** Lo que tiene que moverse el dedo para que un toque cuente como arrastre. */
@@ -58,7 +58,7 @@ export function BottomSheet({ dragHeight, onDragHeight, children }: BottomSheetP
     drag.current = {
       pointerId: event.pointerId,
       startY: event.clientY,
-      startHeight: sheetHeight(window.innerHeight, isPanelOpen),
+      startHeight: sheetHeight(viewerHeight(), isPanelOpen),
       moved: false,
     };
   };
@@ -69,7 +69,7 @@ export function BottomSheet({ dragHeight, onDragHeight, children }: BottomSheetP
     const dy = event.clientY - current.startY;
     if (!current.moved && Math.abs(dy) < DRAG_THRESHOLD_PX) return;
     current.moved = true;
-    const max = sheetHalfHeight(window.innerHeight);
+    const max = sheetHalfHeight(viewerHeight());
     onDragHeight(Math.min(max, Math.max(SHEET_COLLAPSED_HEIGHT, current.startHeight - dy)));
   };
 
@@ -82,7 +82,7 @@ export function BottomSheet({ dragHeight, onDragHeight, children }: BottomSheetP
     swallowClick.current = true;
     const height = current.startHeight - (event.clientY - current.startY);
     onDragHeight(null);
-    setOpen(tripStore, snapSheetOpen(height, window.innerHeight));
+    setOpen(tripStore, snapSheetOpen(height, viewerHeight()));
   };
 
   // El sistema se ha quedado el gesto (un scroll, una llamada): la hoja vuelve

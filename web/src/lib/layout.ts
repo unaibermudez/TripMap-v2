@@ -15,6 +15,12 @@ const MOBILE_MAX_WIDTH = 768;
 const WIDE_MIN_WIDTH = 1140;
 
 /** Escritorio: separación de las placas con el borde y entre ellas. */
+/** Alto del header compartido (`SiteHeader`): el visor ocupa la ventana menos esta barra. */
+export const SITE_HEADER_HEIGHT = 56;
+
+/** Alto del visor en la ventana actual. */
+export const viewerHeight = (): number => window.innerHeight - SITE_HEADER_HEIGHT;
+
 const MARGIN = 24;
 const CARD_WIDTH = 448;
 const RAIL_HEIGHT = 84;
@@ -238,10 +244,10 @@ export function layoutCssVars(
   state: LayoutState,
   dragHeight: number | null = null,
 ): Record<string, string> {
-  // Lo mismo que `sheetHalfHeight`: la página mide `100dvh`, igual que el mapa.
+  // Lo mismo que `sheetHalfHeight`: el visor mide `100dvh` menos el header, igual que el mapa.
   const half =
     `max(${px(SHEET_COLLAPSED_HEIGHT)}, ` +
-    `min(${px(SHEET_HALF_MAX_HEIGHT)}, 100dvh - ${px(SHEET_HALF_MAP_ROOM)}))`;
+    `min(${px(SHEET_HALF_MAX_HEIGHT)}, 100dvh - ${px(SITE_HEADER_HEIGHT)} - ${px(SHEET_HALF_MAP_ROOM)}))`;
   const cardGutter = CARD_WIDTH + 2 * MARGIN;
 
   return {
