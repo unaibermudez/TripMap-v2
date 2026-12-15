@@ -213,7 +213,7 @@ function ShareContent({ trip, onClose, onTripChange }: Omit<ShareDialogProps, 'o
           <label htmlFor="share-expiry" className="text-sm text-secondary-strong">
             Caduca
           </label>
-          <select id="share-expiry" className={inputClass} value={expiry} onChange={(e) => setExpiry(e.target.value as ShareExpiry)}>
+          <select id="share-expiry" className={`${inputClass} w-auto!`} value={expiry} onChange={(e) => setExpiry(e.target.value as ShareExpiry)}>
             {EXPIRY_OPTIONS.map((option) => (
               <option key={option.value} value={option.value}>
                 {option.label}

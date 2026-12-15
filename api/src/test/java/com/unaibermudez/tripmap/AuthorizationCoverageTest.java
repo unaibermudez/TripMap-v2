@@ -162,6 +162,8 @@ class AuthorizationCoverageTest {
                         t -> mvc.get().uri("/api/v1/public/trips/{slug}/geometry", t.slug())),
                 // Un enlace compartido que no existe es un 404 para todos: aquí solo se prueba que es público.
                 // Que el enlace correcto abre, y el resto de casos, los cubre ShareLinkApiTest.
+                new Rule("GET /s/{token}", Expect.everyone(404), null,
+                        t -> mvc.get().uri("/s/{token}", "a".repeat(43))),
                 new Rule("GET /api/v1/public/shared/{token}", Expect.everyone(404), null,
                         t -> mvc.get().uri("/api/v1/public/shared/{token}", "a".repeat(43))),
                 new Rule("GET /api/v1/public/shared/{token}/geometry", Expect.everyone(404), null,

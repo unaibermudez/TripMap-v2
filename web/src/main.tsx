@@ -36,6 +36,16 @@ const router = createBrowserRouter([
     },
   },
   {
+    path: '/s/:token',
+    // Como en /t/:slug: ?stop= se escribe por fuera del router y no debe volver a pedir el viaje.
+    shouldRevalidate: ({ currentParams, nextParams }) => currentParams['token'] !== nextParams['token'],
+    HydrateFallback: () => <LoadingPage label="Cargando el viaje…" />,
+    lazy: async () => {
+      const page = await import('@/routes/SharedTripPage');
+      return { Component: page.SharedTripPage, loader: page.loader, ErrorBoundary: page.SharedTripError };
+    },
+  },
+  {
     path: '/mis-viajes/:id/editar',
     // Un PATCH de los datos del viaje no debe volver a pedirlo: el editor tiene su propio estado.
     shouldRevalidate: ({ currentParams, nextParams }) => currentParams['id'] !== nextParams['id'],

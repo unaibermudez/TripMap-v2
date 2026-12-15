@@ -1,0 +1,51 @@
+import { test as base, expect } from '@playwright/test';
+import { islandiaTripGeometry, islandiaTripView } from '../src/fixtures/islandiaApi';
+
+const TOKEN = 'k3Zp0wQ8vN1mXa5RtYb7LcD2eFgH4jUiOsWx9VnBqMo';
+
+const test = base.extend<{ consoleErrors: string[] }>({
+  consoleErrors: [
+    async ({ page }, use) => {
+      const errors: string[] = [];
+      page.on('console', (m) => {
+        // El 404 simulado de un enlace que no vale lo registra el navegador como error: es esperado.
+        if (m.type() === 'error' && !m.location().url.includes('/api/v1/')) errors.push(m.text());
+      });
+      page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
+      await use(errors);
+      expect(errors).toEqual([]);
+    },
+    { auto: true },
+  ],
+});
+
+test.describe('un viaje abierto con un enlace compartido', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.route('**/api/v1/auth/**', (route) => route.fulfill({ status: 401, contentType: 'application/problem+json', body: '{"status":401}' }));
+    await page.route('**/api/v1/public/shared/**', async (route) => {
+      const { pathname } = new URL(route.request().url());
+      if (pathname === `/api/v1/public/shared/${TOKEN}`) return route.fulfill({ json: { ...islandiaTripView, visibility: 'LINK' } });
+      if (pathname === `/api/v1/public/shared/${TOKEN}/geometry`) {
+        return route.fulfill({ json: islandiaTripGeometry, contentType: 'application/geo+json' });
+      }
+      return route.fulfill({ status: 404, contentType: 'application/problem+json', body: '{"status":404,"title":"Not Found"}' });
+    });
+  });
+
+  test('se ve sin cuenta, con el visor de siempre', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'El recorrido del visor se prueba en escritorio.');
+    await page.goto(`/s/${TOKEN}`);
+    await expect(page.getByRole('heading', { name: islandiaTripView.title })).toBeVisible();
+    await page.getByRole('button', { name: /Empezar el viaje/ }).click();
+    await expect(page.getByRole('heading', { level: 2 }).first()).toBeVisible();
+    // Es de solo lectura: ni «Editar» ni «Duplicar».
+    await expect(page.getByRole('link', { name: 'Editar' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Duplicar', exact: true })).toHaveCount(0);
+  });
+
+  test('un enlace que no vale dice «Enlace no válido»', async ({ page }) => {
+    await page.goto('/s/otro-token-que-no-existe');
+    await expect(page.getByRole('heading', { name: 'Enlace no válido' })).toBeVisible();
+    await expect(page.getByText('ha caducado o su dueño lo ha revocado')).toBeVisible();
+  });
+});

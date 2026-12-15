@@ -92,7 +92,7 @@ class TripPageTest {
 
     @Test
     void anyOtherRouteFallsBackToIndexHtml() throws Exception {
-        for (String path : List.of("/", "/viajes/algo", "/s/token")) {
+        for (String path : List.of("/", "/viajes/algo", "/login")) {
             MvcTestResult result = mvc.get().uri(path).exchange();
             assertThat(result).hasStatus(HttpStatus.OK);
             assertThat(result.getResponse().getContentAsString()).contains("<div id=\"root\">");

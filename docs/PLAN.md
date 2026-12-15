@@ -655,3 +655,15 @@ que entra está en este plan; esto es lo que se descarta y por qué:
   - El diálogo solo está en el DOM mientras está abierto: el visor ya tiene otro
     `<dialog>` (la galería) y un test las busca como único.
   - Al volver del login no se reabre el diálogo: hay que pulsar «Duplicar» otra vez.
+- **3.6** (2026-12-15) Vista previa de `/s/{token}` y cierre de M3. `trips.TripPages`
+  (público) construye las etiquetas de la cabecera y lo comparten `/t/{slug}` y
+  `/s/{token}`; esta última, en `sharing`, añade `noindex` (cabecera y `<meta>`),
+  `Referrer-Policy: no-referrer` (cabecera y `<meta>`, para que el token no salga hacia
+  las teselas del mapa) y `Cache-Control: private, no-cache`; un enlace que no vale da
+  el `index.html` intacto con 404. Web: ruta `/s/:token` con el visor de siempre y
+  «Enlace no válido» para el 404. `MilestoneThreeAcceptanceTest` cubre el criterio de
+  hecho de M3 con HTTP. Comprobado a mano con la API local y el navegador: registrarse,
+  duplicar la plantilla con fecha, compartir por enlace, abrir `/s/{token}` sin sesión
+  (ninguna petición lleva el token en `Referer`) y revocar (la recarga da 404).
+  Desviación: al sacar la inyección de `TripPageController` el test de «cualquier otra
+  ruta cae en el index» deja de usar `/s/token`, que ya tiene su controlador.

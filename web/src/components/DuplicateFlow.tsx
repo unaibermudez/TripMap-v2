@@ -179,7 +179,7 @@ function DuplicateContent({ slug, onClose }: { slug: string; onClose: () => void
         <button type="button" className={buttonClass} onClick={onClose}>
           Cancelar
         </button>
-        <button type="submit" className={`${buttonClass} bg-title text-basalt hover:text-basalt`} disabled={busy}>
+        <button type="submit" className="cursor-pointer rounded-[3px] bg-title px-4 py-2.5 font-mono text-xs tracking-[0.12em] text-basalt uppercase hover:bg-white disabled:opacity-50" disabled={busy}>
           Crear mi viaje
         </button>
       </div>
