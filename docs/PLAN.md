@@ -640,3 +640,18 @@ que entra está en este plan; esto es lo que se descarta y por qué:
   revisarlos antes de fusionar: salen en la portada en cuanto se despliega.**
   Desviación: la propiedad `tripmap.seed.islandia` conserva su nombre aunque ya
   carga más de un viaje.
+- **3.5** (2026-12-15) Duplicar una plantilla. `POST /trips/{id}/duplicate` con
+  `{title, startDate}`: hace falta poder leer la plantilla (404 si no; 422
+  `not-a-template` si es un viaje hecho), reserva la cuota de viajes (409) y crea un
+  viaje hecho, privado, del usuario, con la fecha de inicio y `source_trip_id`.
+  Los ids de capítulo y de parada son nuevos; los tramos calculados se copian
+  porque su hash no depende de los ids. Web: diálogo de duplicar (nombre, día 1 y
+  las fechas de cada capítulo antes de crear, lógica en `lib/duplicate.ts`) desde
+  la tarjeta del catálogo y desde el visor de una plantilla; sin sesión lleva a
+  `/login?next=` y vuelve a la misma página, y al crear va a Mis viajes.
+  Desviaciones:
+  - «Duplicar» vive solo en el catálogo y en el visor, no en Mis viajes (decidido
+    con Unai el 2026-12-15).
+  - El diálogo solo está en el DOM mientras está abierto: el visor ya tiene otro
+    `<dialog>` (la galería) y un test las busca como único.
+  - Al volver del login no se reabre el diálogo: hay que pulsar «Duplicar» otra vez.

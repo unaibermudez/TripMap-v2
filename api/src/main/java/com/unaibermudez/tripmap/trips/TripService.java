@@ -13,6 +13,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -20,6 +21,9 @@ import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import org.locationtech.jts.geom.LineString;
+import org.locationtech.jts.geom.MultiPoint;
+import org.locationtech.jts.geom.Point;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -61,6 +65,13 @@ class TripService {
      * ausente no cambia y {@code null} borra los que admiten vacío. El cuerpo
      * se lee como árbol para distinguir los dos casos.
      */
+    @Schema(name = "DuplicateTripRequest", description = "Copia una plantilla como un viaje tuyo, privado y con fechas.")
+    record DuplicateTripRequest(
+            @Schema(requiredMode = RequiredMode.REQUIRED) @NotBlank @Size(max = MAX_TITLE) String title,
+            @Schema(requiredMode = RequiredMode.REQUIRED, description = "La fecha del día 1 del viaje nuevo.")
+            @NotNull LocalDate startDate) {
+    }
+
     @Schema(name = "TripPatch", description = "JSON Merge Patch de los metadatos. `featured`, solo administradores.")
     record TripPatch(
             @Schema(maxLength = MAX_TITLE) String title,
@@ -103,13 +114,15 @@ class TripService {
     }
 
     private final TripRepository trips;
+    private final RouteSegmentRepository routeSegments;
     private final TripAccessPolicy policy;
     private final QuotaService quota;
     private final TransactionTemplate transactions;
 
-    TripService(TripRepository trips, TripAccessPolicy policy, QuotaService quota,
-            PlatformTransactionManager transactionManager) {
+    TripService(TripRepository trips, RouteSegmentRepository routeSegments, TripAccessPolicy policy,
+            QuotaService quota, PlatformTransactionManager transactionManager) {
         this.trips = trips;
+        this.routeSegments = routeSegments;
         this.policy = policy;
         this.quota = quota;
         this.transactions = new TransactionTemplate(transactionManager);
@@ -140,6 +153,71 @@ class TripService {
                 }
             }
         }
+    }
+
+    /**
+     * Copia una plantilla legible como un viaje del usuario: privado, con su fecha de inicio y con
+     * {@code source_trip_id}. Los ids de parada y de capítulo son nuevos; los tramos calculados se
+     * copian (su hash no depende de los ids). Como en el alta, cada intento va en su transacción.
+     */
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    TripDetails duplicate(UUID templateId, DuplicateTripRequest request) {
+        for (int attempt = 1; ; attempt++) {
+            try {
+                return transactions.execute(status -> copy(templateId, request));
+            } catch (DataIntegrityViolationException e) {
+                if (attempt == MAX_SLUG_ATTEMPTS) {
+                    throw e;
+                }
+            }
+        }
+    }
+
+    private TripDetails copy(UUID templateId, DuplicateTripRequest request) {
+        Trip source = policy.requireReadable(templateId);
+        if (source.getKind() != Trip.Kind.TEMPLATE) {
+            ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.UNPROCESSABLE_CONTENT,
+                    "Solo se pueden duplicar plantillas.");
+            problem.setType(URI.create("urn:tripmap:problem:not-a-template"));
+            problem.setTitle("No es una plantilla");
+            throw new ErrorResponseException(HttpStatus.UNPROCESSABLE_CONTENT, problem, null);
+        }
+        quota.reserve(CurrentUser.id(), QuotaService.Resource.TRIPS, 1);
+
+        String title = request.title().strip();
+        Trip trip = new Trip(CurrentUser.id(), uniqueSlug(title), title, Trip.Kind.JOURNEY, Trip.Visibility.PRIVATE);
+        trip.setDescription(source.getDescription());
+        trip.setStartDate(request.startDate());
+        trip.setSourceTripId(source.getId());
+
+        Map<UUID, UUID> newStopIds = new HashMap<>();
+        for (Chapter chapter : source.getChapters()) {
+            Chapter copied = trip.addChapter(chapter.getPosition(), chapter.getTitle(), chapter.getColor());
+            copied.setSubtitle(chapter.getSubtitle());
+            for (Stop stop : chapter.getStops()) {
+                UUID id = UUID.randomUUID();
+                newStopIds.put(stop.getId(), id);
+                Stop copiedStop = copied.addStop(id, stop.getPosition(), stop.getSlug(), stop.getName(),
+                        stop.getTitle(), stop.getCountry(), (Point) stop.getPoint().copy(), stop.getDayStart());
+                copiedStop.setDayEnd(stop.getDayEnd());
+                copiedStop.setBody(stop.getBody());
+                copiedStop.setPhotos(stop.getPhotos());
+                copiedStop.setArrival(stop.getArrivalMode(), stop.getArrivalVia() == null ? null
+                        : (MultiPoint) stop.getArrivalVia().copy());
+            }
+        }
+        trips.saveAndFlush(trip);
+
+        Instant now = Instant.now();
+        List<RouteSegment> segments = new ArrayList<>();
+        for (RouteSegment segment : routeSegments.findByTripId(source.getId())) {
+            RouteSegment copied = new RouteSegment(newStopIds.get(segment.getStopId()),
+                    (LineString) segment.getGeometry().copy(), segment.getSource(), segment.getInputHash(), now);
+            copied.setMetrics(segment.getDistanceM(), segment.getDurationS());
+            segments.add(copied);
+        }
+        routeSegments.saveAll(segments);
+        return details(trip);
     }
 
     private TripDetails insert(CreateTripRequest request) {

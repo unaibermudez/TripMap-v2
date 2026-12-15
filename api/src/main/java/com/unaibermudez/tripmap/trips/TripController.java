@@ -74,6 +74,31 @@ class TripController {
                 .body(trip);
     }
 
+    @PostMapping("/{id}/duplicate")
+    @Operation(operationId = "duplicateTrip", summary = "Duplica una plantilla como un viaje tuyo",
+            description = "El viaje nuevo es un viaje hecho, privado, con la fecha de inicio que se pide y la "
+                    + "plantilla de origen guardada. Cuenta para la cuota de viajes. El slug sale del título.")
+    @ApiResponse(responseCode = "201", description = "El viaje nuevo, con su versión en el ETag",
+            headers = @Header(name = HttpHeaders.ETAG, schema = @Schema(type = "string")), content = @Content(
+                    mediaType = "application/json", schema = @Schema(implementation = TripService.TripDetails.class)))
+    @ApiResponse(responseCode = "400", description = "Datos no válidos", content = @Content(
+            mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(responseCode = "404", description = "No existe o no lo puedes leer", content = @Content(
+            mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(responseCode = "409", description = "Cuota de viajes de la cuenta agotada (`quota-exceeded`)",
+            content = @Content(mediaType = "application/problem+json",
+                    schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(responseCode = "422", description = "El viaje no es una plantilla (`not-a-template`)",
+            content = @Content(mediaType = "application/problem+json",
+                    schema = @Schema(implementation = ProblemDetail.class)))
+    ResponseEntity<TripService.TripDetails> duplicate(@PathVariable UUID id,
+            @Valid @RequestBody TripService.DuplicateTripRequest request) {
+        TripService.TripDetails trip = service.duplicate(id, request);
+        return ResponseEntity.created(URI.create("/api/v1/trips/" + trip.id()))
+                .eTag(TripService.etag(trip.version()))
+                .body(trip);
+    }
+
     @GetMapping("/{id}")
     @Operation(operationId = "getTrip", summary = "Los metadatos de un viaje")
     @ApiResponse(responseCode = "200", description = "El viaje, con su versión en el ETag",

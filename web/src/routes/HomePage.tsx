@@ -3,6 +3,7 @@ import { Link, useLoaderData } from 'react-router';
 import { api } from '@/api/client';
 import { CatalogCard, KindTag, Stats } from '@/components/CatalogCard';
 import { CatalogCover } from '@/components/CatalogCover';
+import { useDuplicate } from '@/components/DuplicateFlow';
 import { SiteHeader, linkClass } from '@/components/SiteHeader';
 import { entryWhen, isEmpty, splitJourneys, type Catalog } from '@/lib/catalog';
 
@@ -28,6 +29,7 @@ function Section({ title, hint, children }: { title: string; hint: string; child
 
 export function HomePage() {
   const catalog = useLoaderData<Catalog | null>();
+  const duplicate = useDuplicate();
   const { featured, others } = catalog === null ? { featured: null, others: [] } : splitJourneys(catalog);
 
   return (
@@ -79,13 +81,14 @@ export function HomePage() {
             {catalog.templates.length === 0 ? null : (
               <Section title="Itinerarios" hint="Plantillas para ver y copiar.">
                 {catalog.templates.map((entry) => (
-                  <CatalogCard key={entry.id} entry={entry} kind="template" />
+                  <CatalogCard key={entry.id} entry={entry} kind="template" onDuplicate={() => duplicate.request(entry.slug)} />
                 ))}
               </Section>
             )}
           </>
         )}
       </main>
+      {duplicate.dialog}
     </div>
   );
 }

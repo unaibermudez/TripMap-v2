@@ -8,6 +8,8 @@ import type { Trip, TripInput } from '@/lib/schema';
 export interface LoadedTrip {
   trip: Trip;
   geometries: GeometryTable;
+  /** Una plantilla se puede duplicar; un viaje hecho, no. */
+  kind: TripView['kind'];
 }
 
 interface TripHeader {
@@ -74,7 +76,7 @@ export function tripFromApi(view: TripView, geometry: TripGeometry): LoadedTrip 
     }
     geometries[slug] = feature.geometry.coordinates.map((position): Position => position);
   }
-  return { trip: loadTrip(input), geometries };
+  return { trip: loadTrip(input), geometries, kind: view.kind };
 }
 
 /**
@@ -84,5 +86,5 @@ export function tripFromApi(view: TripView, geometry: TripGeometry): LoadedTrip 
  */
 export function tripFromItinerary(header: TripHeader, itinerary: ItineraryDocument): LoadedTrip | null {
   if (itinerary.chapters.every((chapter) => chapter.stops.length === 0)) return null;
-  return { trip: loadTrip(viewerInput(header, itinerary).input), geometries: {} };
+  return { trip: loadTrip(viewerInput(header, itinerary).input), geometries: {}, kind: 'JOURNEY' };
 }

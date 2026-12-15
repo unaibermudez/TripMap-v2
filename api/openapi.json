@@ -211,6 +211,23 @@
         "required" : [ "link", "token" ],
         "type" : "object"
       },
+      "DuplicateTripRequest" : {
+        "description" : "Copia una plantilla como un viaje tuyo, privado y con fechas.",
+        "properties" : {
+          "startDate" : {
+            "description" : "La fecha del día 1 del viaje nuevo.",
+            "format" : "date",
+            "type" : "string"
+          },
+          "title" : {
+            "maxLength" : 200,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "required" : [ "startDate", "title" ],
+        "type" : "object"
+      },
       "GeocodeResult" : {
         "description" : "Un lugar encontrado por la geocodificación.",
         "properties" : {
@@ -1576,6 +1593,96 @@
           "bearer" : [ ]
         } ],
         "summary" : "Cambia los metadatos de un viaje",
+        "tags" : [ "trips" ]
+      }
+    },
+    "/api/v1/trips/{id}/duplicate" : {
+      "post" : {
+        "description" : "El viaje nuevo es un viaje hecho, privado, con la fecha de inicio que se pide y la plantilla de origen guardada. Cuenta para la cuota de viajes. El slug sale del título.",
+        "operationId" : "duplicateTrip",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/DuplicateTripRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TripDetails"
+                }
+              }
+            },
+            "description" : "El viaje nuevo, con su versión en el ETag",
+            "headers" : {
+              "ETag" : {
+                "schema" : {
+                  "type" : "string"
+                },
+                "style" : "simple"
+              }
+            }
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Datos no válidos"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "No existe o no lo puedes leer"
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Cuota de viajes de la cuenta agotada (`quota-exceeded`)"
+          },
+          "422" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "El viaje no es una plantilla (`not-a-template`)"
+          }
+        },
+        "security" : [ {
+          "bearer" : [ ]
+        } ],
+        "summary" : "Duplica una plantilla como un viaje tuyo",
         "tags" : [ "trips" ]
       }
     },

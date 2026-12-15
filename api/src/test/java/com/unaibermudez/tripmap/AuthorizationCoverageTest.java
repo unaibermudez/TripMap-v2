@@ -198,6 +198,13 @@ class AuthorizationCoverageTest {
                 new Rule("PATCH /api/v1/trips/{id}", editPrivate, editPublic,
                         t -> mvc.patch().uri("/api/v1/trips/{id}", t.id()).header(HttpHeaders.IF_MATCH, "\"0\"")
                                 .contentType(MERGE_PATCH).content("{\"title\":\"Cambiado\"}")),
+                // Duplicar pide poder leer el viaje, no editarlo. Los viajes de la tabla son «hechos», no
+                // plantillas, así que quien llega hasta aquí recibe 422; la copia buena la cubre DuplicateTripApiTest.
+                new Rule("POST /api/v1/trips/{id}/duplicate", new Expect(401, 422, 404, 422),
+                        new Expect(401, 422, 422, 422),
+                        t -> mvc.post().uri("/api/v1/trips/{id}/duplicate", t.id())
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("{\"title\":\"Copia\",\"startDate\":\"2027-06-12\"}")),
                 new Rule("DELETE /api/v1/trips/{id}", new Expect(401, 204, 404, 204), new Expect(401, 204, 403, 204),
                         t -> mvc.delete().uri("/api/v1/trips/{id}", t.id())),
                 // Los enlaces de un viaje los gestiona solo quien puede editarlo.

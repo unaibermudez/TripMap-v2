@@ -1,0 +1,133 @@
+import { test as base, expect, type Page } from '@playwright/test';
+import { islandiaTripGeometry, islandiaTripView } from '../src/fixtures/islandiaApi';
+
+/** La plantilla del catálogo: el itinerario de Islandia sin fecha de inicio, como un `TEMPLATE`. */
+const template = structuredClone(islandiaTripView);
+template.id = 'tpl-1';
+template.slug = 'ring-road-8-dias';
+template.title = 'Ring Road en 8 días';
+template.kind = 'TEMPLATE';
+template.startDate = null;
+
+const CATALOG = {
+  journeys: [],
+  templates: [{ id: 'tpl-1', slug: 'ring-road-8-dias', title: 'Ring Road en 8 días', description: null, startDate: null, days: 11, stops: 30, chapters: 6, trace: [[-21.9, 64.1], [-19, 63.4], [-15.2, 64.25]] }],
+};
+
+const NEW_TRIP = {
+  id: 'new-1', slug: 'mi-ring-road', title: 'Mi Ring Road', description: null, kind: 'JOURNEY', visibility: 'PRIVATE', startDate: '2027-06-12',
+  featured: false, version: 0, createdAt: '2026-12-15T10:00:00Z', updatedAt: '2026-12-15T10:00:00Z', canEdit: true,
+};
+
+interface Server {
+  posts: { id: string; body: { title: string; startDate: string } }[];
+  reply: 'created' | 'quota';
+}
+
+async function mockApi(page: Page, signedIn: boolean): Promise<Server> {
+  const server: Server = { posts: [], reply: 'created' };
+  await page.route('**/api/v1/**', async (route) => {
+    const request = route.request();
+    const path = new URL(request.url()).pathname.replace('/api/v1', '');
+    const json = (status: number, body: unknown, contentType = 'application/json') => route.fulfill({ status, contentType, body: JSON.stringify(body) });
+    if (path === '/public/catalog') return json(200, CATALOG);
+    if (path === '/public/trips/ring-road-8-dias') return json(200, template);
+    if (path === '/public/trips/ring-road-8-dias/geometry') return json(200, islandiaTripGeometry, 'application/geo+json');
+    if (path === '/auth/providers') return json(200, { google: false });
+    if (path === '/auth/refresh') {
+      return signedIn ? json(200, { accessToken: 'tok', expiresIn: 900, tokenType: 'Bearer' }) : json(401, { status: 401, title: 'Unauthorized' }, 'application/problem+json');
+    }
+    if (path === '/me') return json(200, { id: 'u1', email: 'ana@example.com', emailVerified: true, roles: ['USER'] });
+    if (path === '/trips' && request.method() === 'GET') return json(200, { items: [], page: 0, size: 20, totalItems: 0 });
+    if (path === '/trips/tpl-1/duplicate' && request.method() === 'POST') {
+      server.posts.push({ id: 'tpl-1', body: request.postDataJSON() as { title: string; startDate: string } });
+      if (server.reply === 'quota') {
+        return json(409, { type: 'urn:tripmap:problem:quota-exceeded', title: 'Cuota superada', status: 409, detail: 'Has llegado al límite de tu cuenta (20).' }, 'application/problem+json');
+      }
+      return route.fulfill({ status: 201, contentType: 'application/json', headers: { ETag: '"0"' }, body: JSON.stringify(NEW_TRIP) });
+    }
+    return json(404, { status: 404, title: 'Not Found' }, 'application/problem+json');
+  });
+  return server;
+}
+
+const test = base.extend<{ consoleErrors: string[] }>({
+  consoleErrors: [
+    async ({ page }, use) => {
+      const errors: string[] = [];
+      page.on('console', (m) => {
+        if (m.type() === 'error' && !m.location().url.includes('/api/v1/')) errors.push(m.text());
+      });
+      page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
+      await use(errors);
+      expect(errors).toEqual([]);
+    },
+    { auto: true },
+  ],
+});
+
+test.describe('duplicar una plantilla', () => {
+  test('desde el catálogo: elige la fecha, ve las fechas de cada capítulo y crea el viaje', async ({ page }) => {
+    const server = await mockApi(page, true);
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Duplicar con mi fecha' }).click();
+
+    const dialog = page.getByRole('dialog', { name: 'Duplicar itinerario' });
+    await expect(dialog.getByRole('heading', { name: 'Duplicar «Ring Road en 8 días»' })).toBeVisible();
+    await expect(dialog.getByLabel('Nombre del viaje')).toHaveValue('Ring Road en 8 días');
+    await expect(dialog.getByText('Elige el día 1 y verás las fechas de cada capítulo.')).toBeVisible();
+
+    // Sin fecha no se envía.
+    await dialog.getByRole('button', { name: 'Crear mi viaje' }).click();
+    await expect(dialog.getByText('Elige el día en que empieza.')).toBeVisible();
+    expect(server.posts).toHaveLength(0);
+
+    await dialog.getByLabel('Día 1').fill('2027-06-12');
+    await expect(dialog.getByText('12–14 jun 2027')).toBeVisible();
+    await expect(dialog.getByText('El viaje, de principio a fin')).toBeVisible();
+
+    await dialog.getByLabel('Nombre del viaje').fill('Mi Ring Road');
+    await dialog.getByRole('button', { name: 'Crear mi viaje' }).click();
+    await expect(page).toHaveURL(/\/mis-viajes$/);
+    expect(server.posts).toEqual([{ id: 'tpl-1', body: { title: 'Mi Ring Road', startDate: '2027-06-12' } }]);
+  });
+
+  test('sin sesión lleva al login y vuelve a la misma página', async ({ page }) => {
+    const server = await mockApi(page, false);
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Duplicar con mi fecha' }).click();
+    await expect(page).toHaveURL(/\/login\?next=%2F$/);
+    expect(server.posts).toHaveLength(0);
+  });
+
+  test('un error del servidor, como la cuota, se ve en el diálogo y no cierra nada', async ({ page }) => {
+    const server = await mockApi(page, true);
+    server.reply = 'quota';
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Duplicar con mi fecha' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Duplicar itinerario' });
+    await dialog.getByLabel('Día 1').fill('2027-06-12');
+    await dialog.getByRole('button', { name: 'Crear mi viaje' }).click();
+    await expect(dialog.getByRole('alert')).toContainText('Has llegado al límite de tu cuenta (20).');
+    await expect(page).toHaveURL(/\/$/);
+  });
+
+  test('en el visor de la plantilla hay un «Duplicar» que abre el mismo diálogo', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'El visor se prueba en escritorio.');
+    await mockApi(page, true);
+    await page.goto('/t/ring-road-8-dias');
+    await page.getByRole('button', { name: 'Duplicar', exact: true }).click();
+    await expect(page.getByRole('dialog', { name: 'Duplicar itinerario' }).getByLabel('Día 1')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toBeHidden();
+  });
+
+  test('un viaje hecho no ofrece duplicar', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'El visor se prueba en escritorio.');
+    await mockApi(page, true);
+    await page.route('**/api/v1/public/trips/ring-road-8-dias', (route) => route.fulfill({ json: { ...template, kind: 'JOURNEY', startDate: '2026-04-29' } }));
+    await page.goto('/t/ring-road-8-dias');
+    await expect(page.getByRole('heading', { name: 'Ring Road en 8 días' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Duplicar', exact: true })).toHaveCount(0);
+  });
+});

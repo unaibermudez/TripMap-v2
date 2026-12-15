@@ -1,6 +1,7 @@
 import { isRouteErrorResponse, useLoaderData, useParams, useRouteError, data, type LoaderFunctionArgs } from 'react-router';
 import { api } from '@/api/client';
 import { App } from '@/components/App';
+import { useDuplicate } from '@/components/DuplicateFlow';
 import { MessagePage } from '@/components/MessagePage';
 import { TripStoreProvider } from '@/components/TripStoreProvider';
 import { tripFromApi, type LoadedTrip } from '@/lib/apiTrip';
@@ -25,12 +26,14 @@ export async function loader({ params, request }: LoaderFunctionArgs): Promise<L
 
 export function TripPage() {
   const { slug = '' } = useParams();
-  const { trip, geometries } = useLoaderData<LoadedTrip>();
+  const { trip, geometries, kind } = useLoaderData<LoadedTrip>();
+  const duplicate = useDuplicate();
 
   return (
     // La `key` remonta el store al cambiar de viaje: hay un store por viaje.
     <TripStoreProvider key={slug} trip={trip}>
-      <App geometries={geometries} />
+      <App geometries={geometries} {...(kind === 'TEMPLATE' ? { onDuplicate: () => duplicate.request(slug) } : {})} />
+      {duplicate.dialog}
     </TripStoreProvider>
   );
 }

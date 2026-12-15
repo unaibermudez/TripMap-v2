@@ -18,13 +18,15 @@ interface AppProps {
   geometries: GeometryTable;
   /** En la vista del dueño, el enlace al editor del viaje. */
   editHref?: string;
+  /** En una plantilla, la acción de duplicarla. */
+  onDuplicate?: () => void;
 }
 
 /**
  * El visor de un viaje. Mapa, timeline y panel viven aquí dentro y se hablan
  * solo a través del store.
  */
-export function App({ geometries, editHref }: AppProps) {
+export function App({ geometries, editHref, onDuplicate }: AppProps) {
   const tripStore = useTripStoreApi();
   const isPanelOpen = useTripStore((state) => state.isPanelOpen);
   const isOverview = useTripStore((state) => state.isOverview);
@@ -70,10 +72,10 @@ export function App({ geometries, editHref }: AppProps) {
       <MapView geometries={geometries} />
       {/* La portada sustituye al título, al raíl y a la tarjeta. */}
       {isIntro ? (
-        <TripIntro editHref={editHref} />
+        <TripIntro editHref={editHref} onDuplicate={onDuplicate} />
       ) : (
         <>
-          <TripTitle editHref={editHref} />
+          <TripTitle editHref={editHref} onDuplicate={onDuplicate} />
           <BottomSheet dragHeight={sheetDragHeight} onDragHeight={setSheetDragHeight}>
             <Timeline />
             <StopPanel />

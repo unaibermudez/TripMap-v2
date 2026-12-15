@@ -278,6 +278,26 @@ export interface paths {
         patch: operations["updateTrip"];
         trace?: never;
     };
+    "/api/v1/trips/{id}/duplicate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Duplica una plantilla como un viaje tuyo
+         * @description El viaje nuevo es un viaje hecho, privado, con la fecha de inicio que se pide y la plantilla de origen guardada. Cuenta para la cuota de viajes. El slug sale del título.
+         */
+        post: operations["duplicateTrip"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/trips/{id}/itinerary": {
         parameters: {
             query?: never;
@@ -445,6 +465,15 @@ export interface components {
             link: components["schemas"]["ShareLink"];
             /** @description Va en la dirección `/s/{token}`. No se puede volver a pedir. */
             token: string;
+        };
+        /** @description Copia una plantilla como un viaje tuyo, privado y con fechas. */
+        DuplicateTripRequest: {
+            /**
+             * Format: date
+             * @description La fecha del día 1 del viaje nuevo.
+             */
+            startDate: string;
+            title: string;
         };
         /** @description Un lugar encontrado por la geocodificación. */
         GeocodeResult: {
@@ -1370,6 +1399,69 @@ export interface operations {
             };
             /** @description Falta `If-Match` */
             428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    duplicateTrip: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DuplicateTripRequest"];
+            };
+        };
+        responses: {
+            /** @description El viaje nuevo, con su versión en el ETag */
+            201: {
+                headers: {
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TripDetails"];
+                };
+            };
+            /** @description Datos no válidos */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description No existe o no lo puedes leer */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Cuota de viajes de la cuenta agotada (`quota-exceeded`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description El viaje no es una plantilla (`not-a-template`) */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

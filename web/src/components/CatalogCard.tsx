@@ -23,7 +23,7 @@ export function Stats({ entry }: { entry: CatalogEntry }) {
 }
 
 /** La tarjeta de un viaje del catálogo: portada, nombre, cuándo y cifras. Lleva al visor. */
-export function CatalogCard({ entry, kind }: { entry: CatalogEntry; kind: 'journey' | 'template' }) {
+export function CatalogCard({ entry, kind, onDuplicate }: { entry: CatalogEntry; kind: 'journey' | 'template'; onDuplicate?: (() => void) | undefined }) {
   return (
     <article className="group flex flex-col">
       <Link
@@ -42,6 +42,11 @@ export function CatalogCard({ entry, kind }: { entry: CatalogEntry; kind: 'journ
       </h3>
       <p className="mb-2 text-sm text-secondary">{entryWhen(entry)}</p>
       <Stats entry={entry} />
+      {onDuplicate === undefined ? null : (
+        <button type="button" onClick={onDuplicate} className="mt-3 cursor-pointer self-start font-mono text-xs tracking-[0.1em] text-[#e8c37a] uppercase underline-offset-2 hover:underline">
+          Duplicar con mi fecha
+        </button>
+      )}
     </article>
   );
 }
