@@ -628,3 +628,15 @@ que entra está en este plan; esto es lo que se descarta y por qué:
   - No se crea el módulo `catalog` del `CLAUDE.md`: hoy solo sería una consulta
     sobre `trip`, así que vive en `trips`.
   - Sin filtros: con una plantilla no hacen falta.
+- **3.4** (2026-12-15) Primera plantilla, «Ring Road en 8 días»: 20 paradas en 4
+  capítulos (Sur, Sureste, Norte, Oeste), días 1 a 8, sin fechas, fotos ni
+  geometrías de carretera (el visor dibuja curvas). La genera
+  `web/scripts/export-ring-road.ts` (`npm run export:ring-road`), con los textos
+  escritos ahí y validada con el loader; los ids de parada son UUIDv5 de
+  `slug/parada`, estables y distintos de los de Islandia. `IslandiaSeeder` pasa a
+  `TripSeeder` y carga una lista de ficheros con la misma idempotencia por slug.
+  Los tests validan todas las semillas con `ItineraryValidator` (el cargador no
+  valida) y que los ids no choquen. **Los textos son un borrador y hay que
+  revisarlos antes de fusionar: salen en la portada en cuanto se despliega.**
+  Desviación: la propiedad `tripmap.seed.islandia` conserva su nombre aunque ya
+  carga más de un viaje.

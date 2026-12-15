@@ -33,7 +33,7 @@ class PublicTripApiTest {
     private JdbcTemplate jdbc;
 
     @Autowired
-    private IslandiaSeeder seeder;
+    private TripSeeder seeder;
 
     @Autowired
     private TripRepository trips;
