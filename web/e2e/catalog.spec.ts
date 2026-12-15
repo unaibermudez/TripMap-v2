@@ -13,8 +13,8 @@ const ISLANDIA = {
 };
 
 const TEMPLATES = [
-  { id: 't1', slug: 'ring-road-8-dias', title: 'Ring Road en 8 días', description: null, startDate: null, days: 8, stops: 22, chapters: 4, coverSrc: '/photos/islandia/thingvellir-1.jpg', coverWidth: 1600, coverHeight: 900, coverFocus: null, trace: [[-21.9, 64.1], [-19.0, 63.4], [-15.2, 64.25], [-18.1, 65.7]] },
-  { id: 't2', slug: 'dolomitas', title: 'Dolomitas en 5 días', description: null, startDate: null, days: 5, stops: 14, chapters: 3, trace: [[11.8, 46.5], [11.7, 46.6], [11.4, 46.5]] },
+  { id: 't1', slug: 'dolomitas-5-dias', title: 'Dolomitas en 5 días', description: null, startDate: null, days: 5, stops: 9, chapters: 3, coverSrc: null, coverWidth: null, coverHeight: null, coverFocus: null, trace: [[12.09, 46.69], [12.3, 46.62], [11.67, 46.57], [11.35, 46.5]] },
+  { id: 't2', slug: 'costa-vasca', title: 'Costa Vasca en 3 días', description: null, startDate: null, days: 3, stops: 9, chapters: 2, coverSrc: null, coverWidth: null, coverHeight: null, coverFocus: null, trace: [[-3, 43.3], [-2.5, 43.4], [-1.9, 43.3]] },
 ];
 
 async function mockCatalog(page: Page, catalog: unknown, status = 200): Promise<void> {
@@ -59,8 +59,8 @@ test.describe('la portada es el catálogo', () => {
 
     const section = page.getByRole('region', { name: 'Itinerarios' });
     await expect(section.getByRole('article')).toHaveCount(2);
-    await expect(section.getByRole('link', { name: 'Ring Road en 8 días' }).first()).toHaveAttribute('href', '/t/ring-road-8-dias');
-    await expect(section.getByText('Itinerario de 8 días')).toBeVisible();
+    await expect(section.getByRole('link', { name: 'Dolomitas en 5 días' }).first()).toHaveAttribute('href', '/t/dolomitas-5-dias');
+    await expect(section.getByText('Itinerario de 5 días')).toBeVisible();
     // Un solo viaje hecho: no hay segunda rejilla.
     await expect(page.getByRole('region', { name: 'Viajes hechos' })).toHaveCount(0);
     // Ni la portada ni sus tarjetas desbordan en horizontal.
@@ -90,7 +90,7 @@ test.describe('la portada es el catálogo', () => {
   test('una tarjeta lleva al visor del viaje', async ({ page }) => {
     await mockCatalog(page, { journeys: [ISLANDIA], templates: TEMPLATES });
     await page.goto('/');
-    await page.getByRole('region', { name: 'Itinerarios' }).getByRole('link', { name: 'Dolomitas en 5 días' }).first().click();
-    await expect(page).toHaveURL(/\/t\/dolomitas$/);
+    await page.getByRole('region', { name: 'Itinerarios' }).getByRole('link', { name: 'Costa Vasca en 3 días' }).first().click();
+    await expect(page).toHaveURL(/\/t\/costa-vasca$/);
   });
 });

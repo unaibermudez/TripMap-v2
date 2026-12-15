@@ -93,33 +93,33 @@ class MilestoneThreeAcceptanceTest {
         MvcTestResult catalog = mvc.get().uri("/api/v1/public/catalog").exchange();
         assertThat(catalog).hasStatus(HttpStatus.OK);
         List<String> slugs = JsonPath.read(catalog.getResponse().getContentAsString(), "$.templates[*].slug");
-        assertThat(slugs).contains("ring-road-8-dias");
+        assertThat(slugs).contains("dolomitas-5-dias");
         List<String> ids = JsonPath.read(catalog.getResponse().getContentAsString(),
-                "$.templates[?(@.slug=='ring-road-8-dias')].id");
+                "$.templates[?(@.slug=='dolomitas-5-dias')].id");
         String templateId = ids.get(0);
 
         String user = signIn("viajero-" + UUID.randomUUID() + "@example.com");
         MvcTestResult copy = mvc.post().uri("/api/v1/trips/" + templateId + "/duplicate")
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + user).contentType(MediaType.APPLICATION_JSON)
-                .content("{\"title\":\"Mi Ring Road\",\"startDate\":\"2027-06-12\"}").exchange();
+                .content("{\"title\":\"Mi viaje a las Dolomitas\",\"startDate\":\"2027-06-12\"}").exchange();
         assertThat(copy).hasStatus(HttpStatus.CREATED);
         String id = read(copy, "$.id");
         assertThat(read(copy, "$.kind")).isEqualTo("JOURNEY");
         assertThat(read(copy, "$.visibility")).isEqualTo("PRIVATE");
         assertThat(read(copy, "$.startDate")).isEqualTo("2027-06-12");
 
-        // Está en Mis viajes, con las 20 paradas de la plantilla, y solo lo ve su dueño.
+        // Está en Mis viajes, con las 9 paradas de la plantilla, y solo lo ve su dueño.
         MvcTestResult mine = mvc.get().uri("/api/v1/trips").header(HttpHeaders.AUTHORIZATION, "Bearer " + user).exchange();
         assertThat(JsonPath.<List<String>>read(mine.getResponse().getContentAsString(), "$.items[*].id")).containsExactly(id);
-        assertThat(JsonPath.<Integer>read(mine.getResponse().getContentAsString(), "$.items[0].stopCount")).isEqualTo(20);
+        assertThat(JsonPath.<Integer>read(mine.getResponse().getContentAsString(), "$.items[0].stopCount")).isEqualTo(9);
         MvcTestResult itinerary = mvc.get().uri("/api/v1/trips/" + id + "/itinerary")
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + user).exchange();
         assertThat(JsonPath.<List<String>>read(itinerary.getResponse().getContentAsString(), "$.chapters[*].title"))
-                .containsExactly("Sur", "Sureste", "Norte", "Oeste");
+                .containsExactly("Dolomitas orientales", "Sella y Val Gardena", "Funes y Bolzano");
         assertThat(mvc.get().uri("/api/v1/public/trips/" + read(copy, "$.slug"))).hasStatus(HttpStatus.NOT_FOUND);
         // La copia no entra en el catálogo: es privada y no está destacada.
         assertThat(mvc.get().uri("/api/v1/public/catalog").exchange().getResponse().getContentAsString())
-                .doesNotContain("\"Mi Ring Road\"");
+                .doesNotContain("\"Mi viaje a las Dolomitas\"");
     }
 
     private String signIn(String email) throws Exception {

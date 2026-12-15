@@ -1,0 +1,190 @@
+{
+  "trip": {
+    "slug": "dolomitas-5-dias",
+    "title": "Dolomitas en 5 días",
+    "description": "Cinco días en coche por las Dolomitas, entre el Tirol del Sur y el Véneto: lagos de postal, las Tres Cimas, los pasos de la Sella y los prados de Alpe di Siusi, con noche en Cortina, Ortisei y Bolzano.",
+    "kind": "TEMPLATE",
+    "startDate": null,
+    "visibility": "PUBLIC",
+    "featured": true
+  },
+  "itinerary": {
+    "chapters": [
+      {
+        "title": "Dolomitas orientales",
+        "subtitle": "Braies, las Tres Cimas y Cortina",
+        "color": "#E2B35C",
+        "stops": [
+          {
+            "id": "d154e220-c5b0-5948-896e-b2a8e6ef4a1c",
+            "slug": "braies",
+            "name": "Lago di Braies",
+            "title": "El lago de color esmeralda",
+            "country": "IT",
+            "coords": [
+              12.0856,
+              46.6944
+            ],
+            "dayStart": 1,
+            "dayEnd": null,
+            "body": "Lago alpino en el valle de Braies, en el Tirol del Sur, al pie de la Croda del Becco. Un camino llano de unos cuatro kilómetros lo rodea en una hora y media. En verano el acceso en coche suele estar regulado y los aparcamientos se llenan pronto: conviene llegar temprano o ir en autobús desde Dobbiaco.",
+            "arrivalMode": null,
+            "arrivalVia": [],
+            "photos": []
+          },
+          {
+            "id": "900d5049-3581-50ff-9ddb-738c100ec36a",
+            "slug": "tre-cime",
+            "name": "Tre Cime di Lavaredo",
+            "title": "Las tres torres",
+            "country": "IT",
+            "coords": [
+              12.3025,
+              46.6186
+            ],
+            "dayStart": 2,
+            "dayEnd": null,
+            "body": "Tres agujas de roca que son el símbolo de las Dolomitas. Desde el refugio Auronzo sale un circuito de unos diez kilómetros alrededor de ellas, con poco desnivel y vistas cambiantes. A la carretera de acceso desde Misurina se paga peaje, y a más de 2.300 metros hace frío aunque abajo haga calor.",
+            "arrivalMode": "car",
+            "arrivalVia": [],
+            "photos": []
+          },
+          {
+            "id": "d54d7b9a-0296-51d7-aa65-6adbbfa7df83",
+            "slug": "cortina",
+            "name": "Cortina d'Ampezzo",
+            "title": "La capital de las Dolomitas",
+            "country": "IT",
+            "coords": [
+              12.1357,
+              46.5405
+            ],
+            "dayStart": 2,
+            "dayEnd": null,
+            "body": "Valle amplio rodeado de cumbres, con un centro peatonal de tiendas y terrazas. Fue sede de los Juegos de Invierno de 1956 y, junto a Milán, de los de 2026. Buen sitio para dormir y cenar después de la ruta: hay mucha oferta y todo queda a pie.",
+            "arrivalMode": "car",
+            "arrivalVia": [],
+            "photos": []
+          }
+        ]
+      },
+      {
+        "title": "Sella y Val Gardena",
+        "subtitle": "Un paso de montaña y los prados de Siusi",
+        "color": "#8EC9D6",
+        "stops": [
+          {
+            "id": "79442685-9afd-5b09-8dd0-0d7fe3aa9a45",
+            "slug": "pordoi",
+            "name": "Passo Pordoi",
+            "title": "El paso más alto",
+            "country": "IT",
+            "coords": [
+              11.8139,
+              46.4886
+            ],
+            "dayStart": 3,
+            "dayEnd": null,
+            "body": "Con 2.239 metros, es el paso de carretera más alto de las Dolomitas, entre Arabba y el valle de Fassa. Desde él, un teleférico sube al Sass Pordoi, a casi 2.950 metros, con vistas a todo el macizo de la Sella. Las curvas hasta aquí son muchas: cuenta con más tiempo del que marca el mapa.",
+            "arrivalMode": "car",
+            "arrivalVia": [],
+            "photos": []
+          },
+          {
+            "id": "1571077c-4ece-5c4e-8277-297dc607ec31",
+            "slug": "ortisei",
+            "name": "Ortisei",
+            "title": "Entre tallistas de madera",
+            "country": "IT",
+            "coords": [
+              11.6717,
+              46.5746
+            ],
+            "dayStart": 3,
+            "dayEnd": 4,
+            "body": "Pueblo principal del Val Gardena, de tradición ladina y de talla de madera: en sus tiendas y talleres se venden figuras hechas a mano. Es una buena base para dormir, y desde aquí sale la telecabina a Alpe di Siusi, que evita subir en coche.",
+            "arrivalMode": "car",
+            "arrivalVia": [],
+            "photos": []
+          },
+          {
+            "id": "627a1e1e-8977-5fda-b3ff-ffe5559025c8",
+            "slug": "siusi",
+            "name": "Alpe di Siusi",
+            "title": "La pradera más alta de Europa",
+            "country": "IT",
+            "coords": [
+              11.615,
+              46.5435
+            ],
+            "dayStart": 4,
+            "dayEnd": null,
+            "body": "Meseta de prados a unos 2.000 metros, considerada la mayor pradera alpina de altura de Europa, con el macizo del Sciliar al fondo. Los caminos son anchos y casi llanos, aptos para ir sin prisa. El tráfico privado está limitado durante el día, así que lo normal es subir en telecabina desde Ortisei.",
+            "arrivalMode": "bus",
+            "arrivalVia": [],
+            "photos": []
+          }
+        ]
+      },
+      {
+        "title": "Funes y Bolzano",
+        "subtitle": "Las Odle, un lago de colores y la capital",
+        "color": "#9DC88D",
+        "stops": [
+          {
+            "id": "08c2d5f1-9434-5f6e-a9d9-a14d86277c5e",
+            "slug": "funes",
+            "name": "Val di Funes",
+            "title": "Una iglesia frente a las Odle",
+            "country": "IT",
+            "coords": [
+              11.7195,
+              46.635
+            ],
+            "dayStart": 5,
+            "dayEnd": null,
+            "body": "Valle tranquilo de prados y granjas con las agujas de las Odle al fondo. La ermita de San Juan, en Ranui, pequeña y blanca delante de las cumbres, es una de las estampas más fotografiadas de la región. Hay un aparcamiento cerca; a primera hora, con luz baja, se ve sin gente.",
+            "arrivalMode": "car",
+            "arrivalVia": [],
+            "photos": []
+          },
+          {
+            "id": "d7308ffe-a584-5327-a448-6e826e4156a8",
+            "slug": "carezza",
+            "name": "Lago di Carezza",
+            "title": "El lago arcoíris",
+            "country": "IT",
+            "coords": [
+              11.5766,
+              46.4093
+            ],
+            "dayStart": 5,
+            "dayEnd": null,
+            "body": "Lago pequeño de aguas verdes y azules bajo el Latemar, junto a la carretera entre Bolzano y el paso Costalunga. Se ve desde una pasarela de madera; no se puede entrar al agua. Es una parada corta, de media hora, que encaja de camino a Bolzano.",
+            "arrivalMode": "car",
+            "arrivalVia": [],
+            "photos": []
+          },
+          {
+            "id": "132b7807-62b0-5fe1-89a1-a10447c205a9",
+            "slug": "bolzano",
+            "name": "Bolzano",
+            "title": "Fin del viaje en la capital",
+            "country": "IT",
+            "coords": [
+              11.3548,
+              46.4983
+            ],
+            "dayStart": 5,
+            "dayEnd": null,
+            "body": "Capital del Tirol del Sur, entre viñedos y montañas, con una plaza central de soportales y un mercado de fruta. El Museo Arqueológico del Tirol del Sur guarda a Ötzi, la momia de un hombre que vivió hace unos 5.300 años y apareció en el hielo de un glaciar cercano. Hay tren a Verona y a Innsbruck.",
+            "arrivalMode": "car",
+            "arrivalVia": [],
+            "photos": []
+          }
+        ]
+      }
+    ]
+  },
+  "geometries": []
+}

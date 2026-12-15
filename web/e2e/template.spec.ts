@@ -6,8 +6,8 @@ import { islandiaTripGeometry, islandiaTripView } from '../src/fixtures/islandia
  * y no se rompe sin la primera foto que la portada y el panel dan por sentada.
  */
 const template = structuredClone(islandiaTripView);
-template.slug = 'ring-road-8-dias';
-template.title = 'Ring Road en 8 días';
+template.slug = 'dolomitas-5-dias';
+template.title = 'Dolomitas en 5 días';
 template.kind = 'TEMPLATE';
 template.startDate = null;
 for (const chapter of template.itinerary.chapters) {
@@ -31,14 +31,14 @@ const test = base.extend<{ consoleErrors: string[] }>({
 
 test('la plantilla se cuenta en «Día N» y se recorre sin fotos', async ({ page, isMobile }) => {
   test.skip(isMobile, 'El recorrido del visor se prueba en escritorio.');
-  await page.route('**/api/v1/public/trips/ring-road-8-dias', (route) => route.fulfill({ json: template }));
-  await page.route('**/api/v1/public/trips/ring-road-8-dias/geometry', (route) =>
+  await page.route('**/api/v1/public/trips/dolomitas-5-dias', (route) => route.fulfill({ json: template }));
+  await page.route('**/api/v1/public/trips/dolomitas-5-dias/geometry', (route) =>
     route.fulfill({ json: islandiaTripGeometry, contentType: 'application/geo+json' }),
   );
   await page.route('**/api/v1/auth/**', (route) => route.fulfill({ status: 401, contentType: 'application/problem+json', body: '{"status":401}' }));
 
-  await page.goto('/t/ring-road-8-dias');
-  await expect(page.getByRole('heading', { name: 'Ring Road en 8 días' })).toBeVisible();
+  await page.goto('/t/dolomitas-5-dias');
+  await expect(page.getByRole('heading', { name: 'Dolomitas en 5 días' })).toBeVisible();
   // Sin fecha de inicio no hay fechas reales en ninguna parte.
   await expect(page.getByText(/^Días 1–/).first()).toBeVisible();
   await expect(page.getByText(/\b(abr|may)\b/)).toHaveCount(0);

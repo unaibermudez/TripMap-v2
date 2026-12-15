@@ -680,3 +680,10 @@ que entra está en este plan; esto es lo que se descarta y por qué:
   `coverFocus`: la primera foto apaisada de la parada con más fotos. Van aplanados
   porque springdoc no describe bien un objeto nulable. Desviación: las tarjetas sin
   foto piden una imagen a Esri en el navegador (la CSP ya permite `img-src https:`).
+- **Plantilla de las Dolomitas** (2026-12-15) La primera plantilla, «Ring Road en 8 días»,
+  repetía el itinerario de Islandia. Se sustituye por «Dolomitas en 5 días»: 9 paradas en 3
+  capítulos (Dolomitas orientales, Sella y Val Gardena, Funes y Bolzano), cada una con un texto
+  que dice qué es el sitio y una cosa práctica para ir. Se genera con
+  `web/scripts/export-dolomitas.ts` (`npm run export:dolomitas`). El changelog
+  `3.7-quita-ring-road` borra la plantilla antigua de la base de datos (con test); la nueva
+  la carga el seeder al arrancar. **Los textos siguen siendo un borrador por revisar.**
