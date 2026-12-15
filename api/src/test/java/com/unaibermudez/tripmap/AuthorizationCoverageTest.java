@@ -166,6 +166,8 @@ class AuthorizationCoverageTest {
                         t -> mvc.get().uri("/api/v1/public/shared/{token}", "a".repeat(43))),
                 new Rule("GET /api/v1/public/shared/{token}/geometry", Expect.everyone(404), null,
                         t -> mvc.get().uri("/api/v1/public/shared/{token}/geometry", "a".repeat(43))),
+                new Rule("GET /api/v1/public/catalog", Expect.everyone(200), null,
+                        t -> mvc.get().uri("/api/v1/public/catalog")),
                 new Rule("GET /api/v1/auth/providers", Expect.everyone(200), null,
                         t -> mvc.get().uri("/api/v1/auth/providers")),
                 new Rule("POST /api/v1/auth/register", Expect.everyone(202), null,

@@ -141,6 +141,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/public/catalog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * El catálogo de la portada
+         * @description Los viajes públicos destacados por un administrador: los viajes hechos y las plantillas.
+         */
+        get: operations["getCatalog"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/public/shared/{token}": {
         parameters: {
             query?: never;
@@ -344,6 +364,36 @@ export interface components {
         AuthProvidersResponse: {
             /** @description Si está activo el acceso con Google (`GET /oauth2/authorization/google`) */
             google: boolean;
+        };
+        Catalog: {
+            /** @description Viajes hechos, el más reciente primero. */
+            journeys: components["schemas"]["CatalogEntry"][];
+            /** @description Plantillas, por orden alfabético. */
+            templates: components["schemas"]["CatalogEntry"][];
+        };
+        /** @description Un viaje destacado, con lo justo para pintar su tarjeta. */
+        CatalogEntry: {
+            /** Format: int32 */
+            chapters: number;
+            /**
+             * Format: int32
+             * @description El último día del viaje.
+             */
+            days: number;
+            description: string | null;
+            /** Format: uuid */
+            id: string;
+            slug: string;
+            /**
+             * Format: date
+             * @description Fecha del día 1; las plantillas no la llevan.
+             */
+            startDate: string | null;
+            /** Format: int32 */
+            stops: number;
+            title: string;
+            /** @description Posiciones [lng, lat] de las paradas en orden, como mucho 60. */
+            trace: number[][];
         };
         /** @description Un capítulo: un tramo del viaje con su color y sus paradas. */
         ChapterDoc: {
@@ -947,6 +997,26 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    getCatalog: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description El catálogo */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Catalog"];
                 };
             };
         };

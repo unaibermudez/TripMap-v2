@@ -33,6 +33,75 @@
         "required" : [ "google" ],
         "type" : "object"
       },
+      "Catalog" : {
+        "properties" : {
+          "journeys" : {
+            "description" : "Viajes hechos, el más reciente primero.",
+            "items" : {
+              "$ref" : "#/components/schemas/CatalogEntry"
+            },
+            "type" : "array"
+          },
+          "templates" : {
+            "description" : "Plantillas, por orden alfabético.",
+            "items" : {
+              "$ref" : "#/components/schemas/CatalogEntry"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "journeys", "templates" ],
+        "type" : "object"
+      },
+      "CatalogEntry" : {
+        "description" : "Un viaje destacado, con lo justo para pintar su tarjeta.",
+        "properties" : {
+          "chapters" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "days" : {
+            "description" : "El último día del viaje.",
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "description" : {
+            "type" : [ "string", "null" ]
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "slug" : {
+            "type" : "string"
+          },
+          "startDate" : {
+            "description" : "Fecha del día 1; las plantillas no la llevan.",
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          },
+          "stops" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "trace" : {
+            "description" : "Posiciones [lng, lat] de las paradas en orden, como mucho 60.",
+            "items" : {
+              "items" : {
+                "format" : "double",
+                "type" : "number"
+              },
+              "type" : "array"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "chapters", "days", "description", "id", "slug", "startDate", "stops", "title", "trace" ],
+        "type" : "object"
+      },
       "ChapterDoc" : {
         "description" : "Un capítulo: un tramo del viaje con su color y sus paradas.",
         "properties" : {
@@ -1022,6 +1091,26 @@
         } ],
         "summary" : "El usuario autenticado",
         "tags" : [ "me" ]
+      }
+    },
+    "/api/v1/public/catalog" : {
+      "get" : {
+        "description" : "Los viajes públicos destacados por un administrador: los viajes hechos y las plantillas.",
+        "operationId" : "getCatalog",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Catalog"
+                }
+              }
+            },
+            "description" : "El catálogo"
+          }
+        },
+        "summary" : "El catálogo de la portada",
+        "tags" : [ "public" ]
       }
     },
     "/api/v1/public/shared/{token}" : {

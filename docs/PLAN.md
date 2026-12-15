@@ -617,3 +617,14 @@ que entra está en este plan; esto es lo que se descarta y por qué:
   y se cambia solo en el diálogo; el botón enseña la actual. Nota: el e2e de layout
   «la pista del capítulo abierto cabe sin desplazarse» falló una vez con la suite
   entera y pasa suelto (carga de la máquina).
+- **3.3** (2026-12-15) Catálogo en la portada (diseño C+, elegido el 2026-12-15).
+  `GET /public/catalog` devuelve los viajes `featured` y `PUBLIC` en `journeys` (el
+  más reciente primero) y `templates` (por título), cada uno con cifras y un
+  `trace` de hasta 60 posiciones para dibujar su portada sin pedir la geometría;
+  un minuto de caché pública. La portada abre con el primer viaje hecho y debajo la
+  rejilla de itinerarios (con una segunda rejilla «Viajes hechos» si hay más de
+  uno); la portada de cada tarjeta es el trazado de su ruta en SVG (`lib/catalogCover.ts`), sin fotos
+  hasta M5. Desviaciones:
+  - No se crea el módulo `catalog` del `CLAUDE.md`: hoy solo sería una consulta
+    sobre `trip`, así que vive en `trips`.
+  - Sin filtros: con una plantilla no hacen falta.
