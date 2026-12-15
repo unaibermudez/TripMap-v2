@@ -80,14 +80,17 @@ export function HomePage() {
             </div>
           </div>
           <div className="min-w-0 flex-1 basis-[32rem]">
-            <img
-              src="/home-visor.jpg"
-              width={1360}
-              height={820}
-              alt="El visor de un viaje sobre imagen de satélite, con la tarjeta de la parada y la línea de tiempo de los capítulos"
-              fetchPriority="high"
-              className="block h-auto w-full rounded-md border border-hairline shadow-[0_30px_70px_rgb(0_0_0/0.55)]"
-            />
+            <picture>
+              <source media="(max-width: 47.99rem)" srcSet="/home-visor-movil.jpg" width={780} height={700} />
+              <img
+                src="/home-visor.jpg"
+                width={1360}
+                height={820}
+                alt="El visor de un viaje sobre imagen de satélite, con la tarjeta de la parada y la línea de tiempo de los capítulos"
+                fetchPriority="high"
+                className="mx-auto block h-auto w-full max-w-[26rem] rounded-md border border-hairline shadow-[0_30px_70px_rgb(0_0_0/0.55)] md:max-w-none"
+              />
+            </picture>
           </div>
         </section>
 
