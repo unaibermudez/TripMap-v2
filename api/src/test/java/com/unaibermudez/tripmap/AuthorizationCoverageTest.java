@@ -160,6 +160,12 @@ class AuthorizationCoverageTest {
                         t -> mvc.get().uri("/api/v1/public/trips/{slug}", t.slug())),
                 new Rule("GET /api/v1/public/trips/{slug}/geometry", Expect.everyone(404), Expect.everyone(200),
                         t -> mvc.get().uri("/api/v1/public/trips/{slug}/geometry", t.slug())),
+                // Un enlace compartido que no existe es un 404 para todos: aquí solo se prueba que es público.
+                // Que el enlace correcto abre, y el resto de casos, los cubre ShareLinkApiTest.
+                new Rule("GET /api/v1/public/shared/{token}", Expect.everyone(404), null,
+                        t -> mvc.get().uri("/api/v1/public/shared/{token}", "a".repeat(43))),
+                new Rule("GET /api/v1/public/shared/{token}/geometry", Expect.everyone(404), null,
+                        t -> mvc.get().uri("/api/v1/public/shared/{token}/geometry", "a".repeat(43))),
                 new Rule("GET /api/v1/auth/providers", Expect.everyone(200), null,
                         t -> mvc.get().uri("/api/v1/auth/providers")),
                 new Rule("POST /api/v1/auth/register", Expect.everyone(202), null,
@@ -192,6 +198,17 @@ class AuthorizationCoverageTest {
                                 .contentType(MERGE_PATCH).content("{\"title\":\"Cambiado\"}")),
                 new Rule("DELETE /api/v1/trips/{id}", new Expect(401, 204, 404, 204), new Expect(401, 204, 403, 204),
                         t -> mvc.delete().uri("/api/v1/trips/{id}", t.id())),
+                // Los enlaces de un viaje los gestiona solo quien puede editarlo.
+                new Rule("GET /api/v1/trips/{id}/share-links", editPrivate, editPublic,
+                        t -> mvc.get().uri("/api/v1/trips/{id}/share-links", t.id())),
+                new Rule("POST /api/v1/trips/{id}/share-links", new Expect(401, 201, 404, 201),
+                        new Expect(401, 201, 403, 201),
+                        t -> mvc.post().uri("/api/v1/trips/{id}/share-links", t.id())
+                                .contentType(MediaType.APPLICATION_JSON).content("{\"expiry\":\"DAYS_7\"}")),
+                // Con un enlace que no es del viaje, el 404 sale después de la autorización.
+                new Rule("DELETE /api/v1/trips/{id}/share-links/{linkId}", new Expect(401, 404, 404, 404),
+                        new Expect(401, 404, 403, 404),
+                        t -> mvc.delete().uri("/api/v1/trips/{id}/share-links/{linkId}", t.id(), UUID.randomUUID())),
                 new Rule("GET /api/v1/trips/{id}/itinerary", readPrivate, readPublic,
                         t -> mvc.get().uri("/api/v1/trips/{id}/itinerary", t.id())),
                 new Rule("PUT /api/v1/trips/{id}/itinerary", editPrivate, editPublic,

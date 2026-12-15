@@ -601,3 +601,11 @@ que entra está en este plan; esto es lo que se descarta y por qué:
   por su slug (test para los dos). Desviación: la visibilidad sale de
   `TripForm` en 3.2, junto al diálogo de compartir, para que ningún commit
   deje de poder cambiarla.
+- **3.2a** (2026-12-15) API de enlaces compartidos en el módulo nuevo `sharing` y ADR 0007.
+  `share_link` (changelog 3.2), `GET/POST /trips/{id}/share-links` y
+  `DELETE .../{linkId}` solo para quien puede editar, y `GET /public/shared/{token}
+  [/geometry]`. Del token (256 bits) solo se guarda su SHA-256 y se enseña una vez;
+  revocar corta en la petición siguiente. Tope de 20 enlaces activos (409).
+  `trips.SharedTrips` es la única puerta del módulo, y `TripView`/`GeometryView`/
+  `TripGeometry` pasan a públicos (el esquema de OpenAPI no cambia). Desviación:
+  el cubo `public-read` ya cubre estas rutas.

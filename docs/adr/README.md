@@ -12,3 +12,4 @@ slice donde se aplica. Las decisiones pendientes de ADR están marcadas con
 | [0004](0004-sesion.md) | Sesión: JWT de acceso, refresh en cookie y Argon2id | Aceptada (2026-12-11) |
 | [0005](0005-acceso-google.md) | Acceso con Google por OIDC con PKCE | Aceptada (2026-12-11) |
 | [0006](0006-itinerario-como-documento.md) | El itinerario se edita como documento | Aceptada (2026-12-11) |
+| [0007](0007-enlaces-compartidos.md) | Enlaces compartidos: token con hash y revocación inmediata | Aceptada (2026-12-15) |

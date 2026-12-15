@@ -38,7 +38,7 @@ class TripPageController {
         if (index.isEmpty()) {
             return ResponseEntity.notFound().build();
         }
-        Optional<PublicTripService.TripView> trip = service.findTrip(slug);
+        Optional<TripView> trip = service.findTrip(slug);
         if (trip.isEmpty()) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).contentType(HTML).body(index.get());
         }
@@ -46,7 +46,7 @@ class TripPageController {
         return ResponseEntity.ok().contentType(HTML).body(inject(index.get(), trip.get(), origin));
     }
 
-    static String inject(String html, PublicTripService.TripView trip, String origin) {
+    static String inject(String html, TripView trip, String origin) {
         String title = trip.title() + " · TripMap";
         StringBuilder tags = new StringBuilder();
         tag(tags, "og:title", title);
@@ -80,7 +80,7 @@ class TripPageController {
                 .append(HtmlUtils.htmlEscape(content, "UTF-8")).append("\" />\n");
     }
 
-    private static String description(PublicTripService.TripView trip) {
+    private static String description(TripView trip) {
         if (trip.description() != null && !trip.description().isBlank()) {
             return trip.description();
         }
@@ -89,7 +89,7 @@ class TripPageController {
         return stops + " paradas en " + chapters.size() + " capítulos";
     }
 
-    private static Optional<String> firstPhoto(PublicTripService.TripView trip) {
+    private static Optional<String> firstPhoto(TripView trip) {
         return trip.itinerary().chapters().stream()
                 .flatMap(chapter -> chapter.stops().stream())
                 .flatMap(stop -> stop.photos().stream())
