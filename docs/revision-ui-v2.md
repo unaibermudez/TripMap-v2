@@ -85,8 +85,9 @@ Por orden de lo que más se nota:
      todos los controles nativos.
    - En el visor, el nombre de la parada se pisa con el rótulo del mapa base
      («Gijón» dos veces). Pasa igual en la v1.
-   - Cada página sin sesión deja un 401 en la consola (la comprobación de
-     `/auth/refresh`). Es esperado, pero ensucia la consola.
+   - ~~Cada página sin sesión deja un 401 en la consola (la comprobación de
+     `/auth/refresh`). Es esperado, pero ensucia la consola.~~ Hecho en
+     `fix/descripcion-y-401`: sin cookie, el refresh responde 204.
 
 ## Lo que no se pudo probar
 

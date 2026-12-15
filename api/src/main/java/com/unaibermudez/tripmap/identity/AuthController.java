@@ -15,6 +15,7 @@ import jakarta.validation.Valid;
 import java.net.URI;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.CookieValue;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -129,12 +130,14 @@ class AuthController {
     @PostMapping("/refresh")
     @Operation(operationId = "refresh", summary = "Renueva la sesión",
             description = "Lee el refresh de la cookie `" + SessionIssuer.COOKIE + "`, lo rota y devuelve un token "
-                    + "de acceso nuevo. Un 401 sin `Set-Cookie` que borre la cookie es una renovación simultánea "
-                    + "desde otra pestaña: basta con reintentar.")
+                    + "de acceso nuevo. Sin cookie no hay sesión y responde 204. Un 401 sin `Set-Cookie` que borre "
+                    + "la cookie es una renovación simultánea desde otra pestaña: basta con reintentar.")
     @ApiResponse(responseCode = "200", description = "Token de acceso nuevo",
             content = @Content(mediaType = "application/json",
                     schema = @Schema(implementation = AccessTokenResponse.class)))
-    @ApiResponse(responseCode = "401", description = "No hay sesión, ha caducado o se ha revocado",
+    @ApiResponse(responseCode = "204", description = "No hay sesión: el navegador no trae la cookie",
+            content = @Content)
+    @ApiResponse(responseCode = "401", description = "La sesión ha caducado o se ha revocado",
             content = @Content(mediaType = "application/problem+json",
                     schema = @Schema(implementation = ProblemDetail.class)))
     @ApiResponse(responseCode = "403", description = "Falta la cabecera `X-Requested-With: tripmap`",
@@ -143,13 +146,15 @@ class AuthController {
     @ApiResponse(responseCode = "429", description = "Demasiadas peticiones; `Retry-After` dice cuánto esperar",
             content = @Content(mediaType = "application/problem+json",
                     schema = @Schema(implementation = ProblemDetail.class)))
-    AccessTokenResponse refresh(
+    ResponseEntity<AccessTokenResponse> refresh(
             @Parameter(hidden = true) @CookieValue(name = SessionIssuer.COOKIE, required = false) String cookie,
             @Parameter(in = ParameterIn.HEADER, required = true, schema = @Schema(allowableValues = CSRF_HEADER_VALUE))
             @RequestHeader(name = CSRF_HEADER, required = false) String requestedWith,
             HttpServletResponse response) {
         requireCsrfHeader(requestedWith);
-        return sessions.refresh(cookie, response);
+        return sessions.refresh(cookie, response)
+                .map(ResponseEntity::ok)
+                .orElseGet(() -> ResponseEntity.noContent().build());
     }
 
     @PostMapping("/logout")

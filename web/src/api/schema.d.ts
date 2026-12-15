@@ -75,7 +75,7 @@ export interface paths {
         put?: never;
         /**
          * Renueva la sesión
-         * @description Lee el refresh de la cookie `tripmap_refresh`, lo rota y devuelve un token de acceso nuevo. Un 401 sin `Set-Cookie` que borre la cookie es una renovación simultánea desde otra pestaña: basta con reintentar.
+         * @description Lee el refresh de la cookie `tripmap_refresh`, lo rota y devuelve un token de acceso nuevo. Sin cookie no hay sesión y responde 204. Un 401 sin `Set-Cookie` que borre la cookie es una renovación simultánea desde otra pestaña: basta con reintentar.
          */
         post: operations["refresh"];
         delete?: never;
@@ -871,7 +871,14 @@ export interface operations {
                     "application/json": components["schemas"]["AccessTokenResponse"];
                 };
             };
-            /** @description No hay sesión, ha caducado o se ha revocado */
+            /** @description No hay sesión: el navegador no trae la cookie */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description La sesión ha caducado o se ha revocado */
             401: {
                 headers: {
                     [name: string]: unknown;

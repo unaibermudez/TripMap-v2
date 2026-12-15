@@ -200,18 +200,23 @@ class RefreshTokenApiTest {
     }
 
     @Test
-    void unknownOrMissingTokensAreRejectedAndTheCookieCleared() throws Exception {
+    void anUnknownTokenIsRejectedAndTheCookieCleared() throws Exception {
         MvcTestResult unknown = refresh("no-existe");
         assertThat(unknown).hasStatus(HttpStatus.UNAUTHORIZED);
         assertCookieCleared(unknown);
         assertThat(unknown.getResponse().getContentType()).isEqualTo("application/problem+json");
         assertThat(JsonPath.<String>read(unknown.getResponse().getContentAsString(), "$.type"))
                 .isEqualTo("urn:tripmap:problem:invalid-refresh-token");
+    }
 
+    @Test
+    void refreshWithoutACookieAnswers204BecauseThereIsNoSession() throws Exception {
         MvcTestResult missing = mvc.post().uri("/api/v1/auth/refresh").header("X-Requested-With", "tripmap")
                 .exchange();
-        assertThat(missing).hasStatus(HttpStatus.UNAUTHORIZED);
-        assertCookieCleared(missing);
+
+        assertThat(missing).hasStatus(HttpStatus.NO_CONTENT);
+        assertThat(missing.getResponse().getHeaders(HttpHeaders.SET_COOKIE)).isEmpty();
+        assertThat(missing.getResponse().getContentAsString()).isEmpty();
     }
 
     @Test

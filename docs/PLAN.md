@@ -595,6 +595,11 @@ que entra está en este plan; esto es lo que se descarta y por qué:
   recrear el mapa (`MapView` lee las fuentes al crearlo y el store fija el viaje),
   así que la vista previa en vivo exige un cambio mediano. Se ve con
   «Ver en el visor».
+- **Arreglos tras M2** (2026-12-14) `/auth/refresh` responde 204 sin cookie (el
+  401 queda para la cookie que no vale) y el cliente lo trata como «no hay
+  sesión» sin reintentar. Changelog `2.8-islandia-description`, que no es un
+  slice: pone la descripción al viaje sembrado antes de que la semilla la
+  trajera.
 - **3.1** (2026-12-15) Límite de lectura pública: cubo `public-read` por IP
   (120 por minuto) para los `GET` de `/api/v1/public/**`, `/t/**` y `/s/**`,
   con 429 y `Retry-After` como los de auth. Un viaje `LINK` o `PRIVATE` da 404
