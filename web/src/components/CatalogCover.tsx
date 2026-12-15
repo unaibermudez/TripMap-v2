@@ -7,8 +7,6 @@ interface CatalogCoverProps {
   kind: 'journey' | 'template';
   /** La foto del viaje; sin ella (una plantilla) se pinta una imagen de satélite de la zona con la ruta encima. */
   cover: EntryCover | null;
-  /** Proporción apaisada, para la portada grande. */
-  wide?: boolean;
 }
 
 /**
@@ -16,7 +14,7 @@ interface CatalogCoverProps {
  * proveedor que el visor) con la ruta dibujada encima y un velo oscuro para que se lea. Es decorativa: el
  * nombre del viaje ya está en el texto de al lado.
  */
-export function CatalogCover({ trace, kind, cover, wide = false }: CatalogCoverProps) {
+export function CatalogCover({ trace, kind, cover }: CatalogCoverProps) {
   if (cover !== null) {
     return (
       <img
@@ -32,7 +30,7 @@ export function CatalogCover({ trace, kind, cover, wide = false }: CatalogCoverP
     );
   }
 
-  const [width, height] = wide ? [960, 540] : [800, 600];
+  const [width, height] = [800, 600];
   const map = mapCover(trace, width, height);
   const stroke = kind === 'journey' ? '#7fd1c4' : '#e8c37a';
   return (

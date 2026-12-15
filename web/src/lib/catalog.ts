@@ -16,12 +16,6 @@ export function entryWhen(entry: Pick<CatalogEntry, 'startDate' | 'days'>): stri
   return formatDays(entry.startDate, 1, entry.days);
 }
 
-/** El viaje que abre la portada es el primero que llega: la API ya lo manda el más reciente primero. */
-export function splitJourneys(catalog: Catalog): { featured: CatalogEntry | null; others: CatalogEntry[] } {
-  const [featured = null, ...others] = catalog.journeys;
-  return { featured, others };
-}
-
 export interface EntryCover {
   src: string;
   width: number;
@@ -34,6 +28,3 @@ export function entryCover(entry: Pick<CatalogEntry, 'coverSrc' | 'coverWidth' |
   if (entry.coverSrc === null || entry.coverWidth === null || entry.coverHeight === null) return null;
   return { src: entry.coverSrc, width: entry.coverWidth, height: entry.coverHeight, focus: entry.coverFocus };
 }
-
-/** `true` si no hay nada que enseñar. */
-export const isEmpty = (catalog: Catalog): boolean => catalog.journeys.length === 0 && catalog.templates.length === 0;
