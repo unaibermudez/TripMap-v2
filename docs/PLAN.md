@@ -672,3 +672,11 @@ que entra está en este plan; esto es lo que se descarta y por qué:
   (ninguna petición lleva el token en `Referer`) y revocar (la recarga da 404).
   Desviación: al sacar la inyección de `TripPageController` el test de «cualquier otra
   ruta cae en el index» deja de usar `/s/token`, que ya tiene su controlador.
+- **Portada con imagen de viaje** (2026-12-15) La portada del catálogo parecía un esquema, no
+  un viaje. Ahora el viaje destacado es un banner con su foto a sangre y un degradado
+  para leer el texto, y cada tarjeta usa una foto o, si no la tiene (las plantillas), una
+  imagen de satélite de la zona (el servicio de Esri que ya usa el visor) con la ruta
+  encima. `GET /public/catalog` añade `coverSrc`, `coverWidth`, `coverHeight` y
+  `coverFocus`: la primera foto apaisada de la parada con más fotos. Van aplanados
+  porque springdoc no describe bien un objeto nulable. Desviación: las tarjetas sin
+  foto piden una imagen a Esri en el navegador (la CSP ya permite `img-src https:`).

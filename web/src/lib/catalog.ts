@@ -22,5 +22,18 @@ export function splitJourneys(catalog: Catalog): { featured: CatalogEntry | null
   return { featured, others };
 }
 
+export interface EntryCover {
+  src: string;
+  width: number;
+  height: number;
+  focus: string | null;
+}
+
+/** La foto de la tarjeta, o `null` si el viaje no tiene (la API la manda aplanada en cuatro campos). */
+export function entryCover(entry: Pick<CatalogEntry, 'coverSrc' | 'coverWidth' | 'coverHeight' | 'coverFocus'>): EntryCover | null {
+  if (entry.coverSrc === null || entry.coverWidth === null || entry.coverHeight === null) return null;
+  return { src: entry.coverSrc, width: entry.coverWidth, height: entry.coverHeight, focus: entry.coverFocus };
+}
+
 /** `true` si no hay nada que enseñar. */
 export const isEmpty = (catalog: Catalog): boolean => catalog.journeys.length === 0 && catalog.templates.length === 0;

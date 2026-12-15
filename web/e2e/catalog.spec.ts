@@ -13,7 +13,7 @@ const ISLANDIA = {
 };
 
 const TEMPLATES = [
-  { id: 't1', slug: 'ring-road-8-dias', title: 'Ring Road en 8 días', description: null, startDate: null, days: 8, stops: 22, chapters: 4, trace: [[-21.9, 64.1], [-19.0, 63.4], [-15.2, 64.25], [-18.1, 65.7]] },
+  { id: 't1', slug: 'ring-road-8-dias', title: 'Ring Road en 8 días', description: null, startDate: null, days: 8, stops: 22, chapters: 4, coverSrc: '/photos/islandia/thingvellir-1.jpg', coverWidth: 1600, coverHeight: 900, coverFocus: null, trace: [[-21.9, 64.1], [-19.0, 63.4], [-15.2, 64.25], [-18.1, 65.7]] },
   { id: 't2', slug: 'dolomitas', title: 'Dolomitas en 5 días', description: null, startDate: null, days: 5, stops: 14, chapters: 3, trace: [[11.8, 46.5], [11.7, 46.6], [11.4, 46.5]] },
 ];
 

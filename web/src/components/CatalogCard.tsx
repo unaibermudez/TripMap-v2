@@ -1,6 +1,6 @@
 import { Link } from 'react-router';
 import { CatalogCover } from '@/components/CatalogCover';
-import { entryStats, entryWhen, type CatalogEntry } from '@/lib/catalog';
+import { entryCover, entryStats, entryWhen, type CatalogEntry } from '@/lib/catalog';
 
 export const tagClass = 'inline-block rounded-[6px] border px-2 py-0.5 font-mono text-[11px] tracking-[0.1em] uppercase';
 
@@ -30,8 +30,8 @@ export function CatalogCard({ entry, kind, onDuplicate }: { entry: CatalogEntry;
         to={`/t/${entry.slug}`}
         className="relative block aspect-[4/3] overflow-hidden rounded-2xl border border-hairline transition-colors group-hover:border-white/25"
       >
-        <CatalogCover trace={entry.trace} kind={kind} />
-        <span className="absolute top-2.5 left-2.5 bg-basalt/85">
+        <CatalogCover trace={entry.trace} kind={kind} cover={entryCover(entry)} />
+        <span className="absolute top-2.5 left-2.5 rounded-[6px] bg-basalt/85">
           <KindTag kind={kind} />
         </span>
       </Link>

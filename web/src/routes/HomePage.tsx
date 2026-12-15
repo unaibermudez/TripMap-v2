@@ -5,7 +5,7 @@ import { CatalogCard, KindTag, Stats } from '@/components/CatalogCard';
 import { CatalogCover } from '@/components/CatalogCover';
 import { useDuplicate } from '@/components/DuplicateFlow';
 import { SiteHeader, linkClass } from '@/components/SiteHeader';
-import { entryWhen, isEmpty, splitJourneys, type Catalog } from '@/lib/catalog';
+import { entryCover, entryWhen, isEmpty, splitJourneys, type Catalog } from '@/lib/catalog';
 
 /** El catálogo, o `null` si no se ha podido leer: la portada sigue sirviendo, sin viajes. */
 export async function loader({ request }: LoaderFunctionArgs): Promise<Catalog | null> {
@@ -52,22 +52,29 @@ export function HomePage() {
           <>
             <h1 className="sr-only">TripMap: viajes contados sobre un mapa</h1>
             {featured === null ? null : (
-              <article className="plate grid overflow-hidden rounded-2xl md:grid-cols-[1fr_1.1fr]">
-                <div className="flex flex-col justify-center gap-3 px-7 py-8">
+              <article className="relative isolate flex min-h-[35rem] overflow-hidden rounded-2xl border border-hairline md:min-h-[31rem]">
+                <div className="absolute inset-0 -z-20" aria-hidden="true">
+                  <CatalogCover trace={featured.trace} kind="journey" cover={entryCover(featured)} wide />
+                </div>
+                <div
+                  className="absolute inset-0 -z-10 bg-[linear-gradient(to_top,rgb(12_18_21/0.97),rgb(12_18_21/0.82)_40%,rgb(12_18_21/0.05)_78%)] md:bg-[linear-gradient(to_right,rgb(12_18_21/0.94),rgb(12_18_21/0.62)_45%,rgb(12_18_21/0.05)_85%)]"
+                  aria-hidden="true"
+                />
+                <div className="mt-auto flex flex-col gap-3 p-7 md:my-auto md:max-w-[36rem] md:p-11">
                   <div>
-                    <KindTag kind="journey" />
+                    <span className="inline-block rounded-[6px] bg-basalt/60">
+                      <KindTag kind="journey" />
+                    </span>
                   </div>
-                  <h2 className="font-serif text-[clamp(2rem,4vw,2.9rem)] leading-[1.05] font-medium text-title">{featured.title}</h2>
-                  <p className="max-w-[44ch] text-body">{featured.description ?? entryWhen(featured)}</p>
+                  <h2 className="font-serif text-[clamp(2.4rem,5vw,3.8rem)] leading-[1.02] font-medium text-title">{featured.title}</h2>
+                  <p className="max-w-[44ch] text-[17px] text-ui">{featured.description ?? entryWhen(featured)}</p>
+                  <p className="font-mono text-xs tracking-[0.04em] text-secondary-strong">{entryWhen(featured)}</p>
                   <Stats entry={featured} />
-                  <div className="mt-1">
-                    <Link to={`/t/${featured.slug}`} className="inline-block rounded-[10px] bg-title px-4 py-2.5 text-sm font-semibold text-basalt hover:bg-white">
+                  <div className="mt-2">
+                    <Link to={`/t/${featured.slug}`} className="inline-block rounded-[10px] bg-title px-5 py-3 text-sm font-semibold text-basalt hover:bg-white">
                       Abrir el viaje
                     </Link>
                   </div>
-                </div>
-                <div className="order-first min-h-52 md:order-none md:min-h-72" aria-hidden="true">
-                  <CatalogCover trace={featured.trace} kind="journey" />
                 </div>
               </article>
             )}

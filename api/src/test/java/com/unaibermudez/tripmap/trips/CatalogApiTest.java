@@ -51,6 +51,10 @@ class CatalogApiTest {
         assertThat(body.<Integer>read("$.journeys[" + at + "].stops")).isEqualTo(30);
         assertThat(body.<Integer>read("$.journeys[" + at + "].chapters")).isEqualTo(6);
         assertThat(body.<Integer>read("$.journeys[" + at + "].days")).isEqualTo(11);
+        // La foto de la tarjeta es una apaisada de la parada con más fotos (Þingvellir, con seis).
+        assertThat(body.<String>read("$.journeys[" + at + "].coverSrc")).isEqualTo("/photos/islandia/thingvellir-1.jpg");
+        assertThat(body.<Integer>read("$.journeys[" + at + "].coverWidth"))
+                .isGreaterThan(body.<Integer>read("$.journeys[" + at + "].coverHeight"));
         assertThat(body.<List<List<Double>>>read("$.journeys[" + at + "].trace")).hasSize(30)
                 .allSatisfy(point -> assertThat(point).hasSize(2));
     }
@@ -77,6 +81,7 @@ class CatalogApiTest {
         assertThat(body.<Integer>read("$.templates[" + at + "].days")).isEqualTo(3);
         assertThat(body.<Integer>read("$.templates[" + at + "].stops")).isEqualTo(3);
         assertThat(body.<Integer>read("$.templates[" + at + "].chapters")).isEqualTo(1);
+        assertThat(body.<Object>read("$.templates[" + at + "].coverSrc")).isNull();
     }
 
     @Test

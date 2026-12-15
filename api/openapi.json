@@ -60,6 +60,22 @@
             "format" : "int32",
             "type" : "integer"
           },
+          "coverFocus" : {
+            "description" : "Punto de interés de la foto, `x% y%`.",
+            "type" : [ "string", "null" ]
+          },
+          "coverHeight" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "coverSrc" : {
+            "description" : "Una foto del viaje; nulo si no tiene (las plantillas).",
+            "type" : [ "string", "null" ]
+          },
+          "coverWidth" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
           "days" : {
             "description" : "El último día del viaje.",
             "format" : "int32",
@@ -99,7 +115,7 @@
             "type" : "array"
           }
         },
-        "required" : [ "chapters", "days", "description", "id", "slug", "startDate", "stops", "title", "trace" ],
+        "required" : [ "chapters", "coverFocus", "coverHeight", "coverSrc", "coverWidth", "days", "description", "id", "slug", "startDate", "stops", "title", "trace" ],
         "type" : "object"
       },
       "ChapterDoc" : {
