@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { coverPath } from '@/lib/catalogCover';
+import { coverPath, mapCover } from '@/lib/catalogCover';
 
 describe('coverPath', () => {
   it('no dibuja nada sin puntos', () => {
@@ -79,5 +79,61 @@ describe('coverPath', () => {
 
   it('descarta las posiciones mal formadas', () => {
     expect(coverPath([[1], [2]], 100, 100)).toBeNull();
+  });
+});
+
+describe('mapCover', () => {
+  const ICELAND = [
+    [-22.5, 64],
+    [-19, 63.4],
+    [-15.2, 64.25],
+    [-18.1, 65.7],
+  ];
+
+  it('no dibuja nada sin puntos', () => {
+    expect(mapCover([], 800, 600)).toBeNull();
+  });
+
+  it('pide a Esri una imagen del tamaño del dibujo, en Web Mercator', () => {
+    const cover = mapCover(ICELAND, 800, 600);
+    expect(cover?.imageUrl).toContain('World_Imagery/MapServer/export');
+    expect(cover?.imageUrl).toContain('bboxSR=3857&imageSR=3857&size=800,600');
+  });
+
+  it('la zona pedida tiene la proporción del dibujo, para que la imagen no se deforme', () => {
+    for (const [w, h] of [[800, 600], [960, 540], [400, 600]] as const) {
+      const match = /bbox=(-?\d+),(-?\d+),(-?\d+),(-?\d+)/.exec(mapCover(ICELAND, w, h)?.imageUrl ?? '');
+      const [west, south, east, north] = (match?.slice(1) ?? []).map(Number) as [number, number, number, number];
+      expect((east - west) / (north - south)).toBeCloseTo(w / h, 2);
+    }
+  });
+
+  it('todas las paradas caen dentro del dibujo, con margen', () => {
+    const cover = mapCover(ICELAND, 800, 600);
+    const numbers = (cover?.d.match(/-?\d+(\.\d+)?/g) ?? []).map(Number);
+    for (let i = 0; i < numbers.length; i += 2) {
+      expect(numbers[i]).toBeGreaterThan(0);
+      expect(numbers[i]).toBeLessThan(800);
+      expect(numbers[i + 1]).toBeGreaterThan(0);
+      expect(numbers[i + 1]).toBeLessThan(600);
+    }
+  });
+
+  it('un viaje de un solo lugar no se pide a escala de calle', () => {
+    const match = /bbox=(-?\d+),(-?\d+),(-?\d+),(-?\d+)/.exec(mapCover([[-2.93, 43.26]], 800, 600)?.imageUrl ?? '');
+    const [west, , east] = (match?.slice(1) ?? []).map(Number) as [number, number, number, number];
+    expect(east - west).toBeGreaterThanOrEqual(120_000);
+  });
+
+  it('el norte queda arriba', () => {
+    const cover = mapCover(
+      [
+        [0, 10],
+        [0, 20],
+      ],
+      800,
+      600,
+    );
+    expect(cover?.start[1]).toBeGreaterThan(300);
   });
 });

@@ -395,6 +395,14 @@ export interface components {
         CatalogEntry: {
             /** Format: int32 */
             chapters: number;
+            /** @description Punto de interés de la foto, `x% y%`. */
+            coverFocus: string | null;
+            /** Format: int32 */
+            coverHeight: number | null;
+            /** @description Una foto del viaje; nulo si no tiene (las plantillas). */
+            coverSrc: string | null;
+            /** Format: int32 */
+            coverWidth: number | null;
             /**
              * Format: int32
              * @description El último día del viaje.

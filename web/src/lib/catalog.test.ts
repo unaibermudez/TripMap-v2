@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { entryStats, entryWhen, isEmpty, splitJourneys, type Catalog, type CatalogEntry } from '@/lib/catalog';
+import { entryCover, entryStats, entryWhen, isEmpty, splitJourneys, type Catalog, type CatalogEntry } from '@/lib/catalog';
 
 function entry(overrides: Partial<CatalogEntry>): CatalogEntry {
-  return { id: 'e', slug: 'e', title: 'E', description: null, startDate: null, days: 8, stops: 22, chapters: 4, trace: [], ...overrides };
+  return { id: 'e', slug: 'e', title: 'E', description: null, startDate: null, days: 8, stops: 22, chapters: 4, trace: [], coverSrc: null, coverWidth: null, coverHeight: null, coverFocus: null, ...overrides };
 }
 
 describe('entryStats', () => {
@@ -40,5 +40,20 @@ describe('isEmpty', () => {
   it('solo es vacío sin viajes ni plantillas', () => {
     expect(isEmpty({ journeys: [], templates: [] })).toBe(true);
     expect(isEmpty({ journeys: [], templates: [entry({})] })).toBe(false);
+  });
+});
+
+describe('entryCover', () => {
+  it('junta los cuatro campos en una foto', () => {
+    expect(entryCover(entry({ coverSrc: '/photos/a.jpg', coverWidth: 1600, coverHeight: 900, coverFocus: '50% 40%' }))).toEqual({
+      src: '/photos/a.jpg',
+      width: 1600,
+      height: 900,
+      focus: '50% 40%',
+    });
+  });
+
+  it('sin foto no hay portada de foto', () => {
+    expect(entryCover(entry({}))).toBeNull();
   });
 });

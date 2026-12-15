@@ -26,6 +26,10 @@ class CatalogService {
     /** Entradas por grupo: el catálogo no tiene paginación, así que se acota. */
     static final int MAX_ENTRIES = 24;
 
+    /** La foto de una tarjeta; en la API va aplanada en la entrada porque OpenAPI no tiene un objeto nulable. */
+    record Cover(String src, int width, int height, String focus) {
+    }
+
     @Schema(name = "CatalogEntry", description = "Un viaje destacado, con lo justo para pintar su tarjeta.")
     record CatalogEntry(
             @Schema(requiredMode = RequiredMode.REQUIRED) UUID id,
@@ -37,6 +41,12 @@ class CatalogService {
             @Schema(requiredMode = RequiredMode.REQUIRED, description = "El último día del viaje.") int days,
             @Schema(requiredMode = RequiredMode.REQUIRED) int stops,
             @Schema(requiredMode = RequiredMode.REQUIRED) int chapters,
+            @Schema(requiredMode = RequiredMode.REQUIRED, nullable = true,
+                    description = "Una foto del viaje; nulo si no tiene (las plantillas).") String coverSrc,
+            @Schema(requiredMode = RequiredMode.REQUIRED, nullable = true) Integer coverWidth,
+            @Schema(requiredMode = RequiredMode.REQUIRED, nullable = true) Integer coverHeight,
+            @Schema(requiredMode = RequiredMode.REQUIRED, nullable = true,
+                    description = "Punto de interés de la foto, `x% y%`.") String coverFocus,
             @Schema(requiredMode = RequiredMode.REQUIRED,
                     description = "Posiciones [lng, lat] de las paradas en orden, como mucho "
                             + MAX_TRACE_POINTS + ".") List<List<Double>> trace) {
@@ -73,9 +83,25 @@ class CatalogService {
         List<Stop> stops = trip.getChapters().stream().flatMap(chapter -> chapter.getStops().stream()).toList();
         int days = stops.stream().mapToInt(stop -> stop.getDayEnd() != null ? stop.getDayEnd() : stop.getDayStart())
                 .max().orElse(0);
+        Cover cover = cover(stops);
         return new CatalogEntry(trip.getId(), trip.getSlug(), trip.getTitle(), trip.getDescription(),
                 trip.getStartDate(), days, stops.size(), trip.getChapters().size(),
+                cover == null ? null : cover.src(), cover == null ? null : cover.width(),
+                cover == null ? null : cover.height(), cover == null ? null : cover.focus(),
                 trace(stops.stream().map(Stop::getPoint).toList(), MAX_TRACE_POINTS));
+    }
+
+    /**
+     * La foto de la tarjeta: la primera apaisada de la parada con más fotos, que suele ser el lugar más
+     * fotografiado y no un aeropuerto; si no hay ninguna apaisada, la primera que haya. Sin fotos, nulo.
+     */
+    static Cover cover(List<Stop> stops) {
+        List<Stop> withPhotos = stops.stream().filter(stop -> !stop.getPhotos().isEmpty())
+                .sorted(Comparator.comparingInt((Stop stop) -> -stop.getPhotos().size())
+                        .thenComparingInt(Stop::getPosition)).toList();
+        return withPhotos.stream().flatMap(stop -> stop.getPhotos().stream()).filter(p -> p.width() > p.height())
+                .findFirst().or(() -> withPhotos.stream().flatMap(stop -> stop.getPhotos().stream()).findFirst())
+                .map(p -> new Cover(p.src(), p.width(), p.height(), p.focus())).orElse(null);
     }
 
     /** Hasta {@code max} puntos repartidos por igual, siempre con el primero y el último. */

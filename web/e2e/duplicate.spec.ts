@@ -11,7 +11,7 @@ template.startDate = null;
 
 const CATALOG = {
   journeys: [],
-  templates: [{ id: 'tpl-1', slug: 'ring-road-8-dias', title: 'Ring Road en 8 días', description: null, startDate: null, days: 11, stops: 30, chapters: 6, trace: [[-21.9, 64.1], [-19, 63.4], [-15.2, 64.25]] }],
+  templates: [{ id: 'tpl-1', slug: 'ring-road-8-dias', title: 'Ring Road en 8 días', description: null, startDate: null, days: 11, stops: 30, chapters: 6, coverSrc: null, coverWidth: null, coverHeight: null, coverFocus: null, trace: [[-21.9, 64.1], [-19, 63.4], [-15.2, 64.25]] }],
 };
 
 const NEW_TRIP = {
