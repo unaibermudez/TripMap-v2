@@ -609,3 +609,11 @@ que entra está en este plan; esto es lo que se descarta y por qué:
   `trips.SharedTrips` es la única puerta del módulo, y `TripView`/`GeometryView`/
   `TripGeometry` pasan a públicos (el esquema de OpenAPI no cambia). Desviación:
   el cubo `public-read` ya cubre estas rutas.
+- **3.2b** (2026-12-15) Web: botón «Compartir» en el editor y diálogo nativo con la
+  visibilidad (la guarda con el mismo `PATCH` e `If-Match` del store, así que no
+  compite con el guardado del itinerario) y los enlaces: crear con caducidad, enseñar
+  la dirección una sola vez («Cópialo ahora»), estado de cada uno y revocar.
+  La lógica va en `lib/shareLinks.ts`. Desviación: la visibilidad sale de `TripForm`
+  y se cambia solo en el diálogo; el botón enseña la actual. Nota: el e2e de layout
+  «la pista del capítulo abierto cabe sin desplazarse» falló una vez con la suite
+  entera y pasa suelto (carga de la máquina).

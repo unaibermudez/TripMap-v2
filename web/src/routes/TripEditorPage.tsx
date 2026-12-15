@@ -6,9 +6,11 @@ import { ChapterList } from '@/components/editor/ChapterList';
 import { EditorMap } from '@/components/editor/EditorMap';
 import { EditorStoreProvider } from '@/components/editor/EditorStoreProvider';
 import { LeaveGuard, SaveControls } from '@/components/editor/SaveControls';
+import { ShareDialog } from '@/components/editor/ShareDialog';
 import { TripForm } from '@/components/editor/TripForm';
 import { MessagePage } from '@/components/MessagePage';
 import { linkClass } from '@/components/SiteHeader';
+import { visibilityLabel } from '@/lib/tripList';
 import { initAuth, useAuth } from '@/lib/auth';
 import type { ItineraryDocument } from '@/lib/editor';
 import type { TripDetails } from '@/lib/tripPatch';
@@ -47,7 +49,9 @@ export async function loader({ params, request }: LoaderFunctionArgs): Promise<L
 export function TripEditorPage() {
   const { id = '' } = useParams();
   const { trip, document, version } = useLoaderData<LoadedEditor>();
-  const [title, setTitle] = useState(trip.title);
+  // Lo último que se sabe del viaje en el servidor: lo cambian el formulario y el diálogo de compartir.
+  const [current, setCurrent] = useState(trip);
+  const [sharing, setSharing] = useState(false);
   const itinerary = useMemo(() => itineraryApi(id), [id]);
 
   return (
@@ -59,20 +63,24 @@ export function TripEditorPage() {
             <Link to="/mis-viajes" className={linkClass}>
               Volver a Mis viajes
             </Link>
-            <h1 className="font-serif text-2xl font-medium text-title">{title}</h1>
+            <h1 className="font-serif text-2xl font-medium text-title">{current.title}</h1>
           </div>
           <div className="flex flex-wrap items-center gap-4">
             {/* Con cambios sin guardar, LeaveGuard pregunta antes de salir. */}
             <Link to={`/mis-viajes/${id}/ver`} className={linkClass}>
               Ver en el visor
             </Link>
+            <button type="button" className={linkClass} onClick={() => setSharing(true)}>
+              Compartir <span className="text-muted">· {visibilityLabel(current.visibility)}</span>
+            </button>
             <SaveControls api={itinerary} />
           </div>
         </header>
         <LeaveGuard />
+        <ShareDialog trip={current} open={sharing} onClose={() => setSharing(false)} onTripChange={setCurrent} />
         <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
           <div className="thin-scroll flex flex-col gap-6 overflow-y-auto px-6 py-6 lg:w-[28rem] lg:shrink-0 xl:w-[34rem]">
-            <TripForm trip={trip} onSaved={(saved) => setTitle(saved.title)} />
+            <TripForm trip={trip} onSaved={setCurrent} />
             <ChapterList />
           </div>
           <div data-testid="editor-map-slot" className="min-h-64 flex-1 border-t border-hairline lg:min-h-0 lg:border-t-0 lg:border-l">
