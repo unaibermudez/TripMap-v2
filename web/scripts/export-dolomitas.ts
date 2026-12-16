@@ -1,7 +1,8 @@
 /**
  * Genera la primera plantilla del catálogo, «Dolomitas en 5 días»
  * (`api/src/main/resources/seed/dolomitas-5-dias.json`): un itinerario sin
- * fechas, sin fotos y sin geometrías de carretera (el visor dibuja curvas).
+ * fechas y sin fotos. Los tramos llevan su carretera real, pedida a OSRM al
+ * generar (hace falta red); sin ella el visor dibujaría curvas.
  * Pocas paradas y cuidadas: cada texto dice qué es el sitio y una cosa práctica
  * para ir. Los textos son informativos y están escritos aquí.
  *
@@ -159,6 +160,45 @@ const input: TripInput = {
 // Falla si la plantilla no cumple las reglas del loader.
 const trip = loadTrip(input);
 
+const OSRM = 'https://router.project-osrm.org/route/v1/driving';
+// Metros mínimos entre puntos: la ruta completa de OSRM trae más detalle del que se ve.
+const MIN_STEP_M = 25;
+
+/** Distancia aproximada en metros entre dos posiciones `[lng, lat]`. */
+function metres(a: number[], b: number[]): number {
+  const dLat = ((b[1] ?? 0) - (a[1] ?? 0)) * 111_320;
+  const dLng = ((b[0] ?? 0) - (a[0] ?? 0)) * 111_320 * Math.cos((((a[1] ?? 0) + (b[1] ?? 0)) / 2) * (Math.PI / 180));
+  return Math.hypot(dLat, dLng);
+}
+
+/** La carretera entre dos paradas, con los extremos clavados en sus coordenadas. */
+async function roadBetween(from: number[], to: number[]): Promise<number[][]> {
+  const url = `${OSRM}/${from.join(',')};${to.join(',')}?overview=full&geometries=geojson`;
+  const response = await fetch(url, { headers: { 'User-Agent': 'tripmap-seed-export' } });
+  if (!response.ok) throw new Error(`OSRM respondió ${response.status} para ${url}`);
+  const body = (await response.json()) as { code: string; routes?: { geometry: { coordinates: number[][] } }[] };
+  const line = body.routes?.[0]?.geometry.coordinates;
+  if (body.code !== 'Ok' || line === undefined) throw new Error(`OSRM no encontró ruta para ${url}`);
+  const kept = [from];
+  for (const point of line.slice(1, -1)) {
+    const last = kept[kept.length - 1];
+    if (last !== undefined && metres(last, point) >= MIN_STEP_M) kept.push([Number(point[0]?.toFixed(5)), Number(point[1]?.toFixed(5))]);
+  }
+  kept.push(to);
+  return kept;
+}
+
+const stops = input.chapters.flatMap((chapter) => chapter.stops);
+const geometries: { stopId: string; source: 'OSRM'; coordinates: number[][] }[] = [];
+for (let i = 1; i < stops.length; i++) {
+  const previous = stops[i - 1];
+  const stop = stops[i];
+  if (previous === undefined || stop === undefined) continue;
+  geometries.push({ stopId: uuidV5(`${SLUG}/${stop.id}`, NAMESPACE), source: 'OSRM', coordinates: await roadBetween(previous.coords, stop.coords) });
+  // El servidor público de OSRM pide no pasar de una petición por segundo.
+  await new Promise((resolve) => setTimeout(resolve, 1100));
+}
+
 const seed = {
   trip: { slug: SLUG, title: input.title, description: DESCRIPTION, kind: 'TEMPLATE', startDate: null, visibility: 'PUBLIC', featured: true },
   itinerary: {
@@ -182,9 +222,9 @@ const seed = {
       })),
     })),
   },
-  geometries: [],
+  geometries,
 };
 
 mkdirSync(dirname(out), { recursive: true });
 writeFileSync(out, `${JSON.stringify(seed, null, 2)}\n`);
-console.log(`${out}: ${trip.chapters.length} capítulos, ${trip.stops.length} paradas`);
+console.log(`${out}: ${trip.chapters.length} capítulos, ${trip.stops.length} paradas, ${geometries.length} tramos`);

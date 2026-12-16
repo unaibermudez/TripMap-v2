@@ -7,6 +7,7 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -28,7 +29,9 @@ import tools.jackson.databind.json.JsonMapper;
  * Carga los viajes de {@link #SEEDS} al arrancar: Islandia y la primera
  * plantilla del catálogo. Los genera {@code web/scripts/export-islandia.ts} y
  * {@code web/scripts/export-dolomitas.ts}. Es idempotente por slug: si ya
- * existe no toca nada, así que sirve en cada arranque. Se desactiva con
+ * existe no toca el viaje, salvo para añadirle los tramos de carretera de la
+ * semilla que le falten (así Dolomitas, sembrada sin ellos, los recibe sin
+ * borrar nada). Sirve en cada arranque. Se desactiva con
  * {@code tripmap.seed.islandia=false} (el nombre es de cuando solo estaba
  * Islandia).
  */
@@ -72,6 +75,7 @@ class TripSeeder implements ApplicationRunner {
             Seed seed = read(file);
             Boolean created = tx.execute(status -> {
                 if (trips.existsBySlug(seed.trip().slug())) {
+                    backfillRoutes(seed);
                     return false;
                 }
                 insert(seed);
@@ -119,15 +123,51 @@ class TripSeeder implements ApplicationRunner {
                 }
                 SeedGeometry geometry = geometries.get(doc.id());
                 if (geometry != null && previous != null) {
-                    segments.add(new RouteSegment(doc.id(), WGS84.createLineString(geometry.coordinates().stream()
-                            .map(c -> new Coordinate(c.get(0), c.get(1))).toArray(Coordinate[]::new)),
-                            geometry.source(), RouteSegment.inputHash(previous, doc), now));
+                    segments.add(segment(geometry, previous, doc, now));
                 }
                 previous = doc;
             }
         }
         trips.saveAndFlush(trip);
         routeSegments.saveAll(segments);
+    }
+
+    /** Añade los tramos de la semilla que el viaje ya guardado no tiene; los que tiene, los respeta. */
+    private void backfillRoutes(Seed seed) {
+        Trip trip = trips.findBySlug(seed.trip().slug()).orElse(null);
+        if (trip == null || seed.geometries().isEmpty()) {
+            return;
+        }
+        Set<UUID> stored = trip.getChapters().stream().flatMap(c -> c.getStops().stream()).map(Stop::getId)
+                .collect(Collectors.toSet());
+        Set<UUID> withRoute = routeSegments.findByTripId(trip.getId()).stream().map(RouteSegment::getStopId)
+                .collect(Collectors.toSet());
+        Map<UUID, SeedGeometry> geometries = seed.geometries().stream()
+                .collect(Collectors.toMap(SeedGeometry::stopId, Function.identity()));
+        List<RouteSegment> missing = new ArrayList<>();
+        Instant now = Instant.now();
+        ItineraryDocument.StopDoc previous = null;
+        for (ItineraryDocument.ChapterDoc chapter : seed.itinerary().chapters()) {
+            for (ItineraryDocument.StopDoc doc : chapter.stops()) {
+                SeedGeometry geometry = geometries.get(doc.id());
+                if (geometry != null && previous != null && stored.contains(doc.id())
+                        && !withRoute.contains(doc.id())) {
+                    missing.add(segment(geometry, previous, doc, now));
+                }
+                previous = doc;
+            }
+        }
+        if (!missing.isEmpty()) {
+            routeSegments.saveAll(missing);
+            log.info("Viaje '{}': {} tramos de carretera añadidos", seed.trip().slug(), missing.size());
+        }
+    }
+
+    private static RouteSegment segment(SeedGeometry geometry, ItineraryDocument.StopDoc from,
+            ItineraryDocument.StopDoc to, Instant now) {
+        return new RouteSegment(to.id(), WGS84.createLineString(geometry.coordinates().stream()
+                .map(c -> new Coordinate(c.get(0), c.get(1))).toArray(Coordinate[]::new)),
+                geometry.source(), RouteSegment.inputHash(from, to), now);
     }
 
     private static Point point(List<Double> lngLat) {
