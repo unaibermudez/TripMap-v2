@@ -687,3 +687,10 @@ que entra está en este plan; esto es lo que se descarta y por qué:
   `web/scripts/export-dolomitas.ts` (`npm run export:dolomitas`). El changelog
   `3.7-quita-ring-road` borra la plantilla antigua de la base de datos (con test); la nueva
   la carga el seeder al arrancar. **Los textos siguen siendo un borrador por revisar.**
+- **4.1** (2026-12-16) Cola de trabajos en el módulo nuevo `jobs`: tabla `job`,
+  `JobQueue.enqueue` en la transacción en curso, un `JobHandler` por tipo,
+  reclamación con `FOR UPDATE SKIP LOCKED`, cinco intentos con espera creciente y
+  estado `DEAD`, y recuperación de un `RUNNING` de hace más de cinco minutos.
+  Desviación: se adelanta a M4 porque M7 (rutas) la necesita. En local con
+  `spring-boot:test-run` el sondeo está apagado (`tripmap.jobs.poll=false` de los
+  tests): para probar trabajos a mano, `TRIPMAP_JOBS_POLL=true`.

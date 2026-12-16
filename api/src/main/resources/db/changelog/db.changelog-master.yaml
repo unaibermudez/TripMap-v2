@@ -20,3 +20,5 @@ databaseChangeLog:
       file: db/changelog/3.2-share-link.sql
   - include:
       file: db/changelog/3.7-quita-ring-road.sql
+  - include:
+      file: db/changelog/4.1-job-queue.sql
