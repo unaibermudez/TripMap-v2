@@ -31,6 +31,8 @@ class OsrmClient {
         factory.setReadTimeout(properties.timeout());
         this.client = RestClient.builder().requestFactory(factory).baseUrl(properties.baseUrl())
                 .defaultHeader(HttpHeaders.USER_AGENT, properties.userAgent())
+                // Sin deflate: el de OSRM va sin cabecera zlib y Java no lo descomprime.
+                .defaultHeader(HttpHeaders.ACCEPT_ENCODING, "gzip")
                 .build();
         this.json = json;
         this.intervalNanos = properties.minInterval().toNanos();
@@ -52,7 +54,8 @@ class OsrmClient {
                         throw new IOException("OSRM respondió " + response.getStatusCode().value());
                     });
         } catch (RestClientException | java.io.UncheckedIOException e) {
-            throw new RoutingUnavailableException("OSRM no disponible: " + e.getClass().getSimpleName());
+            // La causa (timeout, DNS, TLS, código HTTP) es lo que dice qué ha pasado.
+            throw new RoutingUnavailableException("OSRM no disponible: " + e.getCause());
         }
         return parse(body);
     }

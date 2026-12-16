@@ -14,6 +14,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -24,7 +25,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @Tag(name = "itinerary", description = "El itinerario de un viaje como documento")
-@RequestMapping("/api/v1/trips/{id}/itinerary")
+@RequestMapping("/api/v1/trips/{id}")
 class ItineraryController {
 
     /**
@@ -49,12 +50,28 @@ class ItineraryController {
     }
 
     private final ItineraryService service;
+    private final PublicTripService views;
+    private final TripAccessPolicy policy;
 
-    ItineraryController(ItineraryService service) {
+    ItineraryController(ItineraryService service, PublicTripService views, TripAccessPolicy policy) {
         this.service = service;
+        this.views = views;
+        this.policy = policy;
     }
 
-    @GetMapping
+    @GetMapping(value = "/geometry", produces = "application/geo+json")
+    @Operation(operationId = "getTripGeometry", summary = "Los tramos de un viaje como GeoJSON",
+            description = "Como la pública, pero para quien puede leer el viaje aunque sea privado.")
+    @ApiResponse(responseCode = "200", description = "La geometría", content = @Content(
+            mediaType = "application/geo+json", schema = @Schema(implementation = TripGeometry.class)))
+    @ApiResponse(responseCode = "404", description = "No existe o no lo puedes leer", content = @Content(
+            mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
+    @Transactional(readOnly = true)
+    public TripGeometry geometry(@PathVariable UUID id) {
+        return views.geometry(policy.requireReadable(id)).featureCollection();
+    }
+
+    @GetMapping("/itinerary")
     @Operation(operationId = "getItinerary", summary = "El itinerario de un viaje")
     @ApiResponse(responseCode = "200", description = "El documento, con la versión del viaje en el ETag",
             headers = @Header(name = HttpHeaders.ETAG, schema = @Schema(type = "string")), content = @Content(
@@ -65,7 +82,7 @@ class ItineraryController {
         return withEtag(service.get(id));
     }
 
-    @PutMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
+    @PutMapping(value = "/itinerary", consumes = MediaType.APPLICATION_JSON_VALUE)
     @Operation(operationId = "replaceItinerary", summary = "Sustituye el itinerario de un viaje",
             description = "El documento entero, aplicado por ids: una parada con un id que ya existe se "
                     + "actualiza, una nueva se crea y la que falta se borra. Los tramos calculados cuya llegada "

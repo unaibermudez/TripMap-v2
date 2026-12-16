@@ -117,10 +117,12 @@ class TripService {
     private final RouteSegmentRepository routeSegments;
     private final TripAccessPolicy policy;
     private final QuotaService quota;
+    private final RoadRoutes roads;
     private final TransactionTemplate transactions;
 
     TripService(TripRepository trips, RouteSegmentRepository routeSegments, TripAccessPolicy policy,
-            QuotaService quota, PlatformTransactionManager transactionManager) {
+            QuotaService quota, PlatformTransactionManager transactionManager, RoadRoutes roads) {
+        this.roads = roads;
         this.trips = trips;
         this.routeSegments = routeSegments;
         this.policy = policy;
@@ -217,6 +219,8 @@ class TripService {
             segments.add(copied);
         }
         routeSegments.saveAll(segments);
+        // La plantilla puede no tener todavía algún tramo.
+        roads.enqueueMissing(trip);
         return details(trip);
     }
 

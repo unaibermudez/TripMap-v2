@@ -700,3 +700,10 @@ que entra está en este plan; esto es lo que se descarta y por qué:
   La línea se adelgaza (25 m) y los extremos se clavan en las paradas. Se
   adelanta a M4 con M7. Pendiente para 7.2: aplazar el trabajo, sin gastar
   intentos, cuando la cuota del día esté agotada.
+- **7.2** (2026-12-16) Guardar o duplicar un viaje encola un trabajo `trips.route`
+  por cada tramo en coche o autobús sin carretera; al arrancar se encolan los de
+  los viajes ya guardados. Sin cuota, el trabajo se aplaza a mañana. Endpoint
+  nuevo `GET /api/v1/trips/{id}/geometry`: la vista del dueño no pedía
+  geometrías y un viaje privado nunca habría tenido carreteras. Probado contra el
+  OSRM real: hay que pedir solo `gzip`, porque su `deflate` no lo descomprime
+  Java.

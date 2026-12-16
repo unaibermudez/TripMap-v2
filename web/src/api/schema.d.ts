@@ -298,6 +298,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/trips/{id}/geometry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Los tramos de un viaje como GeoJSON
+         * @description Como la pública, pero para quien puede leer el viaje aunque sea privado.
+         */
+        get: operations["getTripGeometry"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/trips/{id}/itinerary": {
         parameters: {
             query?: never;
@@ -1477,6 +1497,37 @@ export interface operations {
             };
             /** @description El viaje no es una plantilla (`not-a-template`) */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    getTripGeometry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description La geometría */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/geo+json": components["schemas"]["TripGeometry"];
+                };
+            };
+            /** @description No existe o no lo puedes leer */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -19,15 +19,17 @@ export async function loader({ params, request }: LoaderFunctionArgs): Promise<L
     throw redirect(`/login?next=${encodeURIComponent(url.pathname + url.search)}`);
   }
   const path = { id: params['id'] ?? '' };
-  const [trip, itinerary] = await Promise.all([
+  const [trip, itinerary, geometry] = await Promise.all([
     api.GET('/api/v1/trips/{id}', { params: { path }, signal: request.signal }),
     api.GET('/api/v1/trips/{id}/itinerary', { params: { path }, signal: request.signal }),
+    api.GET('/api/v1/trips/{id}/geometry', { params: { path }, signal: request.signal }),
   ]);
   if (trip.response.status === 404 || itinerary.response.status === 404) throw data(null, { status: 404 });
   if (trip.data === undefined || itinerary.data === undefined) {
     throw new Error(`La API respondió ${trip.response.status} y ${itinerary.response.status}.`);
   }
-  return tripFromItinerary(trip.data, itinerary.data);
+  // Sin geometría el viaje se ve igual, con el spline.
+  return tripFromItinerary(trip.data, itinerary.data, geometry.data ?? { type: 'FeatureCollection', features: [] });
 }
 
 const MY_TRIPS = { to: '/mis-viajes', label: 'Volver a mis viajes' };
