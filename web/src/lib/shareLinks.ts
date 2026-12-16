@@ -39,7 +39,7 @@ export const statusLabel = (status: ShareLink['status']): string =>
 
 /** Un aviso sobre los enlaces según la visibilidad, o `null` si no hace falta. */
 export function linksNotice(visibility: TripVisibility): string | null {
-  if (visibility === 'PRIVATE') return 'Mientras el viaje sea privado, ningún enlace abre. Siguen guardados.';
+  if (visibility === 'PRIVATE') return 'Mientras el viaje sea privado, ningún enlace abre. Al crear uno, pasa a «Por enlace».';
   if (visibility === 'PUBLIC') return 'Con un viaje público no hace falta enlace; puedes crearlos para mandar uno con caducidad.';
   return null;
 }

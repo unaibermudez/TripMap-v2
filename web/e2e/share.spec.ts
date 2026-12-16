@@ -151,6 +151,9 @@ test.describe('compartir un viaje', () => {
     await expect(address).toHaveValue(new RegExp(`/s/${TOKEN}$`));
     await expect(dialog.getByText('Por seguridad no se vuelve a mostrar.')).toBeVisible();
     expect(server.creations).toEqual(['DAYS_30']);
+    // El viaje era privado: antes de crear el enlace ha pasado a «Por enlace».
+    expect(server.patches.map((patch) => patch.body)).toEqual([{ visibility: 'LINK' }]);
+    await expect(dialog.getByRole('radio', { name: /Por enlace/ })).toBeChecked();
     await expect(dialog.getByText('Activo')).toBeVisible();
 
     // Cerrar y volver a abrir: la lista sigue, la dirección no.

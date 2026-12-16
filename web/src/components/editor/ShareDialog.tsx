@@ -90,6 +90,15 @@ function ShareContent({ trip, onClose, onTripChange }: Omit<ShareDialogProps, 'o
     setWorking(true);
     setError(null);
     setCopied(false);
+    // El enlace de un viaje privado no abre: antes de crearlo, el viaje pasa a «Por enlace».
+    if (trip.visibility === 'PRIVATE') {
+      const outcome = await store.getState().saveTripDetails(tripApi(trip.id), { visibility: 'LINK' });
+      if (outcome !== null) onTripChange(outcome.trip);
+      if (outcome === null || outcome.trip.visibility === 'PRIVATE') {
+        setWorking(false);
+        return;
+      }
+    }
     const result = await links.create(expiry);
     if (result.ok) {
       setRevealed(result.data.token);
@@ -220,7 +229,7 @@ function ShareContent({ trip, onClose, onTripChange }: Omit<ShareDialogProps, 'o
               </option>
             ))}
           </select>
-          <button type="button" className={buttonClass} disabled={working} onClick={() => void createLink()}>
+          <button type="button" className={buttonClass} disabled={working || savingTrip} onClick={() => void createLink()}>
             Crear enlace
           </button>
         </div>
