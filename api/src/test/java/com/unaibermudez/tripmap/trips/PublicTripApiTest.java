@@ -54,6 +54,22 @@ class PublicTripApiTest {
     }
 
     @Test
+    void seedingAgainRestoresMissingRoadSegmentsWithoutTouchingTheTrip() throws Exception {
+        String sql = "SELECT count(*) FROM route_segment r JOIN stop s ON s.id = r.stop_id "
+                + "JOIN trip t ON t.id = s.trip_id WHERE t.slug = 'dolomitas-5-dias'";
+        UUID tripId = trips.findBySlug("dolomitas-5-dias").orElseThrow().getId();
+        assertThat(jdbc.queryForObject(sql, Integer.class)).isEqualTo(8);
+
+        jdbc.update("DELETE FROM route_segment WHERE stop_id IN (SELECT id FROM stop WHERE trip_id = ?)", tripId);
+        assertThat(jdbc.queryForObject(sql, Integer.class)).isZero();
+
+        seeder.run(new DefaultApplicationArguments());
+
+        assertThat(jdbc.queryForObject(sql, Integer.class)).isEqualTo(8);
+        assertThat(trips.findBySlug("dolomitas-5-dias").orElseThrow().getId()).isEqualTo(tripId);
+    }
+
+    @Test
     void returnsIslandiaWithItsItinerary() throws Exception {
         DocumentContext json = get("/api/v1/public/trips/islandia-2026");
 
