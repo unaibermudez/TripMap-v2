@@ -36,6 +36,7 @@ import tools.jackson.databind.json.JsonMapper;
  * Islandia).
  */
 @Component
+@org.springframework.core.annotation.Order(0)
 @ConditionalOnProperty(name = "tripmap.seed.islandia", havingValue = "true")
 class TripSeeder implements ApplicationRunner {
 

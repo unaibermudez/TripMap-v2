@@ -1705,6 +1705,48 @@
         "tags" : [ "trips" ]
       }
     },
+    "/api/v1/trips/{id}/geometry" : {
+      "get" : {
+        "description" : "Como la pública, pero para quien puede leer el viaje aunque sea privado.",
+        "operationId" : "getTripGeometry",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/geo+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TripGeometry"
+                }
+              }
+            },
+            "description" : "La geometría"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "No existe o no lo puedes leer"
+          }
+        },
+        "security" : [ {
+          "bearer" : [ ]
+        } ],
+        "summary" : "Los tramos de un viaje como GeoJSON",
+        "tags" : [ "itinerary" ]
+      }
+    },
     "/api/v1/trips/{id}/itinerary" : {
       "get" : {
         "operationId" : "getItinerary",

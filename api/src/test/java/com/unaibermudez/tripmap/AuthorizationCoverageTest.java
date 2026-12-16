@@ -220,6 +220,8 @@ class AuthorizationCoverageTest {
                 new Rule("DELETE /api/v1/trips/{id}/share-links/{linkId}", new Expect(401, 404, 404, 404),
                         new Expect(401, 404, 403, 404),
                         t -> mvc.delete().uri("/api/v1/trips/{id}/share-links/{linkId}", t.id(), UUID.randomUUID())),
+                new Rule("GET /api/v1/trips/{id}/geometry", readPrivate, readPublic,
+                        t -> mvc.get().uri("/api/v1/trips/{id}/geometry", t.id())),
                 new Rule("GET /api/v1/trips/{id}/itinerary", readPrivate, readPublic,
                         t -> mvc.get().uri("/api/v1/trips/{id}/itinerary", t.id())),
                 new Rule("PUT /api/v1/trips/{id}/itinerary", editPrivate, editPublic,

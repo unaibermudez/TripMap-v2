@@ -68,6 +68,11 @@ function viewerInput({ title, description, startDate }: TripHeader, itinerary: I
 /** Pasa la respuesta pública de la API al modelo del visor, que además valida el resultado. */
 export function tripFromApi(view: TripView, geometry: TripGeometry): LoadedTrip {
   const { input, slugById } = viewerInput(view, view.itinerary);
+  return { trip: loadTrip(input), geometries: geometryTable(geometry, slugById), kind: view.kind };
+}
+
+/** La geometría de la API, indexada por el slug de la parada de llegada. */
+function geometryTable(geometry: TripGeometry, slugById: ReadonlyMap<string, string>): GeometryTable {
   const geometries: GeometryTable = {};
   for (const feature of geometry.features) {
     const slug = slugById.get(feature.properties.stopId);
@@ -76,7 +81,7 @@ export function tripFromApi(view: TripView, geometry: TripGeometry): LoadedTrip 
     }
     geometries[slug] = feature.geometry.coordinates.map((position): Position => position);
   }
-  return { trip: loadTrip(input), geometries, kind: view.kind };
+  return geometries;
 }
 
 /**
@@ -84,7 +89,8 @@ export function tripFromApi(view: TripView, geometry: TripGeometry): LoadedTrip 
  * Va sin geometrías de carretera: cada tramo cae a su spline o a su arco.
  * Un itinerario sin paradas aún no se puede ver y da `null`.
  */
-export function tripFromItinerary(header: TripHeader, itinerary: ItineraryDocument): LoadedTrip | null {
+export function tripFromItinerary(header: TripHeader, itinerary: ItineraryDocument, geometry: TripGeometry): LoadedTrip | null {
   if (itinerary.chapters.every((chapter) => chapter.stops.length === 0)) return null;
-  return { trip: loadTrip(viewerInput(header, itinerary).input), geometries: {}, kind: 'JOURNEY' };
+  const { input, slugById } = viewerInput(header, itinerary);
+  return { trip: loadTrip(input), geometries: geometryTable(geometry, slugById), kind: 'JOURNEY' };
 }

@@ -80,9 +80,12 @@ class ItineraryService {
     private final JdbcTemplate jdbc;
     private final EntityManager entityManager;
     private final JsonMapper json;
+    private final RoadRoutes roads;
 
     ItineraryService(TripRepository trips, TripAccessPolicy policy, ItineraryValidator validator, JdbcTemplate jdbc,
-            EntityManager entityManager, JsonMapper json) {
+            EntityManager entityManager, JsonMapper json,
+            RoadRoutes roads) {
+        this.roads = roads;
         this.trips = trips;
         this.policy = policy;
         this.validator = validator;
@@ -120,6 +123,7 @@ class ItineraryService {
 
         entityManager.clear();
         Trip saved = trips.findById(tripId).orElseThrow();
+        roads.enqueueMissing(saved);
         return new Saved(ItineraryDocument.of(saved), saved.getVersion());
     }
 
@@ -201,7 +205,7 @@ class ItineraryService {
         jdbc.update("DELETE FROM chapter WHERE trip_id = ? AND NOT (id = ANY (?::uuid[]))", tripId,
                 chapterIds.toArray(String[]::new));
 
-        // Hasta M7 nadie recalcula: sin tramo guardado, el cliente dibuja el spline.
+        // Lo que se borra aquí lo vuelve a pedir RoadRoutes; mientras, el cliente dibuja el spline.
         String[] stale = segmentHashes.keySet().stream()
                 .filter(stopId -> !validSegments.contains(stopId))
                 .map(UUID::toString)
