@@ -9,7 +9,7 @@ import { LeaveGuard, SaveControls } from '@/components/editor/SaveControls';
 import { ShareDialog } from '@/components/editor/ShareDialog';
 import { TripForm } from '@/components/editor/TripForm';
 import { MessagePage } from '@/components/MessagePage';
-import { linkClass } from '@/components/SiteHeader';
+import { SiteHeader, linkClass } from '@/components/SiteHeader';
 import { visibilityLabel } from '@/lib/tripList';
 import { initAuth, useAuth } from '@/lib/auth';
 import type { ItineraryDocument } from '@/lib/editor';
@@ -58,6 +58,7 @@ export function TripEditorPage() {
     // La `key` remonta el store al cambiar de viaje: hay un store por viaje.
     <EditorStoreProvider key={id} document={document} version={version}>
       <div className="flex h-full flex-col">
+        <SiteHeader />
         <header className="flex flex-wrap items-center justify-between gap-3 border-b border-hairline px-6 py-3">
           <div className="flex flex-col gap-1">
             <Link to="/mis-viajes" className={linkClass}>

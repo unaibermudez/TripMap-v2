@@ -29,7 +29,12 @@ function Menu() {
       <button
         type="button"
         className={linkClass}
-        onClick={() => void logout().then(() => navigate('/'))}
+        onClick={async () => {
+          // Primero salir de la página: si el editor tiene cambios sin guardar, frena la
+          // navegación y la sesión no se cierra.
+          await navigate('/');
+          if (window.location.pathname === '/') await logout();
+        }}
       >
         Salir
       </button>
