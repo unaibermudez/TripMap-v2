@@ -49,7 +49,8 @@ class ItineraryValidatorTest {
             assertThat(trip.get("featured").asBoolean()).isTrue();
             assertThat(trip.get("startDate").isNull()).isTrue();
             assertThat(trip.get("description").asString()).isNotBlank();
-            assertThat(seed.get("geometries")).isEmpty();
+            // Un tramo de carretera por parada, menos la primera.
+            assertThat(seed.get("geometries")).hasSize(8);
 
             ItineraryDocument document = json.treeToValue(seed.get("itinerary"), ItineraryDocument.class);
             assertThat(document.chapters()).hasSize(3);
