@@ -694,3 +694,9 @@ que entra está en este plan; esto es lo que se descarta y por qué:
   Desviación: se adelanta a M4 porque M7 (rutas) la necesita. En local con
   `spring-boot:test-run` el sondeo está apagado (`tripmap.jobs.poll=false` de los
   tests): para probar trabajos a mano, `TRIPMAP_JOBS_POLL=true`.
+- **7.1** (2026-12-16) Módulo `routing`: `RoutingService.drivingRoute`, cliente de
+  OSRM a 1 petición por segundo, caché permanente en `route_cache` (también el
+  «no hay carretera») y cuota de 200 rutas por usuario y día en `route_usage`.
+  La línea se adelgaza (25 m) y los extremos se clavan en las paradas. Se
+  adelanta a M4 con M7. Pendiente para 7.2: aplazar el trabajo, sin gastar
+  intentos, cuando la cuota del día esté agotada.
