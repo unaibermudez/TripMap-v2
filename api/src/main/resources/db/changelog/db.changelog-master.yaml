@@ -22,3 +22,5 @@ databaseChangeLog:
       file: db/changelog/3.7-quita-ring-road.sql
   - include:
       file: db/changelog/4.1-job-queue.sql
+  - include:
+      file: db/changelog/7.1-route-cache.sql

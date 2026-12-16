@@ -93,6 +93,15 @@ tripmap:
     max-photos: 500
     max-bytes: 1GB
 
+  routing:
+    # OSRM público (PLAN sección 2): 1 petición por segundo para toda la app,
+    # User-Agent propio, caché permanente en route_cache y cuota diaria por usuario.
+    base-url: https://router.project-osrm.org
+    user-agent: TripMap/2 (+https://tripmap-unai.duckdns.org)
+    timeout: 10s
+    min-interval: 1s
+    daily-quota: 200
+
   geocoding:
     # Proxy de Nominatim (ADR/PLAN sección 2): 1 petición por segundo para toda
     # la app, User-Agent propio y caché permanente en la tabla geocode_cache.
