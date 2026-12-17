@@ -731,6 +731,10 @@ que entra está en este plan; esto es lo que se descarta y por qué:
   guardar o de viajes borrados: el FK pasa a `ON DELETE SET NULL`) y devuelve la
   cuota. Pendiente: encuadre y mostrar la miniatura en el visor (`thumbSrc` ya
   existe) y migrar las 45 fotos de Islandia (5.6).
+  **Miniaturas en el visor** (2026-12-17): `GalleryThumbs`, `PhotoStrip`,
+  `SheetPeek` y `OverviewChip` piden `thumbSrc(photo.src)` (`/thumb`, 480 px de
+  lado largo; se pintan a 64 px como mucho). La galería a pantalla completa y
+  `StopHero` siguen con la grande.
 - **4.3** (2026-12-17) Borrado y exportación de la cuenta. `DELETE /me` pide el
   email y, si la cuenta tiene contraseña, la contraseña; borra la fila de
   `app_user` y las FK en cascada se llevan viajes, tramos, enlaces y sesiones.

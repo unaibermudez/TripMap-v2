@@ -1,5 +1,6 @@
 import { revealThumb } from '@/components/revealThumb';
 import { withBase } from '@/lib/assets';
+import { thumbSrc } from '@/lib/photos';
 import { photoLabel } from '@/lib/panelText';
 import { selectCurrentStop } from '@/lib/store';
 import { useTripStore, useTripStoreApi } from '@/components/TripStoreProvider';
@@ -39,7 +40,7 @@ export function PhotoStrip() {
           >
             {/* La opacidad, en la foto: en el botón apagaría también el foco. */}
             <img
-              src={withBase(photo.src)}
+              src={withBase(thumbSrc(photo.src))}
               alt=""
               loading="lazy"
               decoding="async"

@@ -1,5 +1,6 @@
 import { STOP_TITLE_ID } from '@/components/StopMeta';
 import { withBase } from '@/lib/assets';
+import { thumbSrc } from '@/lib/photos';
 import { chipEyebrow } from '@/lib/panelText';
 import { selectCurrentChapter, selectCurrentPhoto, selectCurrentStop } from '@/lib/store';
 import { useTripStore, useTripStoreApi } from '@/components/TripStoreProvider';
@@ -34,7 +35,7 @@ export function OverviewChip() {
     >
       {photo !== null && (
         <img
-          src={withBase(photo.src)}
+          src={withBase(thumbSrc(photo.src))}
           alt=""
           decoding="async"
           className="size-16 shrink-0 rounded-[2px] object-cover"

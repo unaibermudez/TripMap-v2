@@ -1,5 +1,6 @@
 import { StopMeta } from '@/components/StopMeta';
 import { withBase } from '@/lib/assets';
+import { thumbSrc } from '@/lib/photos';
 import { selectCurrentStop } from '@/lib/store';
 import { useTripStore } from '@/components/TripStoreProvider';
 
@@ -27,7 +28,7 @@ export function SheetPeek() {
         >
           <img
             key={photo.src}
-            src={withBase(photo.src)}
+            src={withBase(thumbSrc(photo.src))}
             alt=""
             width={photo.width}
             height={photo.height}
