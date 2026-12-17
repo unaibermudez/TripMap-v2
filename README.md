@@ -41,15 +41,16 @@ flowchart LR
     J --> P[(PostgreSQL + PostGIS<br/>datos y cola jobs)]
     J --> S3[(S3<br/>fotos)]
     J -.->|desde la cola, 1 req/s| O[OSRM]
-    J -.->|desde la cola, 1 req/s| N[Nominatim]
+    J -.->|limitador en memoria, 1 req/s| N[Nominatim]
     B -.->|URLs firmadas| S3
 ```
 
 El navegador solo habla con Caddy. La SPA y la API salen del mismo jar, así que
 no hay CORS y la cookie de refresh puede ser `SameSite=Strict`. La cola de
 trabajos es una tabla de Postgres: los trabajos se encolan en la misma
-transacción que el cambio que los origina. Las llamadas a OSRM y Nominatim
-pasan siempre por ella.
+transacción que el cambio que los origina. Las rutas de carretera (OSRM) pasan
+por ella (`trips.route`); la geocodificación (Nominatim) no: `/geocode` tiene
+su propio limitador de un turno por segundo en memoria.
 
 ## Por qué así
 
