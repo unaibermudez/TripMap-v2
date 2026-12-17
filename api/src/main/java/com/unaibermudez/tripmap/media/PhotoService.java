@@ -11,7 +11,8 @@ import org.springframework.transaction.support.TransactionTemplate;
 @Service
 class PhotoService {
 
-    record UploadedPhoto(UUID id, int width, int height) {
+    /** {@code src} es la foto grande, lista para el documento del itinerario. */
+    record UploadedPhoto(UUID id, String src, int width, int height) {
     }
 
     private final SharedTrips trips;
@@ -49,7 +50,7 @@ class PhotoService {
             storage.put(key(id, "large"), photo.large());
             storage.put(key(id, "thumb"), photo.thumb());
         });
-        return new UploadedPhoto(id, photo.width(), photo.height());
+        return new UploadedPhoto(id, "/media/" + id + "/large", photo.width(), photo.height());
     }
 
     static String key(UUID id, String variant) {

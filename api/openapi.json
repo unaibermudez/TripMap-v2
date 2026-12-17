@@ -791,6 +791,9 @@
             "format" : "uuid",
             "type" : "string"
           },
+          "src" : {
+            "type" : "string"
+          },
           "width" : {
             "format" : "int32",
             "type" : "integer"
@@ -2153,6 +2156,41 @@
         } ],
         "summary" : "Revoca un enlace",
         "tags" : [ "sharing" ]
+      }
+    },
+    "/media/{id}/{variant}" : {
+      "get" : {
+        "operationId" : "photo",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "variant",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "image/jpeg" : {
+                "schema" : {
+                  "format" : "byte",
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "media-controller" ]
       }
     }
   },

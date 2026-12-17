@@ -715,3 +715,10 @@ que entra está en este plan; esto es lo que se descarta y por qué:
   JPEG o PNG; sin exigir email verificado; el test de S3 usa `adobe/s3mock`
   (MinIO ya no publica imágenes). Pendiente: `terraform apply` del salto 2 del
   IMDS, y borrar los ficheros y devolver la cuota al borrar un viaje.
+- **5.4** (2026-12-17) `GET /media/{id}/large|thumb` sirve las fotos sin token
+  (un `<img>` no puede enviarlo), con caché de un año `private, immutable`, su
+  propio límite de 600 por minuto y por IP, y la subida devuelve el `src` que va
+  en el documento. Desviación: la app sirve el fichero y no redirige a una URL
+  firmada de S3, porque esa cambia cada hora y no se cachea. La dirección lleva el
+  UUID de la foto, que solo está en el itinerario de su viaje: quien lo conoce la
+  ve aunque el viaje sea privado.
