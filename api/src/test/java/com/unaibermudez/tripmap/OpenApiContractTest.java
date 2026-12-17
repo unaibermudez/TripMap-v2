@@ -41,7 +41,10 @@ class OpenApiContractTest {
                 .enable(SerializationFeature.ORDER_MAP_ENTRIES_BY_KEYS)
                 .build();
         Object document = mapper.readValue(result.getResponse().getContentAsString(), Object.class);
-        String formatted = mapper.writeValueAsString(document) + "\n";
+        // En Windows Jackson separa con \r\n; el fichero versionado usa solo \n.
+        String formatted = (mapper.writeValueAsString(document) + "\n")
+                .replace("\r\n", "\n")
+                .replace('\r', '\n');
 
         assertThat(formatted).contains("/api/v1/public/trips/{slug}/geometry");
         Files.writeString(OUTPUT, formatted, StandardCharsets.UTF_8);
