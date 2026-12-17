@@ -714,6 +714,31 @@
         "required" : [ "arrivalMode", "arrivalVia", "body", "coords", "country", "dayEnd", "dayStart", "id", "name", "photos", "slug", "title" ],
         "type" : "object"
       },
+      "SuggestedOrder" : {
+        "description" : "Orden sugerido de las paradas; no modifica el viaje.",
+        "properties" : {
+          "currentDistanceM" : {
+            "description" : "Metros en línea recta del orden actual.",
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "stopIds" : {
+            "description" : "Ids de parada en el orden sugerido; la primera no se mueve. Si el actual ya es el mejor, el actual.",
+            "items" : {
+              "format" : "uuid",
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "suggestedDistanceM" : {
+            "description" : "Metros en línea recta del orden sugerido.",
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "currentDistanceM", "stopIds", "suggestedDistanceM" ],
+        "type" : "object"
+      },
       "TripDetails" : {
         "description" : "Los metadatos de un viaje, sin su itinerario.",
         "properties" : {
@@ -2831,6 +2856,48 @@
         } ],
         "summary" : "Revoca un enlace",
         "tags" : [ "sharing" ]
+      }
+    },
+    "/api/v1/trips/{id}/suggested-order" : {
+      "get" : {
+        "description" : "Vecino más cercano y 2-opt en línea recta, con la primera parada fija. No modifica el viaje: para aplicarlo hay que guardar el itinerario con PUT e If-Match. Basta con poder leer el viaje, porque no cambia nada.",
+        "operationId" : "getSuggestedOrder",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SuggestedOrder"
+                }
+              }
+            },
+            "description" : "El orden sugerido y las distancias"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "No existe o no lo puedes leer"
+          }
+        },
+        "security" : [ {
+          "bearer" : [ ]
+        } ],
+        "summary" : "Un orden de paradas más corto",
+        "tags" : [ "itinerary" ]
       }
     },
     "/media/{id}/{variant}" : {
