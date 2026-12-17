@@ -66,7 +66,7 @@ class AccountEmailApiTest {
         assertThat(jdbc.queryForObject("SELECT purpose FROM email_token WHERE token_hash = ?", String.class,
                 RefreshTokenService.hash(token))).isEqualTo("VERIFY_EMAIL");
 
-        assertThat(verifyEmail(token)).hasStatus(HttpStatus.NO_CONTENT);
+        assertThat(verifyEmailWithSession(email, token)).hasStatus(HttpStatus.NO_CONTENT);
         assertThat(emailVerified(email)).isTrue();
         String accessToken = accessToken(email, PASSWORD);
         assertThat(mvc.get().uri("/api/v1/me").header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken))
@@ -74,12 +74,76 @@ class AccountEmailApiTest {
     }
 
     @Test
+    void theOwnerKeepsThePasswordWhenOpeningTheLinkWithTheirSession() throws Exception {
+        // El caso de siempre: se registra, la web entra con esa contraseña y el enlace se abre en ese navegador.
+        String email = register();
+        Cookie session = login(email, PASSWORD).getResponse().getCookie("tripmap_refresh");
+        String token = token(deliver(email));
+
+        assertThat(verifyEmail(token, session)).hasStatus(HttpStatus.NO_CONTENT);
+
+        assertThat(emailVerified(email)).isTrue();
+        assertThat(login(email, PASSWORD)).hasStatus(HttpStatus.OK);
+        assertThat(mvc.post().uri("/api/v1/auth/refresh").header("X-Requested-With", "tripmap").cookie(session))
+                .hasStatus(HttpStatus.OK);
+    }
+
+    @Test
+    void aLinkOpenedWithoutASessionOfItsAccountVerifiesNothing() throws Exception {
+        // Alguien da de alta con contraseña el email de otra persona. Si esa persona abre el enlace,
+        // la cuenta no puede quedar verificada con la contraseña ajena.
+        String email = register();
+        String token = token(deliver(email));
+
+        assertNeedsSession(verifyEmail(token));
+        assertThat(emailVerified(email)).isFalse();
+
+        // Tampoco con la sesión de otra cuenta.
+        String other = register();
+        Cookie otherSession = login(other, PASSWORD).getResponse().getCookie("tripmap_refresh");
+        assertNeedsSession(verifyEmail(token, otherSession));
+        assertThat(emailVerified(email)).isFalse();
+        assertThat(emailVerified(other)).isFalse();
+
+        // Ni con la sesión buena sin la cabecera anti-CSRF.
+        Cookie own = login(email, PASSWORD).getResponse().getCookie("tripmap_refresh");
+        assertNeedsSession(mvc.post().uri("/api/v1/auth/verify-email").cookie(own)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"token\":\"" + token + "\"}").exchange());
+        assertThat(emailVerified(email)).isFalse();
+
+        // Ni con una sesión cerrada.
+        Cookie closed = login(email, PASSWORD).getResponse().getCookie("tripmap_refresh");
+        assertThat(mvc.post().uri("/api/v1/auth/logout").header("X-Requested-With", "tripmap").cookie(closed))
+                .hasStatus(HttpStatus.NO_CONTENT);
+        assertNeedsSession(verifyEmail(token, closed));
+        assertThat(emailVerified(email)).isFalse();
+
+        // El token no se ha gastado: quien conoce la contraseña entra y lo usa.
+        assertThat(verifyEmailWithSession(email, token)).hasStatus(HttpStatus.NO_CONTENT);
+        assertThat(emailVerified(email)).isTrue();
+    }
+
+    @Test
+    void theOwnerOfTheEmailRecoversTheAccountByResettingThePassword() {
+        // La otra salida del dueño del email: restablecer. La contraseña ajena deja de valer y el
+        // email queda verificado, porque el enlace demuestra que es suyo.
+        String email = register();
+        requestReset(email);
+
+        assertThat(resetPassword(token(deliver(email)), NEW_PASSWORD)).hasStatus(HttpStatus.NO_CONTENT);
+
+        assertThat(emailVerified(email)).isTrue();
+        assertThat(login(email, PASSWORD)).hasStatus(HttpStatus.UNAUTHORIZED);
+        assertThat(login(email, NEW_PASSWORD)).hasStatus(HttpStatus.OK);
+    }
+
+    @Test
     void aTokenWorksOnlyOnce() {
         String email = register();
         String token = token(deliver(email));
 
-        assertThat(verifyEmail(token)).hasStatus(HttpStatus.NO_CONTENT);
-        assertInvalidToken(verifyEmail(token));
+        assertThat(verifyEmailWithSession(email, token)).hasStatus(HttpStatus.NO_CONTENT);
+        assertInvalidToken(verifyEmailWithSession(email, token));
     }
 
     @Test
@@ -103,7 +167,7 @@ class AccountEmailApiTest {
         assertInvalidToken(resetPassword(verifyToken, NEW_PASSWORD));
         assertInvalidToken(verifyEmail(resetToken));
         // Ninguno se ha gastado por intentarlo en el sitio equivocado.
-        assertThat(verifyEmail(verifyToken)).hasStatus(HttpStatus.NO_CONTENT);
+        assertThat(verifyEmailWithSession(email, verifyToken)).hasStatus(HttpStatus.NO_CONTENT);
         assertThat(resetPassword(resetToken, NEW_PASSWORD)).hasStatus(HttpStatus.NO_CONTENT);
     }
 
@@ -126,14 +190,14 @@ class AccountEmailApiTest {
         String second = token(deliver(email));
 
         assertThat(second).isNotEqualTo(first);
-        assertInvalidToken(verifyEmail(first));
-        assertThat(verifyEmail(second)).hasStatus(HttpStatus.NO_CONTENT);
+        assertInvalidToken(verifyEmailWithSession(email, first));
+        assertThat(verifyEmailWithSession(email, second)).hasStatus(HttpStatus.NO_CONTENT);
     }
 
     @Test
     void resendingOnceVerifiedSendsNothing() {
         String email = register();
-        assertThat(verifyEmail(token(deliver(email)))).hasStatus(HttpStatus.NO_CONTENT);
+        assertThat(verifyEmailWithSession(email, token(deliver(email)))).hasStatus(HttpStatus.NO_CONTENT);
 
         assertThat(mvc.post().uri("/api/v1/me/verify-email")
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken(email, PASSWORD)))
@@ -174,6 +238,14 @@ class AccountEmailApiTest {
                 .extractingPath("$.errors[0].pointer").isEqualTo("/password");
         // El token sigue valiendo tras el 400.
         assertThat(resetPassword(token, NEW_PASSWORD)).hasStatus(HttpStatus.NO_CONTENT);
+    }
+
+    @Test
+    void askingForAResetNeedsAValidEmail() {
+        assertThat(requestReset("no-es-un-email")).hasStatus(HttpStatus.BAD_REQUEST).bodyJson()
+                .extractingPath("$.errors[0].pointer").isEqualTo("/email");
+        assertThat(requestReset(" ")).hasStatus(HttpStatus.BAD_REQUEST).bodyJson()
+                .extractingPath("$.errors[*].pointer").asArray().containsOnly("/email");
     }
 
     @Test
@@ -223,6 +295,11 @@ class AccountEmailApiTest {
                 .hasStatus(HttpStatus.CREATED);
     }
 
+    private void assertNeedsSession(MvcTestResult result) {
+        assertThat(result).hasStatus(HttpStatus.FORBIDDEN).bodyJson().extractingPath("$.type")
+                .isEqualTo("urn:tripmap:problem:verification-needs-session");
+    }
+
     private void assertInvalidToken(MvcTestResult result) {
         assertThat(result).hasStatus(HttpStatus.BAD_REQUEST).bodyJson().extractingPath("$.type")
                 .isEqualTo("urn:tripmap:problem:invalid-email-token");
@@ -267,6 +344,17 @@ class AccountEmailApiTest {
     private MvcTestResult verifyEmail(String token) {
         return mvc.post().uri("/api/v1/auth/verify-email").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"token\":\"" + token + "\"}").exchange();
+    }
+
+    private MvcTestResult verifyEmail(String token, Cookie session) {
+        return mvc.post().uri("/api/v1/auth/verify-email").cookie(session).header("X-Requested-With", "tripmap")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"token\":\"" + token + "\"}").exchange();
+    }
+
+    /** Abre el enlace con una sesión recién abierta de esa cuenta, como hace la web tras el alta. */
+    private MvcTestResult verifyEmailWithSession(String email, String token) {
+        return verifyEmail(token, login(email, PASSWORD).getResponse().getCookie("tripmap_refresh"));
     }
 
     private MvcTestResult requestReset(String email) {

@@ -54,6 +54,7 @@ final class Credentials {
 
     record PasswordResetRequest(
             @NotBlank(message = "El email es obligatorio")
+            @Email(message = "El email no es válido")
             @Size(max = 254, message = "El email no puede pasar de 254 caracteres")
             String email) {
 

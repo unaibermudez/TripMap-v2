@@ -36,6 +36,7 @@ class AuthController {
     static final URI REGISTRATION_CLOSED = URI.create("urn:tripmap:problem:registration-closed");
     static final URI MISSING_CSRF_HEADER = URI.create("urn:tripmap:problem:missing-csrf-header");
     static final URI INVALID_EMAIL_TOKEN = URI.create("urn:tripmap:problem:invalid-email-token");
+    static final URI VERIFICATION_NEEDS_SESSION = URI.create("urn:tripmap:problem:verification-needs-session");
 
     /**
      * Cabecera obligatoria en las operaciones que usan la cookie. Un formulario
@@ -132,16 +133,26 @@ class AuthController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Operation(operationId = "verifyEmail", summary = "Confirma el email con el token del correo",
             description = "El token llega en el enlace del correo de verificación (`/verificar-email?token=`). "
-                    + "Es de un solo uso y caduca a las 48 horas.")
+                    + "Es de un solo uso y caduca a las 48 horas. Solo verifica con la cookie `"
+                    + SessionIssuer.COOKIE + "` de una sesión de esa misma cuenta y la cabecera `" + CSRF_HEADER
+                    + ": " + CSRF_HEADER_VALUE + "`: si no, 403 y el token sigue "
+                    + "valiendo para cuando se entre.")
     @ApiResponse(responseCode = "204", description = "Email verificado", content = @Content)
     @ApiResponse(responseCode = "400", description = "Token mal formado, desconocido, usado o caducado",
+            content = @Content(mediaType = "application/problem+json",
+                    schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(responseCode = "403", description = "No hay una sesión de la cuenta del token",
             content = @Content(mediaType = "application/problem+json",
                     schema = @Schema(implementation = ProblemDetail.class)))
     @ApiResponse(responseCode = "429", description = "Demasiadas peticiones; `Retry-After` dice cuánto esperar",
             content = @Content(mediaType = "application/problem+json",
                     schema = @Schema(implementation = ProblemDetail.class)))
-    void verifyEmail(@Valid @RequestBody Credentials.EmailTokenRequest request) {
-        auth.verifyEmail(request.token());
+    void verifyEmail(@Valid @RequestBody Credentials.EmailTokenRequest request,
+            @Parameter(hidden = true) @CookieValue(name = SessionIssuer.COOKIE, required = false) String cookie,
+            @Parameter(in = ParameterIn.HEADER, schema = @Schema(allowableValues = CSRF_HEADER_VALUE))
+            @RequestHeader(name = CSRF_HEADER, required = false) String requestedWith) {
+        // La cookie solo cuenta con la cabecera anti-CSRF; sin ella es como no tener sesión.
+        auth.verifyEmail(request.token(), CSRF_HEADER_VALUE.equals(requestedWith) ? cookie : null);
     }
 
     @PostMapping("/password-reset")
@@ -241,6 +252,12 @@ class AuthController {
     @ExceptionHandler(AuthService.InvalidEmailTokenException.class)
     ProblemDetail invalidEmailToken(AuthService.InvalidEmailTokenException exception) {
         return problem(HttpStatus.BAD_REQUEST, INVALID_EMAIL_TOKEN, "Enlace no válido", exception.getMessage());
+    }
+
+    @ExceptionHandler(AuthService.VerificationNeedsSessionException.class)
+    ProblemDetail verificationNeedsSession(AuthService.VerificationNeedsSessionException exception) {
+        return problem(HttpStatus.FORBIDDEN, VERIFICATION_NEEDS_SESSION, "Falta entrar con la cuenta",
+                exception.getMessage());
     }
 
     @ExceptionHandler(SessionIssuer.InvalidRefreshTokenException.class)

@@ -249,7 +249,7 @@ export interface paths {
         put?: never;
         /**
          * Confirma el email con el token del correo
-         * @description El token llega en el enlace del correo de verificación (`/verificar-email?token=`). Es de un solo uso y caduca a las 48 horas.
+         * @description El token llega en el enlace del correo de verificación (`/verificar-email?token=`). Es de un solo uso y caduca a las 48 horas. Solo verifica con la cookie `tripmap_refresh` de una sesión de esa misma cuenta y la cabecera `X-Requested-With: tripmap`: si no, 403 y el token sigue valiendo para cuando se entre.
          */
         post: operations["verifyEmail"];
         delete?: never;
@@ -818,6 +818,7 @@ export interface components {
             token: string;
         };
         PasswordResetRequest: {
+            /** Format: email */
             email: string;
         };
         /** @description Una foto de la parada. */
@@ -1559,7 +1560,9 @@ export interface operations {
     verifyEmail: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "X-Requested-With"?: "tripmap";
+            };
             path?: never;
             cookie?: never;
         };
@@ -1578,6 +1581,15 @@ export interface operations {
             };
             /** @description Token mal formado, desconocido, usado o caducado */
             400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description No hay una sesión de la cuenta del token */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -17,6 +17,7 @@ class AuthService {
     private final EmailTokens tokens;
     private final AccountEmails emails;
     private final RefreshTokenRepository refreshTokens;
+    private final RefreshTokenService sessions;
     private final TransactionTemplate tx;
 
     /**
@@ -27,12 +28,14 @@ class AuthService {
     private final String decoyHash;
 
     AuthService(AppUserRepository users, PasswordEncoder encoder, EmailTokens tokens, AccountEmails emails,
-            RefreshTokenRepository refreshTokens, PlatformTransactionManager transactionManager) {
+            RefreshTokenRepository refreshTokens, RefreshTokenService sessions,
+            PlatformTransactionManager transactionManager) {
         this.users = users;
         this.encoder = encoder;
         this.tokens = tokens;
         this.emails = emails;
         this.refreshTokens = refreshTokens;
+        this.sessions = sessions;
         this.tx = new TransactionTemplate(transactionManager);
         this.decoyHash = encoder.encode(UUID.randomUUID().toString());
     }
@@ -76,10 +79,25 @@ class AuthService {
                 .ifPresent(user -> emails.enqueue(user.getId(), EmailTokens.Purpose.VERIFY_EMAIL)));
     }
 
-    void verifyEmail(String token) {
+    /**
+     * Verifica el email solo si quien abre el enlace tiene abierta una sesión
+     * de esa misma cuenta ({@code sessionCookie}, el refresh de la cookie).
+     * La contraseña se fijó sin demostrar el email: la pudo poner otra persona
+     * con el email ajeno. Con la sesión, quien conoce la contraseña y quien
+     * recibe el correo son el mismo, y la contraseña puede seguir valiendo.
+     * Sin ella no se verifica nada y el token no se gasta: el dueño del email
+     * que no creó la cuenta la recupera restableciendo la contraseña o
+     * entrando con Google, y los dos caminos descartan la contraseña ajena.
+     */
+    void verifyEmail(String token, String sessionCookie) {
+        Optional<UUID> sessionUser = sessions.activeSessionUser(sessionCookie);
         tx.executeWithoutResult(status -> {
             UUID userId = tokens.consume(token, EmailTokens.Purpose.VERIFY_EMAIL)
                     .orElseThrow(InvalidEmailTokenException::new);
+            if (!sessionUser.equals(Optional.of(userId))) {
+                // Deshace el consumo: el dueño puede entrar y volver a abrir el mismo enlace.
+                throw new VerificationNeedsSessionException();
+            }
             users.findById(userId).orElseThrow(InvalidEmailTokenException::new).markEmailVerified(Instant.now());
         });
     }
@@ -109,8 +127,19 @@ class AuthService {
             AppUser user = users.findById(userId).filter(u -> !u.isDisabled())
                     .orElseThrow(InvalidEmailTokenException::new);
             user.changePassword(hash);
+            // El enlace demuestra que el email es suyo, y la contraseña la acaba de poner esa persona.
+            user.markEmailVerified(Instant.now());
             refreshTokens.revokeAllForUser(userId, Instant.now());
         });
+    }
+
+    /** Enlace de verificación válido abierto sin una sesión de su cuenta. */
+    static class VerificationNeedsSessionException extends RuntimeException {
+
+        VerificationNeedsSessionException() {
+            super("Entra con tu cuenta en este navegador y vuelve a abrir el enlace para confirmar el email.", null,
+                    false, false);
+        }
     }
 
     static class InvalidCredentialsException extends RuntimeException {
