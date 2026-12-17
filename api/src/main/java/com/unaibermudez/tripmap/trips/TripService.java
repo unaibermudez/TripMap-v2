@@ -225,6 +225,7 @@ class TripService {
     }
 
     private TripDetails insert(CreateTripRequest request) {
+        policy.requirePublishable(TripAccessPolicy.Viewer.current(), request.visibility());
         String title = request.title().strip();
         quota.reserve(CurrentUser.id(), QuotaService.Resource.TRIPS, 1);
         Trip trip = new Trip(CurrentUser.id(), uniqueSlug(title), title, request.kind(), request.visibility());
@@ -261,6 +262,7 @@ class TripService {
         List<Consumer<Trip>> changes = new ArrayList<>();
         Trip.Kind kind = trip.getKind();
         LocalDate startDate = trip.getStartDate();
+        Trip.Visibility visibility = trip.getVisibility();
         for (Map.Entry<String, JsonNode> field : patch.properties()) {
             String pointer = "/" + field.getKey();
             JsonNode value = field.getValue();
@@ -301,6 +303,7 @@ class TripService {
                 case "visibility" -> {
                     Trip.Visibility parsed = requiredEnum(value, pointer, Trip.Visibility.class, errors);
                     if (parsed != null) {
+                        visibility = parsed;
                         changes.add(t -> t.setVisibility(parsed));
                     }
                 }
@@ -330,6 +333,9 @@ class TripService {
         }
         checkTemplateDate(kind, startDate, errors);
         rejectIfAny(errors);
+        if (visibility != trip.getVisibility()) {
+            policy.requirePublishable(TripAccessPolicy.Viewer.current(), visibility);
+        }
 
         changes.forEach(change -> change.accept(trip));
         // El flush sube la versión y updated_at, que van en la respuesta y en el ETag.

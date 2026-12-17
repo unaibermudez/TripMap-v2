@@ -61,6 +61,11 @@ public class AppUser {
         return user;
     }
 
+    /** {@code passwordHash} ya codificado. */
+    void changePassword(String passwordHash) {
+        this.passwordHash = passwordHash;
+    }
+
     /** Deja la cuenta sin contraseña: solo se entra con Google. */
     void clearPassword() {
         passwordHash = null;

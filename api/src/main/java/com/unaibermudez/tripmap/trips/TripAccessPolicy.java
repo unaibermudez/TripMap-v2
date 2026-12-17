@@ -1,6 +1,7 @@
 package com.unaibermudez.tripmap.trips;
 
 import com.unaibermudez.tripmap.identity.CurrentUser;
+import com.unaibermudez.tripmap.identity.EmailVerification;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
@@ -45,9 +46,11 @@ class TripAccessPolicy {
     }
 
     private final TripRepository trips;
+    private final EmailVerification emailVerification;
 
-    TripAccessPolicy(TripRepository trips) {
+    TripAccessPolicy(TripRepository trips, EmailVerification emailVerification) {
         this.trips = trips;
+        this.emailVerification = emailVerification;
     }
 
     boolean canRead(Viewer viewer, Trip trip) {
@@ -68,6 +71,24 @@ class TripAccessPolicy {
     /** Destacar un viaje en el catálogo es cosa de administradores, aunque el viaje sea tuyo. */
     boolean canFeature(Viewer viewer) {
         return viewer.admin();
+    }
+
+    /**
+     * Publicar (dejar el viaje público o por enlace) pide el email verificado de
+     * quien lo hace, si {@code tripmap.mail.require-verified-email} lo exige;
+     * si no, 403 {@code email-not-verified}. Volver a privado siempre se puede.
+     */
+    void requirePublishable(Viewer viewer, Trip.Visibility visibility) {
+        if (visibility != Trip.Visibility.PRIVATE) {
+            emailVerification.require(viewer.userId());
+        }
+    }
+
+    /** Subir fotos: poder editar el viaje (404/403) y, si se exige, el email verificado (403). */
+    Trip requirePhotoUpload(UUID tripId) {
+        Trip trip = requireEditable(tripId);
+        emailVerification.require(Viewer.current().userId());
+        return trip;
     }
 
     /** El viaje, si quien hace la petición puede leerlo; si no, 404. */

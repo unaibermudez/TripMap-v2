@@ -27,7 +27,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@Tag(name = "auth", description = "Registro, login y sesión")
+@Tag(name = "auth", description = "Registro, login, sesión y recuperación de la cuenta")
 @RequestMapping("/api/v1/auth")
 class AuthController {
 
@@ -35,6 +35,7 @@ class AuthController {
     static final URI INVALID_REFRESH_TOKEN = URI.create("urn:tripmap:problem:invalid-refresh-token");
     static final URI REGISTRATION_CLOSED = URI.create("urn:tripmap:problem:registration-closed");
     static final URI MISSING_CSRF_HEADER = URI.create("urn:tripmap:problem:missing-csrf-header");
+    static final URI INVALID_EMAIL_TOKEN = URI.create("urn:tripmap:problem:invalid-email-token");
 
     /**
      * Cabecera obligatoria en las operaciones que usan la cookie. Un formulario
@@ -127,6 +128,56 @@ class AuthController {
         return sessions.issue(user, response);
     }
 
+    @PostMapping("/verify-email")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(operationId = "verifyEmail", summary = "Confirma el email con el token del correo",
+            description = "El token llega en el enlace del correo de verificación (`/verificar-email?token=`). "
+                    + "Es de un solo uso y caduca a las 48 horas.")
+    @ApiResponse(responseCode = "204", description = "Email verificado", content = @Content)
+    @ApiResponse(responseCode = "400", description = "Token mal formado, desconocido, usado o caducado",
+            content = @Content(mediaType = "application/problem+json",
+                    schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(responseCode = "429", description = "Demasiadas peticiones; `Retry-After` dice cuánto esperar",
+            content = @Content(mediaType = "application/problem+json",
+                    schema = @Schema(implementation = ProblemDetail.class)))
+    void verifyEmail(@Valid @RequestBody Credentials.EmailTokenRequest request) {
+        auth.verifyEmail(request.token());
+    }
+
+    @PostMapping("/password-reset")
+    @ResponseStatus(HttpStatus.ACCEPTED)
+    @Operation(operationId = "requestPasswordReset", summary = "Pide el correo para restablecer la contraseña",
+            description = "Responde 202 exista o no la cuenta, para no revelar qué emails tienen una. Si existe y "
+                    + "tiene contraseña, le llega un enlace (`/restablecer?token=`) que caduca en una hora.")
+    @ApiResponse(responseCode = "202", description = "Solicitud aceptada", content = @Content)
+    @ApiResponse(responseCode = "400", description = "Email no válido",
+            content = @Content(mediaType = "application/problem+json",
+                    schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(responseCode = "429", description = "Demasiadas peticiones; `Retry-After` dice cuánto esperar",
+            content = @Content(mediaType = "application/problem+json",
+                    schema = @Schema(implementation = ProblemDetail.class)))
+    void requestPasswordReset(@Valid @RequestBody Credentials.PasswordResetRequest request) {
+        // Además del límite por IP (RateLimitFilter). Cuenta todas las peticiones, exista o no la
+        // cuenta, para que nadie llene el buzón de otro y para que el 429 tampoco diga nada.
+        limiter.check("password-reset-email", request.email(), rateLimit.passwordResetEmail());
+        auth.requestPasswordReset(request.email());
+    }
+
+    @PostMapping("/password-reset/confirm")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(operationId = "resetPassword", summary = "Pone la contraseña nueva con el token del correo",
+            description = "Cierra todas las sesiones de la cuenta y no abre ninguna: después se entra con `/login`.")
+    @ApiResponse(responseCode = "204", description = "Contraseña cambiada", content = @Content)
+    @ApiResponse(responseCode = "400", description = "Contraseña no válida, o token mal formado, desconocido, usado "
+            + "o caducado", content = @Content(mediaType = "application/problem+json",
+                    schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(responseCode = "429", description = "Demasiadas peticiones; `Retry-After` dice cuánto esperar",
+            content = @Content(mediaType = "application/problem+json",
+                    schema = @Schema(implementation = ProblemDetail.class)))
+    void resetPassword(@Valid @RequestBody Credentials.NewPasswordRequest request) {
+        auth.resetPassword(request);
+    }
+
     @PostMapping("/refresh")
     @Operation(operationId = "refresh", summary = "Renueva la sesión",
             description = "Lee el refresh de la cookie `" + SessionIssuer.COOKIE + "`, lo rota y devuelve un token "
@@ -185,6 +236,11 @@ class AuthController {
     ProblemDetail invalidCredentials(AuthService.InvalidCredentialsException exception) {
         return problem(HttpStatus.UNAUTHORIZED, INVALID_CREDENTIALS, "Credenciales incorrectas",
                 exception.getMessage());
+    }
+
+    @ExceptionHandler(AuthService.InvalidEmailTokenException.class)
+    ProblemDetail invalidEmailToken(AuthService.InvalidEmailTokenException exception) {
+        return problem(HttpStatus.BAD_REQUEST, INVALID_EMAIL_TOKEN, "Enlace no válido", exception.getMessage());
     }
 
     @ExceptionHandler(SessionIssuer.InvalidRefreshTokenException.class)

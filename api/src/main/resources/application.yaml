@@ -70,6 +70,19 @@ tripmap:
     # Google queda desactivado y la API arranca igual.
     client-id: ${TRIPMAP_GOOGLE_CLIENT_ID:}
     client-secret: ${TRIPMAP_GOOGLE_CLIENT_SECRET:}
+  mail:
+    # Slice 4.2: el envío es simulado (solo se escribe en el log a quién y con qué
+    # asunto) hasta que haya proveedor y dominio con SPF y DKIM.
+    # Exigir el email verificado para publicar un viaje y subir fotos. En `prod`
+    # está apagado: sin correo real nadie con contraseña podría verificarlo.
+    require-verified-email: true
+    # Escribir en el log el enlace con el token. Solo para desarrollo y tests: un
+    # token de restablecer la contraseña en el log es una puerta abierta. Con el
+    # perfil `prod` la API no arranca si está activo.
+    log-links: false
+    # Origen público de la web, con el que se construyen los enlaces de los
+    # correos (nunca con el Host de la petición).
+    web-base-url: ${TRIPMAP_WEB_BASE_URL:http://localhost:8080}
 
   rate-limit:
     # Límite de peticiones en las rutas de autenticación (Bucket4j, en
@@ -83,6 +96,14 @@ tripmap:
     login-email: {capacity: 20, period: 15m}
     login-email-ip: {capacity: 5, period: 1m}
     register: {capacity: 5, period: 1h}
+    # Pedir el correo para restablecer la contraseña: por IP y, contando todas las
+    # peticiones, por email (para que nadie llene el buzón de otro).
+    password-reset-ip: {capacity: 10, period: 1h}
+    password-reset-email: {capacity: 3, period: 1h}
+    # Usar un token de un correo (verificar el email o poner la contraseña nueva), por IP.
+    email-token: {capacity: 20, period: 15m}
+    # Reenviar el correo de verificación, por usuario.
+    verification-resend: {capacity: 3, period: 1h}
     refresh: {capacity: 30, period: 1m}
     oauth: {capacity: 20, period: 1m}
     # Búsquedas de lugares, por usuario (no por IP: ya van autenticadas).
