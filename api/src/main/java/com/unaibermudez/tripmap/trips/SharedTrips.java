@@ -29,6 +29,11 @@ public class SharedTrips {
         policy.requireEditable(tripId);
     }
 
+    /** 404 o 403 como {@link #requireEditable}, y 403 si hace falta el email verificado y no lo está. */
+    public void requirePhotoUpload(UUID tripId) {
+        policy.requirePhotoUpload(tripId);
+    }
+
     public Optional<TripView> findView(UUID tripId) {
         return findShared(tripId).map(service::view);
     }

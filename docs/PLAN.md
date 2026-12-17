@@ -765,6 +765,44 @@ que entra está en este plan; esto es lo que se descarta y por qué:
   de 4.2 (correo transaccional), aún sin hacer. ADR al día salvo dos decisiones
   marcadas (ADR) en la sección 2 que no tienen nota: la cola de trabajos en
   Postgres y el frontend (se deja Astro); quedan por escribir.
+- **4.2 (backend)** (2026-12-17) Verificación de email y recuperación de contraseña,
+  con envío simulado. Tabla `email_token` (changelog `4.2-email-token.sql`): tokens de
+  256 bits en base64url guardados solo como SHA-256, de un solo uso (se gastan con un
+  único `UPDATE ... RETURNING`), con propósito (`VERIFY_EMAIL` 48 h, `RESET_PASSWORD`
+  1 h); pedir uno nuevo borra los anteriores sin usar del mismo propósito. Endpoints:
+  `POST /auth/verify-email`, `POST /me/verify-email` (reenvío, 3 por hora y usuario),
+  `POST /auth/password-reset` (202 siempre, exista o no la cuenta; límite por IP y,
+  contando todas las peticiones, por email) y `POST /auth/password-reset/confirm`
+  (contraseña con las reglas del alta, revoca todos los refresh y no abre sesión). Token
+  desconocido, usado, caducado o de otro propósito: el mismo 400
+  `invalid-email-token`. El alta encola el correo de verificación en su transacción.
+  Los correos van por la cola (`identity.email`): el trabajo lleva solo usuario y
+  propósito, y el token se crea al enviarlo, para que nunca quede en claro en la tabla
+  `job`. `Mailer` escribe en el log destinatario y asunto; el enlace, solo con
+  `tripmap.mail.log-links` (activo en los tests, apagado por defecto y en `prod`, donde
+  además la API no arranca si se activa). Los enlaces salen de `tripmap.mail.web-base-url`
+  (en `prod`, `TRIPMAP_WEB_BASE_URL` o, si falta, el `iss` del JWT, que ya es
+  `https://<dominio>`), nunca del `Host` de la petición. `tripmap.mail.require-verified-email`
+  exige el email verificado para publicar (crear o pasar un viaje a público o por
+  enlace) y subir fotos, con 403 `email-not-verified` después del 404/403 de
+  `TripAccessPolicy`; se lee de la base, no del token. Desviaciones:
+  - **Envío simulado**: no hay proveedor ni dominio con SPF y DKIM (decisión de Unai,
+    2026-12-17). Sin SMTP ni dependencias de correo.
+  - **El flag está apagado en `prod`** (y en los tests, salvo
+    `EmailVerificationRequiredTest`): sin correo real ninguna cuenta con contraseña
+    podría publicar. Por defecto está activo.
+  - **Sin pantallas**: van en otro slice, tras una maqueta (`/verificar-email?token=` y
+    `/restablecer?token=`).
+  - Las cuentas sin contraseña (solo Google) y las desactivadas no reciben correo de
+    restablecer; restablecer no marca el email como verificado; la exigencia mira a
+    quien hace la acción, sin excepción para administradores.
+  - Tras restablecer, un token de acceso ya emitido vale hasta 15 minutos.
+  - Con `spring-boot:test-run` la cola no se vacía sola: para «enviar», `TRIPMAP_JOBS_POLL=true`.
+  - `deploy/compose.local.yml` (perfil `local`) apaga la exigencia y escribe el enlace en el
+    log con `TRIPMAP_MAIL_REQUIREVERIFIEDEMAIL=false` y `TRIPMAP_MAIL_LOGLINKS=true`.
+
+  **Pendiente:** proveedor de correo y dominio (sección 7), las pantallas web y
+  activar `require-verified-email` en `prod` cuando el correo sea real.
 - **5.6** (2026-12-17) Las 45 fotos de Islandia pasan al almacén de fotos. No lo
   ejecuta nadie a mano: `media.IslandiaPhotoMigration` corre tras cada arranque
   (`ApplicationReadyEvent`, en un hilo aparte para no retrasar el healthcheck) y

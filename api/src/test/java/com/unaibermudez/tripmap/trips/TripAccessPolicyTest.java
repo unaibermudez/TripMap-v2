@@ -16,7 +16,8 @@ class TripAccessPolicyTest {
 
     private static final UUID OWNER = UUID.randomUUID();
 
-    private final TripAccessPolicy policy = new TripAccessPolicy(mock(TripRepository.class));
+    private final TripAccessPolicy policy = new TripAccessPolicy(mock(TripRepository.class),
+            mock(com.unaibermudez.tripmap.identity.EmailVerification.class));
 
     enum Who {
         OWNER(new Viewer(TripAccessPolicyTest.OWNER, false)),

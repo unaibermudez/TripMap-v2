@@ -54,6 +54,11 @@ class RateLimitFilter extends OncePerRequestFilter {
                 limiter.check("login-ip", ip, properties.loginIp());
             } else if (post && path.equals("/api/v1/auth/register")) {
                 limiter.check("register", ip, properties.register());
+            } else if (post && path.equals("/api/v1/auth/password-reset")) {
+                limiter.check("password-reset-ip", ip, properties.passwordResetIp());
+            } else if (post && (path.equals("/api/v1/auth/verify-email")
+                    || path.equals("/api/v1/auth/password-reset/confirm"))) {
+                limiter.check("email-token", ip, properties.emailToken());
             } else if (post && path.equals("/api/v1/auth/refresh")) {
                 limiter.check("refresh", ip, properties.refresh());
             } else if (path.startsWith("/oauth2/authorization/")) {

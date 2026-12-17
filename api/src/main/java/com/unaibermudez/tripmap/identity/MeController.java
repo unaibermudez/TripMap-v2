@@ -1,5 +1,7 @@
 package com.unaibermudez.tripmap.identity;
 
+import com.unaibermudez.tripmap.platform.RateLimitProperties;
+import com.unaibermudez.tripmap.platform.RateLimiter;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -18,6 +20,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
@@ -29,10 +32,17 @@ class MeController {
 
     private final AppUserRepository users;
     private final AccountService accounts;
+    private final AuthService auth;
+    private final RateLimiter limiter;
+    private final RateLimitProperties rateLimit;
 
-    MeController(AppUserRepository users, AccountService accounts) {
+    MeController(AppUserRepository users, AccountService accounts, AuthService auth, RateLimiter limiter,
+            RateLimitProperties rateLimit) {
         this.users = users;
         this.accounts = accounts;
+        this.auth = auth;
+        this.limiter = limiter;
+        this.rateLimit = rateLimit;
     }
 
     @GetMapping("/api/v1/me")
@@ -48,6 +58,23 @@ class MeController {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "La cuenta ya no existe"));
         return new MeView(user.getId(), user.getEmail(), List.of(user.getRole().name()),
                 user.getEmailVerifiedAt() != null);
+    }
+
+    @PostMapping("/api/v1/me/verify-email")
+    @ResponseStatus(HttpStatus.ACCEPTED)
+    @Operation(operationId = "resendVerificationEmail", summary = "Vuelve a mandar el correo de verificación",
+            description = "Con un enlace nuevo que anula los anteriores. Si el email ya está verificado no manda nada.")
+    @ApiResponse(responseCode = "202", description = "Solicitud aceptada", content = @Content)
+    @ApiResponse(responseCode = "401", description = "Sin token o con un token no válido",
+            content = @Content(mediaType = "application/problem+json",
+                    schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(responseCode = "429", description = "Demasiadas peticiones; `Retry-After` dice cuánto esperar",
+            content = @Content(mediaType = "application/problem+json",
+                    schema = @Schema(implementation = ProblemDetail.class)))
+    void resendVerification() {
+        UUID userId = CurrentUser.id();
+        limiter.check("verification-resend", userId.toString(), rateLimit.verificationResend());
+        auth.resendVerification(userId);
     }
 
     @GetMapping("/api/v1/me/export")

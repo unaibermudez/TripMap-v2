@@ -33,8 +33,8 @@ class PhotoService {
     }
 
     UploadedPhoto upload(UUID tripId, byte[] original) {
-        // Antes de gastar CPU: 404 o 403 si el viaje no es tuyo.
-        trips.requireEditable(tripId);
+        // Antes de gastar CPU: 404 o 403 si el viaje no es tuyo o falta verificar el email.
+        trips.requirePhotoUpload(tripId);
         PhotoProcessor.Processed photo = processor.process(original);
         UUID id = UUID.randomUUID();
         UUID owner = CurrentUser.id();

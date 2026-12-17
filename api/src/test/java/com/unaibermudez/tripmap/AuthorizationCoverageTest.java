@@ -189,9 +189,23 @@ class AuthorizationCoverageTest {
                 new Rule("POST /api/v1/auth/logout", Expect.everyone(204), null,
                         t -> mvc.post().uri("/api/v1/auth/logout").header("X-Requested-With", "tripmap")
                                 .cookie(new Cookie(REFRESH_COOKIE, loginCookie()))),
+                // Los correos de la cuenta no piden token: el token del correo es la llave. Con uno que no existe
+                // es un 400 para todos; el resto de casos los cubre AccountEmailApiTest.
+                new Rule("POST /api/v1/auth/verify-email", Expect.everyone(400), null,
+                        t -> mvc.post().uri("/api/v1/auth/verify-email").contentType(MediaType.APPLICATION_JSON)
+                                .content("{\"token\":\"" + "a".repeat(43) + "\"}")),
+                new Rule("POST /api/v1/auth/password-reset", Expect.everyone(202), null,
+                        t -> mvc.post().uri("/api/v1/auth/password-reset").contentType(MediaType.APPLICATION_JSON)
+                                .content("{\"email\":\"" + passwordUser + "\"}")),
+                new Rule("POST /api/v1/auth/password-reset/confirm", Expect.everyone(400), null,
+                        t -> mvc.post().uri("/api/v1/auth/password-reset/confirm")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("{\"token\":\"" + "a".repeat(43) + "\",\"password\":\"" + PASSWORD + "\"}")),
 
                 // La cuenta y «Mis viajes»: solo con token.
                 new Rule("GET /api/v1/me", protectedEndpoint, null, t -> mvc.get().uri("/api/v1/me")),
+                new Rule("POST /api/v1/me/verify-email", new Expect(401, 202, 202, 202), null,
+                        t -> mvc.post().uri("/api/v1/me/verify-email")),
                 // Administración: solo el rol ADMIN. El dueño de la prueba es un usuario normal, y con un id
                 // que no existe el administrador llega al 404 sin tocar a nadie.
                 new Rule("GET /api/v1/admin/users", new Expect(401, 403, 403, 200), null,

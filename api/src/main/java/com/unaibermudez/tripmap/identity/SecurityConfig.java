@@ -40,7 +40,7 @@ import tools.jackson.databind.json.JsonMapper;
  */
 @Configuration
 @EnableConfigurationProperties({JwtProperties.class, RefreshTokenProperties.class, RegistrationProperties.class,
-        GoogleProperties.class})
+        GoogleProperties.class, MailProperties.class})
 class SecurityConfig {
 
     /** Las rutas de la API que no piden token. */

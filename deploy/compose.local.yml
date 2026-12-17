@@ -16,6 +16,10 @@ services:
     environment:
       # Sin `prod`: la clave del JWT se genera al arrancar.
       SPRING_PROFILES_ACTIVE: local
+      # Correo simulado (slice 4.2): sin exigir el email verificado y con el enlace en el
+      # log, para poder verificar y restablecer a mano. Nunca en `prod`.
+      TRIPMAP_MAIL_REQUIREVERIFIEDEMAIL: "false"
+      TRIPMAP_MAIL_LOGLINKS: "true"
 
   db:
     # La imagen propia vive en ECR; en local basta la oficial, que es amd64.

@@ -6,7 +6,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import java.util.Locale;
 
-/** Los cuerpos de registro y login. El email se normaliza (sin espacios y en minúsculas) antes de validarse. */
+/** Los cuerpos de registro, login y recuperación de la cuenta. El email se normaliza (sin espacios y en minúsculas) antes de validarse. */
 final class Credentials {
 
     private Credentials() {
@@ -43,5 +43,32 @@ final class Credentials {
         LoginRequest {
             email = normalize(email);
         }
+    }
+
+    /** El token de un correo: 32 bytes en base64url. Uno mal formado se trata como uno que no existe. */
+    record EmailTokenRequest(
+            @NotBlank(message = "El token es obligatorio")
+            @Size(max = 100, message = "El token no puede pasar de 100 caracteres")
+            String token) {
+    }
+
+    record PasswordResetRequest(
+            @NotBlank(message = "El email es obligatorio")
+            @Size(max = 254, message = "El email no puede pasar de 254 caracteres")
+            String email) {
+
+        PasswordResetRequest {
+            email = normalize(email);
+        }
+    }
+
+    /** La contraseña nueva, con las mismas reglas que en el alta. */
+    record NewPasswordRequest(
+            @NotBlank(message = "El token es obligatorio")
+            @Size(max = 100, message = "El token no puede pasar de 100 caracteres")
+            String token,
+            @NotNull(message = "La contraseña es obligatoria")
+            @Size(min = 10, max = 128, message = "La contraseña tiene que tener entre 10 y 128 caracteres")
+            String password) {
     }
 }
