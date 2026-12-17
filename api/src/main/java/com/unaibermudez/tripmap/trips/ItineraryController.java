@@ -71,6 +71,27 @@ class ItineraryController {
         return views.geometry(policy.requireReadable(id)).featureCollection();
     }
 
+    @GetMapping("/suggested-order")
+    @Operation(operationId = "getSuggestedOrder", summary = "Un orden de paradas más corto",
+            description = "Vecino más cercano y 2-opt en línea recta, con la primera parada fija. No modifica el "
+                    + "viaje: para aplicarlo hay que guardar el itinerario con PUT e If-Match. Basta con poder "
+                    + "leer el viaje, porque no cambia nada.")
+    @ApiResponse(responseCode = "200", description = "El orden sugerido y las distancias", content = @Content(
+            mediaType = "application/json", schema = @Schema(implementation = SuggestedOrder.class)))
+    @ApiResponse(responseCode = "404", description = "No existe o no lo puedes leer", content = @Content(
+            mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
+    @Transactional(readOnly = true)
+    public SuggestedOrder suggestedOrder(@PathVariable UUID id) {
+        List<Stop> stops = policy.requireReadable(id).getChapters().stream()
+                .flatMap(chapter -> chapter.getStops().stream()).toList();
+        List<StopOrdering.Point> points = stops.stream()
+                .map(stop -> new StopOrdering.Point(stop.getPoint().getY(), stop.getPoint().getX())).toList();
+        StopOrdering.Result result = StopOrdering.suggest(points);
+        List<Integer> current = java.util.stream.IntStream.range(0, stops.size()).boxed().toList();
+        return new SuggestedOrder(result.order().stream().map(i -> stops.get(i).getId()).toList(),
+                Math.round(StopOrdering.length(points, current)), Math.round(result.distanceM()));
+    }
+
     @GetMapping("/itinerary")
     @Operation(operationId = "getItinerary", summary = "El itinerario de un viaje")
     @ApiResponse(responseCode = "200", description = "El documento, con la versión del viaje en el ETag",

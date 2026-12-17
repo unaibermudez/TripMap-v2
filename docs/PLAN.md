@@ -708,6 +708,16 @@ que entra está en este plan; esto es lo que se descarta y por qué:
   geometrías y un viaje privado nunca habría tenido carreteras. Probado contra el
   OSRM real: hay que pedir solo `gzip`, porque su `deflate` no lo descomprime
   Java.
+- **7.3** (2026-12-17) `GET /api/v1/trips/{id}/suggested-order` en `trips`
+  (`StopOrdering`, Java puro sin Spring, y `SuggestedOrder`): ids de parada en el
+  orden sugerido y metros en línea recta (haversine) del orden actual y del
+  sugerido. Vecino más cercano y 2-opt sobre el recorrido abierto, con la primera
+  parada fija; se prueban el orden original y el del vecino más cercano, ambos
+  mejorados, y si ninguno es más corto se devuelve el original. Basta con poder
+  leer el viaje (`requireReadable`): no cambia nada, y aplicarlo es un `PUT` del
+  itinerario con `If-Match`. Aviso para 7.4: el orden es global, a través de los
+  capítulos, y el documento agrupa las paradas por capítulo; la interfaz tendrá
+  que decidir qué hacer con una parada que cambia de capítulo.
 - **5.1 a 5.3** (2026-12-16) Módulo `media`: `POST /api/v1/trips/{id}/photos`, cuota
   de fotos y bytes, y dos JPEG (2048 y 480) derechos y sin metadatos; fecha y GPS
   del original quedan en columnas de `photo`. Almacén en S3, o en una carpeta sin

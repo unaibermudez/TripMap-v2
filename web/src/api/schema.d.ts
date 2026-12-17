@@ -601,6 +601,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/trips/{id}/suggested-order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Un orden de paradas más corto
+         * @description Vecino más cercano y 2-opt en línea recta, con la primera parada fija. No modifica el viaje: para aplicarlo hay que guardar el itinerario con PUT e If-Match. Basta con poder leer el viaje, porque no cambia nada.
+         */
+        get: operations["getSuggestedOrder"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/media/{id}/{variant}": {
         parameters: {
             query?: never;
@@ -962,6 +982,21 @@ export interface components {
             /** @description Identificador legible, único en el viaje. Es el que lleva `?stop=` en la URL. */
             slug: string;
             title: string;
+        };
+        /** @description Orden sugerido de las paradas; no modifica el viaje. */
+        SuggestedOrder: {
+            /**
+             * Format: int64
+             * @description Metros en línea recta del orden actual.
+             */
+            currentDistanceM: number;
+            /** @description Ids de parada en el orden sugerido; la primera no se mueve. Si el actual ya es el mejor, el actual. */
+            stopIds: string[];
+            /**
+             * Format: int64
+             * @description Metros en línea recta del orden sugerido.
+             */
+            suggestedDistanceM: number;
         };
         /** @description Los metadatos de un viaje, sin su itinerario. */
         TripDetails: {
@@ -2533,6 +2568,37 @@ export interface operations {
                 };
             };
             /** @description El viaje o el enlace no existen */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    getSuggestedOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description El orden sugerido y las distancias */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SuggestedOrder"];
+                };
+            };
+            /** @description No existe o no lo puedes leer */
             404: {
                 headers: {
                     [name: string]: unknown;

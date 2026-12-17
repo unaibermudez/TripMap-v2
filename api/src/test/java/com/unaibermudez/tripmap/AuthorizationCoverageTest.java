@@ -263,6 +263,8 @@ class AuthorizationCoverageTest {
                                         "image/png", tinyPng()))),
                 new Rule("GET /api/v1/trips/{id}/geometry", readPrivate, readPublic,
                         t -> mvc.get().uri("/api/v1/trips/{id}/geometry", t.id())),
+                new Rule("GET /api/v1/trips/{id}/suggested-order", readPrivate, readPublic,
+                        t -> mvc.get().uri("/api/v1/trips/{id}/suggested-order", t.id())),
                 new Rule("GET /api/v1/trips/{id}/itinerary", readPrivate, readPublic,
                         t -> mvc.get().uri("/api/v1/trips/{id}/itinerary", t.id())),
                 new Rule("PUT /api/v1/trips/{id}/itinerary", editPrivate, editPublic,
