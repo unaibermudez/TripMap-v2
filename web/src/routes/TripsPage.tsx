@@ -182,8 +182,10 @@ function TripsList() {
 /** Ruta protegida: sin sesión, al login con el retorno a esta página. */
 export function TripsPage() {
   const status = useAuth((s) => s.status);
+  const signingOut = useAuth((s) => s.signingOut);
   const location = useLocation();
   if (status === 'unknown') return <LoadingPage label="Cargando…" />;
+  if (signingOut) return null;
   if (status === 'anonymous') {
     return <Navigate to={`/login?next=${encodeURIComponent(location.pathname + location.search)}`} replace />;
   }

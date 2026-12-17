@@ -47,10 +47,11 @@ interface Server {
   puts: { ifMatch: string | undefined; body: { chapters: { stops: { name: string }[] }[] } }[];
   /** Qué responde cada PUT, en orden; cuando se acaba, `ok`. */
   replies: PutReply[];
+  logouts: number;
 }
 
 async function mockApi(page: Page, replies: PutReply[] = [], canEdit = true): Promise<Server> {
-  const server: Server = { version: 1, puts: [], replies };
+  const server: Server = { version: 1, puts: [], replies, logouts: 0 };
   let document = structuredClone(ITINERARY);
   const json = (route: Route, status: number, body: unknown, headers: Record<string, string> = {}) =>
     route.fulfill({ status, contentType: status < 400 ? 'application/json' : 'application/problem+json', body: JSON.stringify(body), headers });
@@ -61,6 +62,10 @@ async function mockApi(page: Page, replies: PutReply[] = [], canEdit = true): Pr
     const method = request.method();
     if (path === '/auth/providers') return json(route, 200, { google: false });
     if (path === '/auth/refresh') return json(route, 200, { accessToken: 'tok', expiresIn: 900, tokenType: 'Bearer' });
+    if (path === '/auth/logout') {
+      server.logouts += 1;
+      return route.fulfill({ status: 204 });
+    }
     if (path === '/me') return json(route, 200, { id: 'u1', email: 'ana@example.com', emailVerified: true, roles: ['USER'] });
     if (path === '/trips/t1' && method === 'GET') return json(route, 200, { ...TRIP, canEdit, version: server.version }, { ETag: `"${server.version}"` });
     if (path === '/trips/t1/geometry') {
@@ -205,6 +210,23 @@ test.describe('guardar el itinerario', () => {
     await page.getByRole('link', { name: 'Ver en el visor' }).click();
     await dialog.getByRole('button', { name: 'Salir sin guardar' }).click();
     await expect(page).toHaveURL(/\/mis-viajes\/t1\/ver$/);
+  });
+
+  test('«Salir» con cambios sin guardar no cierra la sesión hasta confirmar', async ({ page }) => {
+    const server = await mockApi(page);
+    await page.goto('/mis-viajes/t1/editar');
+    await renameStop(page, 'Höfn', 'Hofn');
+    await page.getByRole('button', { name: 'Salir', exact: true }).click();
+    const dialog = page.getByRole('alertdialog', { name: 'Tienes cambios sin guardar' });
+    await dialog.getByRole('button', { name: 'Seguir editando' }).click();
+    await expect(page).toHaveURL(/\/editar$/);
+    expect(server.logouts).toBe(0);
+
+    await page.getByRole('button', { name: 'Salir', exact: true }).click();
+    await dialog.getByRole('button', { name: 'Salir sin guardar' }).click();
+    await expect(page.getByRole('link', { name: 'Entrar' })).toBeVisible();
+    await expect(page).toHaveURL('/');
+    expect(server.logouts).toBe(1);
   });
 });
 

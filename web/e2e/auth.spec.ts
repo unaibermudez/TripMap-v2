@@ -226,6 +226,15 @@ test('salir cierra la sesión y Mis viajes pide entrar con retorno', async ({ pa
   await expect(page).toHaveURL(/\/mis-viajes$/);
 });
 
+test('salir desde la portada también cierra la sesión', async ({ page }) => {
+  await mockApi(page, { signedIn: true });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Salir' }).click();
+  await expect(page.getByRole('link', { name: 'Entrar' })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('link', { name: 'Entrar' })).toBeVisible();
+});
+
 test('la vuelta de Google recupera la sesión y, si falla, vuelve al login con el error', async ({ page }) => {
   await mockApi(page, { signedIn: true });
   await page.goto('/auth/callback');

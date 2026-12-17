@@ -92,8 +92,10 @@ export function AccountPage() {
   const location = useLocation();
   const status = useAuth((s) => s.status);
   const user = useAuth((s) => s.user);
+  const signingOut = useAuth((s) => s.signingOut);
 
   if (status === 'unknown') return <LoadingPage label="Cargando…" />;
+  if (signingOut) return null;
   if (status === 'anonymous' || user === null) {
     return <Navigate to={`/login?next=${encodeURIComponent(location.pathname)}`} replace />;
   }

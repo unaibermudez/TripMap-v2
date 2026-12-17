@@ -8,9 +8,33 @@ export type User = components['schemas']['MeView'];
 interface AuthState {
   status: 'unknown' | 'anonymous' | 'authenticated';
   user: User | null;
+  /**
+   * «Salir» está en marcha: la navegación a la portada aún no ha terminado y la sesión se cierra al
+   * llegar. Mientras dure, las páginas protegidas aún montadas no redirigen al login.
+   */
+  signingOut: boolean;
 }
 
-export const useAuth = create<AuthState>(() => ({ status: 'unknown', user: null }));
+export const useAuth = create<AuthState>(() => ({ status: 'unknown', user: null, signingOut: false }));
+
+export function beginSignOut(): void {
+  useAuth.setState({ signingOut: true });
+}
+
+/** La navegación se canceló o la portada ya está pintada. */
+export function endSignOut(): void {
+  useAuth.setState({ signingOut: false });
+}
+
+/** Cierra la sesión si «Salir» está en marcha. Lo llama la portada al cargar, cuando la navegación ya ha llegado. */
+export async function completeSignOut(): Promise<void> {
+  if (!useAuth.getState().signingOut) return;
+  try {
+    await logout();
+  } catch {
+    // Sin respuesta del servidor la sesión local se cierra igualmente (lo hace logout).
+  }
+}
 
 const CSRF_HEADER = { 'X-Requested-With': 'tripmap' } as const;
 

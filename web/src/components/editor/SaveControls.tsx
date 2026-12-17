@@ -1,6 +1,7 @@
 import { useEffect, useMemo, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import { useBlocker } from 'react-router';
+import { endSignOut } from '@/lib/auth';
 import { useEditorStore, useEditorStoreApi } from '@/components/editor/EditorStoreProvider';
 import { buttonClass } from '@/components/SiteHeader';
 import { locatedErrors } from '@/lib/chapterErrors';
@@ -120,7 +121,10 @@ export function LeaveGuard() {
       title="Tienes cambios sin guardar"
       actions={
         <>
-          <button type="button" className={buttonClass} autoFocus onClick={() => blocker.reset()}>
+          <button type="button" className={buttonClass} autoFocus onClick={() => {
+              endSignOut();
+              blocker.reset();
+            }}>
             Seguir editando
           </button>
           <button type="button" className={buttonClass} onClick={() => blocker.proceed()}>
