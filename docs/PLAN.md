@@ -722,3 +722,11 @@ que entra está en este plan; esto es lo que se descarta y por qué:
   firmada de S3, porque esa cambia cada hora y no se cachea. La dirección lleva el
   UUID de la foto, que solo está en el itinerario de su viaje: quien lo conoce la
   ve aunque el viaje sea privado.
+- **5.5** (2026-12-17) Fotos en el editor: bloque «Fotos» en cada parada (añadir
+  varias, pie, subir, bajar y quitar), con la foto subida al elegirla y guardada en
+  el borrador con el resto. Sin `PATCH/DELETE /photos/{id}` ni encuadre (`focus`)
+  por ahora: quitar una foto solo la saca del borrador y `PhotoSweeper` borra, cada
+  seis horas, las fotos de más de un día que ningún viaje usa (quitadas, sin
+  guardar o de viajes borrados: el FK pasa a `ON DELETE SET NULL`) y devuelve la
+  cuota. Pendiente: encuadre y mostrar la miniatura en el visor (`thumbSrc` ya
+  existe) y migrar las 45 fotos de Islandia (5.6).
