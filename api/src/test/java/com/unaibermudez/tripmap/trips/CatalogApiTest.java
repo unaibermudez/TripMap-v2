@@ -51,12 +51,38 @@ class CatalogApiTest {
         assertThat(body.<Integer>read("$.journeys[" + at + "].stops")).isEqualTo(30);
         assertThat(body.<Integer>read("$.journeys[" + at + "].chapters")).isEqualTo(6);
         assertThat(body.<Integer>read("$.journeys[" + at + "].days")).isEqualTo(11);
-        // La foto de la tarjeta es una apaisada de la parada con más fotos (Þingvellir, con seis).
-        assertThat(body.<String>read("$.journeys[" + at + "].coverSrc")).isEqualTo("/photos/islandia/thingvellir-1.jpg");
-        assertThat(body.<Integer>read("$.journeys[" + at + "].coverWidth"))
-                .isGreaterThan(body.<Integer>read("$.journeys[" + at + "].coverHeight"));
+        // El Islandia sembrado no lleva fotos: sin portada.
+        assertThat(body.<Object>read("$.journeys[" + at + "].coverSrc")).isNull();
         assertThat(body.<List<List<Double>>>read("$.journeys[" + at + "].trace")).hasSize(30)
                 .allSatisfy(point -> assertThat(point).hasSize(2));
+    }
+
+    @Test
+    void theCoverIsALandscapePhotoFromTheStopWithMostPhotos() throws Exception {
+        String tag = UUID.randomUUID().toString().substring(0, 8);
+        Trip trip = new Trip(AUTHOR_ID, "portada-" + tag, "Portada " + tag, Trip.Kind.JOURNEY, Trip.Visibility.PUBLIC);
+        trip.setFeatured(true);
+        Chapter chapter = trip.addChapter(0, "Capítulo", "#c2410c");
+        Stop airport = chapter.addStop(UUID.randomUUID(), 0, "aeropuerto", "Aeropuerto", "Aeropuerto", "IS",
+                WGS84.createPoint(new Coordinate(-22, 64)), 1);
+        airport.setPhotos(List.of(photo("/a.jpg", 1600, 900)));
+        Stop falls = chapter.addStop(UUID.randomUUID(), 1, "cascada", "Cascada", "Cascada", "IS",
+                WGS84.createPoint(new Coordinate(-20, 64)), 2);
+        falls.setPhotos(List.of(photo("/c-vertical.jpg", 900, 1600), photo("/c-ancha.jpg", 1600, 900),
+                photo("/c-otra.jpg", 1600, 1000)));
+        trips.saveAndFlush(trip);
+
+        DocumentContext body = JsonPath.parse(
+                mvc.get().uri("/api/v1/public/catalog").exchange().getResponse().getContentAsString());
+        List<String> slugs = body.read("$.journeys[*].slug");
+        int at = slugs.indexOf("portada-" + tag);
+        assertThat(body.<String>read("$.journeys[" + at + "].coverSrc")).isEqualTo("/c-ancha.jpg");
+        assertThat(body.<Integer>read("$.journeys[" + at + "].coverWidth")).isEqualTo(1600);
+        assertThat(body.<Integer>read("$.journeys[" + at + "].coverHeight")).isEqualTo(900);
+    }
+
+    private static ItineraryDocument.PhotoDoc photo(String src, int width, int height) {
+        return new ItineraryDocument.PhotoDoc(src, null, null, width, height, null);
     }
 
     @Test

@@ -43,7 +43,8 @@ class TripPageTest {
         assertThat(html).contains("property=\"og:description\" content=\"La vuelta a la isla en once días");
         assertThat(html).contains("property=\"og:type\" content=\"website\"");
         assertThat(html).contains("property=\"og:url\" content=\"http://localhost/t/islandia-2026\"");
-        assertThat(html).contains("property=\"og:image\" content=\"http://localhost/photos/islandia/keflavik-1.jpg\"");
+        // El Islandia sembrado no lleva fotos, así que no hay og:image.
+        assertThat(html).doesNotContain("og:image");
         // Las etiquetas van dentro de la cabecera.
         assertThat(html.indexOf("og:title")).isLessThan(html.indexOf("</head>"));
     }

@@ -83,8 +83,7 @@ class PublicTripApiTest {
         assertThat(json.<String>read("$.itinerary.chapters[0].stops[0].slug")).isEqualTo("keflavik");
         assertThat(json.<Double>read("$.itinerary.chapters[0].stops[0].coords[0]")).isEqualTo(-22.5442);
         assertThat(json.<Object>read("$.itinerary.chapters[0].stops[0].arrivalMode")).isNull();
-        assertThat(json.<String>read("$.itinerary.chapters[0].stops[0].photos[0].src"))
-                .isEqualTo("/photos/islandia/keflavik-1.jpg");
+        assertThat(json.<List<?>>read("$.itinerary.chapters[*].stops[*].photos[*]")).isEmpty();
         assertThat(json.<String>read("$.itinerary.chapters[0].stops[1].arrivalMode")).isEqualTo("car");
         assertThat(json.<Integer>read("$.itinerary.chapters[0].stops[1].dayEnd")).isEqualTo(2);
     }

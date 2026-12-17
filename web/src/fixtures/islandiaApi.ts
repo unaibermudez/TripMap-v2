@@ -1,12 +1,32 @@
 import seed from '../../../api/src/main/resources/seed/islandia-2026.json' with { type: 'json' };
 import type { TripGeometry, TripView } from '../api/client';
+import { islandiaInput } from './islandia-input';
 
 /**
  * Lo que respondería la API para Islandia, construido desde el mismo fichero
  * con el que arranca el servidor (`seed/islandia-2026.json`). Solo para tests
  * y para el e2e, que simula la API. Los ids de capítulo, que el servidor
- * asigna al insertar, aquí salen de su posición.
+ * asigna al insertar, aquí salen de su posición. El seed no lleva fotos (viven
+ * en el almacén de la base), así que las de los tests salen de `islandia-input`;
+ * sus ficheros ya no existen.
  */
+const photosBySlug = new Map(
+  islandiaInput.chapters.flatMap((chapter) => chapter.stops.map(
+      (stop) =>
+        [
+          stop.id,
+          (stop.photos ?? []).map((photo) => ({
+            src: photo.src,
+            caption: photo.caption ?? null,
+            date: photo.date ?? null,
+            width: photo.width,
+            height: photo.height,
+            focus: photo.focus ?? null,
+          })),
+        ] as const,
+    ),),
+);
+
 export const islandiaTripView: TripView = {
   id: '00000000-0000-4000-8000-000000000a01',
   slug: seed.trip.slug,
@@ -35,7 +55,7 @@ export const islandiaTripView: TripView = {
         body: stop.body,
         arrivalMode: stop.arrivalMode as TripView['itinerary']['chapters'][number]['stops'][number]['arrivalMode'],
         arrivalVia: stop.arrivalVia,
-        photos: stop.photos,
+        photos: photosBySlug.get(stop.slug) ?? [],
       })),
     })),
   },
