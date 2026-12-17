@@ -13,3 +13,5 @@ slice donde se aplica. Las decisiones pendientes de ADR están marcadas con
 | [0005](0005-acceso-google.md) | Acceso con Google por OIDC con PKCE | Aceptada (2026-12-11) |
 | [0006](0006-itinerario-como-documento.md) | El itinerario se edita como documento | Aceptada (2026-12-11) |
 | [0007](0007-enlaces-compartidos.md) | Enlaces compartidos: token con hash y revocación inmediata | Aceptada (2026-12-15) |
+| [0008](0008-cola-de-trabajos.md) | Cola de trabajos en Postgres, sin broker | Aceptada (2026-12-16) |
+| [0009](0009-frontend-spa.md) | Frontend: SPA con Vite y React Router, sin Astro | Aceptada (2026-12-11) |
