@@ -34,3 +34,4 @@ Thumbs.db
 # Capturas del e2e
 web/e2e/screenshots/
 web/e2e/.output/
+build/
