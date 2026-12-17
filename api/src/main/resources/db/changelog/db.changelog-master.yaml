@@ -26,3 +26,5 @@ databaseChangeLog:
       file: db/changelog/7.1-route-cache.sql
   - include:
       file: db/changelog/5.1-photo.sql
+  - include:
+      file: db/changelog/5.5-photo-orphans.sql

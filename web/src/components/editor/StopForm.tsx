@@ -4,6 +4,7 @@ import { Markdown } from '@/components/Markdown';
 import { TravelModeIcon } from '@/components/TravelModeIcon';
 import { useEditorStore, useEditorStoreApi } from '@/components/editor/EditorStoreProvider';
 import { PlaceSearch } from '@/components/editor/PlaceSearch';
+import { PhotosField } from '@/components/editor/PhotosField';
 import { inputClass, linkClass } from '@/components/SiteHeader';
 import type { StopErrors } from '@/lib/chapterErrors';
 import { coordText, numberText, parseNumber, setCoord, type Axis } from '@/lib/stopFields';
@@ -247,6 +248,8 @@ export function StopForm({ stopId, chapterId, number, isFirstOfTrip, isFirstInCh
         )}
         <ErrorText id={`${uid}-body-error`} message={errors.body} />
       </div>
+
+      <PhotosField stopId={stopId} />
     </div>
   );
 }
