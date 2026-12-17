@@ -62,10 +62,6 @@ final class StopOrdering {
         return new Result(best, bestLength);
     }
 
-    static double length(List<Point> points, List<Integer> order) {
-        return new StopOrdering(points).length(order);
-    }
-
     /** Metros de recorrer los puntos tal cual vienen. */
     static double pathLength(List<Point> points) {
         double total = 0;

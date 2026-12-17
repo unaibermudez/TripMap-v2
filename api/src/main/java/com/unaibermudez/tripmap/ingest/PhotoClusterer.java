@@ -1,10 +1,13 @@
 package com.unaibermudez.tripmap.ingest;
 
 import java.sql.Array;
+import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 
@@ -97,8 +100,8 @@ public class PhotoClusterer {
         List<UUID> withoutGps = jdbc.queryForList("""
                 SELECT id FROM photo WHERE trip_id = ? AND (gps_lat IS NULL OR gps_lng IS NULL)
                 ORDER BY taken_at NULLS LAST, id""", UUID.class, tripId);
-        java.util.Set<UUID> grouped = groups.stream().flatMap(g -> g.photoIds().stream())
-                .collect(java.util.stream.Collectors.toSet());
+        Set<UUID> grouped = groups.stream().flatMap(g -> g.photoIds().stream())
+                .collect(Collectors.toSet());
         List<UUID> noise = jdbc.queryForList("""
                 SELECT id FROM photo WHERE trip_id = ? AND gps_lat IS NOT NULL AND gps_lng IS NOT NULL
                 ORDER BY taken_at NULLS LAST, id""", UUID.class, tripId).stream()
@@ -106,7 +109,7 @@ public class PhotoClusterer {
         return new PhotoClusters(groups, withoutGps, noise);
     }
 
-    private static List<UUID> uuids(Array array) throws java.sql.SQLException {
+    private static List<UUID> uuids(Array array) throws SQLException {
         List<UUID> ids = new ArrayList<>();
         for (Object o : (Object[]) array.getArray()) {
             ids.add((UUID) o);
