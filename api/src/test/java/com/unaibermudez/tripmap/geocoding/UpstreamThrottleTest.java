@@ -30,4 +30,16 @@ class UpstreamThrottleTest {
         throttle.acquire();
         assertThatThrownBy(throttle::acquire).isInstanceOf(GeocodingUnavailableException.class);
     }
+
+    @Test
+    void patientCallersWaitTheirTurnInsteadOfFailing() {
+        UpstreamThrottle throttle = throttle(Duration.ofMillis(200), Duration.ofMillis(10));
+        long start = System.nanoTime();
+        throttle.acquire(Duration.ofSeconds(5));
+        throttle.acquire(Duration.ofSeconds(5));
+        throttle.acquire(Duration.ofSeconds(5));
+        assertThat(Duration.ofNanos(System.nanoTime() - start)).isGreaterThanOrEqualTo(Duration.ofMillis(390));
+        assertThatThrownBy(() -> throttle.acquire(Duration.ofMillis(10)))
+                .isInstanceOf(GeocodingUnavailableException.class);
+    }
 }

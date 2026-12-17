@@ -947,4 +947,23 @@ que entra está en este plan; esto es lo que se descarta y por qué:
   vuelta al mismo sitio por la noche). Falta: **6.1** (sustituir el CSV por el de las
   fotos reales de Islandia y recalcular los números esperados del test) y **6.6**
   (calibrar `eps` y `gapHours` con él).
+- **6.3** (2026-12-17) Geocodificación inversa en `geocoding`: `ReverseGeocoder.reverse(lat, lng)`
+  (público, devuelve `Optional<ReversePlace(name, country)>`) y `NominatimClient.reverse`
+  (`/reverse`, `zoom=14`, mismo cliente, User-Agent y `Accept-Language`). Nombre: `city`, `town`,
+  `village`, `municipality`, `hamlet`, `suburb`, `city_district`, `county`, `state`, y si no `name` o el
+  primer tramo de `display_name`; país en mayúsculas (nulo si Nominatim no lo da). Caché en
+  `reverse_geocode_cache` (changelog `6.3`), clave la celda de 0,001 grados (`round(x*1000)`): 111 m de alto
+  y 49 m de ancho a 64 N, lo bastante fino para no mezclar pueblos vecinos y lo bastante grueso para que
+  las fotos de una visita compartan resultado. Se pregunta por el centro de la celda, así el resultado no
+  depende de qué foto llegó antes. «Sin lugar» (`{"error"}`) se guarda con `name` nulo; los fallos no se
+  guardan y salen como `GeocodingUnavailableException`. TTL y purga como la búsqueda directa.
+  **1 petición por segundo:** limitador en proceso, el `UpstreamThrottle` que ya existía y comparten
+  búsqueda e inversa (global, entre hilos, una instancia); no por la cola de trabajos porque ya
+  habrá un trabajo de importación (6.4) que llama a esto y encolar cada punto sumaría una cola dentro de
+  otra sin ganar nada con una instancia. Desviación mínima: `acquire(Duration)`; la inversa espera su
+  turno hasta 10 min en vez de los 2 s de `max-wait` (que dan 503 a una búsqueda interactiva), porque es
+  trabajo de fondo y un lote de N grupos tarda N s. Reserva huecos de uno en uno, así que no deja sin turno
+  a las búsquedas. `ingest.PhotoGroupNamer.name(List<PhotoGroup>)` devuelve un `Optional<ReversePlace>`
+  por grupo y en orden; bloquea, para llamarlo desde un trabajo, no desde HTTP. Sin endpoints ni cambio
+  en `openapi.json`.
 - **Menores de las revisiones** (2026-12-17) `activeSessionUser` rechaza también la cuenta desactivada, con test y un test de punta a punta (enlace sin sesión, 403, dueño entra con Google, contraseña descartada); fuera `StopOrdering.length` estático; imports en `PhotoClusterer`. El e2e inestable de «salir» era un fallo de la app: `navigate` resolvía con la página protegida aún montada y el cierre de sesión la redirigía a `/login`. Ahora `signingOut` (store de auth) frena esas redirecciones y la sesión se cierra en el loader de la portada, cuando la navegación llega (también tras confirmar «Salir sin guardar» en el editor).
