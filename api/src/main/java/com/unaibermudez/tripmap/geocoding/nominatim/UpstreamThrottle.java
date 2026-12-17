@@ -2,6 +2,7 @@ package com.unaibermudez.tripmap.geocoding.nominatim;
 
 import com.unaibermudez.tripmap.geocoding.GeocodingProperties;
 import com.unaibermudez.tripmap.geocoding.GeocodingUnavailableException;
+import java.time.Duration;
 import org.springframework.stereotype.Component;
 
 /**
@@ -24,6 +25,19 @@ public class UpstreamThrottle {
 
     /** Bloquea hasta que toca la petición; lanza {@link GeocodingUnavailableException} si habría que esperar demasiado. */
     public void acquire() {
+        acquire(maxWaitNanos);
+    }
+
+    /**
+     * Como {@link #acquire()} pero con otra espera máxima: los trabajos en segundo plano (nombrar los
+     * grupos de fotos) esperan su turno en vez de fallar, y no quitan el turno a nadie porque reservan
+     * los huecos de uno en uno.
+     */
+    public void acquire(Duration maxWait) {
+        acquire(maxWait.toNanos());
+    }
+
+    private void acquire(long maxWaitNanos) {
         long wait;
         synchronized (this) {
             long now = System.nanoTime();
