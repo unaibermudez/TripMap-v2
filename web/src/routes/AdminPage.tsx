@@ -113,9 +113,11 @@ function Users({ selfId, onError }: { selfId: string; onError: (message: string 
 export function AdminPage() {
   const status = useAuth((s) => s.status);
   const user = useAuth((s) => s.user);
+  const signingOut = useAuth((s) => s.signingOut);
   const [error, setError] = useState<string | null>(null);
 
   if (status === 'unknown') return <LoadingPage label="Cargando…" />;
+  if (signingOut) return null;
   if (status === 'anonymous' || user === null) return <Navigate to="/login?next=%2Fadmin" replace />;
   if (!user.roles.includes('ADMIN')) return <Navigate to="/mis-viajes" replace />;
   return (

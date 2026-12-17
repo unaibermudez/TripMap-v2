@@ -1,13 +1,16 @@
+import { useEffect } from 'react';
 import type { LoaderFunctionArgs } from 'react-router';
 import { Link, useLoaderData } from 'react-router';
 import { api } from '@/api/client';
 import { CatalogCard } from '@/components/CatalogCard';
 import { useDuplicate } from '@/components/DuplicateFlow';
 import { SiteHeader, linkClass } from '@/components/SiteHeader';
+import { completeSignOut, endSignOut, useAuth } from '@/lib/auth';
 import type { Catalog } from '@/lib/catalog';
 
 /** El catálogo, o `null` si no se ha podido leer: la portada sigue sirviendo, sin viajes. */
 export async function loader({ request }: LoaderFunctionArgs): Promise<Catalog | null> {
+  await completeSignOut();
   try {
     const { data } = await api.GET('/api/v1/public/catalog', { signal: request.signal });
     return data ?? null;
@@ -38,6 +41,11 @@ function NewTripCard() {
 }
 
 export function HomePage() {
+  const signingOut = useAuth((s) => s.signingOut);
+  // La portada ya está pintada: la página protegida de la que venía se ha desmontado.
+  useEffect(() => {
+    if (signingOut) endSignOut();
+  }, [signingOut]);
   const catalog = useLoaderData<Catalog | null>();
   const duplicate = useDuplicate();
   const featured = catalog?.journeys[0] ?? null;
