@@ -69,7 +69,7 @@ pasan siempre por ella.
 - **Enlaces con token guardado como hash.** Un volcado de la base no da acceso
   y revocar es inmediato: [ADR 0007](docs/adr/0007-enlaces-compartidos.md).
 - **Cola en Postgres, sin broker.** Menos piezas que operar para el volumen que
-  hay; sin ADR todavía (ver el [índice](docs/adr/README.md)).
+  hay: [ADR 0008](docs/adr/0008-cola-de-trabajos.md).
 
 ## Cobertura
 
