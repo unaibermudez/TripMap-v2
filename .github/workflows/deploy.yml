@@ -96,6 +96,8 @@ jobs:
           aws s3 cp deploy/compose.yml "s3://${DEPLOY_BUCKET}/deploy/compose.yml"
           aws s3 cp deploy/Caddyfile "s3://${DEPLOY_BUCKET}/deploy/Caddyfile"
           aws s3 cp deploy/backup/pg-dump.sh "s3://${DEPLOY_BUCKET}/deploy/pg-dump.sh"
+          aws s3 cp deploy/backup/offsite.sh "s3://${DEPLOY_BUCKET}/deploy/offsite.sh"
+          aws s3 cp deploy/backup/restore-drill.sh "s3://${DEPLOY_BUCKET}/deploy/restore-drill.sh"
 
       - name: Lanzar el despliegue en la instancia
         id: send
