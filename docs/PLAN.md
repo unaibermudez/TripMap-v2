@@ -929,3 +929,21 @@ que entra está en este plan; esto es lo que se descarta y por qué:
   rotado no vale) y, ante el 403, pedir entrar y reintentar con el mismo token. No hay
   cuentas verificadas con el flujo anterior que revisar: el envío es simulado y
   ninguna página llamaba a `verify-email`.
+- **6.2** (2026-12-17) Agrupado de fotos en un módulo nuevo `ingest`
+  (`PhotoClusterer`, `PhotoClusters`, `PhotoGroup`), sin endpoints: lo usará la API
+  de propuestas (6.4). Una sola consulta SQL: `ST_ClusterDBSCAN` sobre los puntos
+  proyectados a UTM de la zona del centroide del viaje (326xx norte, 327xx sur;
+  3857 estira 2,3 veces a 64 N y daría `eps` falsos) y, dentro de cada cluster,
+  `LAG(taken_at)` más un `count(*) FILTER` acumulado para abrir otra visita cuando
+  el hueco supera `gapHours`. Valores por defecto: `eps` 300 m, `minPoints` 1,
+  `gapHours` 6 (a calibrar en 6.6). Devuelve los grupos por hora (centroide,
+  primera y última hora, ids de fotos por hora), las fotos sin GPS y el ruido.
+  Sin GPS: no entran en el agrupado. Sin hora: entran en el cluster espacial pero no
+  cortan, y se quedan en la última visita del cluster; un grupo sin ninguna hora
+  va el último. Con `minPoints` > 1 el ruido se devuelve aparte, no se descarta.
+  Límite conocido: una sola zona UTM, mal para viajes que dan la vuelta al mundo.
+  Sin changelog: `photo_trip_idx` basta. Test con `fixtures/photos.csv`, sintético
+  (formato `lat,lng,taken_at`; 2 fotos sin GPS, 1 sin hora, dos sitios a 1 km y una
+  vuelta al mismo sitio por la noche). Falta: **6.1** (sustituir el CSV por el de las
+  fotos reales de Islandia y recalcular los números esperados del test) y **6.6**
+  (calibrar `eps` y `gapHours` con él).
