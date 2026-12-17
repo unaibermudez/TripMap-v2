@@ -23,6 +23,8 @@ Contenido de esta carpeta:
 | `compose.local.yml` | Override para probar en local sin TLS, con la imagen de la app construida en local (`tripmap-app:local`) |
 | `remote-deploy.sh` | Script que SSM ejecuta en la instancia en cada despliegue |
 | `backup/pg-dump.sh` | Volcado nocturno de PostgreSQL, lanzado por un temporizador de systemd |
+| `backup/offsite.sh`, `backup/restore-drill.sh` | Copia externa a B2 con restic (apagada hasta tener `restic.env`) y ensayo de restauración |
+| `restic.env.example` | Plantilla de `/opt/tripmap/restic.env` |
 | `Caddyfile` | TLS automático, compresión, cabeceras de seguridad y proxy a `app:8080` |
 | `.env.example` | Plantilla del `.env` de la instancia |
 
@@ -120,7 +122,47 @@ ECR conserva las 10 últimas imágenes. Si el fallo es de datos, las copias est�
 
 ## Copia nocturna
 
-`tripmap-backup.timer` (instalado por el user-data) lanza `backup/pg-dump.sh` cada noche hacia las 03:30 UTC. Deja `tripmap-<fecha>.sql.gz` en `/opt/tripmap/backups` y borra los de más de 7 días. Restaurar: `gunzip -c <fichero> | docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"'`. Es una copia en el mismo disco; la de fuera de AWS llega en el slice 4.5.
+`tripmap-backup.timer` (instalado por el user-data) lanza `backup/pg-dump.sh` cada noche hacia las 03:30 UTC. Deja `tripmap-<fecha>.sql.gz` en `/opt/tripmap/backups` y borra los de más de 7 días. Restaurar: `gunzip -c <fichero> | docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"'`. Es una copia en el mismo disco; la de fuera de AWS está en «Copias externas».
+
+## Copias externas (Backblaze B2)
+
+Apagadas hasta que exista `/opt/tripmap/restic.env`. Al acabar el volcado nocturno, `pg-dump.sh` lanza `backup/offsite.sh`, que sube `/opt/tripmap/backups` con restic (en un contenedor, sin instalar nada) a B2 y conserva 7 copias diarias, 4 semanales y 6 mensuales. Sin el fichero no hace nada y sale con 0. Si la subida falla, `tripmap-backup.service` queda en error (`systemctl status tripmap-backup`); el volcado local se hizo igualmente. Las fotos no se copian todavía (siguen solo en S3, ver la bitácora del slice 4.5 en `docs/PLAN.md`).
+
+Para activarlas:
+
+1. En Backblaze B2: crea la cuenta y un bucket **privado** (p. ej. `tripmap-backups`). En «Application Keys», crea una clave de aplicación **limitada a ese bucket** (lectura y escritura). Apunta el `keyID` y la `applicationKey`: solo se muestran una vez.
+2. Genera una contraseña para el repositorio restic (p. ej. `openssl rand -base64 32`) y **guárdala también fuera de la instancia** (gestor de contraseñas): sin ella las copias no se pueden leer.
+3. Por SSM (`aws ssm start-session`, ver abajo), crea `/opt/tripmap/restic.env` con la plantilla de `deploy/restic.env.example` (sin comillas) y cierra los permisos:
+
+   ```
+   sudo install -m 600 /dev/null /opt/tripmap/restic.env
+   sudo nano /opt/tripmap/restic.env
+   ```
+
+4. Inicializa el repositorio, una sola vez:
+
+   ```
+   sudo docker run --rm --env-file /opt/tripmap/restic.env restic/restic:0.18.1 init
+   ```
+
+5. Prueba la subida y el ensayo de restauración:
+
+   ```
+   sudo /opt/tripmap/backup/offsite.sh
+   sudo /opt/tripmap/backup/restore-drill.sh
+   ```
+
+   El ensayo baja la última instantánea a un directorio temporal, la carga en un PostGIS efímero y comprueba que hay viajes. No toca la base de producción. Termina con `ensayo correcto: N viajes ...`; repítelo de vez en cuando.
+
+Restaurar de verdad, en una instancia nueva o tras perder el disco: con `restic.env` puesto,
+
+```
+mkdir /tmp/restore
+sudo docker run --rm --env-file /opt/tripmap/restic.env -v /tmp/restore:/restore restic/restic:0.18.1 restore latest --host tripmap --target /restore
+gunzip -c /tmp/restore/data/tripmap-<fecha>.sql.gz | docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
+```
+
+(`restic snapshots` lista las instantáneas; `restore <id>` restaura una concreta.)
 
 ## Entrar en la instancia
 

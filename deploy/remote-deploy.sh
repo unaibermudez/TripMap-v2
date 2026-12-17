@@ -14,8 +14,10 @@ cd /opt/tripmap
 aws s3 cp "s3://$DEPLOY_BUCKET/deploy/compose.yml" compose.yml --region "$AWS_REGION"
 aws s3 cp "s3://$DEPLOY_BUCKET/deploy/Caddyfile" Caddyfile --region "$AWS_REGION"
 mkdir -p backup backups
-aws s3 cp "s3://$DEPLOY_BUCKET/deploy/pg-dump.sh" backup/pg-dump.sh --region "$AWS_REGION"
-chmod 755 backup/pg-dump.sh
+for script in pg-dump.sh offsite.sh restore-drill.sh; do
+  aws s3 cp "s3://$DEPLOY_BUCKET/deploy/$script" "backup/$script" --region "$AWS_REGION"
+  chmod 755 "backup/$script"
+done
 
 aws ecr get-login-password --region "$AWS_REGION" | docker login --username AWS --password-stdin "$REGISTRY"
 

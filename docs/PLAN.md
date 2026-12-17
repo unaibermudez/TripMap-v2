@@ -791,6 +791,26 @@ que entra está en este plan; esto es lo que se descarta y por qué:
   de 4.2 (correo transaccional), aún sin hacer. ADR al día salvo dos decisiones
   marcadas (ADR) en la sección 2 que no tienen nota: la cola de trabajos en
   Postgres y el frontend (se deja Astro); quedan por escribir.
+- **4.5 (preparado, apagado)** (2026-12-17) Copias externas con restic hacia
+  Backblaze B2. `deploy/backup/offsite.sh` sube `/opt/tripmap/backups` con restic
+  en un contenedor (`restic/restic:0.18.1`, multiarquitectura) y aplica
+  `forget --prune` (7 diarias, 4 semanales, 6 mensuales). `pg-dump.sh` lo lanza al
+  final, solo con un volcado válido; sin `/opt/tripmap/restic.env` sale con 0 y
+  dice que no está configurado. `deploy/backup/restore-drill.sh` restaura la
+  última instantánea y carga el volcado en un PostGIS efímero (la imagen de la
+  base de producción) y comprueba `count(*) FROM trip > 0`. `remote-deploy.sh` y
+  `deploy.yml` llevan los dos scripts a la instancia como `pg-dump.sh`; no hay
+  cambios en Terraform ni en el user-data. Probado en local con un repositorio
+  restic local y un volcado de prueba (copia, retención y ensayo), y con
+  shellcheck. Desviaciones: **las fotos no entran todavía**. Ya están en S3
+  (11 nueves de durabilidad); copiarlas exige un `aws s3 sync` a disco local (el
+  disco de un `t4g.small` es de tamaño fijo y crecería con cada foto) o un
+  contenedor con rclone y credenciales del rol; se decide cuando haya fotos
+  reales y se sepa el volumen. El «aviso si la copia no llega» tampoco está: un
+  fallo deja `tripmap-backup.service` en error, sin notificación. Falta (lo hace
+  Unai, pasos en `deploy/README.md`): cuenta y bucket en B2 con clave de
+  aplicación limitada, `restic.env` por SSM, `restic init` y el primer ensayo.
+  Mientras no exista el fichero, el slice sigue apagado.
 - **4.2 (backend)** (2026-12-17) Verificación de email y recuperación de contraseña,
   con envío simulado. Tabla `email_token` (changelog `4.2-email-token.sql`): tokens de
   256 bits en base64url guardados solo como SHA-256, de un solo uso (se gastan con un

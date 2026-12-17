@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Volcado diario de PostgreSQL a /opt/tripmap/backups, comprimido y con
 # rotación de 7 días. Lo lanza tripmap-backup.timer (instalado por el user-data).
-# La copia fuera de AWS es el slice 4.5.
+# Al final lanza offsite.sh (copia externa con restic, slice 4.5), que no hace
+# nada mientras no exista /opt/tripmap/restic.env.
 set -euo pipefail
 
 export PATH="$PATH:/snap/bin"
@@ -31,3 +32,7 @@ mv "$tmp" "$OUT/tripmap-$STAMP.sql.gz"
 # Se borra por antigüedad, pero nunca la copia recién creada y validada.
 find "$OUT" -name 'tripmap-*.sql.gz' -mtime +"$KEEP_DAYS" ! -name "tripmap-$STAMP.sql.gz" -delete
 echo "copia creada: $OUT/tripmap-$STAMP.sql.gz"
+
+# Solo se llega aquí con un volcado válido. Si la subida falla, el volcado local
+# ya está y el servicio sale en error para que se note.
+"$(dirname "$0")/offsite.sh"
