@@ -1,4 +1,8 @@
 spring:
+  servlet:
+    multipart:
+      max-file-size: 15MB
+      max-request-size: 16MB
   application:
     name: tripmap
   mvc:
@@ -92,6 +96,12 @@ tripmap:
     max-trips: 20
     max-photos: 500
     max-bytes: 1GB
+
+  photos:
+    # Bucket de S3 (en producción, TRIPMAP_PHOTOS_BUCKET). Sin él las fotos van
+    # a una carpeta local, solo para desarrollo y tests.
+    bucket: ${TRIPMAP_PHOTOS_BUCKET:}
+    dir: ${TRIPMAP_PHOTOS_DIR:${java.io.tmpdir}/tripmap-photos}
 
   routing:
     # OSRM público (PLAN sección 2): 1 petición por segundo para toda la app,

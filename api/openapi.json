@@ -780,6 +780,23 @@
         },
         "required" : [ "description", "featured", "id", "itinerary", "kind", "slug", "startDate", "title", "version", "visibility" ],
         "type" : "object"
+      },
+      "UploadedPhoto" : {
+        "properties" : {
+          "height" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "width" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
       }
     },
     "securitySchemes" : {
@@ -1912,6 +1929,54 @@
         "tags" : [ "itinerary" ]
       }
     },
+    "/api/v1/trips/{id}/photos" : {
+      "post" : {
+        "description" : "JPEG o PNG, hasta 15 MB y 40 megapíxeles. Se guarda enderezada y sin metadatos.",
+        "operationId" : "uploadPhoto",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "multipart/form-data" : {
+              "schema" : {
+                "properties" : {
+                  "file" : {
+                    "format" : "binary",
+                    "type" : "string"
+                  }
+                },
+                "required" : [ "file" ],
+                "type" : "object"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/UploadedPhoto"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "security" : [ {
+          "bearer" : [ ]
+        } ],
+        "summary" : "Sube una foto a un viaje",
+        "tags" : [ "photos" ]
+      }
+    },
     "/api/v1/trips/{id}/share-links" : {
       "get" : {
         "description" : "Incluye los caducados y los revocados, con su estado. Nunca devuelve el token.",
@@ -2103,6 +2168,9 @@
   }, {
     "description" : "La cuenta del usuario autenticado",
     "name" : "me"
+  }, {
+    "description" : "Las fotos de un viaje",
+    "name" : "photos"
   }, {
     "description" : "Mis viajes: alta, metadatos y borrado",
     "name" : "trips"

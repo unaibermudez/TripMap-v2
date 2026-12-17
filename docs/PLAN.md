@@ -707,3 +707,11 @@ que entra está en este plan; esto es lo que se descarta y por qué:
   geometrías y un viaje privado nunca habría tenido carreteras. Probado contra el
   OSRM real: hay que pedir solo `gzip`, porque su `deflate` no lo descomprime
   Java.
+- **5.1 a 5.3** (2026-12-16) Módulo `media`: `POST /api/v1/trips/{id}/photos`, cuota
+  de fotos y bytes, y dos JPEG (2048 y 480) derechos y sin metadatos; fecha y GPS
+  del original quedan en columnas de `photo`. Almacén en S3, o en una carpeta sin
+  bucket (desarrollo). Desviaciones: procesado en la propia petición y no en la
+  cola (el cliente necesita las medidas al momento); JPEG y no webp; entrada solo
+  JPEG o PNG; sin exigir email verificado; el test de S3 usa `adobe/s3mock`
+  (MinIO ya no publica imágenes). Pendiente: `terraform apply` del salto 2 del
+  IMDS, y borrar los ficheros y devolver la cuota al borrar un viaje.

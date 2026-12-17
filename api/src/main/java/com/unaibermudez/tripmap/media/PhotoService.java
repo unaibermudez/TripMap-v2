@@ -1,0 +1,58 @@
+package com.unaibermudez.tripmap.media;
+
+import com.unaibermudez.tripmap.identity.CurrentUser;
+import com.unaibermudez.tripmap.platform.QuotaService;
+import com.unaibermudez.tripmap.trips.SharedTrips;
+import java.util.UUID;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionTemplate;
+
+@Service
+class PhotoService {
+
+    record UploadedPhoto(UUID id, int width, int height) {
+    }
+
+    private final SharedTrips trips;
+    private final PhotoProcessor processor;
+    private final PhotoStorage storage;
+    private final QuotaService quota;
+    private final JdbcTemplate jdbc;
+    private final TransactionTemplate tx;
+
+    PhotoService(SharedTrips trips, PhotoProcessor processor, PhotoStorage storage, QuotaService quota,
+            JdbcTemplate jdbc, TransactionTemplate tx) {
+        this.trips = trips;
+        this.processor = processor;
+        this.storage = storage;
+        this.quota = quota;
+        this.jdbc = jdbc;
+        this.tx = tx;
+    }
+
+    UploadedPhoto upload(UUID tripId, byte[] original) {
+        // Antes de gastar CPU: 404 o 403 si el viaje no es tuyo.
+        trips.requireEditable(tripId);
+        PhotoProcessor.Processed photo = processor.process(original);
+        UUID id = UUID.randomUUID();
+        UUID owner = CurrentUser.id();
+        long bytes = photo.large().length + photo.thumb().length;
+        // La fila y la cuota van juntas; si el almacén falla, se deshacen.
+        tx.executeWithoutResult(status -> {
+            quota.reserve(owner, QuotaService.Resource.PHOTOS, 1);
+            quota.reserve(owner, QuotaService.Resource.BYTES, bytes);
+            jdbc.update("""
+                    INSERT INTO photo (id, trip_id, owner_id, width, height, bytes, taken_at, gps_lat, gps_lng)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""", id, tripId, owner, photo.width(), photo.height(), bytes,
+                    photo.takenAt(), photo.lat(), photo.lng());
+            storage.put(key(id, "large"), photo.large());
+            storage.put(key(id, "thumb"), photo.thumb());
+        });
+        return new UploadedPhoto(id, photo.width(), photo.height());
+    }
+
+    static String key(UUID id, String variant) {
+        return "photos/" + id + "/" + variant + ".jpg";
+    }
+}
