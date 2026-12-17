@@ -68,7 +68,7 @@ class SuggestedOrderApiTest {
 
         assertThat(result).hasStatus(HttpStatus.OK);
         DocumentContext body = JsonPath.parse(result.getResponse().getContentAsString());
-        assertThat(body.<List<String>>read("$.stopIds")).containsExactly(ids.get(0).toString(),
+        assertThat(body.<List<String>>read("$.chapters[0].stopIds")).containsExactly(ids.get(0).toString(),
                 ids.get(2).toString(), ids.get(1).toString(), ids.get(3).toString());
         assertThat(body.<Number>read("$.suggestedDistanceM").longValue())
                 .isLessThan(body.<Number>read("$.currentDistanceM").longValue());
@@ -80,13 +80,33 @@ class SuggestedOrderApiTest {
     }
 
     @Test
+    void aStopNeverLeavesItsChapterEvenIfItFitsBetterInTheOther() throws Exception {
+        String owner = token(user());
+        String trip = createTrip(owner, "PRIVATE");
+        List<UUID> first = List.of(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID());
+        List<UUID> second = List.of(UUID.randomUUID(), UUID.randomUUID());
+        // La última parada del primer capítulo (lng 10) está junto al segundo (lng 10,5 y 12).
+        assertThat(putChapters(owner, trip, List.of(chapter(first, new double[] {0, 10, 1}, "A"),
+                chapter(second, new double[] {10.5, 12}, "B")))).hasStatus(HttpStatus.OK);
+
+        DocumentContext body = JsonPath.parse(suggested(owner, trip).getResponse().getContentAsString());
+
+        assertThat(body.<List<String>>read("$.chapters[0].stopIds")).containsExactly(first.get(0).toString(),
+                first.get(2).toString(), first.get(1).toString());
+        assertThat(body.<List<String>>read("$.chapters[1].stopIds")).containsExactly(second.get(0).toString(),
+                second.get(1).toString());
+        assertThat(body.<Number>read("$.suggestedDistanceM").longValue())
+                .isLessThanOrEqualTo(body.<Number>read("$.currentDistanceM").longValue());
+    }
+
+    @Test
     void anEmptyTripHasAnEmptyOrder() throws Exception {
         String owner = token(user());
         String trip = createTrip(owner, "PRIVATE");
 
         DocumentContext body = JsonPath.parse(suggested(owner, trip).getResponse().getContentAsString());
 
-        assertThat(body.<List<?>>read("$.stopIds")).isEmpty();
+        assertThat(body.<List<?>>read("$.chapters")).isEmpty();
         assertThat(body.<Number>read("$.suggestedDistanceM").longValue()).isZero();
     }
 
@@ -110,31 +130,39 @@ class SuggestedOrderApiTest {
     }
 
     private MvcTestResult put(String token, String trip) {
+        return putChapters(token, trip, List.of(chapter(ids, lngs, "Todo")));
+    }
+
+    private Map<String, Object> chapter(List<UUID> chapterIds, double[] chapterLngs, String title) {
         List<Map<String, Object>> stops = new ArrayList<>();
-        for (int i = 0; i < ids.size(); i++) {
+        for (int i = 0; i < chapterIds.size(); i++) {
             Map<String, Object> stop = new LinkedHashMap<>();
-            stop.put("id", ids.get(i).toString());
-            stop.put("slug", "p" + i);
+            stop.put("id", chapterIds.get(i).toString());
+            stop.put("slug", "p-" + chapterIds.get(i));
             stop.put("name", "p" + i);
             stop.put("title", "Parada " + i);
             stop.put("country", "IS");
-            stop.put("coords", List.of(lngs[i], 0.0));
+            stop.put("coords", List.of(chapterLngs[i], 0.0));
             stop.put("dayStart", 1);
             stop.put("body", "");
-            stop.put("arrivalMode", i == 0 ? null : "car");
+            stop.put("arrivalMode", title.equals("B") || i > 0 ? "car" : null);
             stop.put("arrivalVia", List.of());
             stop.put("photos", List.of());
             stops.add(stop);
         }
         Map<String, Object> chapter = new LinkedHashMap<>();
         chapter.put("id", null);
-        chapter.put("title", "Todo");
+        chapter.put("title", title);
         chapter.put("color", "#c2410c");
         chapter.put("stops", stops);
+        return chapter;
+    }
+
+    private MvcTestResult putChapters(String token, String trip, List<Map<String, Object>> chapters) {
         return mvc.put().uri("/api/v1/trips/{id}/itinerary", trip)
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + token).header(HttpHeaders.IF_MATCH, "\"0\"")
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(json.writeValueAsString(Map.of("chapters", List.of(chapter)))).exchange();
+                .content(json.writeValueAsString(Map.of("chapters", chapters))).exchange();
     }
 
     private String createTrip(String token, String visibility) throws Exception {

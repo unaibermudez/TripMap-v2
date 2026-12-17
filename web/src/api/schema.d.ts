@@ -609,8 +609,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Un orden de paradas más corto
-         * @description Vecino más cercano y 2-opt en línea recta, con la primera parada fija. No modifica el viaje: para aplicarlo hay que guardar el itinerario con PUT e If-Match. Basta con poder leer el viaje, porque no cambia nada.
+         * Un orden de paradas más corto, por capítulo
+         * @description Vecino más cercano y 2-opt en línea recta dentro de cada capítulo, con la primera parada de cada capítulo fija. Los capítulos conservan su orden y cada parada se queda en el suyo. Las distancias son las del recorrido completo. No modifica el viaje: para aplicarlo hay que guardar el itinerario con PUT e If-Match. Basta con poder leer el viaje, porque no cambia nada.
          */
         get: operations["getSuggestedOrder"];
         put?: never;
@@ -983,15 +983,22 @@ export interface components {
             slug: string;
             title: string;
         };
-        /** @description Orden sugerido de las paradas; no modifica el viaje. */
+        /** @description Las paradas de un capítulo en el orden sugerido. */
+        SuggestedChapterOrder: {
+            /** Format: uuid */
+            chapterId: string;
+            /** @description Ids de parada del capítulo; la primera no se mueve. Si el actual ya es el mejor, el actual. */
+            stopIds: string[];
+        };
+        /** @description Orden sugerido de las paradas por capítulo; no modifica el viaje. */
         SuggestedOrder: {
+            /** @description Los capítulos, en su orden. */
+            chapters: components["schemas"]["SuggestedChapterOrder"][];
             /**
              * Format: int64
              * @description Metros en línea recta del orden actual.
              */
             currentDistanceM: number;
-            /** @description Ids de parada en el orden sugerido; la primera no se mueve. Si el actual ya es el mejor, el actual. */
-            stopIds: string[];
             /**
              * Format: int64
              * @description Metros en línea recta del orden sugerido.

@@ -66,6 +66,15 @@ final class StopOrdering {
         return new StopOrdering(points).length(order);
     }
 
+    /** Metros de recorrer los puntos tal cual vienen. */
+    static double pathLength(List<Point> points) {
+        double total = 0;
+        for (int i = 1; i < points.size(); i++) {
+            total += haversine(points.get(i - 1), points.get(i));
+        }
+        return total;
+    }
+
     static double haversine(Point a, Point b) {
         double lat1 = Math.toRadians(a.lat());
         double lat2 = Math.toRadians(b.lat());
