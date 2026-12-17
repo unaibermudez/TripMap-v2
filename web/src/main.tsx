@@ -13,6 +13,7 @@ import { LoadingPage, MessagePage } from '@/components/MessagePage';
 import { initAuth } from '@/lib/auth';
 import { AuthCallbackPage } from '@/routes/AuthCallbackPage';
 import { HomePage, loader as homeLoader } from '@/routes/HomePage';
+import { AccountPage } from '@/routes/AccountPage';
 import { LoginPage } from '@/routes/LoginPage';
 import { RegisterPage } from '@/routes/RegisterPage';
 import { TripsPage } from '@/routes/TripsPage';
@@ -23,6 +24,7 @@ const router = createBrowserRouter([
   { path: '/registro', element: <RegisterPage />, HydrateFallback: () => null },
   { path: '/auth/callback', element: <AuthCallbackPage />, HydrateFallback: () => null },
   { path: '/mis-viajes', element: <TripsPage />, HydrateFallback: () => null },
+  { path: '/mi-cuenta', element: <AccountPage />, HydrateFallback: () => null },
   {
     path: '/t/:slug',
     // urlSync escribe ?stop= con pushState por fuera del router, y el router revalida en popstate:

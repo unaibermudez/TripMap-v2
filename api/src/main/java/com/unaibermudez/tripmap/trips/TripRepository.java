@@ -15,6 +15,8 @@ public interface TripRepository extends JpaRepository<Trip, UUID> {
 
     boolean existsBySlug(String slug);
 
+    List<Trip> findByOwnerIdOrderByCreatedAtAsc(UUID ownerId);
+
     /** Los viajes públicos destacados, con sus capítulos y paradas por carga perezosa dentro de la transacción. */
     List<Trip> findByFeaturedTrueAndVisibility(Trip.Visibility visibility);
 

@@ -192,6 +192,12 @@ class AuthorizationCoverageTest {
 
                 // La cuenta y «Mis viajes»: solo con token.
                 new Rule("GET /api/v1/me", protectedEndpoint, null, t -> mvc.get().uri("/api/v1/me")),
+                new Rule("GET /api/v1/me/export", protectedEndpoint, null, t -> mvc.get().uri("/api/v1/me/export")),
+                // Con un email que no es el suyo: aquí solo se prueba que pide token y que no borra a nadie.
+                // Que borra de verdad, y qué se lleva, lo prueba AccountDeletionTest.
+                new Rule("DELETE /api/v1/me", new Expect(401, 403, 403, 403), null,
+                        t -> mvc.delete().uri("/api/v1/me").contentType(MediaType.APPLICATION_JSON)
+                                .content("{\"email\":\"no-es-este@example.com\"}")),
                 new Rule("GET /api/v1/trips", protectedEndpoint, null, t -> mvc.get().uri("/api/v1/trips")),
                 new Rule("GET /api/v1/geocode", new Expect(401, 503, 503, 503), null, // 503: base-url de test sin servidor,
                         t -> mvc.get().uri("/api/v1/geocode?q=reikiavik")),

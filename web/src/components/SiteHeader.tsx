@@ -26,6 +26,9 @@ function Menu() {
       <Link to="/mis-viajes" className={linkClass}>
         Mis viajes
       </Link>
+      <Link to="/mi-cuenta" className={linkClass}>
+        Mi cuenta
+      </Link>
       <button
         type="button"
         className={linkClass}

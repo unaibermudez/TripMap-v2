@@ -1,0 +1,110 @@
+import { useState, type FormEvent } from 'react';
+import { Navigate, useLocation, useNavigate } from 'react-router';
+import { exportMyData } from '@/api/account';
+import { Field, FormError } from '@/components/Field';
+import { LoadingPage } from '@/components/MessagePage';
+import { buttonClass, PageShell } from '@/components/SiteHeader';
+import { EXPORT_FILENAME, emailMatches } from '@/lib/accountDeletion';
+import { deleteAccount, useAuth } from '@/lib/auth';
+import { parseProblem, problemMessage } from '@/lib/problem';
+
+function download(blob: Blob): void {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = EXPORT_FILENAME;
+  link.click();
+  URL.revokeObjectURL(url);
+}
+
+function Export() {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function run(): Promise<void> {
+    setBusy(true);
+    setError(null);
+    const blob = await exportMyData();
+    setBusy(false);
+    if (blob === null) setError('No se han podido descargar los datos. Inténtalo de nuevo.');
+    else download(blob);
+  }
+
+  return (
+    <section aria-labelledby="export-title" className="plate flex flex-col gap-3 p-5">
+      <h2 id="export-title" className="font-serif text-xl text-title">
+        Descargar mis datos
+      </h2>
+      <p className="text-body">Un fichero JSON con tu cuenta, tus viajes con su itinerario y los datos de tus fotos (incluida la posición GPS del original, que no se publica).</p>
+      <div>
+        <button type="button" className={buttonClass} disabled={busy} onClick={() => void run()}>
+          {busy ? 'Preparando…' : 'Descargar'}
+        </button>
+      </div>
+      <FormError message={error} />
+    </section>
+  );
+}
+
+function Delete({ email }: { email: string }) {
+  const navigate = useNavigate();
+  const [typed, setTyped] = useState('');
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function submit(event: FormEvent): Promise<void> {
+    event.preventDefault();
+    setBusy(true);
+    setError(null);
+    const result = await deleteAccount(typed.trim(), password);
+    if (result.ok) {
+      void navigate('/', { replace: true });
+      return;
+    }
+    setBusy(false);
+    setError(problemMessage(parseProblem(result.body), 'No se ha podido borrar la cuenta. Inténtalo de nuevo.'));
+  }
+
+  return (
+    <section aria-labelledby="delete-title" className="plate flex flex-col gap-3 border-red-300/40 p-5">
+      <h2 id="delete-title" className="font-serif text-xl text-title">
+        Borrar mi cuenta
+      </h2>
+      <p className="text-body">
+        Se borran tu cuenta, todos tus viajes, los enlaces que hayas compartido y tus fotos. No se puede deshacer. Si quieres conservar algo, descarga antes tus datos.
+      </p>
+      <form onSubmit={(e) => void submit(e)} className="flex flex-col gap-3" noValidate aria-label="Borrar la cuenta">
+        <Field label={`Escribe tu email (${email}) para confirmar`} type="email" autoComplete="off" value={typed} onChange={(e) => setTyped(e.target.value)} />
+        <Field label="Contraseña (si tu cuenta tiene una)" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+        <FormError message={error} />
+        <div>
+          <button type="submit" className={buttonClass} disabled={busy || !emailMatches(typed, email)}>
+            Borrar la cuenta para siempre
+          </button>
+        </div>
+      </form>
+    </section>
+  );
+}
+
+export function AccountPage() {
+  const location = useLocation();
+  const status = useAuth((s) => s.status);
+  const user = useAuth((s) => s.user);
+
+  if (status === 'unknown') return <LoadingPage label="Cargando…" />;
+  if (status === 'anonymous' || user === null) {
+    return <Navigate to={`/login?next=${encodeURIComponent(location.pathname)}`} replace />;
+  }
+  return (
+    <PageShell>
+      <main className="mx-auto flex max-w-2xl flex-col gap-6 px-6 pt-10 pb-16">
+        <h1 className="font-serif text-3xl font-medium text-title">Mi cuenta</h1>
+        <p className="text-body">{user.email}</p>
+        <Export />
+        <Delete email={user.email} />
+      </main>
+    </PageShell>
+  );
+}

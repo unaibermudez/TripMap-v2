@@ -116,6 +116,18 @@ export async function register(email: string, password: string): Promise<AuthRes
   return response.status === 202 ? { ok: true } : { ok: false, status: response.status, body: error };
 }
 
+/** Borra la cuenta con su email y, si la tiene, su contraseña. Si sale bien, la sesión se da por cerrada. */
+export async function deleteAccount(email: string, password: string): Promise<AuthResult> {
+  const { response, error } = await api.DELETE('/api/v1/me', {
+    body: { email, password: password === '' ? null : password },
+    credentials: 'same-origin',
+  });
+  if (response.status !== 204) return { ok: false, status: response.status, body: error };
+  session.clear();
+  signedOut();
+  return { ok: true };
+}
+
 export async function logout(): Promise<void> {
   try {
     await api.POST('/api/v1/auth/logout', { params: { header: CSRF_HEADER }, credentials: 'same-origin' });

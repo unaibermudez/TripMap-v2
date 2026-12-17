@@ -135,6 +135,30 @@ export interface paths {
         get: operations["getMe"];
         put?: never;
         post?: never;
+        /**
+         * Borra la cuenta y todo lo suyo
+         * @description Irreversible. Borra los viajes, los enlaces, las sesiones y las fotos. Hay que repetir el email y, si la cuenta tiene contraseña, la contraseña.
+         */
+        delete: operations["deleteMe"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Todos los datos de la cuenta, en JSON
+         * @description La cuenta, sus viajes con el itinerario y los metadatos de sus fotos. Se descarga como fichero.
+         */
+        get: operations["exportMe"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -529,6 +553,12 @@ export interface components {
             link: components["schemas"]["ShareLink"];
             /** @description Va en la dirección `/s/{token}`. No se puede volver a pedir. */
             token: string;
+        };
+        DeleteAccountRequest: {
+            /** @description El email de la cuenta, para confirmar. */
+            email: string;
+            /** @description La contraseña; solo si la cuenta tiene una. */
+            password?: string | null;
         };
         /** @description Copia una plantilla como un viaje tuyo, privado y con fechas. */
         DuplicateTripRequest: {
@@ -1100,6 +1130,75 @@ export interface operations {
                 };
             };
             /** @description Sin token o con un token no válido */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    deleteMe: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeleteAccountRequest"];
+            };
+        };
+        responses: {
+            /** @description Cuenta borrada */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Sin token, con un token no válido o con la cuenta ya borrada */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description El email o la contraseña no coinciden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    exportMe: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description El fichero JSON */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Sin token, con un token no válido o con la cuenta ya borrada */
             401: {
                 headers: {
                     [name: string]: unknown;

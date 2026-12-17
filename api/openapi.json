@@ -227,6 +227,20 @@
         "required" : [ "link", "token" ],
         "type" : "object"
       },
+      "DeleteAccountRequest" : {
+        "properties" : {
+          "email" : {
+            "description" : "El email de la cuenta, para confirmar.",
+            "type" : "string"
+          },
+          "password" : {
+            "description" : "La contraseña; solo si la cuenta tiene una.",
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "email" ],
+        "type" : "object"
+      },
       "DuplicateTripRequest" : {
         "description" : "Copia una plantilla como un viaje tuyo, privado y con fechas.",
         "properties" : {
@@ -1118,6 +1132,50 @@
       }
     },
     "/api/v1/me" : {
+      "delete" : {
+        "description" : "Irreversible. Borra los viajes, los enlaces, las sesiones y las fotos. Hay que repetir el email y, si la cuenta tiene contraseña, la contraseña.",
+        "operationId" : "deleteMe",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/DeleteAccountRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "Cuenta borrada"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Sin token, con un token no válido o con la cuenta ya borrada"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "El email o la contraseña no coinciden"
+          }
+        },
+        "security" : [ {
+          "bearer" : [ ]
+        } ],
+        "summary" : "Borra la cuenta y todo lo suyo",
+        "tags" : [ "me" ]
+      },
       "get" : {
         "operationId" : "getMe",
         "responses" : {
@@ -1146,6 +1204,35 @@
           "bearer" : [ ]
         } ],
         "summary" : "El usuario autenticado",
+        "tags" : [ "me" ]
+      }
+    },
+    "/api/v1/me/export" : {
+      "get" : {
+        "description" : "La cuenta, sus viajes con el itinerario y los metadatos de sus fotos. Se descarga como fichero.",
+        "operationId" : "exportMe",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : { }
+            },
+            "description" : "El fichero JSON"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Sin token, con un token no válido o con la cuenta ya borrada"
+          }
+        },
+        "security" : [ {
+          "bearer" : [ ]
+        } ],
+        "summary" : "Todos los datos de la cuenta, en JSON",
         "tags" : [ "me" ]
       }
     },

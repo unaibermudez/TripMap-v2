@@ -730,3 +730,15 @@ que entra está en este plan; esto es lo que se descarta y por qué:
   guardar o de viajes borrados: el FK pasa a `ON DELETE SET NULL`) y devuelve la
   cuota. Pendiente: encuadre y mostrar la miniatura en el visor (`thumbSrc` ya
   existe) y migrar las 45 fotos de Islandia (5.6).
+- **4.3** (2026-12-17) Borrado y exportación de la cuenta. `DELETE /me` pide el
+  email y, si la cuenta tiene contraseña, la contraseña; borra la fila de
+  `app_user` y las FK en cascada se llevan viajes, tramos, enlaces y sesiones.
+  `GET /me/export` descarga un JSON con la cuenta, los viajes con su itinerario y
+  los metadatos de las fotos (GPS incluido). `identity` no conoce a los demás
+  módulos: define `AccountDataContributor` y `AccountDeleted`, y `trips` y `media`
+  se anuncian (`media` borra los ficheros de S3 al confirmarse el borrado; lo que
+  falle lo barre `PhotoSweeper`). Web: página `/mi-cuenta` con las dos acciones.
+  Desviaciones: el borrado es síncrono y no un trabajo en segundo plano, porque
+  la cascada es una sola sentencia y no hay nada lento (solo los ficheros, ya
+  fuera de la transacción); y la política de privacidad queda pendiente, porque
+  necesita decisiones de Unai (contacto, proveedores finales: correo y copias).
