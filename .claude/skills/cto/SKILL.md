@@ -42,9 +42,13 @@ Unai está en el plan **Pro**: el uso es escaso. Lee los límites así:
   adelanta el corte.
 - Si un límite corta un subagente a mitad, su trabajo queda en su rama: apúntalo
   como «en curso» en el cierre y retómalo mañana.
-- Al empezar, di a Unai en una línea cuánto uso hay y cuántas tareas calculas
-  (orientativo: una tarea mediana con revisión gasta entre el 10 y el 25 % de la
-  ventana de 5 horas).
+- **Las ventanas se reinician a mitad del día.** Apunta el `resetsAt` de cada una
+  y, en cuanto pase, vuelve a leer el uso: el tramo puede cambiar (el 2026-12-17
+  la semana pasó del 79 % al 0 % a media jornada).
+- Al empezar, di a Unai en una línea cuánto uso hay y cuántas tareas calculas.
+  Para calcularlo, la medida del 2026-12-17: seis PR, tres de ellos con Opus,
+  gastaron unos 52 puntos de la ventana de 5 horas. Orientativo: unos 5 puntos
+  una tarea de Haiku o Sonnet y de 12 a 15 una con Opus (dev y revisión).
 
 ## 2. Estado real
 
@@ -99,13 +103,19 @@ que quepa en un PR revisable (orientativo: menos de 600 líneas cambiadas).
    slice del plan, criterios de aceptación, ficheros de partida, rama
    (`feat/…`, `fix/…`, `chore/…`) y qué NO tocar. Pide un informe final de como
    mucho 10 líneas.
-3. **Revisión con `reviewer`**: `sonnet` por defecto, `opus` si la tarea tocó
-   seguridad, datos de producción o infraestructura. Le das la rama y los
-   criterios de aceptación.
+
+   **Lánzalo siempre con `isolation: "worktree"`**, para que trabaje en su propia
+   copia y no en el checkout de Unai. Solo el inventario de solo lectura puede ir
+   sin worktree.
+3. **Revisión con `reviewer`**, también con `isolation: "worktree"` (así puede
+   ejecutar los tests de la rama sin tocar nada más): `sonnet` por defecto, `opus`
+   si la tarea tocó seguridad, datos de producción o infraestructura. Le das la
+   rama y los criterios de aceptación.
 4. **Si hay hallazgos bloqueantes**, vuelve al mismo `dev` con `SendMessage` (conserva
    su contexto) y otra revisión. Como mucho **dos rondas**; si sigue sin pasar, la
    rama se queda subida sin PR y la tarea va al cierre como bloqueada, con el motivo.
-5. **Integración con `integrator`** (`haiku`; `sonnet` si hay conflictos): PR, CI en
+5. **Integración con `integrator`** (`haiku`; `sonnet` si hay conflictos), también
+   con `isolation: "worktree"` porque cambia de rama y hace rebase: PR, CI en
    verde, merge con rebase, despliegue y comprobación en producción.
 6. **Anota** en tu cabeza el resultado (una línea): qué, PR, desplegado o no.
 
