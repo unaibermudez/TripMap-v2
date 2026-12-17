@@ -217,6 +217,28 @@ export function moveStopToChapter(draft: Draft, stopId: string, chapterId: strin
   });
 }
 
+/**
+ * Reordena las paradas de cada capítulo según `order` (ids de paradas). Los
+ * días se quedan en su posición: la secuencia de `dayStart`/`dayEnd` del
+ * capítulo no cambia y cada parada pasa a ocupar los días del hueco al que va.
+ * Un capítulo cuyo orden no cuadra con sus paradas se deja como está.
+ */
+export function reorderStops(draft: Draft, order: readonly { chapterId: string; stopIds: readonly string[] }[]): Draft {
+  const chapters = draft.chapters.map((chapter) => {
+    const stopIds = order.find((entry) => entry.chapterId === chapter.id)?.stopIds;
+    if (stopIds === undefined || stopIds.length !== chapter.stops.length) return chapter;
+    const byId = new Map(chapter.stops.map((stop) => [stop.id, stop] as const));
+    const moved = stopIds.map((id) => byId.get(id));
+    if (new Set(stopIds).size !== stopIds.length || moved.some((stop) => stop === undefined)) return chapter;
+    const stops = moved.flatMap((stop, i) => {
+      const slot = chapter.stops[i];
+      return stop === undefined || slot === undefined ? [] : [{ ...stop, dayStart: slot.dayStart, dayEnd: slot.dayEnd }];
+    });
+    return stops.every((stop, i) => stop.id === chapter.stops[i]?.id) ? chapter : { ...chapter, stops };
+  });
+  return chapters.every((chapter, i) => chapter === draft.chapters[i]) ? draft : normalized({ chapters });
+}
+
 export function updateStop(draft: Draft, stopId: string, patch: StopPatch): Draft {
   const chapter = chapterOf(draft, stopId);
   if (chapter === undefined) return draft;

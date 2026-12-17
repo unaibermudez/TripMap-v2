@@ -46,7 +46,8 @@ class PublicTripService {
         for (RouteSegment segment : segments) {
             digest.update(segment.getInputHash().getBytes(StandardCharsets.UTF_8));
             features.add(new TripGeometry.SegmentFeature("Feature",
-                    new TripGeometry.SegmentProperties(segment.getStopId(), segment.getSource()),
+                    new TripGeometry.SegmentProperties(segment.getStopId(), segment.getSource(),
+                            segment.getDistanceM(), segment.getDurationS()),
                     new TripGeometry.LineStringGeometry("LineString", lngLat(segment))));
         }
         // La versión cambia al editar el itinerario; el hash, al recalcular un tramo.

@@ -12,6 +12,7 @@ import {
   moveStopToChapter,
   removeChapter,
   removeStop,
+  reorderStops,
   slugify,
   toInput,
   updateChapter,
@@ -377,4 +378,45 @@ describe('validateDraft con contract-fixtures/itinerary', () => {
       expect(pointers(fixture)).toEqual((fixture.expected ?? []).map((e) => e.pointer).sort());
     });
   }
+});
+
+describe('reorderStops', () => {
+  it('mueve las paradas y deja los días en su posición', () => {
+    const draft = fromDocument(document());
+    const next = reorderStops(draft, [
+      { chapterId: 'norte', stopIds: ['a', 'b'] },
+      { chapterId: 'sur', stopIds: ['d', 'c'] },
+    ]);
+    expect(ids(next)).toEqual([['a', 'b'], ['d', 'c']]);
+    expect(next.chapters[1]?.stops.map((s) => s.arrivalMode)).toEqual(['car', 'bus']);
+  });
+
+  it('cada parada hereda los días del hueco al que va', () => {
+    const base = fromDocument({
+      chapters: [
+        {
+          id: 'x',
+          title: 'X',
+          subtitle: null,
+          color: '#c2410c',
+          stops: [stop('a', { arrivalMode: null }), stop('b', { dayStart: 2 }), stop('c', { dayStart: 3, dayEnd: 5 })],
+        },
+      ],
+    });
+    const next = reorderStops(base, [{ chapterId: 'x', stopIds: ['a', 'c', 'b'] }]);
+    expect(next.chapters[0]?.stops.map((s) => [s.id, s.dayStart, s.dayEnd])).toEqual([
+      ['a', 1, null],
+      ['c', 2, null],
+      ['b', 3, 5],
+    ]);
+    expect(validateDraft(next)).toEqual([]);
+  });
+
+  it('si el orden no cuadra con las paradas, no cambia nada', () => {
+    const draft = fromDocument(document());
+    expect(reorderStops(draft, [{ chapterId: 'sur', stopIds: ['c', 'zzz'] }])).toBe(draft);
+    expect(reorderStops(draft, [{ chapterId: 'sur', stopIds: ['c', 'c'] }])).toBe(draft);
+    expect(reorderStops(draft, [{ chapterId: 'sur', stopIds: ['c'] }])).toBe(draft);
+    expect(reorderStops(draft, [{ chapterId: 'sur', stopIds: ['c', 'd'] }])).toBe(draft);
+  });
 });

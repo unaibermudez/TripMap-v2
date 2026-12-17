@@ -11,6 +11,7 @@ import {
   moveStop,
   moveStopToChapter,
   randomId,
+  reorderStops,
   removeChapter,
   removeStop,
   updateChapter,
@@ -26,6 +27,8 @@ import {
   type ItineraryDocument,
   type StopPatch,
 } from '@/lib/editor';
+import type { Leg } from '@/lib/distances';
+import type { SuggestedOrder } from '@/lib/suggestedOrder';
 import { NETWORK_ERROR, type ItineraryApi, type PutResult, type SaveStatus } from '@/lib/itinerarySave';
 import { placementTarget } from '@/lib/editorMap';
 import type { TripPatch } from '@/lib/tripPatch';
@@ -39,6 +42,8 @@ export type ServerError = EditorError & ErrorLocation;
 
 export interface EditorState {
   draft: Draft;
+  /** Distancia y duración por carretera de la versión leída (`version`), por id de la parada de llegada. */
+  legs: { version: string; byStop: Readonly<Record<string, Leg>> };
   /** ETag de la versión de la que parte el borrador; va en `If-Match` al guardar. */
   version: string;
   /** Hay cambios sin guardar. */
@@ -75,6 +80,8 @@ export interface EditorState {
   removeStop: (stopId: string) => void;
   moveStop: (stopId: string, direction: Direction) => void;
   moveStopToChapter: (stopId: string, chapterId: string) => void;
+  /** Reordena las paradas de cada capítulo según el orden sugerido; los días se quedan en su posición. */
+  applySuggestedOrder: (order: SuggestedOrder) => void;
   updateStop: (stopId: string, patch: StopPatch) => void;
   selectStop: (stopId: string | null) => void;
   /** Los errores de validación de un PUT rechazado, con punteros sobre el borrador actual. */
@@ -107,6 +114,11 @@ export interface EditorState {
 
 export type EditorStore = StoreApi<EditorState>;
 
+/** El tramo por carretera de una parada, solo mientras el borrador sea lo que se leyó del servidor: si no, estaría desfasado. */
+export function legOf(state: Pick<EditorState, 'dirty' | 'version' | 'legs'>, stopId: string): Leg | undefined {
+  return state.dirty || state.legs.version !== state.version ? undefined : state.legs.byStop[stopId];
+}
+
 
 /**
  * El estado del editor, aparte del del visor. Los formularios y la lista de
@@ -114,7 +126,12 @@ export type EditorStore = StoreApi<EditorState>;
  * funciones puras de `editor.ts`. Un store por viaje, creado en
  * `EditorStoreProvider`.
  */
-export function createEditorStore(doc: ItineraryDocument, version: string, newId: IdGenerator = randomId): EditorStore {
+export function createEditorStore(
+  doc: ItineraryDocument,
+  version: string,
+  newId: IdGenerator = randomId,
+  legs: Readonly<Record<string, Leg>> = {},
+): EditorStore {
   return createStore<EditorState>()((set, get) => {
     /**
      * Aplica una operación al borrador. Si no cambia nada no se notifica ni se
@@ -177,6 +194,7 @@ export function createEditorStore(doc: ItineraryDocument, version: string, newId
 
     return {
       draft: fromDocument(doc),
+      legs: { version, byStop: legs },
       version,
       dirty: false,
       selectedStopId: null,
@@ -237,6 +255,7 @@ export function createEditorStore(doc: ItineraryDocument, version: string, newId
       },
       moveStop: (stopId, direction) => edit(moveStop(get().draft, stopId, direction)),
       moveStopToChapter: (stopId, chapterId) => edit(moveStopToChapter(get().draft, stopId, chapterId)),
+      applySuggestedOrder: (order) => edit(reorderStops(get().draft, order.chapters)),
       updateStop: (stopId, patch) => {
         edit(
           updateStop(get().draft, stopId, patch),

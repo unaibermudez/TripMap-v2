@@ -253,6 +253,14 @@ class ItineraryApiTest {
         }
         assertThat(geometryStopIds(slug)).containsExactly(s2.toString(), s3.toString(), s4.toString(),
                 s5.toString());
+        jdbc.update("UPDATE route_segment SET distance_m = 132000, duration_s = 6600 WHERE stop_id = ?", s2);
+        DocumentContext geometry = body(mvc.get().uri("/api/v1/public/trips/" + slug + "/geometry").exchange());
+        assertThat(geometry.read("$.features[?(@.properties.stopId == '" + s2 + "')].properties.distanceM",
+                List.class)).containsExactly(132000.0);
+        assertThat(geometry.read("$.features[?(@.properties.stopId == '" + s2 + "')].properties.durationS",
+                List.class)).containsExactly(6600);
+        assertThat(geometry.read("$.features[?(@.properties.stopId == '" + s3 + "')].properties.distanceM",
+                List.class)).containsExactly((Object) null);
 
         // s3 se mueve: cambian su tramo y el de s4, que sale de ella. s5 cambia de modo.
         // El de s2 queda igual aunque su capítulo cambie de título.
