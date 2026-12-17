@@ -104,6 +104,10 @@ tripmap:
     # a una carpeta local, solo para desarrollo y tests.
     bucket: ${TRIPMAP_PHOTOS_BUCKET:}
     dir: ${TRIPMAP_PHOTOS_DIR:${java.io.tmpdir}/tripmap-photos}
+    # Slice 5.6: al arrancar pasa al almacén las fotos de Islandia que aún
+    # apuntan a /photos/islandia/ de la SPA. Idempotente; en producción no
+    # hace nada sin bucket.
+    migrate-islandia: true
 
   routing:
     # OSRM público (PLAN sección 2): 1 petición por segundo para toda la app,
