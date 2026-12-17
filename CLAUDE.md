@@ -22,6 +22,12 @@ slice en la bitácora de `docs/PLAN.md` con su fecha y sus desviaciones,
 resumir brevemente y **parar**. No se empieza el siguiente slice hasta que el
 autor lo pida. **No hacer commits salvo petición expresa.**
 
+**Excepción: el orquestador `/cto`** (decidido por el autor el 2026-12-17). Cuando
+la sesión la dirige la skill `.claude/skills/cto`, sus subagentes
+(`.claude/agents/`: `dev`, `reviewer` e `integrator`) hacen commit, suben su rama,
+abren el PR y lo fusionan con rebase con la CI en verde y la revisión aprobada, y
+siguen con la siguiente tarea sin esperar. Lo demás de este fichero vale igual.
+
 ## Estructura
 
 | Carpeta | Qué hay |
