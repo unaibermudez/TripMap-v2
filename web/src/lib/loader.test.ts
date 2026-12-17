@@ -244,16 +244,4 @@ describe('fixture de Islandia', () => {
       expect(stop.photos.length, `la parada "${stop.id}" no tiene fotos`).toBeGreaterThan(0);
     }
   });
-
-  it('apunta a ficheros de imagen que existen en public/', async () => {
-    const { access } = await import('node:fs/promises');
-    const { join } = await import('node:path');
-
-    for (const stop of fixture.stops) {
-      for (const photo of stop.photos) {
-        const path = join(process.cwd(), 'public', photo.src);
-        await expect(access(path), `no existe ${photo.src}`).resolves.toBeUndefined();
-      }
-    }
-  });
 });

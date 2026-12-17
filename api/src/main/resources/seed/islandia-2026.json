@@ -30,16 +30,7 @@
             "body": "El vuelo llega a Keflavík hacia las cinco de la tarde. El aeropuerto está\na unos cincuenta minutos de Reikiavik y es la puerta de entrada de casi\ntodos los viajes a la isla, así que lo primero es ir a por el coche de\nalquiler.\n\nNos dan un Jeep blanco con tienda de techo: va a ser a la vez transporte y\ncama durante todo el viaje. Cargamos el equipaje, ajustamos los espejos y\nsalimos del aparcamiento con el cielo cubierto y muchas ganas de ver\nalgo que no sea asfalto.",
             "arrivalMode": null,
             "arrivalVia": [],
-            "photos": [
-              {
-                "src": "/photos/islandia/keflavik-1.jpg",
-                "caption": "El Jeep con tienda de techo, recién recogido en el aeropuerto",
-                "date": "2026-04-29",
-                "width": 900,
-                "height": 1600,
-                "focus": "50% 62%"
-              }
-            ]
+            "photos": []
           },
           {
             "id": "e80ed7f9-5670-5062-acd7-fb7ce83c26ca",
@@ -56,24 +47,7 @@
             "body": "Dejamos atrás la ciudad y la carretera se va quedando sola. En pocos\nkilómetros el paisaje cambia: lava cubierta de musgo, montañas oscuras\ncon manchas de nieve y un cielo bajo que lo tiñe todo de gris. Hacia las\nocho de la tarde llegamos al camping de Hveragerði, un pueblo famoso por\nsus invernaderos calentados con agua geotérmica.\n\nCenamos, montamos la tienda sobre el coche y a dormir. Por la mañana el\ncamping amanece frío y silencioso, con los árboles todavía sin hojas y el\nJeep sobre la grava negra. Empieza el primer día de ruta de verdad.",
             "arrivalMode": "car",
             "arrivalVia": [],
-            "photos": [
-              {
-                "src": "/photos/islandia/hveragerdi-1.jpg",
-                "caption": "Salimos de la ciudad: carretera, lava y montañas con nieve",
-                "date": "2026-04-29",
-                "width": 1600,
-                "height": 900,
-                "focus": null
-              },
-              {
-                "src": "/photos/islandia/hveragerdi-2.jpg",
-                "caption": "Amanecer en el camping, con el Jeep entre los árboles pelados",
-                "date": "2026-04-30",
-                "width": 900,
-                "height": 1600,
-                "focus": "50% 62%"
-              }
-            ]
+            "photos": []
           },
           {
             "id": "0057ed33-0dd5-5b6d-bfed-b4bf2b7d4f8e",
@@ -90,24 +64,7 @@
             "body": "La primera parada del día es Kerið, un cráter volcánico con un lago en el\nfondo. Lo que más impresiona es el color: la roca y la tierra de las\nparedes son de un rojo intenso, el musgo pone manchas de verde y el agua\nes de un turquesa casi irreal contra el cielo gris.\n\nSe puede rodear el borde por un sendero y bajar hasta la orilla. Desde\narriba se aprecia bien el tamaño del cráter, y desde el otro lado se ve\nel aparcamiento diminuto y la llanura que se extiende hasta las montañas.",
             "arrivalMode": "car",
             "arrivalVia": [],
-            "photos": [
-              {
-                "src": "/photos/islandia/kerid-1.jpg",
-                "caption": "El lago verde del fondo, rodeado de tierra roja",
-                "date": "2026-04-30",
-                "width": 1600,
-                "height": 900,
-                "focus": null
-              },
-              {
-                "src": "/photos/islandia/kerid-2.jpg",
-                "caption": "El cráter visto desde el borde, con la llanura al fondo",
-                "date": "2026-04-30",
-                "width": 1600,
-                "height": 900,
-                "focus": null
-              }
-            ]
+            "photos": []
           },
           {
             "id": "c9dd3a71-d3ae-539a-9bae-d0a53ded6c37",
@@ -124,56 +81,7 @@
             "body": "Más carretera, ahora con una montaña nevada que va creciendo en el\nparabrisas, hasta llegar al parque nacional de Þingvellir. Aquí la corteza\nterrestre se está abriendo: las placas de Norteamérica y Eurasia se\nseparan unos centímetros al año y han dejado una falla enorme que se\nrecorre a pie. Es también el lugar donde se reunió el primer parlamento\nde Islandia, hace más de mil años.\n\nVemos la cascada de Öxarárfoss cayendo contra un muro de basalto negro y\npaseamos por la zona: la pequeña iglesia de madera con su torre\npuntiaguda, el río Öxará serpenteando entre la hierba seca y las\nmontañas nevadas al fondo. Para comer improvisamos un picnic en una\ncabaña de madera con vistas, que no podía ser más islandesa.",
             "arrivalMode": "car",
             "arrivalVia": [],
-            "photos": [
-              {
-                "src": "/photos/islandia/thingvellir-1.jpg",
-                "caption": "Camino al parque, con la montaña nevada de frente",
-                "date": "2026-04-30",
-                "width": 1600,
-                "height": 900,
-                "focus": null
-              },
-              {
-                "src": "/photos/islandia/thingvellir-2.jpg",
-                "caption": "La cascada de Öxarárfoss contra la pared de basalto",
-                "date": "2026-04-30",
-                "width": 1600,
-                "height": 900,
-                "focus": null
-              },
-              {
-                "src": "/photos/islandia/thingvellir-3.jpg",
-                "caption": "La falla entre placas, con el lago y las montañas detrás",
-                "date": "2026-04-30",
-                "width": 1600,
-                "height": 900,
-                "focus": null
-              },
-              {
-                "src": "/photos/islandia/thingvellir-4.jpg",
-                "caption": "La pequeña iglesia de Þingvellir",
-                "date": "2026-04-30",
-                "width": 900,
-                "height": 1600,
-                "focus": "50% 40%"
-              },
-              {
-                "src": "/photos/islandia/thingvellir-5.jpg",
-                "caption": "El río Öxará cruzando la llanura",
-                "date": "2026-04-30",
-                "width": 1600,
-                "height": 900,
-                "focus": null
-              },
-              {
-                "src": "/photos/islandia/thingvellir-6.jpg",
-                "caption": "Picnic en una cabaña de madera frente a las montañas",
-                "date": "2026-04-30",
-                "width": 1600,
-                "height": 900,
-                "focus": null
-              }
-            ]
+            "photos": []
           },
           {
             "id": "0f6eda67-772d-51e0-bd9e-6157f5b0b3cd",
@@ -190,24 +98,7 @@
             "body": "Gullfoss, la \"cascada dorada\", es la gran parada del Círculo Dorado. El\nrío Hvítá se precipita en dos saltos y desaparece en un cañón estrecho\ndel que sube una nube de agua pulverizada que lo moja todo alrededor.\n\nCon el deshielo de primavera lleva muchísima agua y el ruido se oye mucho\nantes de verla. En los bordes del cañón todavía queda hielo y escarcha,\ny el aire es tan frío y húmedo que no apetece quedarse quieto, pero\ncuesta irse.",
             "arrivalMode": "car",
             "arrivalVia": [],
-            "photos": [
-              {
-                "src": "/photos/islandia/gullfoss-1.jpg",
-                "caption": "El agua cayendo en el primer salto",
-                "date": "2026-04-30",
-                "width": 900,
-                "height": 1600,
-                "focus": "50% 55%"
-              },
-              {
-                "src": "/photos/islandia/gullfoss-2.jpg",
-                "caption": "La nube de agua del cañón, con hielo en el borde",
-                "date": "2026-04-30",
-                "width": 1600,
-                "height": 900,
-                "focus": null
-              }
-            ]
+            "photos": []
           },
           {
             "id": "e2bd57cd-30fe-5e24-95a1-06b42fb07b94",
@@ -224,24 +115,7 @@
             "body": "Pasamos la noche en el camping de Úthlíð, un poco al sur de Gullfoss, en\nplena llanura. Por la mañana el termómetro marca cero grados y la\nsensación térmica es de cuatro bajo cero, pero hace sol y el cielo está\nlimpio: ni frío ni calor, lo justo para salir de la tienda con ganas.\n\nEl camping tiene un jacuzzi exterior alimentado con agua geotérmica y\nno lo desaprovechamos. Bañarse en agua caliente con el aire helado y la\nllanura entera a los pies es de los mejores planes posibles para empezar\nel día antes de poner rumbo a la costa sur.",
             "arrivalMode": "car",
             "arrivalVia": [],
-            "photos": [
-              {
-                "src": "/photos/islandia/uthlid-1.jpg",
-                "caption": "Cero grados a las ocho y media de la mañana",
-                "date": "2026-05-01",
-                "width": 739,
-                "height": 1600,
-                "focus": "50% 22%"
-              },
-              {
-                "src": "/photos/islandia/uthlid-2.jpg",
-                "caption": "El jacuzzi del camping, con la llanura detrás",
-                "date": "2026-05-01",
-                "width": 900,
-                "height": 1600,
-                "focus": "50% 66%"
-              }
-            ]
+            "photos": []
           }
         ]
       },
@@ -265,16 +139,7 @@
             "body": "Bajamos por la Ruta 1 hasta Seljalandsfoss, una de las cascadas más\nfotografiadas del país. Cae en vertical desde un acantilado y se ve\ndesde la misma carretera, con un sendero que se acerca hasta el pie del\nsalto.\n\nEs la primera parada de la costa sur, que se va a ir llenando de\ncascadas, playas negras y glaciares a medida que avancemos hacia el este.\nAquí el sol ya brilla fuerte y el cielo es azul, un cambio total respecto\nal gris del día anterior.",
             "arrivalMode": "car",
             "arrivalVia": [],
-            "photos": [
-              {
-                "src": "/photos/islandia/seljalandsfoss-1.jpg",
-                "caption": "La caída de Seljalandsfoss contra un cielo azul",
-                "date": "2026-05-01",
-                "width": 900,
-                "height": 1600,
-                "focus": "50% 45%"
-              }
-            ]
+            "photos": []
           },
           {
             "id": "8473ce57-a948-5312-8a59-9b50fee49846",
@@ -291,24 +156,7 @@
             "body": "Skógafoss es una de las grandes cascadas de Islandia: un muro de agua de\nunos sesenta metros de alto que cae de golpe sobre un llano de piedras.\nDesde lejos se ve pequeña por las personas que hay al pie, y solo al\nacercarse se entiende su escala.\n\nCon el sol de la tarde la bruma que levanta forma un arcoíris casi\npermanente en la base. Hay que acercarse para verlo bien, aunque eso\nsignifique acabar con la cámara y la chaqueta empapadas.",
             "arrivalMode": "car",
             "arrivalVia": [],
-            "photos": [
-              {
-                "src": "/photos/islandia/skogafoss-1.jpg",
-                "caption": "Skógafoss desde lejos, con la gente al pie",
-                "date": "2026-05-01",
-                "width": 1600,
-                "height": 900,
-                "focus": null
-              },
-              {
-                "src": "/photos/islandia/skogafoss-2.jpg",
-                "caption": "El arcoíris en la base de la cascada",
-                "date": "2026-05-01",
-                "width": 1280,
-                "height": 1600,
-                "focus": "50% 40%"
-              }
-            ]
+            "photos": []
           },
           {
             "id": "b2f977dd-113f-5ddb-8b37-f63f56e7eecf",
@@ -325,16 +173,7 @@
             "body": "Cerca de Vík nos desviamos para ver el glaciar Sólheimajökull, una\nlengua de hielo que baja desde el casquete de Mýrdalsjökull hasta un\npequeño lago de color gris.\n\nEl hielo no es del todo blanco: está rayado de negro por la ceniza de\nerupciones antiguas, lo que le da un aspecto de piedra veteada. Con el\nsol de la tarde y las montañas nevadas detrás, es un buen final para el\ntercer día de viaje.",
             "arrivalMode": "car",
             "arrivalVia": [],
-            "photos": [
-              {
-                "src": "/photos/islandia/solheimajokull-1.jpg",
-                "caption": "El frente del glaciar sobre el lago, rayado de ceniza",
-                "date": "2026-05-01",
-                "width": 1600,
-                "height": 900,
-                "focus": null
-              }
-            ]
+            "photos": []
           },
           {
             "id": "d7924302-f982-5354-af92-f3b15ab6f137",
@@ -351,24 +190,7 @@
             "body": "Después del glaciar subimos a Dyrhólaey, un promontorio de roca volcánica\nque se adentra en el mar. Desde arriba se ve toda la costa: una playa de\narena negra que se pierde en la distancia, con las olas rompiendo en una\nlínea blanca y, al fondo, los acantilados.\n\nEn lo alto está el faro, blanco con la linterna roja, que destaca contra\nun cielo muy azul. Es de las paradas más fotogénicas de la costa sur y una\nde las pocas con vistas tan abiertas en todas direcciones.",
             "arrivalMode": "car",
             "arrivalVia": [],
-            "photos": [
-              {
-                "src": "/photos/islandia/dyrholaey-1.jpg",
-                "caption": "La playa negra vista desde lo alto del promontorio",
-                "date": "2026-05-01",
-                "width": 900,
-                "height": 1600,
-                "focus": null
-              },
-              {
-                "src": "/photos/islandia/dyrholaey-2.jpg",
-                "caption": "El faro de Dyrhólaey contra el cielo azul",
-                "date": "2026-05-01",
-                "width": 1600,
-                "height": 900,
-                "focus": null
-              }
-            ]
+            "photos": []
           },
           {
             "id": "4972be6b-0d9e-584d-b055-552f8125d833",
@@ -402,16 +224,7 @@
             "body": "Reynisfjara es la playa negra más famosa del país: arena y guijarros\noscuros, un acantilado de columnas de basalto perfectamente hexagonales y,\nmar adentro, los farallones de Reynisdrangar.\n\nLas olas del Atlántico llegan con mucha fuerza y no conviene acercarse al\nagua, así que lo mejor es mirar el mar desde la pared de basalto, con la\ngente convertida en puntitos al pie de la roca.",
             "arrivalMode": "car",
             "arrivalVia": [],
-            "photos": [
-              {
-                "src": "/photos/islandia/reynisfjara-1.jpg",
-                "caption": "Las columnas de basalto y los farallones al fondo",
-                "date": "2026-05-02",
-                "width": 1600,
-                "height": 900,
-                "focus": null
-              }
-            ]
+            "photos": []
           },
           {
             "id": "cc1d23a5-af5a-5f49-8496-598030e89471",
@@ -428,16 +241,7 @@
             "body": "Cerca de Kirkjubæjarklaustur nos asomamos al cañón de Fjaðrárgljúfur. Las\nparedes, de roca cubierta de musgo, caen casi en vertical y el río\nserpentea abajo, encajonado entre muros que se van cerrando en curvas.\n\nSe ve desde el borde por un sendero corto, y cada recodo enseña una pared\ndistinta, todas con ese verde apagado de la primavera islandesa.",
             "arrivalMode": "car",
             "arrivalVia": [],
-            "photos": [
-              {
-                "src": "/photos/islandia/kirkjubaejarklaustur-1.jpg",
-                "caption": "El río serpenteando en el fondo del cañón",
-                "date": "2026-05-02",
-                "width": 1600,
-                "height": 900,
-                "focus": null
-              }
-            ]
+            "photos": []
           }
         ]
       },
@@ -461,16 +265,7 @@
             "body": "Cerca de Fagurhólsmýri llegamos a Svínafellsjökull, una lengua del gran\ncasquete Vatnajökull, el glaciar que se usó para rodar las escenas del\nplaneta helado de Interstellar.\n\nEl hielo del frente sale en agujas grises y negras, rayadas de ceniza, y\ndetrás se levantan montañas cubiertas de nieve y glaciares colgantes bajo\nun cielo de nubes bajas.",
             "arrivalMode": "car",
             "arrivalVia": [],
-            "photos": [
-              {
-                "src": "/photos/islandia/fagurholsmyri-1.jpg",
-                "caption": "El frente del glaciar, con la montaña nevada detrás",
-                "date": "2026-05-02",
-                "width": 1600,
-                "height": 900,
-                "focus": null
-              }
-            ]
+            "photos": []
           },
           {
             "id": "240a4d34-1e75-534c-a61a-562d52199c70",
@@ -487,24 +282,7 @@
             "body": "Jökulsárlón es una laguna glaciar llena de icebergs que se desprenden del\nBreiðamerkurjökull y van saliendo poco a poco hacia el mar. Los bloques\ntienen todos los tonos del hielo, del blanco rayado de ceniza al azul\nturquesa de las caras recién rotas.\n\nLa laguna se cruza por el puente de la Ruta 1, que a contraluz y con las\nnubes abiertas deja una de las imágenes más bonitas del día.",
             "arrivalMode": "car",
             "arrivalVia": [],
-            "photos": [
-              {
-                "src": "/photos/islandia/jokulsarlon-1.jpg",
-                "caption": "Icebergs azules y blancos en la laguna",
-                "date": "2026-05-02",
-                "width": 1600,
-                "height": 900,
-                "focus": null
-              },
-              {
-                "src": "/photos/islandia/jokulsarlon-2.jpg",
-                "caption": "El puente de la Ruta 1 a contraluz, con el glaciar detrás",
-                "date": "2026-05-02",
-                "width": 1600,
-                "height": 900,
-                "focus": null
-              }
-            ]
+            "photos": []
           },
           {
             "id": "acbdaa42-b925-55ba-8dc4-59428e361719",
@@ -521,16 +299,7 @@
             "body": "Llegamos al camping de Höfn í Hornafirði hacia las nueve y media de la\nnoche. La luz ya era baja y bonita: cielo con vetas rosas, montañas con\nnieve en la cima y una lengua de agua plana que reflejaba todo.",
             "arrivalMode": "car",
             "arrivalVia": [],
-            "photos": [
-              {
-                "src": "/photos/islandia/hofn-camping-1.jpg",
-                "caption": "El fiordo al atardecer, desde el camping",
-                "date": "2026-05-02",
-                "width": 1600,
-                "height": 900,
-                "focus": null
-              }
-            ]
+            "photos": []
           },
           {
             "id": "7f18163a-aba8-54f2-ba4c-d78bd1d707cd",
@@ -547,16 +316,7 @@
             "body": "Por la mañana volvimos a la costa para ver la playa espejo de Höfn, en\nStokksnes, con la silueta dentada de Vestrahorn detrás. Cuando la marea y\nla luz acompañan, la arena mojada refleja la montaña entera.\n\nEse día no se veía muy bien: el cielo estaba cubierto y el agua tenía una\ncapa de hielo que rompía el reflejo, pero la montaña, con sus laderas de\ngrava gris, sigue impresionando.",
             "arrivalMode": "car",
             "arrivalVia": [],
-            "photos": [
-              {
-                "src": "/photos/islandia/stokksnes-1.jpg",
-                "caption": "Vestrahorn reflejado en el agua helada",
-                "date": "2026-05-03",
-                "width": 1600,
-                "height": 900,
-                "focus": null
-              }
-            ]
+            "photos": []
           }
         ]
       },
@@ -580,16 +340,7 @@
             "body": "Tras Höfn pusimos rumbo al norte por el este del país, por la comarca de\nFljótsdalshérað. Ya de tarde nos paramos ante una cascada que cae entre\ncolumnas de basalto, con nieve todavía en las laderas y gotas congeladas\nen los bordes.",
             "arrivalMode": "car",
             "arrivalVia": [],
-            "photos": [
-              {
-                "src": "/photos/islandia/fljotsdalsherad-1.jpg",
-                "caption": "La cascada entre las columnas de basalto",
-                "date": "2026-05-03",
-                "width": 1600,
-                "height": 900,
-                "focus": null
-              }
-            ]
+            "photos": []
           },
           {
             "id": "ff878968-8c95-51d0-b556-1c9838dcc39e",
@@ -606,16 +357,7 @@
             "body": "Entre el este y el lago Mývatn la carretera cruza un páramo desierto, sin\npueblos durante kilómetros. En mitad de la nada apareció una gasolinera de\ncaseta de madera con dos tejados a dos aguas, con el Jeep delante.\n\nParar a repostar en un sitio así, con las montañas peladas y la nieve a\nlos lados, es parte del viaje.",
             "arrivalMode": "car",
             "arrivalVia": [],
-            "photos": [
-              {
-                "src": "/photos/islandia/gasolinera-1.jpg",
-                "caption": "El Jeep delante de la caseta de la gasolinera",
-                "date": "2026-05-04",
-                "width": 1600,
-                "height": 900,
-                "focus": null
-              }
-            ]
+            "photos": []
           },
           {
             "id": "68ee4058-1195-5da8-9743-48be80c125cf",
@@ -632,16 +374,7 @@
             "body": "Dettifoss se oye antes de verse. Es una de las cascadas más potentes de\nEuropa: el río Jökulsá á Fjöllum se despeña de golpe por un cañón y\nlevanta una nube de agua que se ve desde lejos.\n\nLa foto es un fotograma de un vídeo grabado allí, en el que la masa de\nagua blanca llena todo el encuadre.",
             "arrivalMode": "car",
             "arrivalVia": [],
-            "photos": [
-              {
-                "src": "/photos/islandia/dettifoss-1.jpg",
-                "caption": "Fotograma del vídeo de Dettifoss",
-                "date": "2026-05-04",
-                "width": 1600,
-                "height": 900,
-                "focus": null
-              }
-            ]
+            "photos": []
           },
           {
             "id": "6f7ac796-702f-56bb-9a9b-51d5db12b6b3",
@@ -658,16 +391,7 @@
             "body": "En el municipio de Skútustaðahreppur, junto al lago Mývatn, el suelo está\nvivo: una llanura de color óxido con fumarolas que sueltan vapor, charcos\nde barro y zonas teñidas de amarillo y rojo por el azufre.\n\nHay pasarelas para caminar entre ellas, con la nieve a manchas sobre la\ntierra caliente y una carretera que se pierde entre las colinas.",
             "arrivalMode": "car",
             "arrivalVia": [],
-            "photos": [
-              {
-                "src": "/photos/islandia/skutustadahreppur-1.jpg",
-                "caption": "Una fumarola entre la tierra roja y la nieve",
-                "date": "2026-05-04",
-                "width": 1600,
-                "height": 900,
-                "focus": null
-              }
-            ]
+            "photos": []
           },
           {
             "id": "12746724-56db-57c0-a2ea-f3b2b2ea0273",
@@ -684,16 +408,7 @@
             "body": "En Fosshóll, junto a la Ruta 1, paramos a ver la cascada, que cae en un\nsemicírculo ancho sobre un cañón de roca oscura. La bruma sube del pie del\nsalto y deja el borde cubierto de escarcha.\n\nLa imagen es un fotograma de un vídeo, con el agua cayendo por toda la\ncurva de la cascada.",
             "arrivalMode": "car",
             "arrivalVia": [],
-            "photos": [
-              {
-                "src": "/photos/islandia/fosshol-1.jpg",
-                "caption": "Fotograma del vídeo de la cascada",
-                "date": "2026-05-04",
-                "width": 1600,
-                "height": 900,
-                "focus": null
-              }
-            ]
+            "photos": []
           },
           {
             "id": "19e9d7cd-3279-5082-b19e-81a34799beeb",
@@ -710,32 +425,7 @@
             "body": "Akureyri es la ciudad más grande del norte, y llegamos a ella a última\nhora de la tarde. Lo primero que se ve es la iglesia, de hormigón con dos\ntorres de líneas rectas, al final de una escalera ancha que sube desde el\ncentro.\n\nPor las calles hay murales enormes en las fachadas y, en los semáforos, la\nluz roja tiene forma de corazón: un detalle pequeño que se ha convertido\nen símbolo de la ciudad.",
             "arrivalMode": "car",
             "arrivalVia": [],
-            "photos": [
-              {
-                "src": "/photos/islandia/akureyri-1.jpg",
-                "caption": "La iglesia de Akureyri, al final de la escalera",
-                "date": "2026-05-04",
-                "width": 900,
-                "height": 1600,
-                "focus": null
-              },
-              {
-                "src": "/photos/islandia/akureyri-2.jpg",
-                "caption": "Un mural en la fachada de un edificio del centro",
-                "date": "2026-05-04",
-                "width": 1600,
-                "height": 900,
-                "focus": null
-              },
-              {
-                "src": "/photos/islandia/akureyri-3.jpg",
-                "caption": "El semáforo con la luz roja en forma de corazón",
-                "date": "2026-05-05",
-                "width": 900,
-                "height": 1600,
-                "focus": null
-              }
-            ]
+            "photos": []
           }
         ]
       },
@@ -759,16 +449,7 @@
             "body": "Al salir de Akureyri empezó un día largo de conducción hacia el oeste.\nCerca de Hvammstangi paramos a ver Hvítserkur, un peñasco de basalto de\nunos quince metros que sale del agua con dos patas, como si fuera un\nanimal bebiendo.\n\nSegún la leyenda es un troll al que la luz del sol sorprendió en la\norilla. La roca está manchada de blanco por las aves que anidan allí. La\nimagen es un fotograma de un vídeo.",
             "arrivalMode": "car",
             "arrivalVia": [],
-            "photos": [
-              {
-                "src": "/photos/islandia/hvammstangi-1.jpg",
-                "caption": "Fotograma del vídeo de Hvítserkur",
-                "date": "2026-05-05",
-                "width": 1600,
-                "height": 900,
-                "focus": null
-              }
-            ]
+            "photos": []
           },
           {
             "id": "e58861fe-d066-53ad-85c3-59ba4577c358",
@@ -802,16 +483,7 @@
             "body": "En Grundarfjörður está Kirkjufell, una montaña con forma de sombrero\npuntiagudo que sale solitaria junto al mar. Es la montaña más fotografiada\nde Islandia, y al pie tiene una cascada pequeña, Kirkjufellsfoss, que le\nhace de primer plano.\n\nCon el cielo gris del día, la montaña, de laderas pardas y verdes, domina\ntodo el valle.",
             "arrivalMode": "car",
             "arrivalVia": [],
-            "photos": [
-              {
-                "src": "/photos/islandia/grundarfjordur-1.jpg",
-                "caption": "Kirkjufell, con la cascada al pie",
-                "date": "2026-05-06",
-                "width": 1600,
-                "height": 900,
-                "focus": null
-              }
-            ]
+            "photos": []
           },
           {
             "id": "b058fc90-430f-58f2-912f-5cfac7249b24",
@@ -828,16 +500,7 @@
             "body": "De vuelta hacia el sur, en el municipio de Eyja- og Miklaholtshreppur,\nestá Gerðuberg: un muro de columnas de basalto de unos mil metros de largo\ny varios de alto, tan regulares que parecen hechas a mano.\n\nCon el sol bajo de la tarde, el muro se recorta oscuro contra las nubes y\nel campo de lava que hay delante.",
             "arrivalMode": "car",
             "arrivalVia": [],
-            "photos": [
-              {
-                "src": "/photos/islandia/eyja-miklaholtshreppur-1.jpg",
-                "caption": "Las columnas de basalto de Gerðuberg",
-                "date": "2026-05-06",
-                "width": 1600,
-                "height": 900,
-                "focus": null
-              }
-            ]
+            "photos": []
           }
         ]
       },
@@ -861,48 +524,7 @@
             "body": "Dedicamos dos días a Reikiavik. El primero, perrito caliente en la calle\n(en Islandia son un clásico), paseo por el centro y, en la calle que sube\na la iglesia, el asfalto pintado con los colores del arcoíris.\n\nJunto al mar está Sun Voyager (Sólfar), la escultura de acero con forma de\nbarco vikingo, con las montañas nevadas de la bahía de fondo. En una\nlibrería, un cartel resume el país con humor: *Not just cold, but also\nexpensive*.\n\nY dominando la ciudad, Hallgrímskirkja, la iglesia de hormigón de líneas\nverticales inspiradas en las columnas de basalto, con la estatua de Leif\nEriksson delante.",
             "arrivalMode": "car",
             "arrivalVia": [],
-            "photos": [
-              {
-                "src": "/photos/islandia/reikiavik-1.jpg",
-                "caption": "Perritos calientes con todo, en plena calle",
-                "date": "2026-05-07",
-                "width": 900,
-                "height": 1600,
-                "focus": null
-              },
-              {
-                "src": "/photos/islandia/reikiavik-2.jpg",
-                "caption": "La calle del arcoíris, con Hallgrímskirkja al fondo",
-                "date": "2026-05-07",
-                "width": 900,
-                "height": 1600,
-                "focus": null
-              },
-              {
-                "src": "/photos/islandia/reikiavik-3.jpg",
-                "caption": "Sun Voyager con la bahía y las montañas detrás",
-                "date": "2026-05-07",
-                "width": 1600,
-                "height": 900,
-                "focus": null
-              },
-              {
-                "src": "/photos/islandia/reikiavik-4.jpg",
-                "caption": "Un cartel en una librería: no solo frío, también caro",
-                "date": "2026-05-08",
-                "width": 900,
-                "height": 1600,
-                "focus": null
-              },
-              {
-                "src": "/photos/islandia/reikiavik-5.jpg",
-                "caption": "Hallgrímskirkja y la estatua de Leif Eriksson",
-                "date": "2026-05-08",
-                "width": 900,
-                "height": 1600,
-                "focus": null
-              }
-            ]
+            "photos": []
           },
           {
             "id": "16727f63-fbfb-5dc2-9578-8f40eca73073",
@@ -919,16 +541,7 @@
             "body": "El último día fuimos a la Blue Lagoon, en Grindavík, un campo de lava con\nuna laguna de agua caliente de color azul lechoso. El vapor lo cubre todo\ny las nubes bajas dejan el paisaje en grises, con la gente flotando en el\nagua entre la niebla.\n\nEra la forma más tranquila de cerrar el viaje antes de volver al\naeropuerto.",
             "arrivalMode": "car",
             "arrivalVia": [],
-            "photos": [
-              {
-                "src": "/photos/islandia/blue-lagoon-1.jpg",
-                "caption": "El vapor sobre la laguna, con la colina de lava detrás",
-                "date": "2026-05-09",
-                "width": 1600,
-                "height": 900,
-                "focus": null
-              }
-            ]
+            "photos": []
           },
           {
             "id": "04f32104-a709-5947-85cc-ac69821a8d4a",

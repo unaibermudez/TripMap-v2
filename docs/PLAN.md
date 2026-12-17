@@ -831,3 +831,20 @@ que entra está en este plan; esto es lo que se descarta y por qué:
   que lee los originales de `web/public/photos/islandia`, y comprobar antes en la base
   que ningún otro viaje apunta a `/photos/islandia/` (solo se duplican plantillas, pero
   un `src` se puede escribir a mano).
+- **5.6 (cierre)** (2026-12-17) Comprobado en producción: las 45 fotos de
+  `islandia-2026` apuntan a `/media/...` y ninguna a `/photos/islandia/`. Se borra
+  `web/public/photos/islandia/` (unos 10,6 MB menos en el bundle y en el jar) y,
+  con ella, el código que solo servía para esa migración: `media.IslandiaPhotoMigration`,
+  `trips.LegacyPhotos`, `SpaIndex.file()`, la propiedad `tripmap.photos.migrate-islandia`
+  y `IslandiaPhotoMigrationTest`. Es código muerto: producción ya está migrada y
+  `TripSeeder` no reescribe un viaje que ya existe (solo añade tramos de carretera
+  que falten), así que el documento de producción no cambia. Salida elegida para las
+  bases nuevas: el seed de Islandia deja de llevar fotos (`export-islandia.ts` escribe
+  `photos: []`; `islandia-input.ts` las conserva para los tests de `web/`, que no
+  necesitan los ficheros). Una base nueva siembra Islandia sin fotos en lugar de 45
+  rutas rotas. Comprobado antes con grep: ningún otro viaje, plantilla, e2e ni fixture
+  apunta a esos ficheros (las rutas `/photos/...` de `contract-fixtures/` son cadenas
+  de prueba que nunca se piden). Los tests que leían las fotos del seed
+  (`PublicTripApiTest`, `TripPageTest` y `CatalogApiTest`) ahora esperan un viaje sin
+  fotos, y la prueba de la portada del catálogo (apaisada de la parada con más fotos)
+  pasa a un viaje creado en el propio test.

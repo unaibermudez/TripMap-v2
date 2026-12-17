@@ -1,7 +1,7 @@
 /**
  * Convierte el fixture de Islandia en el fichero que carga la API al arrancar
  * (`api/src/main/resources/seed/islandia-2026.json`): el documento del
- * itinerario, los metadatos del viaje y la geometría de cada tramo.
+ * itinerario (sin fotos), los metadatos del viaje y la geometría de cada tramo.
  *
  * Uso, desde `web/`: `npm run export:islandia`
  */
@@ -57,14 +57,9 @@ const itinerary = {
       body: stop.body,
       arrivalMode: stop.arrivalMode ?? null,
       arrivalVia: stop.arrivalVia ?? [],
-      photos: (stop.photos ?? []).map((photo) => ({
-        src: photo.src,
-        caption: photo.caption ?? null,
-        date: photo.date ?? null,
-        width: photo.width,
-        height: photo.height,
-        focus: photo.focus ?? null,
-      })),
+      // Las fotos viven en el almacén de fotos de la base de producción; una
+      // base nueva arranca sin ellas en lugar de apuntar a ficheros que no existen.
+      photos: [],
     })),
   })),
 };
