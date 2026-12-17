@@ -854,3 +854,33 @@ que entra está en este plan; esto es lo que se descarta y por qué:
   (sección 7 y 4.6 actualizadas). Desviación: `OpenApiContractTest` normaliza los
   finales de línea a `\n` antes de escribir `api/openapi.json`, para que Windows no
   deje el fichero con finales mixtos.
+- **4.2 (seguridad)** (2026-12-17) Cierra la contraseña heredada de un alta ajena:
+  alguien registraba con contraseña el email de otra persona, esa persona confirmaba
+  el enlace y la cuenta quedaba verificada con la contraseña del otro (y entrar con
+  Google después ya no la descartaba, porque el email constaba verificado). Opción
+  elegida, variante de la (a): `POST /auth/verify-email` solo verifica si la petición
+  trae la cookie de refresh de una sesión viva de esa misma cuenta (la cookie va a
+  `/api/v1/auth`, así que la web la manda sola desde el mismo navegador, y la web ya
+  entra con la contraseña justo después del alta). Quien abrió la sesión conoce la
+  contraseña y quien abre el enlace recibe el correo: son el mismo, y la contraseña
+  sigue. Sin esa sesión responde 403 (`verification-needs-session`) y **no gasta el
+  token**: no se verifica ni se descarta nada. No hace falta columna nueva ni
+  changelog. Se descartan (b) y (a) tal cual («sin sesión, descarta la contraseña»)
+  porque romperían el caso del móvil quitándole la contraseña al dueño, y la cuenta
+  se quedaría sin forma de entrar (el restablecimiento no se manda a cuentas sin
+  contraseña); y (c) porque necesitaba una columna y dejaba la cuenta verificada con
+  la contraseña ajena hasta que el dueño entrara con Google. El dueño del email que
+  no creó la cuenta la recupera por los dos caminos que ya descartan la contraseña
+  ajena: Google (cuenta sin verificar, como antes) o restablecer la contraseña, que
+  ahora además marca el email como verificado. `PasswordResetRequest` valida el email
+  con `@Email`. `EmailTokensConcurrencyTest` lanza a la vez dos `consume` del mismo
+  token (verificación y restablecimiento) y comprueba que gana uno: `consume` ya era
+  un `UPDATE … WHERE used_at IS NULL … RETURNING`, no ha hecho falta cambiarlo.
+  Desviación que empeora un caso: abrir el enlace en un dispositivo sin sesión (el
+  móvil) ya no verifica; hay que entrar allí antes, o abrirlo en el navegador donde se
+  entró. La cookie solo cuenta con la cabecera `X-Requested-With: tripmap`, como en
+  `refresh` y `logout`. La página `/verificar-email` de la web aún no existe; cuando
+  se haga, tiene que llamar a verificar después de renovar la sesión (un refresh ya
+  rotado no vale) y, ante el 403, pedir entrar y reintentar con el mismo token. No hay
+  cuentas verificadas con el flujo anterior que revisar: el envío es simulado y
+  ninguna página llamaba a `verify-email`.
