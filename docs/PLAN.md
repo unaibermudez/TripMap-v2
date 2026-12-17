@@ -754,3 +754,14 @@ que entra está en este plan; esto es lo que se descarta y por qué:
   su dueño lo vuelva a publicar (el remedio para el abuso es desactivar la
   cuenta). No hay forma de hacer administrador a alguien desde la app: se hace
   con SQL.
+- **4.6 (parcial)** (2026-12-17) Cobertura y README. JaCoCo en `api/pom.xml`
+  (informe en `target/site/jacoco` con `./mvnw verify`, mínimo del 80 % de
+  instrucciones; medido: 94,6 % instrucciones y 94,1 % líneas). Web:
+  `npm run test:coverage` con `@vitest/coverage-v8` (medido: 47,3 % de líneas).
+  La CI sube los dos informes como artefactos y escribe el porcentaje en el
+  resumen del job. README con el diagrama de la arquitectura y «Por qué así»
+  enlazando a las ADR. Desviaciones: **sin SonarQube**, por decisión de Unai
+  (2026-12-17): solo cobertura; y **el registro sigue cerrado**, porque depende
+  de 4.2 (correo transaccional), aún sin hacer. ADR al día salvo dos decisiones
+  marcadas (ADR) en la sección 2 que no tienen nota: la cola de trabajos en
+  Postgres y el frontend (se deja Astro); quedan por escribir.

@@ -26,6 +26,18 @@ jobs:
           java-version: "25"
           cache: maven
       - run: ./mvnw -B verify
+      - name: Cobertura en el resumen
+        if: always()
+        run: |
+          if [ -f target/site/jacoco/jacoco.csv ]; then
+            awk -F, 'NR>1 {m+=$4; c+=$5; lm+=$8; lc+=$9} END {printf "### Cobertura de la API\n\nInstrucciones: %.1f %%. Líneas: %.1f %%.\n", 100*c/(m+c), 100*lc/(lm+lc)}' target/site/jacoco/jacoco.csv >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cobertura-api
+          path: api/target/site/jacoco
+          if-no-files-found: ignore
       # El verify regenera api/openapi.json: si cambia, el contrato versionado está desfasado.
       - name: openapi.json al día
         run: git diff --exit-code -- openapi.json
@@ -47,7 +59,19 @@ jobs:
       - name: Tipos de la API al día
         run: npm run api:types && git diff --exit-code -- src/api/schema.d.ts
       - run: npm run typecheck
-      - run: npm run test
+      - run: npm run test:coverage
+      - name: Cobertura en el resumen
+        if: always()
+        run: |
+          if [ -f coverage/coverage-summary.json ]; then
+            node -e "const t=require('./coverage/coverage-summary.json').total;console.log('### Cobertura de la web\n\nLíneas: '+t.lines.pct+' %. Sentencias: '+t.statements.pct+' %. Ramas: '+t.branches.pct+' %. Funciones: '+t.functions.pct+' %.')" >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cobertura-web
+          path: web/coverage
+          if-no-files-found: ignore
       - run: npm run build
 
   e2e:
