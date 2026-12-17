@@ -8,6 +8,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.media.Schema.RequiredMode;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.http.HttpHeaders;
@@ -72,24 +73,32 @@ class ItineraryController {
     }
 
     @GetMapping("/suggested-order")
-    @Operation(operationId = "getSuggestedOrder", summary = "Un orden de paradas más corto",
-            description = "Vecino más cercano y 2-opt en línea recta, con la primera parada fija. No modifica el "
-                    + "viaje: para aplicarlo hay que guardar el itinerario con PUT e If-Match. Basta con poder "
-                    + "leer el viaje, porque no cambia nada.")
+    @Operation(operationId = "getSuggestedOrder", summary = "Un orden de paradas más corto, por capítulo",
+            description = "Vecino más cercano y 2-opt en línea recta dentro de cada capítulo, con la primera parada "
+                    + "de cada capítulo fija. Los capítulos conservan su orden y cada parada se queda en el suyo. "
+                    + "Las distancias son las del recorrido completo. No modifica el viaje: para aplicarlo hay que "
+                    + "guardar el itinerario con PUT e If-Match. Basta con poder leer el viaje, porque no cambia nada.")
     @ApiResponse(responseCode = "200", description = "El orden sugerido y las distancias", content = @Content(
             mediaType = "application/json", schema = @Schema(implementation = SuggestedOrder.class)))
     @ApiResponse(responseCode = "404", description = "No existe o no lo puedes leer", content = @Content(
             mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
     @Transactional(readOnly = true)
     public SuggestedOrder suggestedOrder(@PathVariable UUID id) {
-        List<Stop> stops = policy.requireReadable(id).getChapters().stream()
-                .flatMap(chapter -> chapter.getStops().stream()).toList();
-        List<StopOrdering.Point> points = stops.stream()
-                .map(stop -> new StopOrdering.Point(stop.getPoint().getY(), stop.getPoint().getX())).toList();
-        StopOrdering.Result result = StopOrdering.suggest(points);
-        List<Integer> current = java.util.stream.IntStream.range(0, stops.size()).boxed().toList();
-        return new SuggestedOrder(result.order().stream().map(i -> stops.get(i).getId()).toList(),
-                Math.round(StopOrdering.length(points, current)), Math.round(result.distanceM()));
+        List<StopOrdering.Point> current = new ArrayList<>();
+        List<StopOrdering.Point> suggested = new ArrayList<>();
+        List<SuggestedOrder.ChapterOrder> chapters = new ArrayList<>();
+        for (Chapter chapter : policy.requireReadable(id).getChapters()) {
+            List<Stop> stops = chapter.getStops();
+            List<StopOrdering.Point> points = stops.stream()
+                    .map(stop -> new StopOrdering.Point(stop.getPoint().getY(), stop.getPoint().getX())).toList();
+            List<Integer> order = StopOrdering.suggest(points).order();
+            current.addAll(points);
+            order.forEach(i -> suggested.add(points.get(i)));
+            chapters.add(new SuggestedOrder.ChapterOrder(chapter.getId(),
+                    order.stream().map(i -> stops.get(i).getId()).toList()));
+        }
+        return new SuggestedOrder(chapters, Math.round(StopOrdering.pathLength(current)),
+                Math.round(StopOrdering.pathLength(suggested)));
     }
 
     @GetMapping("/itinerary")

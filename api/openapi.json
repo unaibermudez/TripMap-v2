@@ -714,21 +714,39 @@
         "required" : [ "arrivalMode", "arrivalVia", "body", "coords", "country", "dayEnd", "dayStart", "id", "name", "photos", "slug", "title" ],
         "type" : "object"
       },
-      "SuggestedOrder" : {
-        "description" : "Orden sugerido de las paradas; no modifica el viaje.",
+      "SuggestedChapterOrder" : {
+        "description" : "Las paradas de un capítulo en el orden sugerido.",
         "properties" : {
-          "currentDistanceM" : {
-            "description" : "Metros en línea recta del orden actual.",
-            "format" : "int64",
-            "type" : "integer"
+          "chapterId" : {
+            "format" : "uuid",
+            "type" : "string"
           },
           "stopIds" : {
-            "description" : "Ids de parada en el orden sugerido; la primera no se mueve. Si el actual ya es el mejor, el actual.",
+            "description" : "Ids de parada del capítulo; la primera no se mueve. Si el actual ya es el mejor, el actual.",
             "items" : {
               "format" : "uuid",
               "type" : "string"
             },
             "type" : "array"
+          }
+        },
+        "required" : [ "chapterId", "stopIds" ],
+        "type" : "object"
+      },
+      "SuggestedOrder" : {
+        "description" : "Orden sugerido de las paradas por capítulo; no modifica el viaje.",
+        "properties" : {
+          "chapters" : {
+            "description" : "Los capítulos, en su orden.",
+            "items" : {
+              "$ref" : "#/components/schemas/SuggestedChapterOrder"
+            },
+            "type" : "array"
+          },
+          "currentDistanceM" : {
+            "description" : "Metros en línea recta del orden actual.",
+            "format" : "int64",
+            "type" : "integer"
           },
           "suggestedDistanceM" : {
             "description" : "Metros en línea recta del orden sugerido.",
@@ -736,7 +754,7 @@
             "type" : "integer"
           }
         },
-        "required" : [ "currentDistanceM", "stopIds", "suggestedDistanceM" ],
+        "required" : [ "chapters", "currentDistanceM", "suggestedDistanceM" ],
         "type" : "object"
       },
       "TripDetails" : {
@@ -2860,7 +2878,7 @@
     },
     "/api/v1/trips/{id}/suggested-order" : {
       "get" : {
-        "description" : "Vecino más cercano y 2-opt en línea recta, con la primera parada fija. No modifica el viaje: para aplicarlo hay que guardar el itinerario con PUT e If-Match. Basta con poder leer el viaje, porque no cambia nada.",
+        "description" : "Vecino más cercano y 2-opt en línea recta dentro de cada capítulo, con la primera parada de cada capítulo fija. Los capítulos conservan su orden y cada parada se queda en el suyo. Las distancias son las del recorrido completo. No modifica el viaje: para aplicarlo hay que guardar el itinerario con PUT e If-Match. Basta con poder leer el viaje, porque no cambia nada.",
         "operationId" : "getSuggestedOrder",
         "parameters" : [ {
           "in" : "path",
@@ -2896,7 +2914,7 @@
         "security" : [ {
           "bearer" : [ ]
         } ],
-        "summary" : "Un orden de paradas más corto",
+        "summary" : "Un orden de paradas más corto, por capítulo",
         "tags" : [ "itinerary" ]
       }
     },

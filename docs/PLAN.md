@@ -709,15 +709,16 @@ que entra está en este plan; esto es lo que se descarta y por qué:
   OSRM real: hay que pedir solo `gzip`, porque su `deflate` no lo descomprime
   Java.
 - **7.3** (2026-12-17) `GET /api/v1/trips/{id}/suggested-order` en `trips`
-  (`StopOrdering`, Java puro sin Spring, y `SuggestedOrder`): ids de parada en el
-  orden sugerido y metros en línea recta (haversine) del orden actual y del
-  sugerido. Vecino más cercano y 2-opt sobre el recorrido abierto, con la primera
-  parada fija; se prueban el orden original y el del vecino más cercano, ambos
+  (`StopOrdering`, Java puro sin Spring, y `SuggestedOrder`): por capítulo,
+  `{chapters: [{chapterId, stopIds}], currentDistanceM, suggestedDistanceM}`, con los
+  metros en línea recta (haversine) del recorrido completo, concatenando capítulos.
+  Los capítulos conservan su orden y cada parada se queda en el suyo; dentro de
+  cada uno, vecino más cercano y 2-opt con la primera parada del capítulo fija y el
+  final libre. Se prueban el orden original y el del vecino más cercano, ambos
   mejorados, y si ninguno es más corto se devuelve el original. Basta con poder
   leer el viaje (`requireReadable`): no cambia nada, y aplicarlo es un `PUT` del
-  itinerario con `If-Match`. Aviso para 7.4: el orden es global, a través de los
-  capítulos, y el documento agrupa las paradas por capítulo; la interfaz tendrá
-  que decidir qué hacer con una parada que cambia de capítulo.
+  itinerario con `If-Match`. Los días (`day_start`/`day_end`) no se tocan: cómo se
+  reasignan al aplicar el orden lo decide 7.4.
 - **5.1 a 5.3** (2026-12-16) Módulo `media`: `POST /api/v1/trips/{id}/photos`, cuota
   de fotos y bytes, y dos JPEG (2048 y 480) derechos y sin metadatos; fecha y GPS
   del original quedan en columnas de `photo`. Almacén en S3, o en una carpeta sin
