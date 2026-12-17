@@ -192,6 +192,18 @@ class AuthorizationCoverageTest {
 
                 // La cuenta y «Mis viajes»: solo con token.
                 new Rule("GET /api/v1/me", protectedEndpoint, null, t -> mvc.get().uri("/api/v1/me")),
+                // Administración: solo el rol ADMIN. El dueño de la prueba es un usuario normal, y con un id
+                // que no existe el administrador llega al 404 sin tocar a nadie.
+                new Rule("GET /api/v1/admin/users", new Expect(401, 403, 403, 200), null,
+                        t -> mvc.get().uri("/api/v1/admin/users")),
+                new Rule("GET /api/v1/admin/trips", new Expect(401, 403, 403, 200), null,
+                        t -> mvc.get().uri("/api/v1/admin/trips")),
+                new Rule("POST /api/v1/admin/users/{id}/disable", new Expect(401, 403, 403, 404), null,
+                        t -> mvc.post().uri("/api/v1/admin/users/{id}/disable", UUID.randomUUID())),
+                new Rule("POST /api/v1/admin/users/{id}/enable", new Expect(401, 403, 403, 404), null,
+                        t -> mvc.post().uri("/api/v1/admin/users/{id}/enable", UUID.randomUUID())),
+                new Rule("POST /api/v1/admin/trips/{id}/unpublish", new Expect(401, 403, 403, 404), null,
+                        t -> mvc.post().uri("/api/v1/admin/trips/{id}/unpublish", UUID.randomUUID())),
                 new Rule("GET /api/v1/me/export", protectedEndpoint, null, t -> mvc.get().uri("/api/v1/me/export")),
                 // Con un email que no es el suyo: aquí solo se prueba que pide token y que no borra a nadie.
                 // Que borra de verdad, y qué se lleva, lo prueba AccountDeletionTest.

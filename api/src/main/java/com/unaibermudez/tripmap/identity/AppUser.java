@@ -72,6 +72,16 @@ public class AppUser {
         }
     }
 
+    void disable(Instant at) {
+        if (disabledAt == null) {
+            disabledAt = at;
+        }
+    }
+
+    void enable() {
+        disabledAt = null;
+    }
+
     public boolean isDisabled() {
         return disabledAt != null;
     }

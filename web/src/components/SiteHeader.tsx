@@ -26,6 +26,11 @@ function Menu() {
       <Link to="/mis-viajes" className={linkClass}>
         Mis viajes
       </Link>
+      {user.roles.includes('ADMIN') ? (
+        <Link to="/admin" className={linkClass}>
+          Administración
+        </Link>
+      ) : null}
       <Link to="/mi-cuenta" className={linkClass}>
         Mi cuenta
       </Link>
