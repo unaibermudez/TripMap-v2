@@ -598,6 +598,16 @@
       },
       "SegmentProperties" : {
         "properties" : {
+          "distanceM" : {
+            "description" : "Metros por carretera; solo cuando el tramo sale de OSRM.",
+            "format" : "double",
+            "type" : [ "number", "null" ]
+          },
+          "durationS" : {
+            "description" : "Segundos por carretera; solo cuando el tramo sale de OSRM.",
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
           "source" : {
             "description" : "Cómo se calculó la geometría.",
             "enum" : [ "SPLINE", "ARC", "OSRM" ],

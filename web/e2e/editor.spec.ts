@@ -63,6 +63,21 @@ async function mockApi(page: Page, replies: PutReply[] = [], canEdit = true): Pr
     if (path === '/auth/refresh') return json(route, 200, { accessToken: 'tok', expiresIn: 900, tokenType: 'Bearer' });
     if (path === '/me') return json(route, 200, { id: 'u1', email: 'ana@example.com', emailVerified: true, roles: ['USER'] });
     if (path === '/trips/t1' && method === 'GET') return json(route, 200, { ...TRIP, canEdit, version: server.version }, { ETag: `"${server.version}"` });
+    if (path === '/trips/t1/geometry') {
+      const feature = (stopId: string, extra: object) => ({
+        type: 'Feature',
+        properties: { stopId, source: 'OSRM', ...extra },
+        geometry: { type: 'LineString', coordinates: [[-19, 63.4], [-15.2, 64.25]] },
+      });
+      return json(route, 200, { type: 'FeatureCollection', features: [feature('s2', { distanceM: 132000, durationS: 6600 }), feature('s3', {})] });
+    }
+    if (path === '/trips/t1/suggested-order') {
+      return json(route, 200, {
+        chapters: [{ chapterId: 'c1', stopIds: ['s1'] }, { chapterId: 'c2', stopIds: ['s3', 's2'] }],
+        currentDistanceM: 500000,
+        suggestedDistanceM: 416000,
+      });
+    }
     if (path === '/trips/t1/itinerary' && method === 'GET') return json(route, 200, document, { ETag: `"${server.version}"` });
     if (path === '/trips/t1/itinerary' && method === 'PUT') {
       const body = request.postDataJSON() as typeof ITINERARY;
@@ -190,6 +205,33 @@ test.describe('guardar el itinerario', () => {
     await page.getByRole('link', { name: 'Ver en el visor' }).click();
     await dialog.getByRole('button', { name: 'Salir sin guardar' }).click();
     await expect(page).toHaveURL(/\/mis-viajes\/t1\/ver$/);
+  });
+});
+
+test.describe('distancias y orden sugerido', () => {
+  test.skip(({ isMobile }) => isMobile, 'El flujo del editor se prueba en escritorio.');
+
+  test('la parada abierta enseña su tramo por carretera si lo hay', async ({ page }) => {
+    await mockApi(page);
+    await page.goto('/mis-viajes/t1/editar');
+    await page.getByRole('button', { name: /Vík/ }).click();
+    await expect(page.getByText('132 km · 1 h 50 min por carretera')).toBeVisible();
+    await page.getByRole('button', { name: /Höfn/ }).click();
+    await expect(page.getByText('por carretera')).toHaveCount(0);
+  });
+
+  test('«Sugerir orden» ahorra, se aplica al borrador con los días en su sitio y se guarda', async ({ page }) => {
+    const server = await mockApi(page);
+    await page.goto('/mis-viajes/t1/editar');
+    await page.getByRole('button', { name: 'Sugerir orden' }).click();
+    await expect(page.getByText('Ahorras 84 km en línea recta')).toBeVisible();
+    await page.getByRole('button', { name: 'Aplicar' }).click();
+    await expect(page.getByRole('status').filter({ hasText: 'Cambios sin guardar' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Sugerir orden' })).toBeDisabled();
+    await page.getByRole('button', { name: 'Guardar', exact: true }).click();
+    await expect(page.getByRole('status').filter({ hasText: /^Guardado$/ })).toBeVisible();
+    const stops = server.puts[0]?.body.chapters[1]?.stops as { name: string; dayStart: number }[] | undefined;
+    expect(stops?.map((stop) => [stop.name, stop.dayStart])).toEqual([['Höfn', 2], ['Vík', 3]]);
   });
 });
 

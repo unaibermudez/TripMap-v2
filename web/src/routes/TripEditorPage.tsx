@@ -12,6 +12,7 @@ import { MessagePage } from '@/components/MessagePage';
 import { SiteHeader, linkClass } from '@/components/SiteHeader';
 import { visibilityLabel } from '@/lib/tripList';
 import { initAuth, useAuth } from '@/lib/auth';
+import { legsFromGeometry, type Leg } from '@/lib/distances';
 import type { ItineraryDocument } from '@/lib/editor';
 import type { TripDetails } from '@/lib/tripPatch';
 
@@ -20,6 +21,8 @@ interface LoadedEditor {
   document: ItineraryDocument;
   /** ETag del itinerario, el que va en `If-Match` al guardarlo. */
   version: string;
+  /** Tramos por carretera; vacío si no se han podido leer. */
+  legs: Record<string, Leg>;
 }
 
 /** Pide el viaje y su itinerario a la vez. Sin sesión, al login con el retorno a esta página. */
@@ -30,9 +33,11 @@ export async function loader({ params, request }: LoaderFunctionArgs): Promise<L
     throw redirect(`/login?next=${encodeURIComponent(url.pathname + url.search)}`);
   }
   const path = { id: params['id'] ?? '' };
-  const [trip, itinerary] = await Promise.all([
+  const [trip, itinerary, geometry] = await Promise.all([
     api.GET('/api/v1/trips/{id}', { params: { path }, signal: request.signal }),
     api.GET('/api/v1/trips/{id}/itinerary', { params: { path }, signal: request.signal }),
+    // Las distancias son un detalle: si no llegan, el editor funciona igual.
+    api.GET('/api/v1/trips/{id}/geometry', { params: { path }, signal: request.signal }).catch(() => null),
   ]);
   for (const { response } of [trip, itinerary]) {
     if (response.status === 404 || response.status === 403) throw data(null, { status: response.status });
@@ -43,12 +48,13 @@ export async function loader({ params, request }: LoaderFunctionArgs): Promise<L
   // Un viaje ajeno pero público se lee con 200; el editor solo es para quien puede editarlo.
   if (!trip.data.canEdit) throw data(null, { status: 403 });
   const version = itinerary.response.headers.get('ETag') ?? `"${trip.data.version}"`;
-  return { trip: trip.data, document: itinerary.data, version };
+  const legs = geometry?.data === undefined ? {} : legsFromGeometry(geometry.data);
+  return { trip: trip.data, document: itinerary.data, version, legs };
 }
 
 export function TripEditorPage() {
   const { id = '' } = useParams();
-  const { trip, document, version } = useLoaderData<LoadedEditor>();
+  const { trip, document, version, legs } = useLoaderData<LoadedEditor>();
   // Lo último que se sabe del viaje en el servidor: lo cambian el formulario y el diálogo de compartir.
   const [current, setCurrent] = useState(trip);
   const [sharing, setSharing] = useState(false);
@@ -56,7 +62,7 @@ export function TripEditorPage() {
 
   return (
     // La `key` remonta el store al cambiar de viaje: hay un store por viaje.
-    <EditorStoreProvider key={id} document={document} version={version}>
+    <EditorStoreProvider key={id} document={document} version={version} legs={legs}>
       <div className="flex h-full flex-col">
         <SiteHeader />
         <header className="flex flex-wrap items-center justify-between gap-3 border-b border-hairline px-6 py-3">
@@ -82,7 +88,7 @@ export function TripEditorPage() {
         <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
           <div className="thin-scroll flex flex-col gap-6 overflow-y-auto px-6 py-6 lg:w-[28rem] lg:shrink-0 xl:w-[34rem]">
             <TripForm trip={trip} onSaved={setCurrent} />
-            <ChapterList />
+            <ChapterList tripId={id} />
           </div>
           <div data-testid="editor-map-slot" className="min-h-64 flex-1 border-t border-hairline lg:min-h-0 lg:border-t-0 lg:border-l">
             <EditorMap />

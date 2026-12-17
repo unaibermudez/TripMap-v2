@@ -719,6 +719,16 @@ que entra está en este plan; esto es lo que se descarta y por qué:
   leer el viaje (`requireReadable`): no cambia nada, y aplicarlo es un `PUT` del
   itinerario con `If-Match`. Los días (`day_start`/`day_end`) no se tocan: cómo se
   reasignan al aplicar el orden lo decide 7.4.
+- **7.4** (2026-12-17) En el editor: la parada abierta enseña «132 km · 1 h 50 min por
+  carretera» bajo el modo de llegada, y un botón «Sugerir orden» (sobre los capítulos)
+  llama a 7.3 y, si mejora al menos un 5 %, ofrece «Aplicar»; el borrador queda sin
+  guardar. `reorderStops` (`editor.ts`) mueve las paradas y deja los días de cada
+  hueco donde estaban; formato y umbral en `distances.ts` y `suggestedOrder.ts`.
+  API: `distanceM` y `durationS` (opcionales) en las propiedades de cada tramo de
+  `/geometry`, solo los de OSRM. Desviaciones: con cambios sin guardar el botón se
+  deshabilita con un texto que pide guardar; la línea de carretera solo se pinta
+  mientras el borrador es lo leído del servidor (tras editar o guardar desaparece
+  hasta recargar, porque estaría desfasada).
 - **5.1 a 5.3** (2026-12-16) Módulo `media`: `POST /api/v1/trips/{id}/photos`, cuota
   de fotos y bytes, y dos JPEG (2048 y 480) derechos y sin metadatos; fecha y GPS
   del original quedan en columnas de `photo`. Almacén en S3, o en una carpeta sin

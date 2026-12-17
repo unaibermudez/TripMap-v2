@@ -915,6 +915,16 @@ export interface components {
         };
         SegmentProperties: {
             /**
+             * Format: double
+             * @description Metros por carretera; solo cuando el tramo sale de OSRM.
+             */
+            distanceM?: number | null;
+            /**
+             * Format: int32
+             * @description Segundos por carretera; solo cuando el tramo sale de OSRM.
+             */
+            durationS?: number | null;
+            /**
              * @description Cómo se calculó la geometría.
              * @enum {string}
              */

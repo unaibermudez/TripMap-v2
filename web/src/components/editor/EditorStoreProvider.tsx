@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, type ReactNode } from 'react';
 import { useStore } from 'zustand';
+import type { Leg } from '@/lib/distances';
 import type { ItineraryDocument } from '@/lib/editor';
 import { createEditorStore, type EditorState, type EditorStore } from '@/lib/editorStore';
 
@@ -9,6 +10,8 @@ interface EditorStoreProviderProps {
   document: ItineraryDocument;
   /** ETag con el que se leyó `document`. */
   version: string;
+  /** Tramos por carretera del viaje guardado, si se han podido leer. */
+  legs?: Readonly<Record<string, Leg>>;
   children: ReactNode;
 }
 
@@ -16,8 +19,8 @@ interface EditorStoreProviderProps {
  * Crea el store del editor a partir del itinerario leído. Como el del visor,
  * es uno por viaje: para cambiar de viaje hay que remontarlo (con `key`).
  */
-export function EditorStoreProvider({ document, version, children }: EditorStoreProviderProps) {
-  const [store] = useState(() => createEditorStore(document, version));
+export function EditorStoreProvider({ document, version, legs, children }: EditorStoreProviderProps) {
+  const [store] = useState(() => createEditorStore(document, version, undefined, legs));
   return <EditorStoreContext.Provider value={store}>{children}</EditorStoreContext.Provider>;
 }
 

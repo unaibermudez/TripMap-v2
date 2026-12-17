@@ -7,6 +7,8 @@ import { PlaceSearch } from '@/components/editor/PlaceSearch';
 import { PhotosField } from '@/components/editor/PhotosField';
 import { inputClass, linkClass } from '@/components/SiteHeader';
 import type { StopErrors } from '@/lib/chapterErrors';
+import { legLabel } from '@/lib/distances';
+import { legOf } from '@/lib/editorStore';
 import { coordText, numberText, parseNumber, setCoord, type Axis } from '@/lib/stopFields';
 import { travelModeHeading } from '@/lib/travel';
 import { travelModeSchema, type TravelMode } from '@/lib/schema';
@@ -39,6 +41,7 @@ export function StopForm({ stopId, chapterId, number, isFirstOfTrip, isFirstInCh
   const stop = useEditorStore((s) => s.draft.chapters.flatMap((c) => c.stops).find((x) => x.id === stopId));
   const chapters = useEditorStore((s) => s.draft.chapters);
   const placing = useEditorStore((s) => s.placing);
+  const leg = useEditorStore((s) => legOf(s, stopId));
   const [confirming, setConfirming] = useState(false);
   const [preview, setPreview] = useState(false);
   const uid = useId();
@@ -200,6 +203,7 @@ export function StopForm({ stopId, chapterId, number, isFirstOfTrip, isFirstInCh
               ))}
             </select>
           </div>
+          {leg === undefined ? null : <p className="text-sm text-body">{legLabel(leg)}</p>}
           <ErrorText id={`${uid}-mode-error`} message={errors.arrivalMode} />
         </div>
       )}

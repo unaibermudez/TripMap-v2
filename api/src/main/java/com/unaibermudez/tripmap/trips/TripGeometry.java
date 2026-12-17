@@ -22,7 +22,13 @@ public record TripGeometry(
             @Schema(requiredMode = RequiredMode.REQUIRED, description = "Parada a la que llega el tramo.")
             UUID stopId,
             @Schema(requiredMode = RequiredMode.REQUIRED, description = "Cómo se calculó la geometría.")
-            RouteSegment.Source source) {
+            RouteSegment.Source source,
+            @Schema(requiredMode = RequiredMode.NOT_REQUIRED, nullable = true,
+                    description = "Metros por carretera; solo cuando el tramo sale de OSRM.")
+            Double distanceM,
+            @Schema(requiredMode = RequiredMode.NOT_REQUIRED, nullable = true,
+                    description = "Segundos por carretera; solo cuando el tramo sale de OSRM.")
+            Integer durationS) {
     }
 
     public record LineStringGeometry(
