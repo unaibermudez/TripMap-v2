@@ -48,6 +48,9 @@ class GoogleLoginTest {
     @Autowired
     private JdbcTemplate jdbc;
 
+    @Autowired
+    private EmailTokens emailTokens;
+
     @Test
     void theAuthorizationRequestUsesPkceS256AndTheTokenRequestSendsTheVerifier() throws Exception {
         Dance dance = start(mvc);
@@ -160,6 +163,33 @@ class GoogleLoginTest {
         assertThat(count("SELECT count(*) FROM refresh_token WHERE user_id = ? AND revoked_at IS NULL", existing))
                 .isEqualTo(1);
         assertThat(refresh(refreshCookie(back))).hasStatus(HttpStatus.OK);
+    }
+
+    /**
+     * El camino entero: el enlace de verificación llega a quien no tiene sesión, la web recibe
+     * 403 verification-needs-session, el dueño del email entra con Google y la contraseña ajena
+     * queda descartada, con el mismo enlace ya inservible para dejarla verificada.
+     */
+    @Test
+    void theOwnerWhoCannotUseTheVerificationLinkRecoversTheAccountWithGoogle() {
+        String email = newEmail();
+        UUID existing = registerWithPassword(email);
+        String token = emailTokens.issue(existing, EmailTokens.Purpose.VERIFY_EMAIL);
+
+        MvcTestResult needsSession = mvc.post().uri("/api/v1/auth/verify-email")
+                .contentType(MediaType.APPLICATION_JSON).content("{\"token\":\"" + token + "\"}").exchange();
+        assertThat(needsSession).hasStatus(HttpStatus.FORBIDDEN).bodyJson().extractingPath("$.type")
+                .isEqualTo("urn:tripmap:problem:verification-needs-session");
+        assertThat(jdbc.queryForObject("SELECT email_verified_at IS NULL FROM app_user WHERE id = ?",
+                Boolean.class, existing)).isTrue();
+
+        finish(mvc, start(mvc), newSubject(), email, true);
+
+        assertThat(jdbc.queryForObject("SELECT password_hash FROM app_user WHERE id = ?", String.class, existing))
+                .isNull();
+        assertThat(passwordLogin(email)).hasStatus(HttpStatus.UNAUTHORIZED);
+        assertThat(jdbc.queryForObject("SELECT email_verified_at IS NOT NULL FROM app_user WHERE id = ?",
+                Boolean.class, existing)).isTrue();
     }
 
     @Test

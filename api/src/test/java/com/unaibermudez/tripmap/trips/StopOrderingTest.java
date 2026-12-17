@@ -29,7 +29,7 @@ class StopOrderingTest {
         StopOrdering.Result result = StopOrdering.suggest(line);
 
         assertThat(result.order()).containsExactly(0, 1, 2, 3);
-        assertThat(result.distanceM()).isEqualTo(StopOrdering.length(line, List.of(0, 1, 2, 3)));
+        assertThat(result.distanceM()).isEqualTo(new StopOrdering(line).length(List.of(0, 1, 2, 3)));
     }
 
     @Test
@@ -68,7 +68,7 @@ class StopOrderingTest {
 
             StopOrdering.Result result = StopOrdering.suggest(points);
 
-            assertThat(result.distanceM()).isLessThanOrEqualTo(StopOrdering.length(points, original));
+            assertThat(result.distanceM()).isLessThanOrEqualTo(new StopOrdering(points).length(original));
             assertThat(result.order().getFirst()).isZero();
             assertThat(result.order()).containsExactlyInAnyOrderElementsOf(original);
         }

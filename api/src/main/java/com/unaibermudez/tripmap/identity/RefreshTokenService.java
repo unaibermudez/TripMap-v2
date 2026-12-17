@@ -102,8 +102,8 @@ class RefreshTokenService {
     }
 
     /**
-     * El usuario de una sesión viva (ni revocada ni caducada), sin rotarla.
-     * Vacío sin cookie o si no vale.
+     * El usuario de una sesión viva (ni revocada ni caducada) de una cuenta no
+     * desactivada, sin rotarla. Vacío sin cookie o si no vale.
      */
     @Transactional(readOnly = true)
     Optional<UUID> activeSessionUser(String value) {
@@ -113,7 +113,8 @@ class RefreshTokenService {
         Instant now = Instant.now();
         return tokens.findByTokenHash(hash(value))
                 .filter(token -> !token.isRevoked() && !token.isExpired(now))
-                .map(RefreshToken::getUserId);
+                .map(RefreshToken::getUserId)
+                .filter(userId -> users.findById(userId).filter(user -> !user.isDisabled()).isPresent());
     }
 
     /** Cierra la sesión del token, esté en el estado que esté. Un token desconocido no hace nada. */

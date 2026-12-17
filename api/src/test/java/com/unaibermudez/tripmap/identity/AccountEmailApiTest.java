@@ -89,6 +89,17 @@ class AccountEmailApiTest {
     }
 
     @Test
+    void aDisabledAccountsSessionCannotVerifyTheEmail() throws Exception {
+        String email = register();
+        String token = token(deliver(email));
+        Cookie session = login(email, PASSWORD).getResponse().getCookie("tripmap_refresh");
+        jdbc.update("UPDATE app_user SET disabled_at = now() WHERE email = ?", email);
+
+        assertNeedsSession(verifyEmail(token, session));
+        assertThat(emailVerified(email)).isFalse();
+    }
+
+    @Test
     void aLinkOpenedWithoutASessionOfItsAccountVerifiesNothing() throws Exception {
         // Alguien da de alta con contraseña el email de otra persona. Si esa persona abre el enlace,
         // la cuenta no puede quedar verificada con la contraseña ajena.

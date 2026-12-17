@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { logout, useAuth } from '@/lib/auth';
 
@@ -11,6 +11,16 @@ function Menu() {
   const status = useAuth((s) => s.status);
   const user = useAuth((s) => s.user);
   const navigate = useNavigate();
+  const leaving = useRef(false);
+
+  // La sesión se cierra cuando este menú se desmonta, es decir, cuando la portada ya está pintada:
+  // si se cierra antes, la página protegida aún montada ve el cierre y redirige a /login.
+  useEffect(
+    () => () => {
+      if (leaving.current) void logout();
+    },
+    [],
+  );
 
   if (status === 'unknown') return null;
   if (status === 'anonymous' || user === null) {
@@ -38,10 +48,10 @@ function Menu() {
         type="button"
         className={linkClass}
         onClick={async () => {
-          // Primero salir de la página: si el editor tiene cambios sin guardar, frena la
-          // navegación y la sesión no se cierra.
+          // Si el editor tiene cambios sin guardar, frena la navegación y la sesión no se cierra.
+          leaving.current = true;
           await navigate('/');
-          if (window.location.pathname === '/') await logout();
+          if (window.location.pathname !== '/') leaving.current = false;
         }}
       >
         Salir
