@@ -233,6 +233,19 @@ test.describe('distancias y orden sugerido', () => {
     const stops = server.puts[0]?.body.chapters[1]?.stops as { name: string; dayStart: number }[] | undefined;
     expect(stops?.map((stop) => [stop.name, stop.dayStart])).toEqual([['Höfn', 2], ['Vík', 3]]);
   });
+
+  test('una sugerencia no reaparece tras editar y guardar', async ({ page }) => {
+    await mockApi(page);
+    await page.goto('/mis-viajes/t1/editar');
+    await page.getByRole('button', { name: 'Sugerir orden' }).click();
+    await expect(page.getByRole('button', { name: 'Aplicar' })).toBeVisible();
+    await renameStop(page, 'Höfn', 'Hofn');
+    await expect(page.getByRole('button', { name: 'Aplicar' })).toHaveCount(0);
+    await page.getByRole('button', { name: 'Guardar', exact: true }).click();
+    await expect(page.getByRole('status').filter({ hasText: /^Guardado$/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Aplicar' })).toHaveCount(0);
+    await expect(page.getByText('Ahorras')).toHaveCount(0);
+  });
 });
 
 test('un viaje público ajeno se lee pero el editor dice «Sin permiso»', async ({ page }) => {
