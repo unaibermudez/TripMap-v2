@@ -41,6 +41,10 @@ class UserIdentity {
     protected UserIdentity() {
     }
 
+    Provider getProvider() {
+        return provider;
+    }
+
     UserIdentity(UUID userId, Provider provider, String subject, String emailAtSignup) {
         this.id = UUID.randomUUID();
         this.userId = userId;

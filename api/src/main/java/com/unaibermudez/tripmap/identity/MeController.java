@@ -6,11 +6,20 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.media.Schema.RequiredMode;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletResponse;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.http.ProblemDetail;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -19,9 +28,11 @@ import org.springframework.web.server.ResponseStatusException;
 class MeController {
 
     private final AppUserRepository users;
+    private final AccountService accounts;
 
-    MeController(AppUserRepository users) {
+    MeController(AppUserRepository users, AccountService accounts) {
         this.users = users;
+        this.accounts = accounts;
     }
 
     @GetMapping("/api/v1/me")
@@ -37,6 +48,46 @@ class MeController {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "La cuenta ya no existe"));
         return new MeView(user.getId(), user.getEmail(), List.of(user.getRole().name()),
                 user.getEmailVerifiedAt() != null);
+    }
+
+    @GetMapping("/api/v1/me/export")
+    @Operation(operationId = "exportMe", summary = "Todos los datos de la cuenta, en JSON",
+            description = "La cuenta, sus viajes con el itinerario y los metadatos de sus fotos. Se descarga como fichero.")
+    @ApiResponse(responseCode = "200", description = "El fichero JSON",
+            content = @Content(mediaType = "application/json"))
+    @ApiResponse(responseCode = "401", description = "Sin token, con un token no válido o con la cuenta ya borrada",
+            content = @Content(mediaType = "application/problem+json",
+                    schema = @Schema(implementation = ProblemDetail.class)))
+    ResponseEntity<Map<String, Object>> export() {
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION,
+                        ContentDisposition.attachment().filename("tripmap-mis-datos.json").build().toString())
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(accounts.export(CurrentUser.id()));
+    }
+
+    @DeleteMapping("/api/v1/me")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(operationId = "deleteMe", summary = "Borra la cuenta y todo lo suyo",
+            description = "Irreversible. Borra los viajes, los enlaces, las sesiones y las fotos. Hay que repetir el "
+                    + "email y, si la cuenta tiene contraseña, la contraseña.")
+    @ApiResponse(responseCode = "204", description = "Cuenta borrada", content = @Content)
+    @ApiResponse(responseCode = "401", description = "Sin token, con un token no válido o con la cuenta ya borrada",
+            content = @Content(mediaType = "application/problem+json",
+                    schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(responseCode = "403", description = "El email o la contraseña no coinciden",
+            content = @Content(mediaType = "application/problem+json",
+                    schema = @Schema(implementation = ProblemDetail.class)))
+    void delete(@RequestBody DeleteAccountRequest request, HttpServletResponse response) {
+        accounts.delete(CurrentUser.id(), request.email(), request.password());
+        SessionIssuer.clearCookie(response);
+    }
+
+    record DeleteAccountRequest(
+            @Schema(requiredMode = RequiredMode.REQUIRED, description = "El email de la cuenta, para confirmar.")
+            String email,
+            @Schema(requiredMode = RequiredMode.NOT_REQUIRED, nullable = true,
+                    description = "La contraseña; solo si la cuenta tiene una.") String password) {
     }
 
     record MeView(
