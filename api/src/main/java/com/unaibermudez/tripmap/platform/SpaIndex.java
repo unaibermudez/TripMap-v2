@@ -38,6 +38,28 @@ public class SpaIndex {
         return locations;
     }
 
+    /**
+     * Un fichero de la SPA por su ruta relativa ({@code photos/islandia/a.jpg}),
+     * buscado en el mismo orden que al servirlo. En producción está dentro del
+     * jar: se lee con {@link Resource#getContentAsByteArray()}, nunca como fichero.
+     */
+    public Optional<Resource> file(String path) {
+        if (path.startsWith("/") || path.contains("..") || path.contains("\\")) {
+            throw new IllegalArgumentException("Ruta no válida: " + path);
+        }
+        try {
+            for (Resource location : locations()) {
+                Resource file = location.createRelative(path);
+                if (file.isReadable()) {
+                    return Optional.of(file);
+                }
+            }
+            return Optional.empty();
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
     /** El {@code index.html} sin tocar, o vacío si la SPA no está desplegada. */
     public Optional<String> html() {
         try {

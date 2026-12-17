@@ -765,3 +765,31 @@ que entra está en este plan; esto es lo que se descarta y por qué:
   de 4.2 (correo transaccional), aún sin hacer. ADR al día salvo dos decisiones
   marcadas (ADR) en la sección 2 que no tienen nota: la cola de trabajos en
   Postgres y el frontend (se deja Astro); quedan por escribir.
+- **5.6** (2026-12-17) Las 45 fotos de Islandia pasan al almacén de fotos. No lo
+  ejecuta nadie a mano: `media.IslandiaPhotoMigration` corre tras cada arranque
+  (`ApplicationReadyEvent`, en un hilo aparte para no retrasar el healthcheck) y
+  busca, con `trips.LegacyPhotos`, las fotos del viaje cuyo `src` sigue siendo
+  `/photos/islandia/*.jpg`. Lee el original de los estáticos de la SPA
+  (`SpaIndex.file`: `tripmap.web.dist` o `classpath:/static/`, donde el Dockerfile
+  mete `web/dist`, que trae `public/photos`), lo pasa por el mismo `PhotoProcessor`
+  que una subida y, en una transacción por foto, bloquea el viaje, comprueba que
+  la foto sigue sin migrar, reescribe su `src` a `/media/{id}/large` con las
+  medidas nuevas (pie, fecha, encuadre y orden se quedan), sube la versión, crea
+  la fila de `photo` (fecha y GPS en sus columnas, como una subida) y guarda las
+  dos variantes. Si algo falla, esa foto se queda con la ruta antigua, la app
+  arranca igual y el siguiente arranque la reintenta; el id sale de la ruta, así
+  que un intento cortado no deja duplicados. No consume cuota (el dueño es la
+  cuenta del autor) y `PhotoSweeper` no la toca porque el viaje la usa. En
+  producción sin bucket no hace nada, para no dejar el documento apuntando a
+  ficheros en el `/tmp` del contenedor. En los tests no corre al arrancar
+  (`tripmap.photos.migrate-islandia=false`); `IslandiaPhotoMigrationTest` la
+  prueba con los originales de verdad. Desviaciones: la versión sube una vez por
+  foto (45 en total), no una por arranque; el visor sigue usando la foto grande y
+  no la miniatura (pendiente de 5.5). **Pendiente:** comprobar en producción que
+  `/t/islandia-2026` ya pide `/media/...` y, en un PR posterior, borrar
+  `web/public/photos/islandia/`. Ese PR tiene que cambiar también el seed (o
+  llevar los originales a otro sitio del jar): una base nueva sembraría rutas que
+  ya no existen y no tendría de dónde migrarlas; adaptar `IslandiaPhotoMigrationTest`,
+  que lee los originales de `web/public/photos/islandia`, y comprobar antes en la base
+  que ningún otro viaje apunta a `/photos/islandia/` (solo se duplican plantillas, pero
+  un `src` se puede escribir a mano).
