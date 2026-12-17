@@ -31,7 +31,7 @@ fi
 work=$(mktemp -d)
 container="tripmap-restore-drill-$$"
 cleanup() {
-  docker rm -f "$container" >/dev/null 2>&1 || true
+  docker rm -fv "$container" >/dev/null 2>&1 || true
   rm -rf "$work"
 }
 trap cleanup EXIT
@@ -49,8 +49,17 @@ fi
 gzip -t "$dump"
 echo "volcado restaurado: $(basename "$dump")"
 
-# Contraseña de usar y tirar: el contenedor no publica puertos.
-docker run -d --name "$container" -e POSTGRES_USER="$PG_USER" -e POSTGRES_DB="$PG_DB" \
+# La misma imagen que la base de producción (POSTGIS_IMAGE de .env, la que usa
+# compose.yml). Normalmente ya está en la instancia; si no, se intenta bajar.
+if ! docker image inspect "$PG_IMAGE" >/dev/null 2>&1 && ! docker pull -q "$PG_IMAGE" >/dev/null; then
+  echo "la imagen $PG_IMAGE no está en la instancia y no se pudo descargar (¿sesión de ECR caducada?)" >&2
+  exit 1
+fi
+
+# Contraseña de usar y tirar: el contenedor no publica puertos. Los datos van en
+# tmpfs (la imagen declara su directorio como VOLUME, que de otro modo dejaría
+# un volumen anónimo con datos de producción); en PostgreSQL 18 es /var/lib/postgresql.
+docker run -d --name "$container" --tmpfs /var/lib/postgresql -e POSTGRES_USER="$PG_USER" -e POSTGRES_DB="$PG_DB" \
   -e POSTGRES_PASSWORD=drill "$PG_IMAGE" >/dev/null
 # pg_isready responde también durante el arranque inicial de la imagen, antes de
 # que el servidor definitivo esté listo; se espera a una consulta real, dos veces.

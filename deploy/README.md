@@ -157,9 +157,10 @@ Para activarlas:
 Restaurar de verdad, en una instancia nueva o tras perder el disco: con `restic.env` puesto,
 
 ```
-mkdir /tmp/restore
+cd /opt/tripmap
+sudo mkdir /tmp/restore
 sudo docker run --rm --env-file /opt/tripmap/restic.env -v /tmp/restore:/restore restic/restic:0.18.1 restore latest --host tripmap --target /restore
-gunzip -c /tmp/restore/data/tripmap-<fecha>.sql.gz | docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
+sudo gunzip -c /tmp/restore/data/tripmap-<fecha>.sql.gz | sudo docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
 ```
 
 (`restic snapshots` lista las instantáneas; `restore <id>` restaura una concreta.)
