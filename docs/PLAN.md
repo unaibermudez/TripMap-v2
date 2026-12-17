@@ -221,8 +221,9 @@ fechas.
 - **4.4** Administración mínima: desactivar cuentas y despublicar viajes.
 - **4.5** Copias en Backblaze B2, fuera de AWS, con restic y ensayo de
   restauración.
-- **4.6** README con el diagrama y los porqués, ADR al día, cobertura y
-  SonarQube en CI. Se abre el registro.
+- **4.6** README con el diagrama y los porqués, ADR al día y cobertura en CI
+  (JaCoCo con umbral del 80 %, Vitest sin umbral). Sin SonarQube, decidido el
+  2026-12-17: es de pago con repo privado. Se abre el registro.
 
 *Hecho cuando* una persona desconocida se registra, crea un viaje, lo
 comparte y otra lo ve, y se ha probado una restauración.
@@ -313,7 +314,7 @@ Se deciden en su momento; todas cuestan dinero o crean cuentas.
 | Dominio | Antes de 0.6 | Comprar uno propio y usar un subdominio para TripMap: resuelve también el dominio pendiente de la v1 y del portfolio. Alternativa gratis: un subdominio de DuckDNS |
 | Región de AWS y umbral de la alerta de presupuesto | 0.6 | Una región UE; la alerta, por debajo de lo que cubren los créditos al mes |
 | Cliente OAuth de Google | 1.3 | Proyecto propio en Google Cloud (gratis), pantalla de consentimiento solo con `openid email profile`, que no necesita verificación de Google. Redirect en `localhost` para desarrollo y en el dominio de producción |
-| Proveedor de correo | 4.2 | Brevo por SMTP, plan gratuito, con SPF y DKIM en el dominio |
+| Proveedor de correo | Aplazado (2026-12-17) hasta tener dominio propio | Brevo por SMTP, plan gratuito, con SPF y DKIM en el dominio. DuckDNS no permite SPF ni DKIM. Mientras, 4.2 usa envío simulado |
 | Cuenta de Backblaze B2 | 4.5 | Plan gratuito. El destino de las copias ya está decidido (2026-12-11) |
 | Plan B de rutas | M7 | OpenRouteService con clave gratuita, solo si OSRM no basta |
 
@@ -848,3 +849,8 @@ que entra está en este plan; esto es lo que se descarta y por qué:
   (`PublicTripApiTest`, `TripPageTest` y `CatalogApiTest`) ahora esperan un viaje sin
   fotos, y la prueba de la portada del catálogo (apaisada de la parada con más fotos)
   pasa a un viaje creado en el propio test.
+- **Decisiones del 2026-12-17** (2026-12-17) El proveedor de correo (Brevo) queda
+  aplazado hasta tener dominio propio, y la cobertura de 4.6 va sin SonarQube
+  (sección 7 y 4.6 actualizadas). Desviación: `OpenApiContractTest` normaliza los
+  finales de línea a `\n` antes de escribir `api/openapi.json`, para que Windows no
+  deje el fichero con finales mixtos.
