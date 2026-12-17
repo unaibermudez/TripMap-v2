@@ -742,3 +742,15 @@ que entra está en este plan; esto es lo que se descarta y por qué:
   la cascada es una sola sentencia y no hay nada lento (solo los ficheros, ya
   fuera de la transacción); y la política de privacidad queda pendiente, porque
   necesita decisiones de Unai (contacto, proveedores finales: correo y copias).
+- **4.4** (2026-12-17) Administración mínima. `/api/v1/admin/**` exige el rol
+  ADMIN en `SecurityConfig` (401 sin token, 403 sin el rol). Cuentas: listar,
+  `disable` y `enable` (no se puede desactivar la propia, 409). Viajes: listar los
+  que no son privados y `unpublish` (pasa a privado, quita `featured` y sube la
+  versión). Desactivar una cuenta publica `AccountDisabled` y `trips` pasa a
+  privado todo lo suyo, para que no quede nada visible de quien ya no puede
+  entrar. Web: `/admin`, con enlace en la cabecera solo para administradores.
+  Límites conocidos: el token de acceso de una cuenta desactivada vale hasta 15
+  minutos; reactivar no republica sus viajes; despublicar un viaje no impide que
+  su dueño lo vuelva a publicar (el remedio para el abuso es desactivar la
+  cuenta). No hay forma de hacer administrador a alguien desde la app: se hace
+  con SQL.

@@ -63,6 +63,7 @@ class SecurityConfig {
                 .logout(logout -> logout.disable())
                 .authorizeHttpRequests(requests -> requests
                         .requestMatchers(PUBLIC_API.toArray(String[]::new)).permitAll()
+                        .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
                         .requestMatchers("/api/**").authenticated()
                         // La SPA, /t/{slug}, /actuator/health, /swagger-ui y /v3/api-docs.
                         .anyRequest().permitAll())

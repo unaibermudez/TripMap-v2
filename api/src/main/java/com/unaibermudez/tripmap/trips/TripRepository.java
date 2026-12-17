@@ -17,6 +17,17 @@ public interface TripRepository extends JpaRepository<Trip, UUID> {
 
     List<Trip> findByOwnerIdOrderByCreatedAtAsc(UUID ownerId);
 
+    Page<Trip> findByVisibilityNot(Trip.Visibility visibility, Pageable pageable);
+
+    /** Pasa a privados y quita del catálogo todo lo publicado de una persona; sube la versión. */
+    @Modifying
+    @Query("""
+            update Trip t set t.visibility = com.unaibermudez.tripmap.trips.Trip.Visibility.PRIVATE,
+                t.featured = false, t.version = t.version + 1, t.updatedAt = current_timestamp
+            where t.ownerId = :ownerId
+              and (t.visibility <> com.unaibermudez.tripmap.trips.Trip.Visibility.PRIVATE or t.featured = true)""")
+    int unpublishAllOf(UUID ownerId);
+
     /** Los viajes públicos destacados, con sus capítulos y paradas por carga perezosa dentro de la transacción. */
     List<Trip> findByFeaturedTrueAndVisibility(Trip.Visibility visibility);
 

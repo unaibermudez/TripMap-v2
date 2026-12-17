@@ -1,0 +1,94 @@
+import { test as base, expect, type Page, type Route } from '@playwright/test';
+
+interface Server {
+  calls: string[];
+  disabled: boolean;
+  published: boolean;
+}
+
+async function mockApi(page: Page, roles: string[]): Promise<Server> {
+  const server: Server = { calls: [], disabled: false, published: true };
+  const json = (route: Route, status: number, body: unknown) =>
+    route.fulfill({ status, contentType: status < 400 ? 'application/json' : 'application/problem+json', body: JSON.stringify(body) });
+
+  await page.route('**/api/v1/**', async (route) => {
+    const request = route.request();
+    const path = new URL(request.url()).pathname.replace('/api/v1', '');
+    const method = request.method();
+    if (path === '/auth/providers') return json(route, 200, { google: false });
+    if (path === '/auth/refresh') return json(route, 200, { accessToken: 'tok', expiresIn: 900, tokenType: 'Bearer' });
+    if (path === '/me') return json(route, 200, { id: 'admin', email: 'admin@example.com', emailVerified: true, roles });
+    if (path === '/admin/trips' && method === 'GET') {
+      const items = server.published
+        ? [{ id: 't1', slug: 'viaje', title: 'Un viaje publicado', kind: 'JOURNEY', visibility: 'PUBLIC', featured: true, ownerId: 'u2', updatedAt: '2026-12-01T10:00:00Z' }]
+        : [];
+      return json(route, 200, { items, page: 0, size: 100, totalItems: items.length });
+    }
+    if (path === '/admin/users' && method === 'GET') {
+      const items = [
+        { id: 'admin', email: 'admin@example.com', role: 'ADMIN', emailVerified: true, disabled: false, createdAt: '2026-12-01T10:00:00Z' },
+        { id: 'u2', email: 'otra@example.com', role: 'USER', emailVerified: true, disabled: server.disabled, createdAt: '2026-12-02T10:00:00Z' },
+      ];
+      return json(route, 200, { items, page: 0, size: 100, totalItems: 2 });
+    }
+    if (path === '/admin/trips/t1/unpublish' && method === 'POST') {
+      server.calls.push('unpublish');
+      server.published = false;
+      return route.fulfill({ status: 204 });
+    }
+    const user = /^\/admin\/users\/u2\/(disable|enable)$/.exec(path);
+    if (user !== null && method === 'POST') {
+      server.calls.push(user[1] ?? '');
+      server.disabled = user[1] === 'disable';
+      return route.fulfill({ status: 204 });
+    }
+    if (path === '/trips') return json(route, 200, { items: [], page: 0, size: 50, totalItems: 0 });
+    return json(route, 404, { status: 404, title: 'Not Found' });
+  });
+  return server;
+}
+
+const test = base.extend<{ consoleErrors: string[] }>({
+  consoleErrors: [
+    async ({ page }, use) => {
+      const errors: string[] = [];
+      page.on('console', (m) => {
+        if (m.type() === 'error' && !m.location().url.includes('/api/v1/')) errors.push(m.text());
+      });
+      page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
+      await use(errors);
+      expect(errors).toEqual([]);
+    },
+    { auto: true },
+  ],
+});
+
+test.describe('administración', () => {
+  test.skip(({ isMobile }) => isMobile, 'El flujo se prueba en escritorio.');
+
+  test('un administrador despublica un viaje y desactiva y reactiva una cuenta', async ({ page }) => {
+    const server = await mockApi(page, ['ADMIN']);
+    await page.goto('/admin');
+    await expect(page.getByText('Un viaje publicado')).toBeVisible();
+
+    await page.getByRole('button', { name: 'Despublicar Un viaje publicado' }).click();
+    await expect(page.getByText('No hay ninguno.')).toBeVisible();
+
+    await page.getByRole('button', { name: 'Desactivar otra@example.com' }).click();
+    await expect(page.getByText(/Desactivada/)).toBeVisible();
+    await page.getByRole('button', { name: 'Reactivar otra@example.com' }).click();
+    await expect(page.getByRole('button', { name: 'Desactivar otra@example.com' })).toBeVisible();
+
+    expect(server.calls).toEqual(['unpublish', 'disable', 'enable']);
+    // Su propia cuenta no tiene botón: no se puede desactivar.
+    await expect(page.getByRole('button', { name: /admin@example.com/ })).toHaveCount(0);
+  });
+
+  test('quien no es administrador no ve el enlace y la página le devuelve a sus viajes', async ({ page }) => {
+    await mockApi(page, ['USER']);
+    await page.goto('/admin');
+
+    await expect(page).toHaveURL(/mis-viajes/);
+    await expect(page.getByRole('link', { name: 'Administración' })).toHaveCount(0);
+  });
+});
