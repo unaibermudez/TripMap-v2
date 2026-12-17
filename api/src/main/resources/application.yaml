@@ -91,6 +91,8 @@ tripmap:
     # Lectura pública sin sesión (/api/v1/public, /t y /s), por IP. Un visor pide el viaje y su
     # geometría, y el catálogo otra: 120/min deja de sobra a una persona y frena a un rastreador.
     public-read: {capacity: 120, period: 1m}
+    # Los ficheros de las fotos (/media): un viaje con muchas fotos pide una docena de golpe.
+    media: {capacity: 600, period: 1m}
   quota:
     # Por cuenta; los administradores no tienen límite. Superarlo da 409.
     max-trips: 20

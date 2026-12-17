@@ -60,6 +60,8 @@ class RateLimitFilter extends OncePerRequestFilter {
                 limiter.check("oauth", ip, properties.oauth());
             } else if (path.startsWith("/login/oauth2/code/")) {
                 limiter.check("oauth-callback", ip, properties.oauth());
+            } else if (get && path.startsWith("/media/")) {
+                limiter.check("media", ip, properties.media());
             } else if (get && isPublicRead(path)) {
                 limiter.check("public-read", ip, properties.publicRead());
             }
