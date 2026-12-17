@@ -13,6 +13,7 @@ import java.util.Set;
 import java.util.TreeSet;
 import java.util.UUID;
 import java.util.function.Function;
+import org.springframework.test.web.servlet.request.AbstractMockHttpServletRequestBuilder;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -103,7 +104,7 @@ class AuthorizationCoverageTest {
      * Si no depende de un viaje, {@code onPublic} es nulo y se prueba una vez.
      */
     record Rule(String endpoint, Expect onPrivate, Expect onPublic,
-            Function<Target, MockMvcTester.MockMvcRequestBuilder> request) {
+            Function<Target, AbstractMockHttpServletRequestBuilder<?>> request) {
 
         boolean perTrip() {
             return onPublic != null;
@@ -220,6 +221,10 @@ class AuthorizationCoverageTest {
                 new Rule("DELETE /api/v1/trips/{id}/share-links/{linkId}", new Expect(401, 404, 404, 404),
                         new Expect(401, 404, 403, 404),
                         t -> mvc.delete().uri("/api/v1/trips/{id}/share-links/{linkId}", t.id(), UUID.randomUUID())),
+                new Rule("POST /api/v1/trips/{id}/photos", new Expect(401, 201, 404, 201), new Expect(401, 201, 403, 201),
+                        t -> mvc.post().uri("/api/v1/trips/{id}/photos", t.id()).multipart()
+                                .file(new org.springframework.mock.web.MockMultipartFile("file", "f.png",
+                                        "image/png", tinyPng()))),
                 new Rule("GET /api/v1/trips/{id}/geometry", readPrivate, readPublic,
                         t -> mvc.get().uri("/api/v1/trips/{id}/geometry", t.id())),
                 new Rule("GET /api/v1/trips/{id}/itinerary", readPrivate, readPublic,
@@ -263,7 +268,7 @@ class AuthorizationCoverageTest {
                     UUID ownerId = user("USER");
                     String owner = token(ownerId, "USER");
                     Target target = rule.perTrip() ? createTrip(owner, visibility) : null;
-                    MockMvcTester.MockMvcRequestBuilder request = rule.request().apply(target);
+                    AbstractMockHttpServletRequestBuilder<?> request = rule.request().apply(target);
                     String token = switch (caller) {
                         case ANONYMOUS -> null;
                         case OWNER -> owner;
@@ -273,7 +278,10 @@ class AuthorizationCoverageTest {
                     if (token != null) {
                         request.header(HttpHeaders.AUTHORIZATION, "Bearer " + token);
                     }
-                    int status = request.exchange().getResponse().getStatus();
+                    // El multipart tiene su propio constructor, sin un tipo común que sepa lanzar la petición.
+                    int status = (request instanceof MockMvcTester.MockMultipartMvcRequestBuilder multipart
+                            ? multipart.exchange() : ((MockMvcTester.MockMvcRequestBuilder) request).exchange())
+                                    .getResponse().getStatus();
                     if (status != expect.of(caller)) {
                         failures.add(rule.endpoint() + (rule.perTrip() ? " (viaje " + visibility + ")" : "")
                                 + " como " + caller + ": se esperaba " + expect.of(caller) + " y fue " + status);
@@ -329,6 +337,16 @@ class AuthorizationCoverageTest {
     }
 
     /** Un capítulo con dos paradas, con ids nuevos para no chocar con los de otro viaje. */
+    private static byte[] tinyPng() {
+        try (var out = new java.io.ByteArrayOutputStream()) {
+            javax.imageio.ImageIO.write(new java.awt.image.BufferedImage(4, 4,
+                    java.awt.image.BufferedImage.TYPE_INT_RGB), "png", out);
+            return out.toByteArray();
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+    }
+
     private String itinerary() {
         Map<String, Object> chapter = new LinkedHashMap<>();
         chapter.put("id", null);

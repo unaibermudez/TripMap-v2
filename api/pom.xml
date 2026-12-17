@@ -23,6 +23,8 @@
         <testcontainers.version>2.0.5</testcontainers.version>
         <springdoc.version>3.2.1</springdoc.version>
         <bouncycastle.version>1.87</bouncycastle.version>
+        <awssdk.version>2.31.0</awssdk.version>
+        <metadata-extractor.version>2.19.0</metadata-extractor.version>
         <wiremock.version>3.13.2</wiremock.version>
         <bucket4j.version>8.23.0</bucket4j.version>
     </properties>
@@ -117,6 +119,32 @@
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-testcontainers</artifactId>
             <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>software.amazon.awssdk</groupId>
+            <artifactId>s3</artifactId>
+            <version>${awssdk.version}</version>
+            <!-- Cliente síncrono sobre HttpURLConnection: sin Netty ni Apache. -->
+            <exclusions>
+                <exclusion>
+                    <groupId>software.amazon.awssdk</groupId>
+                    <artifactId>netty-nio-client</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>software.amazon.awssdk</groupId>
+                    <artifactId>apache-client</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
+        <dependency>
+            <groupId>software.amazon.awssdk</groupId>
+            <artifactId>url-connection-client</artifactId>
+            <version>${awssdk.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.drewnoakes</groupId>
+            <artifactId>metadata-extractor</artifactId>
+            <version>${metadata-extractor.version}</version>
         </dependency>
         <dependency>
             <groupId>org.testcontainers</groupId>

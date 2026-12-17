@@ -17,8 +17,9 @@ resource "aws_instance" "app" {
   metadata_options {
     http_endpoint = "enabled"
     http_tokens   = "required"
-    # 1 salto: los contenedores no alcanzan el IMDS, así que una app comprometida no puede pedir las credenciales del rol. La app no usa credenciales de AWS hasta M5; en M5 se revisa.
-    http_put_response_hop_limit = 1
+    # 2 saltos: la app, dentro de un contenedor, saca del IMDS las credenciales del rol para
+    # escribir las fotos en S3. A cambio, quien la comprometa puede usar ese rol.
+    http_put_response_hop_limit = 2
   }
 
   root_block_device {
