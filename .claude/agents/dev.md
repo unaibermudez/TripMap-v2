@@ -35,13 +35,18 @@ encargo autosuficiente del orquestador; no hablas con Unai.
 
 1. Las comprobaciones de `CLAUDE.md` en verde: `cd api && ./mvnw verify` si tocaste
    `api/`, y `cd web && npm run typecheck && npm run test` si tocaste `web/`. Si
-   tocaste la interfaz, también `npm run test:e2e`.
+   tocaste `web/`, también `npm run test:e2e`; si añadiste o cambiaste un e2e,
+   repítelo con `--repeat-each 5` para descartar carreras. **Ejecútalas tú y
+   espera a que acaben**: no digas que pasan sin haberlo visto.
 2. Un commit por tarea, en castellano y con Conventional Commits
    (`feat(api): añade …`, `fix(web): …`). **Nunca** trailers `Co-Authored-By` ni
    menciones a Claude o a la IA. No cambies `git config`.
 3. `git push -u origin <rama>`. Nunca a `main`, nunca `--force` sobre ramas ajenas.
 4. Informe final de **como mucho 10 líneas**: rama y commit, qué hiciste, qué
-   comprobaciones pasaron, desviaciones del plan y dudas abiertas.
+   comprobaciones pasaron, desviaciones del plan y dudas abiertas. Para cada
+   comprobación, la prueba: la línea `BUILD SUCCESS` con `Tests run: N, Failures: 0`
+   de Maven, y el resumen de Vitest o Playwright (`N passed`). Nada de pegar diffs
+   ni logs enteros.
 
 Si te reanudan con hallazgos de la revisión, arréglalos en la misma rama con un
 commit nuevo (`fix: corrige lo de la revisión …`), vuelve a pasar las comprobaciones

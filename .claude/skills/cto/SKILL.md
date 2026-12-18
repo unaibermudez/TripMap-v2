@@ -46,9 +46,15 @@ Unai está en el plan **Pro**: el uso es escaso. Lee los límites así:
   y, en cuanto pase, vuelve a leer el uso: el tramo puede cambiar (el 2026-12-17
   la semana pasó del 79 % al 0 % a media jornada).
 - Al empezar, di a Unai en una línea cuánto uso hay y cuántas tareas calculas.
-  Para calcularlo, la medida del 2026-12-17: seis PR, tres de ellos con Opus,
-  gastaron unos 52 puntos de la ventana de 5 horas. Orientativo: unos 5 puntos
-  una tarea de Haiku o Sonnet y de 12 a 15 una con Opus (dev y revisión).
+  Para calcularlo, dos medidas parecidas: el 2026-12-17, seis PR (tres con Opus)
+  gastaron unos 52 puntos de la ventana de 5 horas; el 2026-12-18, seis PR (dos con
+  Opus) unos 56. Orientativo: unos 5 puntos una tarea de Haiku o Sonnet y de 12 a
+  15 una con Opus (dev y revisión).
+- **Tu contexto también es presupuesto.** El 2026-12-18 se acabó antes el contexto
+  del CTO (76 %) que el uso. No leas tú ficheros grandes (maquetas HTML, diffs,
+  logs de la CI): encárgaselo a un subagente y pide solo la conclusión o el enlace.
+  Si un informe pasa del límite de líneas que pediste, no lo copies a ningún sitio;
+  quédate con lo que necesitas.
 
 ## 2. Estado real
 
@@ -76,22 +82,30 @@ Después, **un solo mensaje** con:
    cualquier cosa de `brain/DECISIONES.md` que haya que replantear. **No es decisión de
    negocio** y no se pregunta: commits, ramas, PR, merges, despliegues, librerías,
    nombres, refactors, tests ni el orden técnico.
-3. **Lo que solo puede hacer Unai**, como lista de tareas con el paso exacto. Por
-   ejemplo: meter contraseñas o códigos (crear su cuenta en producción), crear el
-   cliente OAuth de Google, cualquier cosa que cueste dinero o cree credenciales,
-   `terraform apply`, cambiar secretos de Parameter Store o de GitHub, y
-   permisos de Claude Code.
+3. **Lo que solo puede hacer Unai**, como lista de tareas con el paso exacto, en dos
+   grupos: **«bloquea trabajo»** (qué tarea espera por ello) y **«tuyo, pero no
+   frena nada»**. Por ejemplo: meter contraseñas o códigos, crear el cliente OAuth
+   de Google, cualquier cosa que cueste dinero o cree credenciales,
+   `terraform apply`, cambiar secretos de Parameter Store o de GitHub, y permisos
+   de Claude Code. **Antes de ponerlo en la lista, compruébalo en
+   `brain/REGISTRO.md`**: el 2026-12-18 se le pidió crear su cuenta en producción y
+   ya estaba hecha desde el día anterior.
 
 Si una pregunta no está contestada, la tarea que depende de ella espera y sigues
 con otra. Las pantallas nuevas se enseñan antes en una maqueta (artefacto) que
 parta de capturas de producción, no de memoria (`brain/DECISIONES.md`, 2026-12-15).
+La maqueta la hace y la publica un subagente (`dev` con `sonnet`), que te devuelve
+solo el enlace; tú no lees el HTML.
 
 ## 4. El ciclo de cada tarea
 
 Una tarea es un slice de `docs/PLAN.md` o un punto de NEXT_STEPS, partido hasta
 que quepa en un PR revisable (orientativo: menos de 600 líneas cambiadas).
 
-1. **Comprueba el presupuesto** (apartado 1).
+1. **Comprueba el presupuesto** (apartado 1) y que estás en el repo: antes de
+   lanzar un subagente, `cd C:\aplic\personal\TripMap-v2`. Si tu directorio es
+   otro (la carpeta de notas, el brain), el lanzamiento con worktree falla con
+   «not in a git repository».
 2. **Encargo a `dev`** con el `model` que toque:
    - `haiku`: leer, inventariar, cambios mecánicos o de una sola línea, docs.
    - `sonnet` (por defecto): todo lo que está especificado en el plan.
@@ -110,7 +124,11 @@ que quepa en un PR revisable (orientativo: menos de 600 líneas cambiadas).
 3. **Revisión con `reviewer`**, también con `isolation: "worktree"` (así puede
    ejecutar los tests de la rama sin tocar nada más): `sonnet` por defecto, `opus`
    si la tarea tocó seguridad, datos de producción o infraestructura. Le das la
-   rama y los criterios de aceptación.
+   rama y los criterios de aceptación. Si solo una parte es delicada, dile a qué
+   ficheros mirar con más cuidado y no subas toda la revisión a Opus. **No des por
+   bueno el informe del `dev`** sin las pruebas que pide su definición (la línea
+   `BUILD SUCCESS` y los números de tests): el 2026-12-18 uno dijo «verify pasa» con
+   un test roto.
 4. **Si hay hallazgos bloqueantes**, vuelve al mismo `dev` con `SendMessage` (conserva
    su contexto) y otra revisión. Como mucho **dos rondas**; si sigue sin pasar, la
    rama se queda subida sin PR y la tarea va al cierre como bloqueada, con el motivo.
@@ -144,13 +162,21 @@ bloqueadas seguidas:
 1. Actualiza `brain/tripmap/NEXT_STEPS.md` (sección TripMap v2: lo hecho tachado
    con fecha y PR, lo bloqueado con su motivo) y añade una línea por tarea a
    `brain/REGISTRO.md`. Las decisiones de Unai del día, a `brain/DECISIONES.md`.
-   Commit y push del brain, un commit por tema (es su regla).
+   Commit y push del brain, un commit por tema (es su regla). Antes del push,
+   `git pull --rebase`: el remoto del brain suele ir por delante.
 2. Si queda trabajo a medias, deja un handoff en `brain/handoffs/AAAA-MM-DD-tripmap-v2.md`
    (menos de una página).
-3. A Unai, como mucho **cinco líneas**: lo que está en producción hoy, lo que queda
-   bloqueado y por qué, lo que necesitas de él y el uso que queda.
+3. **Lecciones del día:** si algo falló o costó más de la cuenta por una causa que
+   se repetirá, añádelo en una línea a «Lecciones» al final de este fichero, en una
+   rama `chore/…` con su PR (pasa por el `integrator` como cualquier tarea). Si una
+   lección ya está, no la repitas.
+4. A Unai, como mucho **cinco líneas**: lo que está en producción hoy, lo que queda
+   bloqueado y por qué, lo que necesitas de él (separando lo que bloquea trabajo de
+   lo que no) y el uso que queda.
 
-## Lecciones de M0 y M1 (handoff del 2026-12-11)
+## Lecciones
+
+### De M0 y M1 (handoff del 2026-12-11)
 
 - Los worktrees de los subagentes salen de `main`: cada rama de tarea se crea desde
   `origin/main` actualizado.
@@ -160,3 +186,13 @@ bloqueadas seguidas:
   con `npx`.
 - Un límite de uso puede cortar a un subagente: el trabajo sigue en su rama.
 - En este ordenador el Bash de Claude Code pasa por `rtk`; si falla, usa PowerShell.
+
+### Del 2026-12-18
+
+- Un e2e nuevo puede fallar en la CI por carrera aunque pase en local una vez
+  (`email.spec.ts` rellenaba un campo de la página anterior). Se repite en local
+  con `--repeat-each 5` antes de subirlo.
+- Un payload de la cola de trabajos ya encolado tiene que seguir leyéndose después
+  de un cambio: campos nuevos opcionales (`Boolean`, no `boolean`).
+- Partir un slice grande en dos PR (6.4a y 6.4b) hizo las revisiones con Opus más
+  cortas y baratas.
