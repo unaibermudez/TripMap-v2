@@ -17,9 +17,9 @@ import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -119,7 +119,7 @@ class StopProposals implements JobHandler {
                 throw new ItineraryValidationException(List.of(new ItineraryViolation(missing, "coords-incomplete",
                         "La latitud y la longitud se corrigen juntas.")));
             }
-            List<PhotoDoc> photos = photos(tripId, proposal.photoIds());
+            Map<UUID, PhotoDoc> photos = photos(tripId, proposal.photoIds());
             List<UUID> later = proposal.firstTakenAt() == null ? List.of() : jdbc.queryForList("""
                     SELECT stop_id FROM stop_proposal
                     WHERE batch_id = ? AND status = 'ACCEPTED' AND stop_id IS NOT NULL AND first_taken_at > ?
@@ -131,9 +131,12 @@ class StopProposals implements JobHandler {
                     fix.country() != null ? fix.country() : proposal.country(),
                     fix.lat() != null ? fix.lat() : proposal.lat(), fix.lng() != null ? fix.lng() : proposal.lng(),
                     fix.chapterId(), fix.dayStart(), fix.dayEnd(), date(proposal.firstTakenAt()),
-                    date(proposal.lastTakenAt()), later, photos));
-            jdbc.update("UPDATE stop_proposal SET status = 'ACCEPTED', stop_id = ? WHERE id = ?", added.stopId(),
-                    proposalId);
+                    date(proposal.lastTakenAt()), later, List.copyOf(photos.values())));
+            String[] unplaced = photos.keySet().stream().skip(ItineraryStops.MAX_PHOTOS)
+                    .map(UUID::toString).toArray(String[]::new);
+            jdbc.update("""
+                    UPDATE stop_proposal SET status = 'ACCEPTED', stop_id = ?, unplaced_photo_ids = ?::uuid[]
+                    WHERE id = ?""", added.stopId(), unplaced, proposalId);
             return added;
         });
     }
@@ -173,7 +176,7 @@ class StopProposals implements JobHandler {
     }
 
     /** Las fotos de la parada, en el orden de la propuesta, como las sube el editor. */
-    private List<PhotoDoc> photos(UUID tripId, List<UUID> ids) {
+    private Map<UUID, PhotoDoc> photos(UUID tripId, List<UUID> ids) {
         Map<UUID, PhotoDoc> byId = new HashMap<>();
         jdbc.query("SELECT id, width, height, taken_at FROM photo WHERE trip_id = ? AND id = ANY (?::uuid[])", rs -> {
             UUID id = rs.getObject("id", UUID.class);
@@ -182,7 +185,9 @@ class StopProposals implements JobHandler {
                     taken == null ? null : taken.toLocalDateTime().toLocalDate().toString(), rs.getInt("width"),
                     rs.getInt("height"), null));
         }, tripId, ids.stream().map(UUID::toString).toArray(String[]::new));
-        return ids.stream().map(byId::get).filter(Objects::nonNull).toList();
+        Map<UUID, PhotoDoc> ordered = new LinkedHashMap<>();
+        ids.stream().filter(byId::containsKey).forEach(id -> ordered.put(id, byId.get(id)));
+        return ordered;
     }
 
     private static LocalDate date(LocalDateTime time) {
@@ -273,10 +278,13 @@ class StopProposals implements JobHandler {
     private Optional<StopProposalView> find(UUID batchId) {
         List<StopProposalView.Proposal> proposals = jdbc.query("""
                 SELECT * FROM (
-                    SELECT id, position, lat, lng, name, country, first_taken_at, last_taken_at, status,
+                    SELECT stop_proposal.id, position, lat, lng, name, country, first_taken_at, last_taken_at,
+                           stop_proposal.status,
                            ARRAY(SELECT u.id FROM unnest(photo_ids) WITH ORDINALITY u(id, n)
-                                 WHERE EXISTS (SELECT 1 FROM photo WHERE photo.id = u.id) ORDER BY u.n) AS photo_ids
-                    FROM stop_proposal WHERE batch_id = ?) p
+                                 WHERE EXISTS (SELECT 1 FROM photo WHERE photo.id = u.id AND photo.trip_id = b.trip_id)
+                                 ORDER BY u.n) AS photo_ids
+                    FROM stop_proposal JOIN stop_proposal_batch b ON b.id = stop_proposal.batch_id
+                    WHERE batch_id = ?) p
                 -- Una propuesta pendiente cuyas fotos se han borrado todas ya no propone nada.
                 WHERE status <> 'PENDING' OR cardinality(photo_ids) > 0
                 ORDER BY position""", (rs, i) -> {

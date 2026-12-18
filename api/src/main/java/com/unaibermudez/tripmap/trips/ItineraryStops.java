@@ -10,8 +10,11 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import org.springframework.dao.OptimisticLockingFailureException;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 /**
  * Añadir una parada al itinerario desde otro módulo (las propuestas de {@code ingest}). Se construye el
@@ -106,6 +109,9 @@ public class ItineraryStops {
             saved = itinerary.replace(tripId, ifMatch, new ItineraryDocument(chapters));
         } catch (ItineraryValidationException e) {
             throw new ItineraryValidationException(relative(e.getViolations(), pointerOf(chapters, id)));
+        } catch (OptimisticLockingFailureException e) {
+            // Otro guardado confirmó entre la comprobación de If-Match y este: lo mismo que un ETag viejo.
+            throw new ResponseStatusException(HttpStatus.PRECONDITION_FAILED, "El viaje ha cambiado desde que lo leíste");
         }
         return new Added(id, saved.document(), TripService.etag(saved.version()));
     }

@@ -115,6 +115,23 @@ class StopProposalDecisionApiTest {
     }
 
     @Test
+    void photosThatDoNotFitInTheStopAreKeptAsUnplaced() throws Exception {
+        UUID owner = user();
+        String token = token(owner);
+        UUID trip = createTrip(token, "PRIVATE");
+        UUID proposal = proposal(trip, owner, "Lugar", "IS", LocalDateTime.of(2024, 6, 1, 10, 0), 52);
+
+        MvcTestResult result = accept(token, trip, proposal, etag(token, trip), null);
+
+        assertThat(result).hasStatus(HttpStatus.OK);
+        assertThat(JsonPath.<List<?>>read(result.getResponse().getContentAsString(),
+                "$.itinerary.chapters[0].stops[0].photos")).hasSize(50);
+        List<UUID> unplaced = jdbc.query("SELECT unnest(unplaced_photo_ids) FROM stop_proposal WHERE id = ?",
+                (rs, i) -> rs.getObject(1, UUID.class), proposal);
+        assertThat(unplaced).containsExactlyElementsOf(photoIds(proposal).subList(50, 52));
+    }
+
+    @Test
     void correctingAppliesTheFieldsAndProposalsGoInTimeOrder() throws Exception {
         UUID owner = user();
         String token = token(owner);

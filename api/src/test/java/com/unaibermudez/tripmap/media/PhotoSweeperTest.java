@@ -81,34 +81,62 @@ class PhotoSweeperTest {
     @Test
     void keepsPhotosWaitingInAProposalUntilItIsDiscarded() {
         UUID trip = jdbc.queryForObject("SELECT id FROM trip WHERE slug = 'islandia-2026'", UUID.class);
-        Instant old = Instant.now().minus(3, ChronoUnit.DAYS);
-        UUID pending = photo(trip, old);
-        UUID leftOver = photo(trip, old);
+        UUID pending = photo(trip, Instant.now().minus(3, ChronoUnit.DAYS));
         UUID batch = UUID.randomUUID();
         jdbc.update("INSERT INTO stop_proposal_batch (id, trip_id, status) VALUES (?, ?, 'READY')", batch, trip);
-        UUID proposal = proposal(batch, "PENDING", pending);
-        // Aceptada, pero esta foto no cupo en la parada (más de 50): tampoco se pierde.
-        proposal(batch, "ACCEPTED", leftOver);
+        UUID proposal = proposal(batch, "PENDING", null, List.of(pending), List.of());
         try {
             sweeper.sweep();
             assertThat(exists(pending)).isTrue();
-            assertThat(exists(leftOver)).isTrue();
 
             jdbc.update("UPDATE stop_proposal SET status = 'DISCARDED' WHERE id = ?", proposal);
             sweeper.sweep();
             assertThat(exists(pending)).isFalse();
-            assertThat(exists(leftOver)).isTrue();
         } finally {
             jdbc.update("DELETE FROM stop_proposal_batch WHERE id = ?", batch);
-            jdbc.update("DELETE FROM photo WHERE id = ?", leftOver);
         }
     }
 
-    private UUID proposal(UUID batch, String status, UUID photo) {
+    @Test
+    void anAcceptedProposalKeepsOnlyThePhotosThatDidNotFitAndOnlyWhileItsStopExists() {
+        UUID trip = jdbc.queryForObject("SELECT id FROM trip WHERE slug = 'islandia-2026'", UUID.class);
+        Instant old = Instant.now().minus(3, ChronoUnit.DAYS);
+        // Entró en la parada y luego se quitó en el editor: la parada ya no la usa y nada la retiene.
+        UUID removed = photo(trip, old);
+        // No cupo en la parada (más de 50).
+        UUID leftOver = photo(trip, old);
+        UUID chapter = jdbc.queryForObject("SELECT id FROM chapter WHERE trip_id = ? LIMIT 1", UUID.class, trip);
+        UUID stop = UUID.randomUUID();
+        jdbc.update("""
+                INSERT INTO stop (id, trip_id, chapter_id, position, slug, name, title, country, point, day_start)
+                VALUES (?, ?, ?, 9999, 'barrido', 'Barrido', 'Barrido', 'IS', 'POINT(-21.9 64.1)', 1)""",
+                stop, trip, chapter);
+        UUID batch = UUID.randomUUID();
+        jdbc.update("INSERT INTO stop_proposal_batch (id, trip_id, status) VALUES (?, ?, 'READY')", batch, trip);
+        proposal(batch, "ACCEPTED", stop, List.of(removed, leftOver), List.of(leftOver));
+        try {
+            sweeper.sweep();
+            assertThat(exists(removed)).isFalse();
+            assertThat(exists(leftOver)).isTrue();
+
+            // Se borra la parada: stop_id queda nulo y la sobrante ya no tiene a qué esperar.
+            jdbc.update("DELETE FROM stop WHERE id = ?", stop);
+            sweeper.sweep();
+            assertThat(exists(leftOver)).isFalse();
+        } finally {
+            jdbc.update("DELETE FROM stop_proposal_batch WHERE id = ?", batch);
+            jdbc.update("DELETE FROM stop WHERE id = ?", stop);
+        }
+    }
+
+    private UUID proposal(UUID batch, String status, UUID stop, List<UUID> photos, List<UUID> unplaced) {
         UUID id = UUID.randomUUID();
         jdbc.update("""
-                INSERT INTO stop_proposal (id, batch_id, position, lat, lng, photo_ids, status)
-                VALUES (?, ?, 0, 64.1, -21.9, ARRAY[?::uuid], ?)""", id, batch, photo.toString(), status);
+                INSERT INTO stop_proposal (id, batch_id, position, lat, lng, photo_ids, status, stop_id,
+                                           unplaced_photo_ids)
+                VALUES (?, ?, 0, 64.1, -21.9, ?::uuid[], ?, ?, ?::uuid[])""", id, batch,
+                photos.stream().map(UUID::toString).toArray(String[]::new), status, stop,
+                unplaced.stream().map(UUID::toString).toArray(String[]::new));
         return id;
     }
 }
