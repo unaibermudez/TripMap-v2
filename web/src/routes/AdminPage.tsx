@@ -4,6 +4,7 @@ import { api } from '@/api/client';
 import type { components } from '@/api/schema';
 import { FormError } from '@/components/Field';
 import { LoadingPage } from '@/components/MessagePage';
+import { SkeletonList } from '@/components/Skeleton';
 import { Button } from '@/components/Button';
 import { PageShell } from '@/components/SiteHeader';
 import { publishedTripLine, userAction } from '@/lib/admin';
@@ -41,7 +42,7 @@ function PublishedTrips({ onError }: { onError: (message: string | null) => void
       <h2 id="published-title" className="font-serif text-xl text-title">
         Viajes publicados
       </h2>
-      {trips === null ? <p role="status" className="text-body">Cargando…</p> : null}
+      {trips === null ? <SkeletonList label="Cargando…" rows={2} /> : null}
       {trips?.length === 0 ? <p className="text-body">No hay ninguno.</p> : null}
       <ul className="flex flex-col gap-2">
         {trips?.map((trip) => (
@@ -87,7 +88,7 @@ function Users({ selfId, onError }: { selfId: string; onError: (message: string 
       <h2 id="users-title" className="font-serif text-xl text-title">
         Cuentas
       </h2>
-      {users === null ? <p role="status" className="text-body">Cargando…</p> : null}
+      {users === null ? <SkeletonList label="Cargando…" rows={2} /> : null}
       <ul className="flex flex-col gap-2">
         {users?.map((user) => (
           <li key={user.id} className="flex flex-wrap items-center justify-between gap-3">

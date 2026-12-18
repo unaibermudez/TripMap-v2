@@ -5,6 +5,7 @@ import type { components } from '@/api/schema';
 import { VerifyStrip } from '@/components/EmailVerification';
 import { Field, FormError } from '@/components/Field';
 import { LoadingPage } from '@/components/MessagePage';
+import { SkeletonList } from '@/components/Skeleton';
 import { Button, ButtonLink } from '@/components/Button';
 import { PageShell } from '@/components/SiteHeader';
 import { inputClass } from '@/lib/fieldClass';
@@ -175,7 +176,7 @@ function TripsList() {
         ) : null}
         <FormError message={error} />
         {trips === null ? (
-          error === null ? <p role="status" className="text-body">Cargando…</p> : null
+          error === null ? <SkeletonList label="Cargando…" /> : null
         ) : trips.length === 0 ? (
           <p className="text-body">Aún no tienes viajes.</p>
         ) : (

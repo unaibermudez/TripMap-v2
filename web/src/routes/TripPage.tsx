@@ -46,5 +46,5 @@ export function TripError() {
   if (isRouteErrorResponse(error) && error.status === 404) {
     return <MessagePage title="Viaje no encontrado">El enlace no existe o el viaje ya no es público.</MessagePage>;
   }
-  return <MessagePage title="No se ha podido cargar el viaje">Prueba de nuevo en unos minutos.</MessagePage>;
+  return <MessagePage title="No se ha podido cargar el viaje" retry>Prueba de nuevo en unos minutos.</MessagePage>;
 }

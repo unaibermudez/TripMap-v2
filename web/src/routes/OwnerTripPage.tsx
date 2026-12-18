@@ -67,7 +67,7 @@ export function OwnerTripError() {
     );
   }
   return (
-    <MessagePage title="No se ha podido cargar el viaje" back={MY_TRIPS}>
+    <MessagePage title="No se ha podido cargar el viaje" back={MY_TRIPS} retry>
       Prueba de nuevo en unos minutos.
     </MessagePage>
   );

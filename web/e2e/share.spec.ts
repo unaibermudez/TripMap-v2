@@ -143,7 +143,7 @@ test.describe('compartir un viaje', () => {
     expect(server.patches).toEqual([{ ifMatch: '"1"', body: { visibility: 'LINK' } }]);
     await expect(dialog.getByText('Mientras el viaje sea privado')).toBeHidden();
 
-    await dialog.getByRole('button', { name: 'Cerrar' }).click();
+    await dialog.getByRole('button', { name: 'Cerrar', exact: true }).click();
     await expect(dialog).toBeHidden();
     await expect(open).toContainText('Con enlace');
     // El formulario del viaje ya no tiene la visibilidad: se cambia solo aquí.
@@ -184,7 +184,7 @@ test.describe('compartir un viaje', () => {
     await expect(dialog.getByText('Activo')).toBeVisible();
 
     // Cerrar y volver a abrir: la lista sigue, la dirección no.
-    await dialog.getByRole('button', { name: 'Cerrar' }).click();
+    await dialog.getByRole('button', { name: 'Cerrar', exact: true }).click();
     await page.getByRole('button', { name: /^Compartir/ }).click();
     await expect(dialog.getByText('Activo')).toBeVisible();
     await expect(dialog.getByLabel('Dirección del enlace')).toHaveCount(0);
@@ -202,6 +202,20 @@ test.describe('compartir un viaje', () => {
     await expect(page.getByRole('dialog')).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog')).toBeHidden();
+    await expect(open).toBeFocused();
+  });
+
+  test('la X cierra el diálogo, el foco inicial está dentro y vuelve al botón', async ({ page }) => {
+    await mockApi(page);
+    await page.goto('/mis-viajes/t1/editar');
+    const open = page.getByRole('button', { name: /^Compartir/ });
+    await open.click();
+    const dialog = page.getByRole('dialog', { name: 'Compartir Islandia corta' });
+    await expect(dialog).toBeVisible();
+    await expect(dialog).toHaveAccessibleDescription('Quién puede verlo');
+    expect(await dialog.evaluate((element) => element.contains(document.activeElement))).toBe(true);
+    await dialog.getByRole('button', { name: 'Cerrar el diálogo' }).click();
+    await expect(dialog).toBeHidden();
     await expect(open).toBeFocused();
   });
 });

@@ -1,41 +1,67 @@
 import type { ReactNode } from 'react';
-import { Link } from 'react-router';
+import { Button, ButtonLink } from '@/components/Button';
+import { Skeleton } from '@/components/Skeleton';
+import { SiteHeader } from '@/components/SiteHeader';
 
 interface MessagePageProps {
   title: string;
   children?: ReactNode;
-  /** La acción que resuelve la pantalla. Con ella, la salida pasa a ser un enlace discreto. */
+  /** La acción que resuelve la pantalla. Con ella, la salida pasa a ser secundaria. */
   action?: { to: string; label: string };
   /** A dónde se vuelve; por defecto, a la portada. */
   back?: { to: string; label: string };
+  /** Ofrece «Reintentar» (recarga la página): para los errores que pueden ser pasajeros. */
+  retry?: boolean;
 }
 
-const plateLinkClass = 'plate px-4 py-2.5 font-mono text-xs tracking-[0.12em] text-ui uppercase hover:text-title';
-const textLinkClass = 'font-mono text-xs tracking-[0.12em] text-ui uppercase hover:text-title';
-
-/** Pantalla de una sola idea (cargando, no encontrado, error) con salida a la portada. */
-export function MessagePage({ title, children, action, back = { to: '/', label: 'Volver a la portada' } }: MessagePageProps) {
+/** La barra de 56 px y, debajo, el contenido: ningún estado se queda sin cabecera. */
+function StateShell({ children }: { children: ReactNode }) {
   return (
-    <main className="flex h-full flex-col items-center justify-center gap-4 px-6 text-center">
-      <h1 className="font-serif text-3xl font-medium text-title">{title}</h1>
-      {children === undefined ? null : <p className="max-w-md text-body">{children}</p>}
-      {action === undefined ? null : (
-        <Link to={action.to} className={plateLinkClass}>
-          {action.label}
-        </Link>
-      )}
-      <Link to={back.to} className={action === undefined ? plateLinkClass : textLinkClass}>
-        {back.label}
-      </Link>
-    </main>
+    <div className="flex h-full flex-col bg-basalt">
+      <SiteHeader />
+      {children}
+    </div>
   );
 }
 
-/** Sin enlaces: mientras carga no hay a dónde volver. */
+/** Pantalla de una sola idea (no encontrado, error) con cabecera y salida a la portada. */
+export function MessagePage({ title, children, action, back = { to: '/', label: 'Volver a la portada' }, retry = false }: MessagePageProps) {
+  return (
+    <StateShell>
+      <main className="flex min-h-0 flex-1 flex-col items-center justify-center gap-4 overflow-y-auto px-6 py-8 text-center">
+        <h1 className="max-w-md font-serif text-3xl font-medium text-title">{title}</h1>
+        {children === undefined ? null : <p className="max-w-md text-body">{children}</p>}
+        <div className="mt-2 flex flex-wrap justify-center gap-2.5">
+          {retry ? (
+            <Button variant="primary" onClick={() => window.location.reload()}>
+              Reintentar
+            </Button>
+          ) : null}
+          {action === undefined ? null : (
+            <ButtonLink to={action.to} variant={retry ? 'secondary' : 'primary'}>
+              {action.label}
+            </ButtonLink>
+          )}
+          <ButtonLink to={back.to} variant={retry || action !== undefined ? 'secondary' : 'primary'}>
+            {back.label}
+          </ButtonLink>
+        </div>
+      </main>
+    </StateShell>
+  );
+}
+
+/** Carga con cabecera y esqueleto en lugar de una línea de texto; `label` solo lo lee el lector de pantalla. */
 export function LoadingPage({ label }: { label: string }) {
   return (
-    <main role="status" className="flex h-full items-center justify-center px-6 text-center text-body">
-      {label}
-    </main>
+    <StateShell>
+      <main role="status" className="mx-auto flex w-full max-w-3xl min-h-0 flex-1 flex-col gap-4 px-6 py-8">
+        <span className="sr-only">{label}</span>
+        <Skeleton className="h-9 w-2/5" />
+        <Skeleton className="h-[72px]" />
+        <Skeleton className="h-[72px]" />
+        <Skeleton className="h-[72px]" />
+      </main>
+    </StateShell>
   );
 }

@@ -1,10 +1,12 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { shareLinksApi } from '@/api/shareLinks';
 import { tripApi } from '@/api/trip';
 import { VerifyNotice } from '@/components/EmailVerification';
 import { FormError } from '@/components/Field';
 import { useEditorStore, useEditorStoreApi } from '@/components/editor/EditorStoreProvider';
 import { Button } from '@/components/Button';
+import { Dialog } from '@/components/Dialog';
+import { Notice } from '@/components/Notice';
 import { inputClass } from '@/lib/fieldClass';
 import {
   EXPIRY_OPTIONS,
@@ -28,35 +30,29 @@ interface ShareDialogProps {
 }
 
 /**
- * «Compartir»: quién puede ver el viaje y sus enlaces. Es un `<dialog>` nativo en
- * modal (foco atrapado, Esc cierra, el foco vuelve al botón). El contenido solo
- * existe con el diálogo abierto, así que la dirección de un enlace recién creado
- * se pierde al cerrar: solo se enseña una vez.
+ * «Compartir»: quién puede ver el viaje y sus enlaces, en el `Dialog` común. El
+ * contenido solo existe con el diálogo abierto, así que la dirección de un enlace
+ * recién creado se pierde al cerrar: solo se enseña una vez.
  */
 export function ShareDialog({ trip, open, onClose, onTripChange }: ShareDialogProps) {
-  const ref = useRef<HTMLDialogElement>(null);
-
-  // El puente con el DOM: el diálogo se abre y se cierra con métodos.
-  useEffect(() => {
-    const dialog = ref.current;
-    if (dialog === null) return;
-    if (open && !dialog.open) dialog.showModal();
-    if (!open && dialog.open) dialog.close();
-  }, [open]);
-
   return (
-    <dialog
-      ref={ref}
-      aria-label={`Compartir ${trip.title}`}
+    <Dialog
+      open={open}
       onClose={onClose}
-      className="plate m-auto w-[min(34rem,calc(100%-2rem))] max-w-none p-0 text-ui backdrop:bg-black/60"
+      title={`Compartir ${trip.title}`}
+      description="Quién puede verlo"
+      actions={
+        <Button variant="primary" type="button" onClick={onClose}>
+          Cerrar
+        </Button>
+      }
     >
-      {open ? <ShareContent trip={trip} onClose={onClose} onTripChange={onTripChange} /> : null}
-    </dialog>
+      <ShareContent trip={trip} onTripChange={onTripChange} />
+    </Dialog>
   );
 }
 
-function ShareContent({ trip, onClose, onTripChange }: Omit<ShareDialogProps, 'open'>) {
+function ShareContent({ trip, onTripChange }: Pick<ShareDialogProps, 'trip' | 'onTripChange'>) {
   const store = useEditorStoreApi();
   const links = useMemo(() => shareLinksApi(trip.id), [trip.id]);
   const tripStatus = useEditorStore((s) => s.tripStatus);
@@ -138,12 +134,7 @@ function ShareContent({ trip, onClose, onTripChange }: Omit<ShareDialogProps, 'o
   const now = new Date();
 
   return (
-    <div className="flex flex-col gap-5 p-6">
-      <div>
-        <h2 className="font-serif text-2xl font-medium text-title">Compartir {trip.title}</h2>
-        <p className="mt-1 text-sm text-secondary">Quién puede verlo</p>
-      </div>
-
+    <>
       <fieldset className="flex flex-col gap-2" disabled={savingTrip}>
         <legend className="sr-only">Visibilidad</legend>
         {VISIBILITY_OPTIONS.map((option) => (
@@ -169,9 +160,7 @@ function ShareContent({ trip, onClose, onTripChange }: Omit<ShareDialogProps, 'o
       <FormError message={tripStatus === 'invalid' || tripStatus === 'failed' ? tripMessage : null} />
       {tripStatus === 'unverified' ? <VerifyNotice title="Verifica tu email para publicar" /> : null}
       {tripStatus === 'conflict' ? (
-        <p role="alert" className="text-sm text-error">
-          Alguien ha cambiado el viaje. Se ha leído su versión actual; vuelve a elegir.
-        </p>
+        <Notice tone="error">Alguien ha cambiado el viaje. Se ha leído su versión actual; vuelve a elegir.</Notice>
       ) : null}
 
       <section className="flex flex-col gap-3" aria-label="Enlaces">
@@ -179,7 +168,7 @@ function ShareContent({ trip, onClose, onTripChange }: Omit<ShareDialogProps, 'o
         {notice === null ? null : <p className="text-sm text-secondary">{notice}</p>}
 
         {url === null ? null : (
-          <div role="status" className="rounded-lg border border-accent bg-white/[0.04] p-3.5">
+          <div role="status" className="rounded-sm border border-ok/45 bg-ok/[0.06] p-3.5">
             <p className="mb-2 text-sm text-warn">Cópialo ahora. Por seguridad no se vuelve a mostrar.</p>
             <div className="flex gap-2">
               <input
@@ -232,18 +221,12 @@ function ShareContent({ trip, onClose, onTripChange }: Omit<ShareDialogProps, 'o
               </option>
             ))}
           </select>
-          <Button variant="primary" type="button" disabled={working || savingTrip} onClick={() => void createLink()}>
+          <Button type="button" disabled={working || savingTrip} onClick={() => void createLink()}>
             Crear enlace
           </Button>
         </div>
         <FormError message={error} />
       </section>
-
-      <div className="flex justify-end">
-        <Button type="button" onClick={onClose}>
-          Cerrar
-        </Button>
-      </div>
-    </div>
+    </>
   );
 }

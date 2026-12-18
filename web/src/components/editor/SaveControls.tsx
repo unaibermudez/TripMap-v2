@@ -1,32 +1,13 @@
-import { useEffect, useMemo, type ReactNode } from 'react';
+import { useEffect, useMemo } from 'react';
 import { flushSync } from 'react-dom';
 import { useBlocker } from 'react-router';
 import { endSignOut } from '@/lib/auth';
 import { useEditorStore, useEditorStoreApi } from '@/components/editor/EditorStoreProvider';
 import { Button } from '@/components/Button';
+import { Dialog } from '@/components/Dialog';
 import { locatedErrors } from '@/lib/chapterErrors';
 import type { ErrorLocation } from '@/lib/editor';
 import { errorCountLabel, saveLabel, type ItineraryApi } from '@/lib/itinerarySave';
-
-interface DialogProps {
-  title: string;
-  children: ReactNode;
-  actions: ReactNode;
-}
-
-function Dialog({ title, children, actions }: DialogProps) {
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-6">
-      <div role="alertdialog" aria-modal="true" aria-labelledby="editor-dialog-title" className="plate flex max-w-md flex-col gap-4 p-5">
-        <h2 id="editor-dialog-title" className="font-serif text-xl text-title">
-          {title}
-        </h2>
-        <div className="flex flex-col gap-2 text-sm text-body">{children}</div>
-        <div className="flex flex-wrap gap-3">{actions}</div>
-      </div>
-    </div>
-  );
-}
 
 /** Lleva la vista al formulario del primer error; la parada ya la ha abierto el store. */
 function revealError(location: ErrorLocation | null): void {
@@ -107,10 +88,13 @@ export function SaveControls({ api }: { api: ItineraryApi }) {
       </Button>
       {status === 'conflict' ? (
         <Dialog
+          open
+          alert
+          size="sm"
           title="Alguien ha guardado otra versión"
           actions={
             <>
-              <Button type="button" autoFocus onClick={() => void store.getState().reloadSaved(api)}>
+              <Button type="button" data-autofocus onClick={() => void store.getState().reloadSaved(api)}>
                 Recargar la versión guardada
               </Button>
               <Button variant="danger" type="button" onClick={() => void store.getState().overwrite(api)}>
@@ -141,19 +125,20 @@ export function LeaveGuard() {
   }, [dirty]);
 
   if (blocker.state !== 'blocked') return null;
+  const stay = () => {
+    endSignOut();
+    blocker.reset();
+  };
   return (
     <Dialog
+      open
+      alert
+      size="sm"
+      onClose={stay}
       title="Tienes cambios sin guardar"
       actions={
         <>
-          <Button
-            variant="primary"
-            type="button"
-            autoFocus
-            onClick={() => {
-              endSignOut();
-              blocker.reset();
-            }}>
+          <Button variant="primary" type="button" data-autofocus onClick={stay}>
             Seguir editando
           </Button>
           <Button variant="danger" type="button" onClick={() => blocker.proceed()}>
