@@ -73,8 +73,11 @@ test.describe('cabecera en escritorio', () => {
     await expect(nav.getByRole('link', { name: 'Explorar' })).not.toHaveAttribute('aria-current', 'page');
 
     await page.getByRole('link', { name: 'Nuevo viaje' }).click();
-    await expect(page.getByRole('form', { name: 'Nuevo viaje' })).toBeVisible();
+    await expect(page.getByRole('dialog', { name: 'Nuevo viaje' })).toBeVisible();
     await expect(page).toHaveURL(/\/mis-viajes$/);
+    // El diálogo es modal: se cierra antes de usar la navegación.
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
 
     await nav.getByRole('link', { name: 'Explorar' }).click();
     await expect(page).toHaveURL('/#catalogo');

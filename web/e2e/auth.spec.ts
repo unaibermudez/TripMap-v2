@@ -125,8 +125,11 @@ test('un login correcto lleva a Mis viajes con la lista', async ({ page }) => {
   await expect(row).toContainText('Viaje');
   await expect(row).toContainText('Público');
   await expect(row).toContainText('7 paradas');
-  await expect(row.getByRole('link', { name: 'Islandia', exact: true })).toHaveAttribute('href', '/t/islandia');
-  await expect(row.getByRole('link', { name: 'Ver Islandia' })).toHaveAttribute('href', '/mis-viajes/1/ver');
+  // Toda la fila lleva al editor; el visor público está en el menú de la fila.
+  await expect(row.getByRole('link', { name: 'Islandia', exact: true })).toHaveAttribute('href', '/mis-viajes/1/editar');
+  await row.getByRole('button', { name: 'Más acciones de Islandia' }).click();
+  await expect(page.getByRole('menuitem', { name: 'Ver público' })).toHaveAttribute('href', '/t/islandia');
+  await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Cuenta', exact: true }).click();
   await expect(page.getByRole('menu', { name: 'Cuenta' })).toContainText('Salir');
 });
@@ -255,18 +258,18 @@ test('crear y borrar un viaje', async ({ page }) => {
   await page.goto('/mis-viajes');
   await page.getByRole('button', { name: 'Nuevo viaje' }).click();
   await page.getByLabel('Título').fill('Japón');
-  await page.getByLabel('Visibilidad').selectOption('LINK');
+  await page.getByRole('radio', { name: 'Con enlace' }).check();
   await page.getByRole('button', { name: 'Crear viaje' }).click();
   // Crear lleva al editor del viaje nuevo.
   await expect(page).toHaveURL(/\/mis-viajes\/[^/]+\/editar$/);
   await page.goto('/mis-viajes');
   const row = page.getByRole('listitem').filter({ hasText: 'Japón' });
   await expect(row).toContainText('Con enlace');
-  // Sin publicar, el título no enlaza al visor público; «Ver» lleva a la vista del dueño.
-  await expect(row.getByRole('link', { name: 'Japón', exact: true })).toHaveCount(0);
-
-  await row.getByRole('button', { name: 'Borrar' }).click();
-  await row.getByRole('button', { name: 'Sí, borrar' }).click();
+  // Sin publicar, el menú no ofrece el visor público.
+  await row.getByRole('button', { name: 'Más acciones de Japón' }).click();
+  await expect(page.getByRole('menuitem', { name: 'Ver público' })).toHaveCount(0);
+  await page.getByRole('menuitem', { name: 'Borrar' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Sí, borrar' }).click();
   await expect(page.getByText('Japón')).toHaveCount(0);
 });
 
