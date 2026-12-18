@@ -38,8 +38,8 @@ const account = (page: Page) => page.getByRole('button', { name: 'Cuenta', exact
 /** Ni la página ni la cabecera se salen del ancho de la ventana, y la cabecera mide 56 px. */
 async function expectHeaderFits(page: Page): Promise<void> {
   const header = page.getByRole('banner');
-  await expect(header).toBeVisible();
-  expect((await header.boundingBox())?.height).toBe(56);
+  // Tras navegar, la página puede montar su cabecera una vez más al resolverse la sesión: se mide con reintentos.
+  await expect.poll(async () => (await header.boundingBox())?.height).toBe(56);
   const overflow = await page.evaluate(() => {
     const el = document.querySelector('header');
     return {
@@ -140,6 +140,8 @@ test.describe('cabecera en escritorio', () => {
     await expect(logo).toBeVisible();
     await expect(account(page)).toHaveCount(0);
     await expect(page.getByRole('link', { name: 'Entrar' })).toHaveCount(0);
+    // Con las fuentes ya cargadas: el cambio de la tipografía de respaldo a la web también mueve las cajas.
+    await page.evaluate(() => document.fonts.ready);
     const before = [await logo.boundingBox(), await explore.boundingBox()];
     release();
     await expect(account(page)).toBeVisible();

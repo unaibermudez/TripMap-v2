@@ -320,7 +320,7 @@ test.describe('la cabecera del editor', () => {
     await expect(header.getByRole('link', { name: 'Ver en el visor' })).toBeVisible();
     await expect(header.getByRole('button', { name: /^Compartir/ })).toBeVisible();
     await expect(header.getByRole('button', { name: 'Cuenta' })).toBeVisible();
-    expect((await header.boundingBox())?.height).toBe(56);
+    await expect.poll(async () => (await header.boundingBox())?.height).toBe(56);
     const overflow = await page.evaluate(() => {
       const el = document.querySelector('header');
       return { page: document.documentElement.scrollWidth - window.innerWidth, header: (el?.scrollWidth ?? 0) - (el?.clientWidth ?? 0) };
