@@ -1,5 +1,6 @@
 package com.unaibermudez.tripmap.identity;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.unaibermudez.tripmap.jobs.JobHandler;
 import com.unaibermudez.tripmap.jobs.JobQueue;
 import java.net.URI;
@@ -24,9 +25,15 @@ class AccountEmails implements JobHandler {
 
     /**
      * Con {@code signInWithGoogle} es el aviso de que la cuenta entra con Google, sin token ni
-     * propósito. Los trabajos ya encolados no traen el campo: se leen como correos con token.
+     * propósito. Ausente (o null) es un correo con token: así se leen los trabajos ya encolados y los normales se
+     * serializan igual que antes, para que la deduplicación de la cola siga valiendo.
      */
-    record EmailJob(UUID userId, EmailTokens.Purpose purpose, boolean signInWithGoogle) {
+    record EmailJob(UUID userId, EmailTokens.Purpose purpose,
+            @JsonInclude(JsonInclude.Include.NON_NULL) Boolean signInWithGoogle) {
+
+        boolean isSignInWithGoogle() {
+            return Boolean.TRUE.equals(signInWithGoogle);
+        }
     }
 
     private record Email(String to, String token) {
@@ -55,12 +62,12 @@ class AccountEmails implements JobHandler {
 
     /** Encola, en la transacción en curso, un correo para el usuario. */
     void enqueue(UUID userId, EmailTokens.Purpose purpose) {
-        queue.enqueueIfAbsent(JOB_TYPE, new EmailJob(userId, purpose, false));
+        queue.enqueueIfAbsent(JOB_TYPE, new EmailJob(userId, purpose, null));
     }
 
     /** Encola, en la transacción en curso, el aviso de que la cuenta entra con Google. */
     void enqueueSignInWithGoogle(UUID userId) {
-        queue.enqueueIfAbsent(JOB_TYPE, new EmailJob(userId, null, true));
+        queue.enqueueIfAbsent(JOB_TYPE, new EmailJob(userId, null, Boolean.TRUE));
     }
 
     @Override
@@ -71,7 +78,7 @@ class AccountEmails implements JobHandler {
     @Override
     public void handle(String payload) {
         EmailJob job = json.readValue(payload, EmailJob.class);
-        if (job.signInWithGoogle()) {
+        if (job.isSignInWithGoogle()) {
             handleSignInWithGoogle(job.userId());
             return;
         }
