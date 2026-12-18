@@ -159,7 +159,9 @@ class AuthController {
     @ResponseStatus(HttpStatus.ACCEPTED)
     @Operation(operationId = "requestPasswordReset", summary = "Pide el correo para restablecer la contraseña",
             description = "Responde 202 exista o no la cuenta, para no revelar qué emails tienen una. Si existe y "
-                    + "tiene contraseña, le llega un enlace (`/restablecer?token=`) que caduca en una hora.")
+                    + "tiene contraseña, le llega un enlace (`/restablecer?token=`) que caduca en una hora. "
+                    + "Si solo entra con Google, le llega un aviso para entrar con Google, sin enlace de "
+                    + "restablecimiento.")
     @ApiResponse(responseCode = "202", description = "Solicitud aceptada", content = @Content)
     @ApiResponse(responseCode = "400", description = "Email no válido",
             content = @Content(mediaType = "application/problem+json",
