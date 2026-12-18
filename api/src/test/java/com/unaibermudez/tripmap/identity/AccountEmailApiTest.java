@@ -279,20 +279,82 @@ class AccountEmailApiTest {
     }
 
     @Test
-    void accountsWithoutPasswordOrDisabledGetNoResetEmail() {
+    void aGoogleOnlyAccountGetsAReminderToSignInWithGoogleAndNoResetToken() {
+        String email = googleAccount();
+
+        assertThat(requestReset(email)).hasStatus(HttpStatus.ACCEPTED);
+
+        assertThat(pendingJobs(email)).extracting(job -> (String) job.get("payload"))
+                .singleElement().asString().contains("SIGN_IN_WITH_GOOGLE");
+        URI link = deliver(email);
+        assertThat(link.toString()).isEqualTo("https://tripmap.example/login");
+        verify(mailer).send(eq(email), eq("Tu cuenta de TripMap entra con Google"), eq(link));
+        assertThat(jdbc.queryForObject("""
+                SELECT count(*) FROM email_token t JOIN app_user u ON u.id = t.user_id WHERE u.email = ?""",
+                Integer.class, email)).isZero();
+    }
+
+    @Test
+    void anAccountWithoutPasswordNorGoogleGetsNothing() {
         UUID id = UUID.randomUUID();
-        String email = "google-" + id + "@example.com";
+        String email = "huerfana-" + id + "@example.com";
         jdbc.update("INSERT INTO app_user (id, email, role, email_verified_at) VALUES (?, ?, 'USER', now())", id,
                 email);
 
         assertThat(requestReset(email)).hasStatus(HttpStatus.ACCEPTED);
         assertThat(pendingJobs(email)).isEmpty();
-        // Tampoco una desactivada.
-        String disabled = register();
-        jdbc.update("UPDATE app_user SET disabled_at = now() WHERE email = ?", disabled);
-        assertThat(requestReset(disabled)).hasStatus(HttpStatus.ACCEPTED);
-        assertThat(pendingJobs(disabled)).extracting(job -> (String) job.get("payload"))
+    }
+
+    @Test
+    void aDisabledAccountGetsNeitherTheResetNorTheGoogleReminder() {
+        String withPassword = register();
+        jdbc.update("UPDATE app_user SET disabled_at = now() WHERE email = ?", withPassword);
+        String google = googleAccount();
+        jdbc.update("UPDATE app_user SET disabled_at = now() WHERE email = ?", google);
+
+        assertThat(requestReset(withPassword)).hasStatus(HttpStatus.ACCEPTED);
+        assertThat(requestReset(google)).hasStatus(HttpStatus.ACCEPTED);
+
+        assertThat(pendingJobs(withPassword)).extracting(job -> (String) job.get("payload"))
                 .noneMatch(payload -> payload.contains("RESET_PASSWORD"));
+        assertThat(pendingJobs(google)).isEmpty();
+    }
+
+    @Test
+    void theReminderIsDroppedIfTheAccountSetsAPasswordBeforeItIsSent() {
+        String email = googleAccount();
+        requestReset(email);
+        jdbc.update("UPDATE app_user SET password_hash = 'x' WHERE email = ?", email);
+
+        for (Map<String, Object> job : pendingJobs(email)) {
+            emails.handle((String) job.get("payload"));
+        }
+
+        verify(mailer, never()).send(eq(email), anyString(), org.mockito.ArgumentMatchers.any());
+    }
+
+    @Test
+    void theResetAnswerIsTheSameForEveryKindOfAccount() throws Exception {
+        MvcTestResult withPassword = requestReset(register());
+        MvcTestResult google = requestReset(googleAccount());
+        MvcTestResult missing = requestReset("nadie-" + UUID.randomUUID() + "@example.com");
+
+        for (MvcTestResult result : List.of(google, missing)) {
+            assertThat(result).hasStatus(withPassword.getResponse().getStatus());
+            assertThat(result.getResponse().getContentAsString())
+                    .isEqualTo(withPassword.getResponse().getContentAsString());
+            assertThat(result.getResponse().getHeaderNames()).isEqualTo(withPassword.getResponse().getHeaderNames());
+        }
+    }
+
+    private String googleAccount() {
+        UUID id = UUID.randomUUID();
+        String email = "google-" + id + "@example.com";
+        jdbc.update("INSERT INTO app_user (id, email, role, email_verified_at) VALUES (?, ?, 'USER', now())", id,
+                email);
+        jdbc.update("INSERT INTO user_identity (id, user_id, provider, subject) VALUES (?, ?, 'GOOGLE', ?)",
+                UUID.randomUUID(), id, "sub-" + id);
+        return email;
     }
 
     @Test
