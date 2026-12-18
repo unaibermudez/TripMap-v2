@@ -95,11 +95,21 @@ test('«¿Olvidaste la contraseña?» lleva a pedir el enlace y la confirmación
   await page.goto('/login');
   await page.getByRole('link', { name: '¿Olvidaste la contraseña?' }).click();
   await expect(page).toHaveURL(/\/recuperar-contrasena$/);
+  // Sin esperar al cambio de página, el campo de /login (aún montado) recibiría el texto.
+  await expect(page.getByRole('heading', { name: 'Recuperar la contraseña' })).toBeVisible();
   await page.getByLabel('Email').fill('ana@example.com');
   await page.getByRole('button', { name: 'Enviar enlace' }).click();
   await expect(page.getByRole('heading', { name: 'Revisa tu correo' })).toBeVisible();
   await expect(page.getByRole('status')).toContainText('Si hay una cuenta con ese email');
   expect(calls.reset).toEqual(['ana@example.com']);
+});
+
+test('enviar el formulario vacío no llama a la API y pide el email', async ({ page }) => {
+  const { calls } = await mockApi(page);
+  await page.goto('/recuperar-contrasena');
+  await page.getByRole('button', { name: 'Enviar enlace' }).click();
+  await expect(page.getByLabel('Email')).toHaveAccessibleDescription('Escribe el email de tu cuenta.');
+  expect(calls.reset).toEqual([]);
 });
 
 test('pedir demasiados enlaces avisa y bloquea el botón', async ({ page }) => {
