@@ -610,7 +610,7 @@ export interface paths {
         };
         /**
          * Las propuestas de parada del viaje
-         * @description El lote vivo con sus propuestas en orden cronológico y el recuento de fotos sin GPS y de ruido. Solo quien puede editar el viaje: la posición de las fotos es privada.
+         * @description El lote vivo con sus propuestas en orden cronológico y el recuento de fotos sin GPS y de ruido. Las fotos borradas no salen en `photoIds`, y una propuesta pendiente que se ha quedado sin fotos no sale. Solo quien puede editar el viaje: la posición de las fotos es privada.
          */
         get: operations["getStopProposals"];
         put?: never;
@@ -619,6 +619,46 @@ export interface paths {
          * @description Agrupa las fotos del viaje por lugar y tiempo, pone nombre a cada grupo y guarda una propuesta por grupo, en segundo plano. Responde 202 con el lote en PENDING; consúltalo con GET hasta que esté READY. Volver a pedirlo reutiliza el lote: se reemplazan las propuestas PENDING y se conservan las aceptadas y descartadas. Solo quien puede editar el viaje.
          */
         post: operations["requestStopProposals"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/trips/{id}/stop-proposals/{proposalId}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Acepta una propuesta, corrigiéndola si hace falta
+         * @description Añade una parada al itinerario con el nombre, el país, la posición y las fotos que sigan existiendo de la propuesta (hasta 50), y la deja ACCEPTED, todo a la vez. El cuerpo, opcional, corrige campos. Va al capítulo indicado o al último (si no hay, se crea uno); dentro, antes de la primera parada de otra propuesta aceptada con hora posterior, o al final. El día sale de la hora de la primera foto y la fecha de inicio del viaje; sin ellas, el de la parada anterior. Exige `If-Match` con el ETag del itinerario, como el PUT.
+         */
+        post: operations["acceptStopProposal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/trips/{id}/stop-proposals/{proposalId}/discard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Descarta una propuesta
+         * @description La deja DISCARDED; no toca el itinerario ni pide `If-Match`. Regenerar las propuestas no la vuelve a proponer.
+         */
+        post: operations["discardStopProposal"];
         delete?: never;
         options?: never;
         head?: never;
@@ -665,6 +705,12 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** @description La parada creada y el itinerario guardado, con su nueva versión en el ETag. */
+        AcceptedStopProposal: {
+            itinerary: components["schemas"]["ItineraryDocument"];
+            /** Format: uuid */
+            stopId: string;
+        };
         /** @description Token de acceso. El cliente lo guarda solo en memoria. */
         AccessTokenResponse: {
             /** @description JWT RS256 para la cabecera `Authorization: Bearer` */
@@ -1070,6 +1116,32 @@ export interface components {
              * @enum {string}
              */
             status: "PENDING" | "READY" | "FAILED";
+        };
+        /** @description Lo que se corrige de la propuesta al aceptarla. Todo es opcional: lo que falta sale de la propuesta o del itinerario. */
+        StopProposalCorrection: {
+            /**
+             * Format: uuid
+             * @description Capítulo del viaje; por defecto, el último.
+             */
+            chapterId?: string | null;
+            /** @description País ISO 3166-1 alfa-2 en mayúsculas; obligatorio si la propuesta no lo trae y no hay parada anterior de la que heredarlo. */
+            country?: string | null;
+            /** Format: int32 */
+            dayEnd?: number | null;
+            /** Format: int32 */
+            dayStart?: number | null;
+            /**
+             * Format: double
+             * @description Con `lng`: los dos o ninguno.
+             */
+            lat?: number | null;
+            /**
+             * Format: double
+             * @description Con `lat`: los dos o ninguno.
+             */
+            lng?: number | null;
+            /** @description Nombre y título de la parada. */
+            name?: string | null;
         };
         /** @description Las paradas de un capítulo en el orden sugerido. */
         SuggestedChapterOrder: {
@@ -2744,6 +2816,139 @@ export interface operations {
             };
             /** @description No existe o no lo puedes leer */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    acceptStopProposal: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description El ETag del itinerario */
+                "If-Match"?: string;
+            };
+            path: {
+                id: string;
+                proposalId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["StopProposalCorrection"];
+            };
+        };
+        responses: {
+            /** @description La parada creada y el itinerario, con la nueva versión en el ETag */
+            200: {
+                headers: {
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AcceptedStopProposal"];
+                };
+            };
+            /** @description Puedes leer el viaje pero no editarlo */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description No existe el viaje o la propuesta, no lo puedes leer o a la propuesta ya no le queda ninguna foto */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description La propuesta ya está aceptada o descartada */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description La versión de `If-Match` no es la actual */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description La parada incumple las reglas del itinerario, con un JSON Pointer por error: al campo del cuerpo (`/name`, `/lat`...) si es de la parada nueva */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Falta `If-Match` */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    discardStopProposal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                proposalId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Descartada */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Puedes leer el viaje pero no editarlo */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description No existe el viaje o la propuesta, o no lo puedes leer */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description La propuesta ya está aceptada o descartada */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

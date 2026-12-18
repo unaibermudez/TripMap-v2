@@ -1,6 +1,20 @@
 {
   "components" : {
     "schemas" : {
+      "AcceptedStopProposal" : {
+        "description" : "La parada creada y el itinerario guardado, con su nueva versión en el ETag.",
+        "properties" : {
+          "itinerary" : {
+            "$ref" : "#/components/schemas/ItineraryDocument"
+          },
+          "stopId" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "required" : [ "itinerary", "stopId" ],
+        "type" : "object"
+      },
       "AccessTokenResponse" : {
         "description" : "Token de acceso. El cliente lo guarda solo en memoria.",
         "properties" : {
@@ -815,6 +829,45 @@
           }
         },
         "required" : [ "createdAt", "id", "photosNoise", "photosWithoutGps", "proposals", "status" ],
+        "type" : "object"
+      },
+      "StopProposalCorrection" : {
+        "description" : "Lo que se corrige de la propuesta al aceptarla. Todo es opcional: lo que falta sale de la propuesta o del itinerario.",
+        "properties" : {
+          "chapterId" : {
+            "description" : "Capítulo del viaje; por defecto, el último.",
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "country" : {
+            "description" : "País ISO 3166-1 alfa-2 en mayúsculas; obligatorio si la propuesta no lo trae y no hay parada anterior de la que heredarlo.",
+            "type" : [ "string", "null" ]
+          },
+          "dayEnd" : {
+            "format" : "int32",
+            "minimum" : 1,
+            "type" : [ "integer", "null" ]
+          },
+          "dayStart" : {
+            "format" : "int32",
+            "minimum" : 1,
+            "type" : [ "integer", "null" ]
+          },
+          "lat" : {
+            "description" : "Con `lng`: los dos o ninguno.",
+            "format" : "double",
+            "type" : [ "number", "null" ]
+          },
+          "lng" : {
+            "description" : "Con `lat`: los dos o ninguno.",
+            "format" : "double",
+            "type" : [ "number", "null" ]
+          },
+          "name" : {
+            "description" : "Nombre y título de la parada.",
+            "type" : [ "string", "null" ]
+          }
+        },
         "type" : "object"
       },
       "SuggestedChapterOrder" : {
@@ -2981,7 +3034,7 @@
     },
     "/api/v1/trips/{id}/stop-proposals" : {
       "get" : {
-        "description" : "El lote vivo con sus propuestas en orden cronológico y el recuento de fotos sin GPS y de ruido. Solo quien puede editar el viaje: la posición de las fotos es privada.",
+        "description" : "El lote vivo con sus propuestas en orden cronológico y el recuento de fotos sin GPS y de ruido. Las fotos borradas no salen en `photoIds`, y una propuesta pendiente que se ha quedado sin fotos no sale. Solo quien puede editar el viaje: la posición de las fotos es privada.",
         "operationId" : "getStopProposals",
         "parameters" : [ {
           "in" : "path",
@@ -3078,6 +3131,194 @@
           "bearer" : [ ]
         } ],
         "summary" : "Genera las propuestas de parada del viaje",
+        "tags" : [ "stop-proposals" ]
+      }
+    },
+    "/api/v1/trips/{id}/stop-proposals/{proposalId}/accept" : {
+      "post" : {
+        "description" : "Añade una parada al itinerario con el nombre, el país, la posición y las fotos que sigan existiendo de la propuesta (hasta 50), y la deja ACCEPTED, todo a la vez. El cuerpo, opcional, corrige campos. Va al capítulo indicado o al último (si no hay, se crea uno); dentro, antes de la primera parada de otra propuesta aceptada con hora posterior, o al final. El día sale de la hora de la primera foto y la fecha de inicio del viaje; sin ellas, el de la parada anterior. Exige `If-Match` con el ETag del itinerario, como el PUT.",
+        "operationId" : "acceptStopProposal",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "proposalId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "description" : "El ETag del itinerario",
+          "in" : "header",
+          "name" : "If-Match",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/StopProposalCorrection"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AcceptedStopProposal"
+                }
+              }
+            },
+            "description" : "La parada creada y el itinerario, con la nueva versión en el ETag",
+            "headers" : {
+              "ETag" : {
+                "schema" : {
+                  "type" : "string"
+                },
+                "style" : "simple"
+              }
+            }
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Puedes leer el viaje pero no editarlo"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "No existe el viaje o la propuesta, no lo puedes leer o a la propuesta ya no le queda ninguna foto"
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "La propuesta ya está aceptada o descartada"
+          },
+          "412" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "La versión de `If-Match` no es la actual"
+          },
+          "422" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "La parada incumple las reglas del itinerario, con un JSON Pointer por error: al campo del cuerpo (`/name`, `/lat`...) si es de la parada nueva"
+          },
+          "428" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Falta `If-Match`"
+          }
+        },
+        "security" : [ {
+          "bearer" : [ ]
+        } ],
+        "summary" : "Acepta una propuesta, corrigiéndola si hace falta",
+        "tags" : [ "stop-proposals" ]
+      }
+    },
+    "/api/v1/trips/{id}/stop-proposals/{proposalId}/discard" : {
+      "post" : {
+        "description" : "La deja DISCARDED; no toca el itinerario ni pide `If-Match`. Regenerar las propuestas no la vuelve a proponer.",
+        "operationId" : "discardStopProposal",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "proposalId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "Descartada"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Puedes leer el viaje pero no editarlo"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "No existe el viaje o la propuesta, o no lo puedes leer"
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "La propuesta ya está aceptada o descartada"
+          }
+        },
+        "security" : [ {
+          "bearer" : [ ]
+        } ],
+        "summary" : "Descarta una propuesta",
         "tags" : [ "stop-proposals" ]
       }
     },
