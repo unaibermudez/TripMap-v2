@@ -116,7 +116,7 @@ class AuthService {
                     if (user.getPasswordHash() != null) {
                         emails.enqueue(user.getId(), EmailTokens.Purpose.RESET_PASSWORD);
                     } else if (identities.existsByUserIdAndProvider(user.getId(), UserIdentity.Provider.GOOGLE)) {
-                        emails.enqueue(user.getId(), EmailTokens.Purpose.SIGN_IN_WITH_GOOGLE);
+                        emails.enqueueSignInWithGoogle(user.getId());
                     }
                 }));
     }

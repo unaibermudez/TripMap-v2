@@ -26,9 +26,7 @@ class EmailTokens {
 
     enum Purpose {
         VERIFY_EMAIL(Duration.ofHours(48)),
-        RESET_PASSWORD(Duration.ofHours(1)),
-        /** Aviso de que la cuenta entra con Google: no lleva token, así que no tiene caducidad. */
-        SIGN_IN_WITH_GOOGLE(null);
+        RESET_PASSWORD(Duration.ofHours(1));
 
         private final Duration ttl;
 

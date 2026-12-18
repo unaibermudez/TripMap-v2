@@ -22,7 +22,11 @@ class AccountEmails implements JobHandler {
 
     static final String JOB_TYPE = "identity.email";
 
-    record EmailJob(UUID userId, EmailTokens.Purpose purpose) {
+    /**
+     * Con {@code signInWithGoogle} es el aviso de que la cuenta entra con Google, sin token ni
+     * propósito. Los trabajos ya encolados no traen el campo: se leen como correos con token.
+     */
+    record EmailJob(UUID userId, EmailTokens.Purpose purpose, boolean signInWithGoogle) {
     }
 
     private record Email(String to, String token) {
@@ -51,7 +55,12 @@ class AccountEmails implements JobHandler {
 
     /** Encola, en la transacción en curso, un correo para el usuario. */
     void enqueue(UUID userId, EmailTokens.Purpose purpose) {
-        queue.enqueueIfAbsent(JOB_TYPE, new EmailJob(userId, purpose));
+        queue.enqueueIfAbsent(JOB_TYPE, new EmailJob(userId, purpose, false));
+    }
+
+    /** Encola, en la transacción en curso, el aviso de que la cuenta entra con Google. */
+    void enqueueSignInWithGoogle(UUID userId) {
+        queue.enqueueIfAbsent(JOB_TYPE, new EmailJob(userId, null, true));
     }
 
     @Override
@@ -62,10 +71,13 @@ class AccountEmails implements JobHandler {
     @Override
     public void handle(String payload) {
         EmailJob job = json.readValue(payload, EmailJob.class);
+        if (job.signInWithGoogle()) {
+            handleSignInWithGoogle(job.userId());
+            return;
+        }
         Email email = tx.execute(status -> users.findById(job.userId())
                 .filter(user -> stillNeeded(user, job.purpose()))
-                .map(user -> new Email(user.getEmail(), job.purpose() == EmailTokens.Purpose.SIGN_IN_WITH_GOOGLE ? null
-                        : tokens.issue(user.getId(), job.purpose())))
+                .map(user -> new Email(user.getEmail(), tokens.issue(user.getId(), job.purpose())))
                 .orElse(null));
         if (email == null) {
             return;
@@ -75,22 +87,29 @@ class AccountEmails implements JobHandler {
                     link("/verificar-email", email.token()));
             case RESET_PASSWORD -> mailer.send(email.to(), "Restablece tu contraseña de TripMap",
                     link("/restablecer", email.token()));
-            case SIGN_IN_WITH_GOOGLE -> mailer.send(email.to(),
-                    "Tu cuenta de TripMap entra con Google",
+        }
+    }
+
+    /** Sin token: la cuenta solo entra con Google, y a eso se limita el correo. */
+    private void handleSignInWithGoogle(UUID userId) {
+        String to = tx.execute(status -> users.findById(userId)
+                .filter(user -> !user.isDisabled() && user.getPasswordHash() == null
+                        && identities.existsByUserIdAndProvider(user.getId(), UserIdentity.Provider.GOOGLE))
+                .map(AppUser::getEmail).orElse(null));
+        if (to != null) {
+            mailer.send(to, "Tu cuenta de TripMap entra con Google",
                     UriComponentsBuilder.fromUri(properties.webBaseUrl()).path("/login").build().encode().toUri());
         }
     }
 
     /** Entre que se encola y se envía, la cuenta puede haberse verificado, desactivado o quedado sin contraseña. */
-    private boolean stillNeeded(AppUser user, EmailTokens.Purpose purpose) {
+    private static boolean stillNeeded(AppUser user, EmailTokens.Purpose purpose) {
         if (user.isDisabled()) {
             return false;
         }
         return switch (purpose) {
             case VERIFY_EMAIL -> user.getEmailVerifiedAt() == null;
             case RESET_PASSWORD -> user.getPasswordHash() != null;
-            case SIGN_IN_WITH_GOOGLE -> user.getPasswordHash() == null
-                    && identities.existsByUserIdAndProvider(user.getId(), UserIdentity.Provider.GOOGLE);
         };
     }
 

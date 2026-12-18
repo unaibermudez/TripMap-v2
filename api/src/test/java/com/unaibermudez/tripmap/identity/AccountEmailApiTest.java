@@ -285,7 +285,7 @@ class AccountEmailApiTest {
         assertThat(requestReset(email)).hasStatus(HttpStatus.ACCEPTED);
 
         assertThat(pendingJobs(email)).extracting(job -> (String) job.get("payload"))
-                .singleElement().asString().contains("SIGN_IN_WITH_GOOGLE");
+                .singleElement().asString().contains("\"signInWithGoogle\": true");
         URI link = deliver(email);
         assertThat(link.toString()).isEqualTo("https://tripmap.example/login");
         verify(mailer).send(eq(email), eq("Tu cuenta de TripMap entra con Google"), eq(link));
@@ -338,8 +338,11 @@ class AccountEmailApiTest {
         MvcTestResult withPassword = requestReset(register());
         MvcTestResult google = requestReset(googleAccount());
         MvcTestResult missing = requestReset("nadie-" + UUID.randomUUID() + "@example.com");
+        String disabledEmail = register();
+        jdbc.update("UPDATE app_user SET disabled_at = now() WHERE email = ?", disabledEmail);
+        MvcTestResult disabled = requestReset(disabledEmail);
 
-        for (MvcTestResult result : List.of(google, missing)) {
+        for (MvcTestResult result : List.of(google, missing, disabled)) {
             assertThat(result).hasStatus(withPassword.getResponse().getStatus());
             assertThat(result.getResponse().getContentAsString())
                     .isEqualTo(withPassword.getResponse().getContentAsString());

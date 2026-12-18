@@ -149,7 +149,7 @@ export interface paths {
         put?: never;
         /**
          * Pide el correo para restablecer la contraseña
-         * @description Responde 202 exista o no la cuenta, para no revelar qué emails tienen una. Si existe y tiene contraseña, le llega un enlace (`/restablecer?token=`) que caduca en una hora.
+         * @description Responde 202 exista o no la cuenta, para no revelar qué emails tienen una. Si existe y tiene contraseña, le llega un enlace (`/restablecer?token=`) que caduca en una hora. Si solo entra con Google, le llega un aviso para entrar con Google, sin enlace de restablecimiento.
          */
         post: operations["requestPasswordReset"];
         delete?: never;
