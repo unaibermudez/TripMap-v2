@@ -4,7 +4,8 @@ import { api } from '@/api/client';
 import type { components } from '@/api/schema';
 import { FormError } from '@/components/Field';
 import { LoadingPage } from '@/components/MessagePage';
-import { buttonClass, PageShell } from '@/components/SiteHeader';
+import { Button } from '@/components/Button';
+import { PageShell } from '@/components/SiteHeader';
 import { publishedTripLine, userAction } from '@/lib/admin';
 import { useAuth } from '@/lib/auth';
 import { parseProblem, problemMessage } from '@/lib/problem';
@@ -49,9 +50,9 @@ function PublishedTrips({ onError }: { onError: (message: string | null) => void
               <span className="text-title">{trip.title}</span>
               <span className="text-sm text-body">{publishedTripLine(trip)}</span>
             </span>
-            <button type="button" className={buttonClass} aria-label={`Despublicar ${trip.title}`} onClick={() => void unpublish(trip.id)}>
+            <Button type="button" aria-label={`Despublicar ${trip.title}`} onClick={() => void unpublish(trip.id)}>
               Despublicar
-            </button>
+            </Button>
           </li>
         ))}
       </ul>
@@ -99,9 +100,9 @@ function Users({ selfId, onError }: { selfId: string; onError: (message: string 
               </span>
             </span>
             {user.id === selfId ? null : (
-              <button type="button" className={buttonClass} aria-label={`${userAction(user).label} ${user.email}`} onClick={() => void change(user)}>
+              <Button type="button" aria-label={`${userAction(user).label} ${user.email}`} onClick={() => void change(user)}>
                 {userAction(user).label}
-              </button>
+              </Button>
             )}
           </li>
         ))}

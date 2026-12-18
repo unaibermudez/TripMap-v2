@@ -8,7 +8,7 @@ export function KindTag({ kind }: { kind: 'journey' | 'template' }) {
   return kind === 'journey' ? (
     <span className={`${tagClass} border-[#7fd1c4] text-[#7fd1c4]`}>Hecho</span>
   ) : (
-    <span className={`${tagClass} border-[#e8c37a] text-[#e8c37a]`}>Itinerario</span>
+    <span className={`${tagClass} border-warn text-warn`}>Itinerario</span>
   );
 }
 
@@ -43,7 +43,7 @@ export function CatalogCard({ entry, kind, onDuplicate }: { entry: CatalogEntry;
       <p className="mb-2 text-sm text-secondary">{entryWhen(entry)}</p>
       <Stats entry={entry} />
       {onDuplicate === undefined ? null : (
-        <button type="button" onClick={onDuplicate} className="mt-3 cursor-pointer self-start font-mono text-xs tracking-[0.1em] text-[#e8c37a] uppercase underline-offset-2 hover:underline">
+        <button type="button" onClick={onDuplicate} className="mt-3 cursor-pointer self-start font-mono text-xs tracking-[0.1em] text-warn uppercase underline-offset-2 hover:underline">
           Duplicar con mi fecha
         </button>
       )}

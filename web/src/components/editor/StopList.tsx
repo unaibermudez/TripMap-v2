@@ -1,6 +1,6 @@
 import { StopForm } from '@/components/editor/StopForm';
 import { useEditorStore, useEditorStoreApi } from '@/components/editor/EditorStoreProvider';
-import { buttonClass } from '@/components/SiteHeader';
+import { Button } from '@/components/Button';
 import type { StopErrors } from '@/lib/chapterErrors';
 
 interface StopListProps {
@@ -33,7 +33,7 @@ export function StopList({ chapterId, errors }: StopListProps) {
           const invalid = Object.keys(stopErrors).length > 0;
           const days = stop.dayEnd === null || stop.dayEnd === stop.dayStart ? `Día ${stop.dayStart}` : `Días ${stop.dayStart} a ${stop.dayEnd}`;
           return (
-            <li key={stop.id} className={`rounded-[3px] border ${invalid ? 'border-red-300' : 'border-hairline'}`}>
+            <li key={stop.id} className={`rounded-sm border ${invalid ? 'border-error' : 'border-hairline'}`}>
               <button
                 type="button"
                 className="flex w-full items-center gap-3 px-3 py-2 text-left text-ui hover:text-title"
@@ -45,7 +45,7 @@ export function StopList({ chapterId, errors }: StopListProps) {
                 <span className="grow truncate">{stop.name.trim() === '' ? 'Parada sin nombre' : stop.name}</span>
                 <span className="text-sm text-body">{days}</span>
                 {invalid ? (
-                  <span className="text-sm text-red-300">
+                  <span className="text-sm text-error">
                     <span aria-hidden="true">⚠</span>
                     <span className="sr-only">Tiene errores</span>
                   </span>
@@ -67,9 +67,9 @@ export function StopList({ chapterId, errors }: StopListProps) {
         })}
       </ol>
       <div>
-        <button type="button" className={buttonClass} onClick={() => addStop(chapterId)}>
+        <Button type="button" onClick={() => addStop(chapterId)}>
           Añadir parada
-        </button>
+        </Button>
       </div>
     </div>
   );

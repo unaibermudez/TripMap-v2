@@ -1,21 +1,21 @@
 import { useState, type ReactNode } from 'react';
 import { resendVerificationEmail } from '@/api/emailVerification';
 import { resendOutcome, type ResendOutcome } from '@/lib/emailVerification';
-import { buttonClass } from '@/components/SiteHeader';
+import { Button } from '@/components/Button';
 import { useAuth } from '@/lib/auth';
 
 type Tone = 'ok' | 'warn' | 'info';
 
 const TONE: Record<Tone, string> = {
-  ok: 'border-[#7fd1c4]',
-  warn: 'border-[#e8c37a]',
+  ok: 'border-ok',
+  warn: 'border-warn',
   info: 'border-hairline',
 };
 
 /** Aviso con título: verde «hecho», ámbar «ojo» o neutro. */
 export function Notice({ tone, title, children }: { tone: Tone; title: string; children?: ReactNode }) {
   return (
-    <div role={tone === 'warn' ? 'alert' : 'status'} className={`flex flex-col gap-1.5 rounded-xl border bg-white/[0.04] p-3.5 text-sm text-body ${TONE[tone]}`}>
+    <div role={tone === 'warn' ? 'alert' : 'status'} className={`flex flex-col gap-1.5 rounded-lg border bg-white/[0.04] p-3.5 text-sm text-body ${TONE[tone]}`}>
       <span className="font-semibold text-title">{title}</span>
       {children}
     </div>
@@ -36,9 +36,9 @@ export function useResend(): { state: ResendState; resend: () => Promise<void> }
 
 export function ResendButton({ state, onResend }: { state: ResendState; onResend: () => void }) {
   return (
-    <button type="button" className={buttonClass} disabled={state === 'sending' || state === 'sent'} onClick={onResend}>
+    <Button type="button" disabled={state === 'sending' || state === 'sent'} onClick={onResend}>
       Reenviar correo
-    </button>
+    </Button>
   );
 }
 
@@ -67,7 +67,7 @@ export function VerifyNotice({ title }: { title: string }) {
       <span>
         Te enviamos un correo a <b className="font-medium text-ui">{email ?? 'tu cuenta'}</b>. Ábrelo en este navegador y vuelve.
       </span>
-      {state === 'error' ? <span className="text-red-300">No se ha podido reenviar el correo. Inténtalo de nuevo.</span> : null}
+      {state === 'error' ? <span className="text-error">No se ha podido reenviar el correo. Inténtalo de nuevo.</span> : null}
       <div>
         <ResendButton state={state} onResend={() => void resend()} />
       </div>
@@ -81,7 +81,7 @@ export function VerifyStrip() {
   const { state, resend } = useResend();
   if (!show) return null;
   return (
-    <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#e8c37a] bg-white/[0.04] p-3.5 text-sm text-body">
+    <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-warn bg-white/[0.04] p-3.5 text-sm text-body">
       <span>
         {state === 'sent'
           ? 'Te hemos enviado otro correo. Revisa también el correo no deseado.'

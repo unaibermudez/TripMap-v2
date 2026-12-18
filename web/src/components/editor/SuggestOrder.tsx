@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { fetchSuggestedOrder } from '@/api/itinerary';
 import { useEditorStore, useEditorStoreApi } from '@/components/editor/EditorStoreProvider';
-import { buttonClass } from '@/components/SiteHeader';
+import { Button } from '@/components/Button';
 import { savedMeters, suggestionMessage, type SuggestedOrder } from '@/lib/suggestedOrder';
 
 type Result = ({ kind: 'loading' } | { kind: 'failed' } | { kind: 'done'; order: SuggestedOrder }) & {
@@ -32,9 +32,9 @@ export function SuggestOrder({ tripId }: { tripId: string }) {
 
   return (
     <div className="flex flex-wrap items-center gap-3">
-      <button type="button" className={buttonClass} disabled={dirty || shown?.kind === 'loading'} onClick={() => void suggest()}>
+      <Button type="button" disabled={dirty || shown?.kind === 'loading'} onClick={() => void suggest()}>
         Sugerir orden
-      </button>
+      </Button>
       {dirty ? <p className="text-sm text-body">Guarda los cambios para sugerir un orden.</p> : null}
       {shown?.kind === 'loading' ? (
         <p role="status" className="text-sm text-body">
@@ -42,7 +42,7 @@ export function SuggestOrder({ tripId }: { tripId: string }) {
         </p>
       ) : null}
       {shown?.kind === 'failed' ? (
-        <p role="alert" className="text-sm text-red-300">
+        <p role="alert" className="text-sm text-error">
           No se ha podido calcular el orden.
         </p>
       ) : null}
@@ -52,9 +52,9 @@ export function SuggestOrder({ tripId }: { tripId: string }) {
             {suggestionMessage(shown.order)}
           </p>
           {savedMeters(shown.order) === null ? null : (
-            <button type="button" className={buttonClass} onClick={() => apply(shown.order)}>
+            <Button type="button" onClick={() => apply(shown.order)}>
               Aplicar
-            </button>
+            </Button>
           )}
         </>
       ) : null}

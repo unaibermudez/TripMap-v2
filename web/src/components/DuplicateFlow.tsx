@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'rea
 import { useLocation, useNavigate } from 'react-router';
 import { api, type TripView } from '@/api/client';
 import { Field, FormError } from '@/components/Field';
-import { buttonClass } from '@/components/SiteHeader';
+import { Button } from '@/components/Button';
 import { initAuth, useAuth } from '@/lib/auth';
 import { chapterSchedule, isIsoDate, toRequest, tripSchedule, validateDuplicate } from '@/lib/duplicate';
 import { parseProblem, problemMessage } from '@/lib/problem';
@@ -122,7 +122,7 @@ function DuplicateContent({ slug, onClose }: { slug: string; onClose: () => void
       <div className="flex flex-col gap-4 p-6">
         <p role="alert" className="text-body">No se ha podido leer el itinerario.</p>
         <div className="flex justify-end">
-          <button type="button" className={buttonClass} onClick={onClose}>Cerrar</button>
+          <Button type="button" onClick={onClose}>Cerrar</Button>
         </div>
       </div>
     );
@@ -134,7 +134,7 @@ function DuplicateContent({ slug, onClose }: { slug: string; onClose: () => void
       <div className="flex flex-col gap-4 p-6">
         <p role="alert" className="text-body">Este viaje no es una plantilla: solo se pueden duplicar los itinerarios.</p>
         <div className="flex justify-end">
-          <button type="button" className={buttonClass} onClick={onClose}>Cerrar</button>
+          <Button type="button" onClick={onClose}>Cerrar</Button>
         </div>
       </div>
     );
@@ -153,7 +153,7 @@ function DuplicateContent({ slug, onClose }: { slug: string; onClose: () => void
       <Field label="Nombre del viaje" required maxLength={200} value={title} onChange={(e) => setTitle(e.target.value)} error={fields['title']} />
       <Field label="Día 1" type="date" required value={startDate} onChange={(e) => setStartDate(e.target.value)} error={fields['startDate']} />
 
-      <div aria-live="polite" className="rounded-xl border border-hairline bg-white/[0.03] px-4 py-1">
+      <div aria-live="polite" className="rounded-lg border border-hairline bg-white/[0.03] px-4 py-1">
         {dated && total !== null ? (
           <ul className="divide-y divide-hairline text-sm">
             {chapterSchedule(chapters, startDate).map((chapter) => (
@@ -176,12 +176,12 @@ function DuplicateContent({ slug, onClose }: { slug: string; onClose: () => void
 
       <FormError message={error} />
       <div className="flex justify-end gap-2">
-        <button type="button" className={buttonClass} onClick={onClose}>
+        <Button type="button" onClick={onClose}>
           Cancelar
-        </button>
-        <button type="submit" className="cursor-pointer rounded-[3px] bg-title px-4 py-2.5 font-mono text-xs tracking-[0.12em] text-basalt uppercase hover:bg-white disabled:opacity-50" disabled={busy}>
+        </Button>
+        <Button variant="primary" type="submit" disabled={busy}>
           Crear mi viaje
-        </button>
+        </Button>
       </div>
     </form>
   );

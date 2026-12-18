@@ -4,7 +4,8 @@ import { tripApi } from '@/api/trip';
 import { VerifyNotice } from '@/components/EmailVerification';
 import { FormError } from '@/components/Field';
 import { useEditorStore, useEditorStoreApi } from '@/components/editor/EditorStoreProvider';
-import { buttonClass, inputClass } from '@/components/SiteHeader';
+import { Button } from '@/components/Button';
+import { inputClass } from '@/components/SiteHeader';
 import {
   EXPIRY_OPTIONS,
   VISIBILITY_OPTIONS,
@@ -148,7 +149,7 @@ function ShareContent({ trip, onClose, onTripChange }: Omit<ShareDialogProps, 'o
         {VISIBILITY_OPTIONS.map((option) => (
           <label
             key={option.value}
-            className="flex cursor-pointer items-start gap-3 rounded-xl border border-hairline px-3.5 py-3 has-[:checked]:border-[#7fd1c4] has-[:checked]:bg-white/[0.04]"
+            className="flex cursor-pointer items-start gap-3 rounded-lg border border-hairline px-3.5 py-3 has-[:checked]:border-accent has-[:checked]:bg-white/[0.04]"
           >
             <input
               type="radio"
@@ -156,7 +157,7 @@ function ShareContent({ trip, onClose, onTripChange }: Omit<ShareDialogProps, 'o
               value={option.value}
               checked={trip.visibility === option.value}
               onChange={() => void chooseVisibility(option.value)}
-              className="mt-1 accent-[#7fd1c4]"
+              className="mt-1 accent-accent"
             />
             <span className="flex flex-col">
               <span className="font-semibold text-title">{option.label}</span>
@@ -168,7 +169,7 @@ function ShareContent({ trip, onClose, onTripChange }: Omit<ShareDialogProps, 'o
       <FormError message={tripStatus === 'invalid' || tripStatus === 'failed' ? tripMessage : null} />
       {tripStatus === 'unverified' ? <VerifyNotice title="Verifica tu email para publicar" /> : null}
       {tripStatus === 'conflict' ? (
-        <p role="alert" className="text-sm text-red-300">
+        <p role="alert" className="text-sm text-error">
           Alguien ha cambiado el viaje. Se ha leído su versión actual; vuelve a elegir.
         </p>
       ) : null}
@@ -178,8 +179,8 @@ function ShareContent({ trip, onClose, onTripChange }: Omit<ShareDialogProps, 'o
         {notice === null ? null : <p className="text-sm text-secondary">{notice}</p>}
 
         {url === null ? null : (
-          <div role="status" className="rounded-xl border border-[#7fd1c4] bg-white/[0.04] p-3.5">
-            <p className="mb-2 text-sm text-[#e8c37a]">Cópialo ahora. Por seguridad no se vuelve a mostrar.</p>
+          <div role="status" className="rounded-lg border border-accent bg-white/[0.04] p-3.5">
+            <p className="mb-2 text-sm text-warn">Cópialo ahora. Por seguridad no se vuelve a mostrar.</p>
             <div className="flex gap-2">
               <input
                 readOnly
@@ -188,9 +189,9 @@ function ShareContent({ trip, onClose, onTripChange }: Omit<ShareDialogProps, 'o
                 onFocus={(event) => event.currentTarget.select()}
                 className={`${inputClass} min-w-0 flex-1 font-mono text-xs`}
               />
-              <button type="button" className={buttonClass} onClick={() => void copy(url)}>
+              <Button type="button" onClick={() => void copy(url)}>
                 {copied ? 'Copiado' : 'Copiar'}
-              </button>
+              </Button>
             </div>
           </div>
         )}
@@ -202,7 +203,7 @@ function ShareContent({ trip, onClose, onTripChange }: Omit<ShareDialogProps, 'o
         ) : (
           <ul className="flex flex-col gap-2">
             {list.map((link) => (
-              <li key={link.id} className="flex items-center justify-between gap-3 rounded-xl border border-hairline px-3.5 py-2.5">
+              <li key={link.id} className="flex items-center justify-between gap-3 rounded-lg border border-hairline px-3.5 py-2.5">
                 <div className={link.status === 'ACTIVE' ? '' : 'text-muted'}>
                   <p className="text-sm text-title">
                     <span className="mr-2 font-mono text-[11px] tracking-[0.06em] uppercase">{statusLabel(link.status)}</span>
@@ -211,9 +212,9 @@ function ShareContent({ trip, onClose, onTripChange }: Omit<ShareDialogProps, 'o
                   <p className="text-xs text-secondary">{linkDetail(link, now)}</p>
                 </div>
                 {link.status === 'ACTIVE' ? (
-                  <button type="button" className={buttonClass} disabled={working} onClick={() => void revokeLink(link.id)}>
+                  <Button size="sm" variant="danger" type="button" disabled={working} onClick={() => void revokeLink(link.id)}>
                     Revocar
-                  </button>
+                  </Button>
                 ) : null}
               </li>
             ))}
@@ -231,17 +232,17 @@ function ShareContent({ trip, onClose, onTripChange }: Omit<ShareDialogProps, 'o
               </option>
             ))}
           </select>
-          <button type="button" className={buttonClass} disabled={working || savingTrip} onClick={() => void createLink()}>
+          <Button variant="primary" type="button" disabled={working || savingTrip} onClick={() => void createLink()}>
             Crear enlace
-          </button>
+          </Button>
         </div>
         <FormError message={error} />
       </section>
 
       <div className="flex justify-end">
-        <button type="button" className={buttonClass} onClick={onClose}>
+        <Button type="button" onClick={onClose}>
           Cerrar
-        </button>
+        </Button>
       </div>
     </div>
   );

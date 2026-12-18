@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Field } from '@/components/Field';
 import { useEditorStore, useEditorStoreApi } from '@/components/editor/EditorStoreProvider';
-import { linkClass } from '@/components/SiteHeader';
+import { Button } from '@/components/Button';
 import { StopList } from '@/components/editor/StopList';
 import type { ChapterErrors, StopErrors } from '@/lib/chapterErrors';
 
@@ -30,21 +30,20 @@ export function ChapterForm({ chapterId, index, count, errors, stopErrors }: Cha
           Capítulo {number}
         </h3>
         <div className="flex items-center gap-3">
-          <button type="button" className={`${linkClass} disabled:opacity-40`} disabled={index === 0} onClick={() => moveChapter(chapterId, 'up')} aria-label={`Subir el capítulo ${number}`}>
+          <Button size="sm" variant="ghost" type="button" disabled={index === 0} onClick={() => moveChapter(chapterId, 'up')} aria-label={`Subir el capítulo ${number}`}>
             Subir
-          </button>
-          <button type="button" className={`${linkClass} disabled:opacity-40`} disabled={index === count - 1} onClick={() => moveChapter(chapterId, 'down')} aria-label={`Bajar el capítulo ${number}`}>
+          </Button>
+          <Button size="sm" variant="ghost" type="button" disabled={index === count - 1} onClick={() => moveChapter(chapterId, 'down')} aria-label={`Bajar el capítulo ${number}`}>
             Bajar
-          </button>
+          </Button>
           {confirming ? null : (
-            <button
+            <Button size="sm" variant="danger"
               type="button"
-              className={linkClass}
               aria-label={`Borrar el capítulo ${number}`}
               onClick={() => (chapter.stops.length > 0 ? setConfirming(true) : removeChapter(chapterId))}
             >
               Borrar
-            </button>
+            </Button>
           )}
         </div>
       </div>
@@ -53,12 +52,12 @@ export function ChapterForm({ chapterId, index, count, errors, stopErrors }: Cha
           <span className="text-sm text-body">
             ¿Borrar este capítulo y sus {chapter.stops.length} {chapter.stops.length === 1 ? 'parada' : 'paradas'}?
           </span>
-          <button type="button" className={linkClass} onClick={() => removeChapter(chapterId)}>
+          <Button size="sm" variant="danger" type="button" onClick={() => removeChapter(chapterId)}>
             Sí, borrar
-          </button>
-          <button type="button" className={linkClass} onClick={() => setConfirming(false)}>
+          </Button>
+          <Button size="sm" variant="ghost" type="button" onClick={() => setConfirming(false)}>
             No
-          </button>
+          </Button>
         </div>
       ) : null}
       <Field label="Título del capítulo" required value={chapter.title} onChange={(e) => updateChapter(chapterId, { title: e.target.value })} onBlur={() => touch(chapterId, 'title')} error={errors.title} />
@@ -75,19 +74,19 @@ export function ChapterForm({ chapterId, index, count, errors, stopErrors }: Cha
         <input
           id={`chapter-color-${chapterId}`}
           type="color"
-          className="h-10 w-16 cursor-pointer rounded-[3px] border border-hairline bg-plate"
+          className="h-10 w-16 cursor-pointer rounded-sm border border-hairline bg-plate"
           value={chapter.color}
           onChange={(e) => updateChapter(chapterId, { color: e.target.value })}
           aria-invalid={errors.color === undefined ? undefined : true}
         />
-        {errors.color === undefined ? null : <p className="text-sm text-red-300">{errors.color}</p>}
+        {errors.color === undefined ? null : <p className="text-sm text-error">{errors.color}</p>}
       </div>
       <div data-testid="chapter-stops-slot">
-        {errors.stops === undefined ? null : <p className="text-sm text-red-300">{errors.stops}</p>}
+        {errors.stops === undefined ? null : <p className="text-sm text-error">{errors.stops}</p>}
         <StopList chapterId={chapterId} errors={stopErrors} />
       </div>
       {errors.general === undefined ? null : (
-        <p role="alert" className="text-sm text-red-300">
+        <p role="alert" className="text-sm text-error">
           {errors.general}
         </p>
       )}

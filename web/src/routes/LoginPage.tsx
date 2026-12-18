@@ -3,7 +3,9 @@ import { Link, Navigate, useNavigate, useSearchParams } from 'react-router';
 import { api } from '@/api/client';
 import { Notice } from '@/components/EmailVerification';
 import { Field, FormError } from '@/components/Field';
-import { buttonClass, PageShell } from '@/components/SiteHeader';
+import { Button } from '@/components/Button';
+import { PageShell } from '@/components/SiteHeader';
+import { buttonClasses } from '@/lib/buttonClass';
 import { login, useAuth } from '@/lib/auth';
 import { loadPendingToken } from '@/lib/emailVerification';
 import { oauthErrorMessage, parseProblem, problemMessage, safeNext } from '@/lib/problem';
@@ -83,13 +85,13 @@ export function LoginPage() {
             </Link>
           </p>
           <FormError message={error} />
-          <button type="submit" className={buttonClass} disabled={busy}>
+          <Button variant="primary" type="submit" disabled={busy}>
             Entrar
-          </button>
+          </Button>
         </form>
         {google ? (
           // Navegación completa: el flujo OIDC redirige entre dominios y termina en /auth/callback.
-          <a href="/oauth2/authorization/google" className={`${buttonClass} text-center`}>
+          <a href="/oauth2/authorization/google" className={buttonClasses('secondary')}>
             Entrar con Google
           </a>
         ) : null}

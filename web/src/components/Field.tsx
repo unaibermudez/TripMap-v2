@@ -21,7 +21,7 @@ export function Field({ label, error, ...input }: FieldProps) {
         aria-describedby={error === undefined ? undefined : errorId}
         {...input}
       />
-      <p id={errorId} aria-live="polite" className="min-h-0 text-sm text-red-300">
+      <p id={errorId} aria-live="polite" className="min-h-0 text-sm text-error">
         {error}
       </p>
     </div>
@@ -31,7 +31,7 @@ export function Field({ label, error, ...input }: FieldProps) {
 /** Error general de un formulario: `role="alert"` lo anuncia al aparecer. */
 export function FormError({ message }: { message: string | null }) {
   return message === null ? null : (
-    <p role="alert" className="text-sm text-red-300">
+    <p role="alert" className="text-sm text-error">
       {message}
     </p>
   );

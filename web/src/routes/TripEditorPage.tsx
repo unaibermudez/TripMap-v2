@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { data, isRouteErrorResponse, Link, redirect, useLoaderData, useParams, useRouteError, type LoaderFunctionArgs } from 'react-router';
+import { data, isRouteErrorResponse, redirect, useLoaderData, useParams, useRouteError, type LoaderFunctionArgs } from 'react-router';
 import { api } from '@/api/client';
 import { itineraryApi } from '@/api/itinerary';
 import { ChapterList } from '@/components/editor/ChapterList';
@@ -9,7 +9,8 @@ import { LeaveGuard, SaveControls } from '@/components/editor/SaveControls';
 import { ShareDialog } from '@/components/editor/ShareDialog';
 import { TripForm } from '@/components/editor/TripForm';
 import { MessagePage } from '@/components/MessagePage';
-import { SiteHeader, linkClass } from '@/components/SiteHeader';
+import { Button, ButtonLink } from '@/components/Button';
+import { SiteHeader } from '@/components/SiteHeader';
 import { visibilityLabel } from '@/lib/tripList';
 import { initAuth, useAuth } from '@/lib/auth';
 import { legsFromGeometry, type Leg } from '@/lib/distances';
@@ -67,19 +68,19 @@ export function TripEditorPage() {
         <SiteHeader />
         <header className="flex flex-wrap items-center justify-between gap-3 border-b border-hairline px-6 py-3">
           <div className="flex flex-col gap-1">
-            <Link to="/mis-viajes" className={linkClass}>
+            <ButtonLink variant="ghost" size="sm" to="/mis-viajes">
               Volver a Mis viajes
-            </Link>
+            </ButtonLink>
             <h1 className="font-serif text-2xl font-medium text-title">{current.title}</h1>
           </div>
           <div className="flex flex-wrap items-center gap-4">
             {/* Con cambios sin guardar, LeaveGuard pregunta antes de salir. */}
-            <Link to={`/mis-viajes/${id}/ver`} className={linkClass}>
+            <ButtonLink variant="ghost" size="sm" to={`/mis-viajes/${id}/ver`}>
               Ver en el visor
-            </Link>
-            <button type="button" className={linkClass} onClick={() => setSharing(true)}>
+            </ButtonLink>
+            <Button size="sm" variant="secondary" type="button" onClick={() => setSharing(true)}>
               Compartir <span className="text-muted">· {visibilityLabel(current.visibility)}</span>
-            </button>
+            </Button>
             <SaveControls api={itinerary} />
           </div>
         </header>

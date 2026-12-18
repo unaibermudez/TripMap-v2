@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { Field, FormError } from '@/components/Field';
-import { buttonClass, PageShell } from '@/components/SiteHeader';
+import { Button } from '@/components/Button';
+import { PageShell } from '@/components/SiteHeader';
 import { login, register } from '@/lib/auth';
 import { parseProblem, problemMessage } from '@/lib/problem';
 
@@ -78,9 +79,9 @@ export function RegisterPage() {
               error={fields['password']}
             />
             <FormError message={error} />
-            <button type="submit" className={buttonClass} disabled={busy}>
+            <Button variant="primary" type="submit" disabled={busy}>
               Crear cuenta
-            </button>
+            </Button>
           </form>
         )}
         <p className="text-sm text-body">
