@@ -62,9 +62,13 @@ export function Dialog({ open, onClose, title, description, actions, size = 'md'
         event.preventDefault();
         onClose?.();
       }}
-      // Un cierre nativo que el dueño no ha pedido (Chrome cierra a la segunda Escape) se le comunica.
+      // Un cierre nativo que el dueño no ha pedido (Chrome cierra a la segunda Escape) se le comunica o se deshace.
       onClose={(event) => {
-        if (open && !event.currentTarget.open) onClose?.();
+        const dialog = event.currentTarget;
+        if (!open || dialog.open) return;
+        // Sin `onClose` el diálogo es obligatorio: se reabre si el navegador lo cierra.
+        if (onClose === undefined) dialog.showModal();
+        else onClose();
       }}
       className={`m-auto max-h-[calc(100dvh-2rem)] max-w-none flex-col rounded-lg border border-line bg-raised p-0 text-ui shadow-[0_30px_80px_rgb(0_0_0/0.55)] backdrop:bg-[rgb(6_10_12/0.72)] open:flex ${WIDTH[size]}`}
     >

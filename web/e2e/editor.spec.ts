@@ -165,6 +165,20 @@ test.describe('guardar el itinerario', () => {
     expect(server.puts[1]?.body.chapters[1]?.stops[1]?.name).toBe('Hofn');
   });
 
+  test('el diálogo de conflicto es obligatorio: Escape, aunque se pulse dos veces, no lo cierra', async ({ page }) => {
+    await mockApi(page, ['conflict']);
+    await page.goto('/mis-viajes/t1/editar');
+    await renameStop(page, 'Höfn', 'Hofn');
+    await page.getByRole('button', { name: 'Guardar', exact: true }).click();
+    const dialog = page.getByRole('alertdialog', { name: 'Alguien ha guardado otra versión' });
+    await expect(dialog).toBeVisible();
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByRole('button', { name: 'Recargar la versión guardada' })).toBeVisible();
+  });
+
   test('un 412 permite recargar la versión guardada y descartar lo mío', async ({ page }) => {
     await mockApi(page, ['conflict']);
     await page.goto('/mis-viajes/t1/editar');
