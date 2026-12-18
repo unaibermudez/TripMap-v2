@@ -35,9 +35,11 @@ class MeController {
     private final AuthService auth;
     private final RateLimiter limiter;
     private final RateLimitProperties rateLimit;
+    private final MailProperties mail;
 
     MeController(AppUserRepository users, AccountService accounts, AuthService auth, RateLimiter limiter,
-            RateLimitProperties rateLimit) {
+            RateLimitProperties rateLimit, MailProperties mail) {
+        this.mail = mail;
         this.users = users;
         this.accounts = accounts;
         this.auth = auth;
@@ -57,7 +59,7 @@ class MeController {
         AppUser user = users.findById(CurrentUser.id())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "La cuenta ya no existe"));
         return new MeView(user.getId(), user.getEmail(), List.of(user.getRole().name()),
-                user.getEmailVerifiedAt() != null);
+                user.getEmailVerifiedAt() != null, mail.requireVerifiedEmail());
     }
 
     @PostMapping("/api/v1/me/verify-email")
@@ -121,6 +123,9 @@ class MeController {
             @Schema(requiredMode = RequiredMode.REQUIRED) UUID id,
             @Schema(requiredMode = RequiredMode.REQUIRED) String email,
             @Schema(requiredMode = RequiredMode.REQUIRED, example = "[\"USER\"]") List<String> roles,
-            @Schema(requiredMode = RequiredMode.REQUIRED) boolean emailVerified) {
+            @Schema(requiredMode = RequiredMode.REQUIRED) boolean emailVerified,
+            @Schema(requiredMode = RequiredMode.REQUIRED,
+                    description = "Si publicar y subir fotos exigen el email verificado (403 `email-not-verified`).")
+            boolean emailVerificationRequired) {
     }
 }

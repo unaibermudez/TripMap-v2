@@ -26,14 +26,14 @@ class MailerTest {
 
     @Test
     void withoutLogLinksOnlyTheRecipientAndSubjectAreLogged(CapturedOutput output) {
-        mailer(false, new MockEnvironment()).send("ana@example.com", "Restablece tu contraseña", LINK);
+        mailer(false, new MockEnvironment()).send("ana@example.com", MailMessage.resetPassword(LINK));
 
-        assertThat(output).contains("ana@example.com", "Restablece tu contraseña").doesNotContain(TOKEN);
+        assertThat(output).contains("ana@example.com", "Cambia tu contraseña de TripMap").doesNotContain(TOKEN);
     }
 
     @Test
     void withLogLinksTheLinkIsLoggedToo(CapturedOutput output) {
-        mailer(true, new MockEnvironment()).send("ana@example.com", "Restablece tu contraseña", LINK);
+        mailer(true, new MockEnvironment()).send("ana@example.com", MailMessage.resetPassword(LINK));
 
         assertThat(output).contains(LINK.toString());
     }
@@ -63,7 +63,7 @@ class MailerTest {
         assertThat(binder.bind("tripmap.mail.require-verified-email", Boolean.class).get()).isFalse();
 
         MailProperties properties = binder.bind("tripmap.mail", MailProperties.class).get();
-        new Mailer(properties, environment).send("ana@example.com", "Restablece tu contraseña", LINK);
+        new Mailer(properties, environment).send("ana@example.com", MailMessage.resetPassword(LINK));
         assertThat(output).contains("ana@example.com").doesNotContain(TOKEN);
     }
 

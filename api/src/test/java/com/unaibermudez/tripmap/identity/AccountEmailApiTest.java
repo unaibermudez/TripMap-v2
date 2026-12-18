@@ -1,7 +1,6 @@
 package com.unaibermudez.tripmap.identity;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.never;
@@ -275,7 +274,7 @@ class AccountEmailApiTest {
         // La cuenta que existe tiene su correo en la cola, además del de verificación del alta.
         assertThat(pendingJobs(email)).extracting(job -> (String) job.get("payload"))
                 .filteredOn(payload -> payload.contains("RESET_PASSWORD")).hasSize(1);
-        verify(mailer, never()).send(eq(unknown), anyString(), org.mockito.ArgumentMatchers.any());
+        verify(mailer, never()).send(eq(unknown), org.mockito.ArgumentMatchers.any());
     }
 
     @Test
@@ -288,7 +287,7 @@ class AccountEmailApiTest {
                 .singleElement().asString().contains("\"signInWithGoogle\": true");
         URI link = deliver(email);
         assertThat(link.toString()).isEqualTo("https://tripmap.example/login");
-        verify(mailer).send(eq(email), eq("Tu cuenta de TripMap entra con Google"), eq(link));
+        verify(mailer).send(eq(email), org.mockito.ArgumentMatchers.argThat(m -> m.subject().equals("Tu cuenta de TripMap entra con Google") && m.link().equals(link)));
         assertThat(jdbc.queryForObject("""
                 SELECT count(*) FROM email_token t JOIN app_user u ON u.id = t.user_id WHERE u.email = ?""",
                 Integer.class, email)).isZero();
@@ -330,7 +329,7 @@ class AccountEmailApiTest {
             emails.handle((String) job.get("payload"));
         }
 
-        verify(mailer, never()).send(eq(email), anyString(), org.mockito.ArgumentMatchers.any());
+        verify(mailer, never()).send(eq(email), org.mockito.ArgumentMatchers.any());
     }
 
     @Test
@@ -358,10 +357,10 @@ class AccountEmailApiTest {
         emails.handle("{\"userId\":\"" + id + "\",\"purpose\":\"VERIFY_EMAIL\"}");
         emails.handle("{\"userId\":\"" + id + "\",\"purpose\":\"RESET_PASSWORD\"}");
 
-        verify(mailer).send(eq(email), eq("Confirma tu email en TripMap"),
-                org.mockito.ArgumentMatchers.argThat(link -> link.getPath().equals("/verificar-email")));
-        verify(mailer).send(eq(email), eq("Restablece tu contraseña de TripMap"),
-                org.mockito.ArgumentMatchers.argThat(link -> link.getPath().equals("/restablecer")));
+        verify(mailer).send(eq(email), org.mockito.ArgumentMatchers.argThat(m -> m.subject().equals("Confirma tu email en TripMap")
+                && m.link().getPath().equals("/verificar-email")));
+        verify(mailer).send(eq(email), org.mockito.ArgumentMatchers.argThat(m -> m.subject().equals("Cambia tu contraseña de TripMap")
+                && m.link().getPath().equals("/restablecer")));
     }
 
     @Test
@@ -411,9 +410,9 @@ class AccountEmailApiTest {
             jdbc.update("DELETE FROM job WHERE id = ?", job.get("id"));
             emails.handle((String) job.get("payload"));
         }
-        ArgumentCaptor<URI> link = ArgumentCaptor.forClass(URI.class);
-        verify(mailer, atLeastOnce()).send(eq(email), anyString(), link.capture());
-        return link.getValue();
+        ArgumentCaptor<MailMessage> message = ArgumentCaptor.forClass(MailMessage.class);
+        verify(mailer, atLeastOnce()).send(eq(email), message.capture());
+        return message.getValue().link();
     }
 
     private List<Map<String, Object>> pendingJobs(String email) {

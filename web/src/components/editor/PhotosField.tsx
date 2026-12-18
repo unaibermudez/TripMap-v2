@@ -1,6 +1,7 @@
 import { useId, useRef, useState } from 'react';
 import { useParams } from 'react-router';
 import { uploadPhoto } from '@/api/photos';
+import { VerifyNotice } from '@/components/EmailVerification';
 import { useEditorStore, useEditorStoreApi } from '@/components/editor/EditorStoreProvider';
 import { inputClass, linkClass } from '@/components/SiteHeader';
 import { addPhoto, fileProblem, MAX_PHOTOS_PER_STOP, movePhoto, PHOTO_TYPES, removePhoto, setCaption, thumbSrc } from '@/lib/photos';
@@ -15,12 +16,14 @@ export function PhotosField({ stopId }: { stopId: string }) {
   const photos = useEditorStore((s) => s.draft.chapters.flatMap((c) => c.stops).find((x) => x.id === stopId)?.photos ?? []);
   const [uploading, setUploading] = useState<string | null>(null);
   const [problems, setProblems] = useState<string[]>([]);
+  const [unverified, setUnverified] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const uid = useId();
   const update = (next: typeof photos) => store.getState().updateStop(stopId, { photos: next });
 
   async function upload(files: File[]): Promise<void> {
     const failed: string[] = [];
+    setUnverified(false);
     let current = photos;
     for (const file of files) {
       const problem = fileProblem(file) ?? (current.length >= MAX_PHOTOS_PER_STOP ? `Una parada admite como máximo ${MAX_PHOTOS_PER_STOP} fotos.` : null);
@@ -34,6 +37,10 @@ export function PhotosField({ stopId }: { stopId: string }) {
         // Tras cada subida se lee el borrador de nuevo: el usuario puede haber tocado otra cosa.
         current = addPhoto(store.getState().draft.chapters.flatMap((c) => c.stops).find((x) => x.id === stopId)?.photos ?? current, result.photo);
         update(current);
+      } else if (result.unverified === true) {
+        // El resto de fotos fallaría igual: se para y se explica una sola vez.
+        setUnverified(true);
+        break;
       } else {
         failed.push(result.message);
       }
@@ -97,6 +104,7 @@ export function PhotosField({ stopId }: { stopId: string }) {
           </span>
         )}
       </div>
+      {unverified ? <VerifyNotice title="Verifica tu email para subir fotos" /> : null}
       {problems.length === 0 ? null : (
         <ul role="alert" className="text-sm text-red-300">
           {problems.map((problem) => (

@@ -90,10 +90,8 @@ class AccountEmails implements JobHandler {
             return;
         }
         switch (job.purpose()) {
-            case VERIFY_EMAIL -> mailer.send(email.to(), "Confirma tu email en TripMap",
-                    link("/verificar-email", email.token()));
-            case RESET_PASSWORD -> mailer.send(email.to(), "Restablece tu contraseña de TripMap",
-                    link("/restablecer", email.token()));
+            case VERIFY_EMAIL -> mailer.send(email.to(), MailMessage.verifyEmail(link("/verificar-email", email.token())));
+            case RESET_PASSWORD -> mailer.send(email.to(), MailMessage.resetPassword(link("/restablecer", email.token())));
         }
     }
 
@@ -104,8 +102,8 @@ class AccountEmails implements JobHandler {
                         && identities.existsByUserIdAndProvider(user.getId(), UserIdentity.Provider.GOOGLE))
                 .map(AppUser::getEmail).orElse(null));
         if (to != null) {
-            mailer.send(to, "Tu cuenta de TripMap entra con Google",
-                    UriComponentsBuilder.fromUri(properties.webBaseUrl()).path("/login").build().encode().toUri());
+            mailer.send(to, MailMessage.signInWithGoogle(
+                    UriComponentsBuilder.fromUri(properties.webBaseUrl()).path("/login").build().encode().toUri()));
         }
     }
 

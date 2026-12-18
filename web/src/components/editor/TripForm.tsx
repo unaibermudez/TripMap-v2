@@ -90,7 +90,7 @@ export function TripForm({ trip, onSaved }: TripFormProps) {
         </label>
         <Field label="Fecha de inicio (opcional)" type="date" value={values.startDate} onChange={(e) => set('startDate', e.target.value)} error={fields['startDate']} />
       </div>
-      <FormError message={tripStatus === 'invalid' || tripStatus === 'failed' ? message : null} />
+      <FormError message={tripStatus === 'invalid' || tripStatus === 'failed' || tripStatus === 'unverified' ? message : null} />
       {tripStatus === 'conflict' ? (
         <p role="alert" className="text-sm text-red-300">
           Alguien ha cambiado el viaje. Se ha leído su versión actual; revisa tus cambios y vuelve a guardar. El itinerario no se toca.

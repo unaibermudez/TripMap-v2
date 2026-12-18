@@ -893,6 +893,8 @@ export interface components {
         };
         MeView: {
             email: string;
+            /** @description Si publicar y subir fotos exigen el email verificado (403 `email-not-verified`). */
+            emailVerificationRequired: boolean;
             emailVerified: boolean;
             /** Format: uuid */
             id: string;

@@ -1,4 +1,5 @@
 import type { components } from '@/api/schema';
+import { isEmailNotVerified } from '@/lib/emailVerification';
 import { parseProblem, problemMessage } from '@/lib/problem';
 import type { TripKind, TripVisibility } from '@/lib/tripList';
 
@@ -61,11 +62,14 @@ export type PatchFailure =
   | { kind: 'conflict' }
   /** 400 o 422 con errores por campo (o un mensaje general si no vienen). */
   | { kind: 'invalid'; fields: Record<string, string>; message: string | null }
+  /** 403 `email-not-verified`: publicar exige el email verificado. */
+  | { kind: 'unverified' }
   | { kind: 'other'; message: string };
 
 /** Interpreta la respuesta de error del PATCH. */
 export function patchFailure(status: number, body: unknown): PatchFailure {
   if (status === 412) return { kind: 'conflict' };
+  if (isEmailNotVerified(status, body)) return { kind: 'unverified' };
   const problem = parseProblem(body);
   if (status === 400 || status === 422) {
     const hasFields = Object.keys(problem.fields).length > 0;

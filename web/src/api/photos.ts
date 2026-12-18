@@ -1,12 +1,13 @@
 import { api } from '@/api/client';
+import { isEmailNotVerified } from '@/lib/emailVerification';
 import { parseProblem, problemMessage } from '@/lib/problem';
 
-export type UploadResult = { ok: true; photo: { src: string; width: number; height: number } } | { ok: false; message: string };
+export type UploadResult = { ok: true; photo: { src: string; width: number; height: number } } | { ok: false; message: string; unverified?: true };
 
 /** Sube una foto a un viaje. Los fallos de red no se propagan: son un mensaje. */
 export async function uploadPhoto(tripId: string, file: File): Promise<UploadResult> {
   try {
-    const { data, error } = await api.POST('/api/v1/trips/{id}/photos', {
+    const { data, error, response } = await api.POST('/api/v1/trips/{id}/photos', {
       params: { path: { id: tripId } },
       body: { file: '' },
       // El multipart lo arma el navegador; el cuerpo tipado solo documenta el campo.
@@ -16,6 +17,7 @@ export async function uploadPhoto(tripId: string, file: File): Promise<UploadRes
         return form;
       },
     });
+    if (isEmailNotVerified(response.status, error)) return { ok: false, message: 'Verifica tu email para subir fotos.', unverified: true };
     if (data?.src === undefined || data.width === undefined || data.height === undefined) {
       return { ok: false, message: problemMessage(parseProblem(error), `No se ha podido subir «${file.name}».`) };
     }

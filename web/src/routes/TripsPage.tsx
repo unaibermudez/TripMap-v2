@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router';
 import { api } from '@/api/client';
 import type { components } from '@/api/schema';
+import { VerifyStrip } from '@/components/EmailVerification';
 import { Field, FormError } from '@/components/Field';
 import { LoadingPage } from '@/components/MessagePage';
 import { buttonClass, inputClass, linkClass, PageShell } from '@/components/SiteHeader';
@@ -147,6 +148,7 @@ function TripsList() {
   return (
     <PageShell>
       <main className="mx-auto flex max-w-3xl flex-col gap-5 px-6 pt-6 pb-16">
+        <VerifyStrip />
         <div className="flex items-center justify-between gap-4">
           <h1 className="font-serif text-3xl font-medium text-title">Mis viajes</h1>
           {creating ? null : (

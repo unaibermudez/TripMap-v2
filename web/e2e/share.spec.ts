@@ -30,6 +30,9 @@ interface Server {
   links: Link[];
   patches: { ifMatch: string | undefined; body: Record<string, unknown> }[];
   creations: string[];
+  /** Publicar responde 403 `email-not-verified` (la exigencia de 4.2 está activa y la cuenta sin verificar). */
+  unverified: boolean;
+  resends: number;
 }
 
 function trip(server: Server) {
@@ -56,6 +59,8 @@ async function mockApi(page: Page): Promise<Server> {
     links: [{ id: 'old', status: 'EXPIRED', createdAt: '2026-12-01T10:00:00Z', expiresAt: '2026-12-08T10:00:00Z', revokedAt: null }],
     patches: [],
     creations: [],
+    unverified: false,
+    resends: 0,
   };
   const json = (route: Route, status: number, body: unknown, headers: Record<string, string> = {}) =>
     route.fulfill({ status, contentType: status < 400 ? 'application/json' : 'application/problem+json', body: JSON.stringify(body), headers });
@@ -68,6 +73,13 @@ async function mockApi(page: Page): Promise<Server> {
     if (path === '/auth/refresh') return json(route, 200, { accessToken: 'tok', expiresIn: 900, tokenType: 'Bearer' });
     if (path === '/me') return json(route, 200, { id: 'u1', email: 'ana@example.com', emailVerified: true, roles: ['USER'] });
     if (path === '/trips/t1' && method === 'GET') return json(route, 200, trip(server), { ETag: `"${server.version}"` });
+    if (path === '/me/verify-email') {
+      server.resends += 1;
+      return route.fulfill({ status: 202 });
+    }
+    if (path === '/trips/t1' && method === 'PATCH' && server.unverified) {
+      return json(route, 403, { type: 'urn:tripmap:problem:email-not-verified', status: 403, title: 'Verifica tu email' });
+    }
     if (path === '/trips/t1' && method === 'PATCH') {
       const body = request.postDataJSON() as { visibility?: string };
       server.patches.push({ ifMatch: request.headers()['if-match'], body });
@@ -136,6 +148,21 @@ test.describe('compartir un viaje', () => {
     await expect(open).toContainText('Con enlace');
     // El formulario del viaje ya no tiene la visibilidad: se cambia solo aquí.
     await expect(page.getByLabel('Visibilidad')).toHaveCount(0);
+  });
+
+  test('publicar con el email sin verificar enseña el aviso y deja reenviar el correo', async ({ page }) => {
+    const server = await mockApi(page);
+    server.unverified = true;
+    await page.goto('/mis-viajes/t1/editar');
+    await page.getByRole('button', { name: /^Compartir/ }).click();
+    const dialog = page.getByRole('dialog', { name: 'Compartir Islandia corta' });
+    await dialog.getByRole('radio', { name: /Público/ }).click();
+
+    await expect(dialog.getByRole('alert')).toContainText('Verifica tu email para publicar');
+    await expect(dialog.getByRole('radio', { name: /Privado/ })).toBeChecked();
+    await dialog.getByRole('button', { name: 'Reenviar correo' }).click();
+    await expect(dialog.getByRole('status')).toContainText('Te hemos enviado otro correo');
+    expect(server.resends).toBe(1);
   });
 
   test('crea un enlace, enseña la dirección una sola vez y lo revoca', async ({ page }) => {
