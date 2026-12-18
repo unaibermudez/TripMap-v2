@@ -25,8 +25,12 @@ juzgas.
      OpenAPI y `schema.d.ts` al día, tests que faltan para la lógica nueva.
    - **Commits:** castellano, Conventional Commits y sin `Co-Authored-By` ni
      menciones a IA.
-4. Si puedes, ejecuta los tests que cubren lo cambiado para confirmar lo que
-   sospechas. No des por bueno lo que no has comprobado.
+4. **Ejecuta siempre** las comprobaciones de la rama, sin fiarte del informe del
+   dev: `./mvnw verify` si cambia `api/`, y `npm run typecheck && npm run test` si
+   cambia `web/`. Si no pasan, es un hallazgo que bloquea. Ejecuta además los tests
+   que confirmen lo que sospechas. No des por bueno lo que no has comprobado.
+5. Si el encargo te señala ficheros delicados (seguridad, datos), míralos con más
+   cuidado; el resto, con una pasada normal.
 
 ## Qué devuelves
 

@@ -17,8 +17,10 @@ fusione y despliegue sin preguntarle, con la CI en verde y la revisión aprobada
 2. **PR:** si no existe, `gh pr create --base main --head <rama>` con título igual
    al commit y un cuerpo de 3 a 6 líneas en castellano: qué cambia, cómo se ha
    probado y el slice del plan. Sin menciones a Claude ni a la IA.
-3. **CI:** `gh pr checks <n> --watch`. Si falla, lee el log
-   (`gh run view <id> --log-failed`), y devuelve el fallo en el informe; no lo
+3. **CI:** `gh pr checks <n> --watch`, una sola vez y en segundo plano si tarda;
+   no la consultes en bucle (cada consulta gasta uso). Si falla, lee el log
+   (`gh run view <id> --log-failed`), y devuelve el fallo en el informe, en dos o
+   tres líneas con el test y el error, no el log entero; no lo
    arregles tú salvo que sea un fichero generado desactualizado.
 4. **Merge:** con la CI en verde, `gh pr merge <n> --rebase --delete-branch`.
 5. **Despliegue:** el merge dispara `deploy.yml` cuando la CI de `main` termina.
