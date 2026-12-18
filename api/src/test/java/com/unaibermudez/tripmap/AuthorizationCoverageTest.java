@@ -261,6 +261,13 @@ class AuthorizationCoverageTest {
                         t -> mvc.post().uri("/api/v1/trips/{id}/photos", t.id()).multipart()
                                 .file(new org.springframework.mock.web.MockMultipartFile("file", "f.png",
                                         "image/png", tinyPng()))),
+                // Las propuestas de parada, de quien edita. Sin lote pedido, el GET es 404 hasta para el dueño.
+                new Rule("POST /api/v1/trips/{id}/stop-proposals", new Expect(401, 202, 404, 202),
+                        new Expect(401, 202, 403, 202),
+                        t -> mvc.post().uri("/api/v1/trips/{id}/stop-proposals", t.id())),
+                new Rule("GET /api/v1/trips/{id}/stop-proposals", new Expect(401, 404, 404, 404),
+                        new Expect(401, 404, 403, 404),
+                        t -> mvc.get().uri("/api/v1/trips/{id}/stop-proposals", t.id())),
                 new Rule("GET /api/v1/trips/{id}/geometry", readPrivate, readPublic,
                         t -> mvc.get().uri("/api/v1/trips/{id}/geometry", t.id())),
                 new Rule("GET /api/v1/trips/{id}/suggested-order", readPrivate, readPublic,

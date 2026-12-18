@@ -724,6 +724,99 @@
         "required" : [ "arrivalMode", "arrivalVia", "body", "coords", "country", "dayEnd", "dayStart", "id", "name", "photos", "slug", "title" ],
         "type" : "object"
       },
+      "StopProposal" : {
+        "properties" : {
+          "country" : {
+            "description" : "País ISO 3166-1 alfa-2 en mayúsculas.",
+            "type" : [ "string", "null" ]
+          },
+          "firstTakenAt" : {
+            "description" : "Hora de cámara de la primera foto, sin zona.",
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "lastTakenAt" : {
+            "description" : "Hora de cámara de la última foto, sin zona.",
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          },
+          "lat" : {
+            "format" : "double",
+            "type" : "number"
+          },
+          "lng" : {
+            "format" : "double",
+            "type" : "number"
+          },
+          "name" : {
+            "description" : "Nombre del lugar; nulo si no se encontró.",
+            "type" : [ "string", "null" ]
+          },
+          "photoIds" : {
+            "description" : "Las fotos del grupo, por hora.",
+            "items" : {
+              "format" : "uuid",
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "position" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "status" : {
+            "enum" : [ "PENDING", "ACCEPTED", "DISCARDED" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "lat", "lng", "photoIds", "position", "status" ],
+        "type" : "object"
+      },
+      "StopProposalBatch" : {
+        "description" : "El lote vivo de propuestas de parada de un viaje, a partir de sus fotos. Solo lo ve quien puede editar el viaje.",
+        "properties" : {
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "finishedAt" : {
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "photosNoise" : {
+            "description" : "Fotos con GPS que no entraron en ningún grupo.",
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "photosWithoutGps" : {
+            "description" : "Fotos sin GPS, que no se pueden situar.",
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "proposals" : {
+            "description" : "En orden cronológico.",
+            "items" : {
+              "$ref" : "#/components/schemas/StopProposal"
+            },
+            "type" : "array"
+          },
+          "status" : {
+            "description" : "PENDING mientras se genera (las propuestas son las del lote anterior, si las hay); READY cuando están; FAILED si el último intento falló (la cola lo reintenta; se puede volver a pedir).",
+            "enum" : [ "PENDING", "READY", "FAILED" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "createdAt", "id", "photosNoise", "photosWithoutGps", "proposals", "status" ],
+        "type" : "object"
+      },
       "SuggestedChapterOrder" : {
         "description" : "Las paradas de un capítulo en el orden sugerido.",
         "properties" : {
@@ -2886,6 +2979,108 @@
         "tags" : [ "sharing" ]
       }
     },
+    "/api/v1/trips/{id}/stop-proposals" : {
+      "get" : {
+        "description" : "El lote vivo con sus propuestas en orden cronológico y el recuento de fotos sin GPS y de ruido. Solo quien puede editar el viaje: la posición de las fotos es privada.",
+        "operationId" : "getStopProposals",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StopProposalBatch"
+                }
+              }
+            },
+            "description" : "El lote"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Puedes leer el viaje pero no editarlo"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "No existe, no lo puedes leer o aún no se han pedido propuestas"
+          }
+        },
+        "security" : [ {
+          "bearer" : [ ]
+        } ],
+        "summary" : "Las propuestas de parada del viaje",
+        "tags" : [ "stop-proposals" ]
+      },
+      "post" : {
+        "description" : "Agrupa las fotos del viaje por lugar y tiempo, pone nombre a cada grupo y guarda una propuesta por grupo, en segundo plano. Responde 202 con el lote en PENDING; consúltalo con GET hasta que esté READY. Volver a pedirlo reutiliza el lote: se reemplazan las propuestas PENDING y se conservan las aceptadas y descartadas. Solo quien puede editar el viaje.",
+        "operationId" : "requestStopProposals",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "202" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StopProposalBatch"
+                }
+              }
+            },
+            "description" : "El lote, en PENDING"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Puedes leer el viaje pero no editarlo"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "No existe o no lo puedes leer"
+          }
+        },
+        "security" : [ {
+          "bearer" : [ ]
+        } ],
+        "summary" : "Genera las propuestas de parada del viaje",
+        "tags" : [ "stop-proposals" ]
+      }
+    },
     "/api/v1/trips/{id}/suggested-order" : {
       "get" : {
         "description" : "Vecino más cercano y 2-opt en línea recta dentro de cada capítulo, con la primera parada de cada capítulo fija. Los capítulos conservan su orden y cada parada se queda en el suyo. Las distancias son las del recorrido completo. No modifica el viaje: para aplicarlo hay que guardar el itinerario con PUT e If-Match. Basta con poder leer el viaje, porque no cambia nada.",
@@ -2970,6 +3165,9 @@
   "tags" : [ {
     "description" : "Registro, login, sesión y recuperación de la cuenta",
     "name" : "auth"
+  }, {
+    "description" : "Paradas propuestas a partir de las fotos de un viaje",
+    "name" : "stop-proposals"
   }, {
     "description" : "Enlaces para compartir un viaje sin cuenta",
     "name" : "sharing"

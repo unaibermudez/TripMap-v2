@@ -34,3 +34,5 @@ databaseChangeLog:
       file: db/changelog/6.3-reverse-geocode-cache.sql
   - include:
       file: db/changelog/6.3b-reverse-cache-index.sql
+  - include:
+      file: db/changelog/6.4-stop-proposal.sql
