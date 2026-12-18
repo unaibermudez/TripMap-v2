@@ -169,7 +169,7 @@ sudo gunzip -c /tmp/restore/data/tripmap-<fecha>.sql.gz | sudo docker compose ex
 
 Tras cada volcado bueno, `pg-dump.sh` publica la métrica `TripMap/BackupSucceeded` en CloudWatch con `Kind=local` (y `Kind=offsite` tras una subida buena a B2, solo si existe `restic.env`). Lo hace con la AWS CLI que ya tiene la instancia y el rol de instancia (permiso `cloudwatch:PutMetricData` acotado al espacio de nombres `TripMap`). Si publicar falla, solo deja un aviso en el log: la copia no se ve afectada.
 
-Terraform crea el tema SNS `tripmap-alerts`, la suscripción por correo y una alarma por `Kind=local` que salta si no entra ningún dato en 26 h (volcado fallido, temporizador parado, instancia caída). Te llega un correo al saltar y otro al recuperarse. La alarma de `Kind=offsite` existe solo con `offsite_backup_alarm_enabled = true`; actívala cuando actives B2, no antes (sin datos saltaría siempre).
+Terraform crea el tema SNS `tripmap-alerts`, la suscripción por correo y una alarma por `Kind=local` que salta si no entra ningún dato en 26 h (volcado fallido, temporizador parado, instancia caída). Te llega un correo al saltar y otro al recuperarse. El aviso no es inmediato: llega unas 26 h después del último dato bueno, no en el momento del fallo (para eso está `systemctl status tripmap-backup`). La alarma de `Kind=offsite` existe solo con `offsite_backup_alarm_enabled = true`; actívala cuando actives B2, no antes (sin datos saltaría siempre).
 
 Pasos:
 
