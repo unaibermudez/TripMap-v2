@@ -1,44 +1,89 @@
 import type { ReactNode } from 'react';
-import { Link, useNavigate } from 'react-router';
-import { beginSignOut, useAuth } from '@/lib/auth';
+import { Link, useLocation, useNavigate } from 'react-router';
+import { ButtonLink } from '@/components/Button';
+import { HeaderMenu, MenuAction, MenuLink, MenuSeparator } from '@/components/HeaderMenu';
+import { Icon } from '@/components/Icon';
+import { beginSignOut, useAuth, type User } from '@/lib/auth';
+import { avatarInitial, currentSection, type HeaderSection } from '@/lib/headerNav';
 
-export const linkClass = 'font-mono text-xs tracking-[0.12em] text-ui uppercase hover:text-title';
-export const buttonClass = `plate px-4 py-2.5 ${linkClass} disabled:opacity-50`;
-const fieldBase =
-  'w-full rounded-sm border border-line bg-plate px-3 text-ui placeholder:text-muted focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-accent';
-export const inputClass = `h-11 ${fieldBase}`;
-export const textareaClass = `${fieldBase} py-2`;
+const NEW_TRIP = '/mis-viajes?nuevo=1';
+const EXPLORE = '/#catalogo';
+const NAV_LINK =
+  'relative flex h-full items-center px-3 text-sm font-medium text-secondary no-underline hover:text-title aria-[current=page]:text-title aria-[current=page]:after:absolute aria-[current=page]:after:inset-x-3 aria-[current=page]:after:-bottom-px aria-[current=page]:after:h-0.5 aria-[current=page]:after:bg-accent';
+const AVATAR =
+  'inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full border border-line bg-raised-2 text-[13px] leading-none font-semibold text-title hover:border-secondary';
 
-function Menu() {
-  const status = useAuth((s) => s.status);
-  const user = useAuth((s) => s.user);
-  const navigate = useNavigate();
-
-  if (status === 'unknown') return null;
-  if (status === 'anonymous' || user === null) {
-    return (
-      <Link to="/login" className={linkClass}>
-        Entrar
-      </Link>
-    );
-  }
+function Logo({ compact }: { compact: boolean }) {
   return (
-    <nav aria-label="Cuenta" className="flex items-center gap-4">
-      <span className="hidden text-sm text-secondary sm:inline">{user.email}</span>
-      <Link to="/mis-viajes" className={linkClass}>
-        Mis viajes
+    <Link to="/" className="flex shrink-0 items-center gap-2 no-underline">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path d="M5 18c4 0 3-6 7-6s3-6 7-6" className="stroke-accent" strokeWidth="1.8" strokeLinecap="round" />
+        <circle cx="5" cy="18" r="2.2" className="fill-title" />
+        <circle cx="19" cy="6" r="2.2" className="fill-title" />
+      </svg>
+      <span className={`font-serif text-[21px] leading-none text-title ${compact ? 'hidden md:inline' : ''}`}>TripMap</span>
+    </Link>
+  );
+}
+
+function MainNav({ section, signedIn }: { section: HeaderSection | null; signedIn: boolean }) {
+  return (
+    <nav aria-label="Principal" className="hidden h-full items-center sm:flex">
+      <Link to={EXPLORE} className={NAV_LINK} aria-current={section === 'explorar' ? 'page' : undefined}>
+        Explorar
       </Link>
-      {user.roles.includes('ADMIN') ? (
-        <Link to="/admin" className={linkClass}>
-          Administración
+      {signedIn ? (
+        <Link to="/mis-viajes" className={NAV_LINK} aria-current={section === 'mis-viajes' ? 'page' : undefined}>
+          Mis viajes
         </Link>
       ) : null}
-      <Link to="/mi-cuenta" className={linkClass}>
+    </nav>
+  );
+}
+
+function AccountMenu({ user, section, withExtras }: { user: User; section: HeaderSection | null; withExtras: boolean }) {
+  const navigate = useNavigate();
+  return (
+    <HeaderMenu
+      buttonLabel="Cuenta"
+      buttonClassName={AVATAR}
+      button={avatarInitial(user.email)}
+      heading={
+        <>
+          <div className="text-[13px] text-muted">Sesión iniciada como</div>
+          <div className="truncate text-sm font-medium text-title">{user.email}</div>
+        </>
+      }
+    >
+      {withExtras ? (
+        <>
+          <MenuLink to={EXPLORE} className="sm:hidden" aria-current={section === 'explorar' ? 'page' : undefined}>
+            <Icon name="compass" />
+            Explorar
+          </MenuLink>
+          <MenuLink to={NEW_TRIP} className="sm:hidden">
+            <Icon name="plus" />
+            Nuevo viaje
+          </MenuLink>
+          <MenuSeparator className="sm:hidden" />
+        </>
+      ) : null}
+      <MenuLink to="/mis-viajes" aria-current={section === 'mis-viajes' ? 'page' : undefined}>
+        <Icon name="map" />
+        Mis viajes
+      </MenuLink>
+      <MenuLink to="/mi-cuenta">
+        <Icon name="user" />
         Mi cuenta
-      </Link>
-      <button
-        type="button"
-        className={linkClass}
+      </MenuLink>
+      {user.roles.includes('ADMIN') ? (
+        <MenuLink to="/admin">
+          <Icon name="shield" />
+          Administración
+        </MenuLink>
+      ) : null}
+      <MenuSeparator />
+      <MenuAction
         onClick={async () => {
           // La sesión se cierra en el loader de la portada, cuando la navegación llega: si el editor
           // tiene cambios sin guardar la frena y, hasta que se confirme, la sesión sigue abierta.
@@ -46,20 +91,83 @@ function Menu() {
           await navigate('/', { replace: true });
         }}
       >
+        <Icon name="out" />
         Salir
-      </button>
-    </nav>
+      </MenuAction>
+    </HeaderMenu>
   );
 }
 
-/** Cabecera de todas las páginas, también la del visor del viaje (`ViewerShell`). Mide `SITE_HEADER_HEIGHT`. */
-export function SiteHeader() {
+function GuestControls({ section }: { section: HeaderSection | null }) {
   return (
-    <header className="flex h-14 shrink-0 items-center justify-between px-6">
-      <Link to="/" className="font-serif text-xl text-title">
-        TripMap
-      </Link>
-      <Menu />
+    <>
+      <ButtonLink to="/login" variant="ghost" size="sm">
+        Entrar
+      </ButtonLink>
+      <div className="hidden sm:block">
+        <ButtonLink to="/registro" variant="primary" size="sm">
+          Crear cuenta
+        </ButtonLink>
+      </div>
+      <HeaderMenu
+        className="sm:hidden"
+        buttonLabel="Menú"
+        buttonClassName="inline-flex size-8 cursor-pointer items-center justify-center rounded-sm text-body hover:bg-raised hover:text-title"
+        button={<Icon name="menu" size={20} />}
+      >
+        <MenuLink to={EXPLORE} aria-current={section === 'explorar' ? 'page' : undefined}>
+          <Icon name="compass" />
+          Explorar
+        </MenuLink>
+        <MenuLink to="/registro">
+          <Icon name="user" />
+          Crear cuenta
+        </MenuLink>
+      </HeaderMenu>
+    </>
+  );
+}
+
+interface SiteHeaderProps {
+  /** Sustituye a la navegación principal (el editor pone aquí la ruta y el estado). */
+  center?: ReactNode;
+  /** Sustituye a «Nuevo viaje» (el editor pone aquí Ver, Compartir y Guardar). */
+  actions?: ReactNode;
+}
+
+/** Cabecera de todas las páginas, también la del visor del viaje (`ViewerShell`). Mide `SITE_HEADER_HEIGHT`. */
+export function SiteHeader({ center, actions }: SiteHeaderProps = {}) {
+  const status = useAuth((s) => s.status);
+  const user = useAuth((s) => s.user);
+  const { pathname } = useLocation();
+  const section = currentSection(pathname);
+  const signedIn = status === 'authenticated' && user !== null;
+
+  return (
+    <header className="relative z-20 flex h-14 shrink-0 items-center gap-3 border-b border-hairline bg-basalt px-4 sm:gap-5 sm:px-6">
+      <Logo compact={center !== undefined} />
+      {center === undefined ? <MainNav section={section} signedIn={signedIn} /> : <div className="flex min-w-0 flex-1 items-center">{center}</div>}
+      {center === undefined ? <div className="flex-1" /> : null}
+      <div className="flex shrink-0 items-center gap-2">
+        {status === 'unknown' ? (
+          // El hueco que ocupará la sesión, para que la barra no salte al saberla.
+          <div aria-hidden="true" className="h-8 w-24 sm:w-48" />
+        ) : signedIn ? (
+          <>
+            {actions ?? (
+              <div className="hidden sm:block">
+                <ButtonLink to={NEW_TRIP} variant="secondary" size="sm">
+                  <Icon name="plus" />
+                  Nuevo viaje
+                </ButtonLink>
+              </div>
+            )}
+            <AccountMenu user={user} section={section} withExtras={actions === undefined} />
+          </>
+        ) : (
+          <GuestControls section={section} />
+        )}
+      </div>
     </header>
   );
 }

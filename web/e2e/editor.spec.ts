@@ -216,13 +216,15 @@ test.describe('guardar el itinerario', () => {
     const server = await mockApi(page);
     await page.goto('/mis-viajes/t1/editar');
     await renameStop(page, 'Höfn', 'Hofn');
-    await page.getByRole('button', { name: 'Salir', exact: true }).click();
+    await page.getByRole('button', { name: 'Cuenta', exact: true }).click();
+    await page.getByRole('menuitem', { name: 'Salir', exact: true }).click();
     const dialog = page.getByRole('alertdialog', { name: 'Tienes cambios sin guardar' });
     await dialog.getByRole('button', { name: 'Seguir editando' }).click();
     await expect(page).toHaveURL(/\/editar$/);
     expect(server.logouts).toBe(0);
 
-    await page.getByRole('button', { name: 'Salir', exact: true }).click();
+    await page.getByRole('button', { name: 'Cuenta', exact: true }).click();
+    await page.getByRole('menuitem', { name: 'Salir', exact: true }).click();
     await dialog.getByRole('button', { name: 'Salir sin guardar' }).click();
     await expect(page.getByRole('link', { name: 'Entrar' })).toBeVisible();
     await expect(page).toHaveURL('/');
@@ -287,4 +289,42 @@ test('el dueño ve en el visor un viaje privado sin fotos y con un capítulo de 
   await expect(page.getByRole('link', { name: 'Editar' })).toHaveAttribute('href', '/mis-viajes/t1/editar');
   await page.keyboard.press('ArrowRight');
   await expect(page).toHaveURL(/\?stop=vik$/);
+});
+
+test.describe('la cabecera del editor', () => {
+  test('una sola cabecera lleva la ruta, el estado y Ver, Compartir y Guardar', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'En móvil se prueba a 360 px, más abajo.');
+    await mockApi(page);
+    await page.goto('/mis-viajes/t1/editar');
+    const header = page.getByRole('banner');
+    await expect(page.getByRole('banner')).toHaveCount(1);
+    await expect(header.getByRole('navigation', { name: 'Ruta' }).getByRole('link', { name: 'Mis viajes' })).toHaveAttribute('href', '/mis-viajes');
+    await expect(header.getByRole('heading', { level: 1, name: 'Islandia corta' })).toBeVisible();
+    await expect(header.getByRole('navigation', { name: 'Principal' })).toHaveCount(0);
+    await expect(header.getByRole('link', { name: 'Nuevo viaje' })).toHaveCount(0);
+    await expect(header.getByRole('link', { name: 'Ver en el visor' })).toBeVisible();
+    await expect(header.getByRole('button', { name: /^Compartir/ })).toBeVisible();
+    // Guardar es el único primario y espera a que haya cambios.
+    await expect(header.getByRole('button', { name: 'Guardar' })).toBeDisabled();
+    await renameStop(page, 'Höfn', 'Hofn');
+    await expect(header.getByRole('status')).toHaveText('Cambios sin guardar');
+    await expect(header.getByRole('button', { name: 'Guardar' })).toBeEnabled();
+  });
+
+  test('a 360 px cabe sin desbordar y conserva Ver, Compartir, Guardar y el estado', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 800 });
+    await mockApi(page);
+    await page.goto('/mis-viajes/t1/editar');
+    const header = page.getByRole('banner');
+    await expect(header.getByRole('button', { name: 'Guardar' })).toBeVisible();
+    await expect(header.getByRole('link', { name: 'Ver en el visor' })).toBeVisible();
+    await expect(header.getByRole('button', { name: /^Compartir/ })).toBeVisible();
+    await expect(header.getByRole('button', { name: 'Cuenta' })).toBeVisible();
+    expect((await header.boundingBox())?.height).toBe(56);
+    const overflow = await page.evaluate(() => {
+      const el = document.querySelector('header');
+      return { page: document.documentElement.scrollWidth - window.innerWidth, header: (el?.scrollWidth ?? 0) - (el?.clientWidth ?? 0) };
+    });
+    expect(overflow).toEqual({ page: 0, header: 0 });
+  });
 });

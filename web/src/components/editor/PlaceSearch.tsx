@@ -1,7 +1,7 @@
 import { useId, useState, type KeyboardEvent } from 'react';
 import { useEditorStore, useEditorStoreApi } from '@/components/editor/EditorStoreProvider';
 import { usePlaceSearch, type PlaceResult } from '@/components/editor/usePlaceSearch';
-import { inputClass } from '@/components/SiteHeader';
+import { inputClass } from '@/lib/fieldClass';
 import { roundCoords } from '@/lib/editorMap';
 import { countryCodeOf, nextActiveIndex, type ListKey } from '@/lib/placeSearch';
 

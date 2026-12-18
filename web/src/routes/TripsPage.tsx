@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { Link, Navigate, useLocation, useNavigate } from 'react-router';
+import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { api } from '@/api/client';
 import type { components } from '@/api/schema';
 import { VerifyStrip } from '@/components/EmailVerification';
 import { Field, FormError } from '@/components/Field';
 import { LoadingPage } from '@/components/MessagePage';
 import { Button, ButtonLink } from '@/components/Button';
-import { inputClass, PageShell } from '@/components/SiteHeader';
+import { PageShell } from '@/components/SiteHeader';
+import { inputClass } from '@/lib/fieldClass';
 import { useAuth } from '@/lib/auth';
 import { parseProblem, problemMessage } from '@/lib/problem';
 import { formatDate, kindLabel, stopCountLabel, viewerPath, visibilityLabel, type TripKind, type TripVisibility } from '@/lib/tripList';
@@ -128,6 +129,13 @@ function TripsList() {
   const [error, setError] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
   const navigate = useNavigate();
+  // «Nuevo viaje» de la cabecera llega con `?nuevo=1`: abre el alta y deja la URL limpia.
+  const [params, setParams] = useSearchParams();
+  useEffect(() => {
+    if (!params.has('nuevo')) return;
+    setCreating(true);
+    setParams({}, { replace: true });
+  }, [params, setParams]);
 
   const load = useCallback(async () => {
     const { data, error: body } = await api.GET('/api/v1/trips', { params: { query: { size: 100 } } });

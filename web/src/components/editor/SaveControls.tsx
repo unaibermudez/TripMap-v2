@@ -38,19 +38,29 @@ function revealError(location: ErrorLocation | null): void {
   field?.focus({ preventScroll: true });
 }
 
-/** El botón «Guardar» del itinerario, su estado y lo que pasa si el servidor lo rechaza. */
-export function SaveControls({ api }: { api: ItineraryApi }) {
-  const store = useEditorStoreApi();
+/** El estado de guardado como chip de la cabecera; en móvil, un punto con el texto solo para lectores de pantalla. */
+export function SaveStatus() {
   const dirty = useEditorStore((s) => s.dirty);
+  const status = useEditorStore((s) => s.saveStatus);
+  const label = saveLabel(status, dirty);
+  const tone = status === 'saving' || status === 'reloading' ? 'text-accent' : dirty ? 'text-warn' : 'text-ok';
+
+  return (
+    <span role="status" className={label === null ? 'sr-only' : `ml-3 inline-flex h-6 shrink-0 items-center gap-1.5 rounded-sm font-mono text-[11px] tracking-[0.06em] uppercase sm:border sm:border-current/40 sm:px-2 ${tone}`}>
+      {label === null ? null : <span aria-hidden="true" className="size-2 rounded-full bg-current sm:size-1.5" />}
+      <span className="sr-only sm:not-sr-only">{label}</span>
+    </span>
+  );
+}
+
+/** Los errores del último intento de guardar: una franja bajo la cabecera, solo cuando hay algo que decir. */
+export function SaveFeedback() {
+  const store = useEditorStoreApi();
   const status = useEditorStore((s) => s.saveStatus);
   const message = useEditorStore((s) => s.saveMessage);
   const draft = useEditorStore((s) => s.draft);
   const serverErrors = useEditorStore((s) => s.serverErrors);
   const errorCount = useMemo(() => locatedErrors(draft, serverErrors).length, [draft, serverErrors]);
-
-  const tripSaving = useEditorStore((s) => s.tripStatus === 'saving');
-  const busy = status === 'saving' || status === 'reloading' || tripSaving;
-  const label = saveLabel(status, dirty);
 
   const showFirstError = () => {
     let location: ErrorLocation | null = null;
@@ -61,23 +71,38 @@ export function SaveControls({ api }: { api: ItineraryApi }) {
     revealError(location);
   };
 
+  const invalid = status === 'invalid' && errorCount > 0;
+  const failed = status === 'failed' && message !== null;
+  if (!invalid && !failed) return null;
   return (
-    <div className="flex flex-wrap items-center gap-3">
-      <p role="status" className="text-sm text-secondary">
-        {label}
-      </p>
-      {status === 'invalid' && errorCount > 0 ? (
-        <button type="button" className="text-sm text-error underline" onClick={showFirstError}>
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-hairline bg-plate px-4 py-2 sm:px-6">
+      {invalid ? (
+        <button type="button" className="cursor-pointer text-sm text-error underline" onClick={showFirstError}>
           {errorCountLabel(errorCount)}
         </button>
       ) : null}
-      {status === 'invalid' && errorCount > 0 && message !== null ? <p className="text-sm text-error">{message}</p> : null}
-      {status === 'failed' && message !== null ? (
+      {invalid && message !== null ? <p className="text-sm text-error">{message}</p> : null}
+      {failed ? (
         <p role="alert" className="text-sm text-error">
           {message}
         </p>
       ) : null}
-      <Button variant="primary" type="button" disabled={!dirty || busy} onClick={() => void store.getState().save(api)}>
+    </div>
+  );
+}
+
+/** El botón «Guardar» del itinerario y lo que pasa si el servidor lo rechaza por un conflicto. */
+export function SaveControls({ api }: { api: ItineraryApi }) {
+  const store = useEditorStoreApi();
+  const dirty = useEditorStore((s) => s.dirty);
+  const status = useEditorStore((s) => s.saveStatus);
+  const message = useEditorStore((s) => s.saveMessage);
+  const tripSaving = useEditorStore((s) => s.tripStatus === 'saving');
+  const busy = status === 'saving' || status === 'reloading' || tripSaving;
+
+  return (
+    <>
+      <Button size="sm" variant="primary" type="button" disabled={!dirty || busy} onClick={() => void store.getState().save(api)}>
         {status === 'failed' && dirty ? 'Reintentar' : 'Guardar'}
       </Button>
       {status === 'conflict' ? (
@@ -99,7 +124,7 @@ export function SaveControls({ api }: { api: ItineraryApi }) {
           {message === null ? null : <p className="text-error">{message}</p>}
         </Dialog>
       ) : null}
-    </div>
+    </>
   );
 }
 
