@@ -9,6 +9,12 @@ import java.net.URI;
  */
 record MailMessage(String subject, String html, String text, URI link) {
 
+    /** Nunca el cuerpo ni el enlace: llevan el token y un log o un mensaje de error los copiaría. */
+    @Override
+    public String toString() {
+        return "MailMessage[subject=" + subject + "]";
+    }
+
     static MailMessage verifyEmail(URI link) {
         return new MailMessage("Confirma tu email en TripMap",
                 html("Para confirmar este email en TripMap, abre el enlace en el navegador donde entraste en tu cuenta.",

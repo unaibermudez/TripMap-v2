@@ -165,6 +165,12 @@ export async function deleteAccount(email: string, password: string): Promise<Au
   return { ok: true };
 }
 
+/** Olvida la sesión de este navegador sin avisar al servidor: para cuando él ya la ha revocado. */
+export function clearLocalSession(): void {
+  session.clear();
+  signedOut();
+}
+
 export async function logout(): Promise<void> {
   try {
     await api.POST('/api/v1/auth/logout', { params: { header: CSRF_HEADER }, credentials: 'same-origin' });
