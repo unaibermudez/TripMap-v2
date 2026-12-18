@@ -811,6 +811,21 @@ que entra está en este plan; esto es lo que se descarta y por qué:
   Unai, pasos en `deploy/README.md`): cuenta y bucket en B2 con clave de
   aplicación limitada, `restic.env` por SSM, `restic init` y el primer ensayo.
   Mientras no exista el fichero, el slice sigue apagado.
+- **4.5 (aviso)** (2026-12-18) Aviso por correo si la copia nocturna no llega
+  («dead man's switch»). `pg-dump.sh` publica `TripMap/BackupSucceeded`
+  (`Kind=local` tras el volcado válido; `Kind=offsite` tras una subida buena y solo
+  si existe `restic.env`) con la AWS CLI snap de la instancia, la región por IMDSv2
+  y el rol de instancia; si publicar falla, solo avisa en el log. Terraform
+  (`backup_alarm.tf`): tema SNS `tripmap-alerts`, suscripción por correo
+  (`alerts_email`, por defecto `budget_email`) y una alarma por tipo con periodo de
+  1 h, 26 periodos y `treat_missing_data = breaching`; la de `offsite` solo con
+  `offsite_backup_alarm_enabled` (false). `cloudwatch:PutMetricData` en el rol,
+  acotado al espacio de nombres `TripMap`. Coste: unos 0,40 USD al mes (0,80 con
+  B2). Probado el script con stubs de `curl` y `aws` (publica y tolera el fallo);
+  `terraform fmt -check` y `validate` en verde; no se ha hecho `apply`. Falta
+  (Unai): desplegar, `terraform apply` y confirmar la suscripción SNS desde el
+  correo; al activar B2, `offsite_backup_alarm_enabled = true`. Desviación: la
+  primera alarma puede saltar una vez hasta el primer dato.
 - **4.2 (backend)** (2026-12-17) Verificación de email y recuperación de contraseña,
   con envío simulado. Tabla `email_token` (changelog `4.2-email-token.sql`): tokens de
   256 bits en base64url guardados solo como SHA-256, de un solo uso (se gastan con un

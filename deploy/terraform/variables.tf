@@ -37,3 +37,15 @@ variable "budget_email" {
   description = "Correo que recibe los avisos de presupuesto."
   type        = string
 }
+
+variable "alerts_email" {
+  description = "Correo que recibe los avisos de las copias de seguridad (SNS). Vacío: se usa budget_email. Hay que confirmar la suscripción desde el correo."
+  type        = string
+  default     = ""
+}
+
+variable "offsite_backup_alarm_enabled" {
+  description = "Crear la alarma de la copia externa (B2). Déjala en false hasta que exista /opt/tripmap/restic.env: sin copia externa no llegan datos y saltaría siempre."
+  type        = bool
+  default     = false
+}

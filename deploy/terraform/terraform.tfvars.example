@@ -7,4 +7,6 @@ budget_email = "tu-correo@example.com"
 # instance_type    = "t4g.small"
 # github_repo_immutable = "unaibermudez@81079750/TripMap-v2@1492680840"
 # budget_limit_usd = 20
+# alerts_email = ""   # por defecto, budget_email
+# offsite_backup_alarm_enabled = false   # true al activar B2
 # create_github_oidc_provider = true

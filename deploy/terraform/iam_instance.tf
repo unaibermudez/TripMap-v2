@@ -57,6 +57,20 @@ data "aws_iam_policy_document" "instance" {
     actions   = ["s3:PutObject", "s3:DeleteObject"]
     resources = ["${aws_s3_bucket.photos.arn}/photos/*"]
   }
+
+  # Métrica de las copias (deploy/backup/pg-dump.sh). PutMetricData no admite
+  # recurso, así que se acota por espacio de nombres.
+  statement {
+    sid       = "BackupMetric"
+    actions   = ["cloudwatch:PutMetricData"]
+    resources = ["*"]
+
+    condition {
+      test     = "StringEquals"
+      variable = "cloudwatch:namespace"
+      values   = ["TripMap"]
+    }
+  }
 }
 
 resource "aws_iam_role_policy" "instance" {
