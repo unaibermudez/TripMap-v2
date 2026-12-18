@@ -399,12 +399,17 @@ class TripService {
     }
 
     static String slugify(String title) {
+        return slugify(title, "viaje");
+    }
+
+    /** {@code fallback} si del texto no sale ninguna letra o número ASCII. */
+    static String slugify(String title, String fallback) {
         String ascii = Normalizer.normalize(title, Normalizer.Form.NFD).replaceAll("\\p{M}", "");
         String slug = ascii.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", "-").replaceAll("^-|-$", "");
         if (slug.length() > MAX_SLUG_BASE) {
             slug = slug.substring(0, MAX_SLUG_BASE).replaceAll("-$", "");
         }
-        return slug.isEmpty() ? "viaje" : slug;
+        return slug.isEmpty() ? fallback : slug;
     }
 
     private static void checkTemplateDate(Trip.Kind kind, LocalDate startDate, List<ItineraryViolation> errors) {

@@ -3,22 +3,34 @@ package com.unaibermudez.tripmap.ingest;
 import com.unaibermudez.tripmap.geocoding.ReversePlace;
 import com.unaibermudez.tripmap.jobs.JobHandler;
 import com.unaibermudez.tripmap.jobs.JobQueue;
+import com.unaibermudez.tripmap.trips.ItineraryDocument.PhotoDoc;
+import com.unaibermudez.tripmap.trips.ItineraryStops;
+import com.unaibermudez.tripmap.trips.ItineraryValidationException;
+import com.unaibermudez.tripmap.trips.ItineraryViolation;
 import com.unaibermudez.tripmap.trips.SharedTrips;
 import java.sql.Array;
 import java.sql.SQLException;
 import java.sql.Timestamp;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
+import org.springframework.web.server.ResponseStatusException;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
@@ -43,13 +55,16 @@ class StopProposals implements JobHandler {
     private final JdbcTemplate jdbc;
     private final JobQueue queue;
     private final SharedTrips trips;
+    private final ItineraryStops itinerary;
     private final PhotoClusterer clusterer;
     private final PhotoGroupNamer namer;
     private final JsonMapper json;
     private final TransactionTemplate tx;
 
-    StopProposals(JdbcTemplate jdbc, JobQueue queue, SharedTrips trips, PhotoClusterer clusterer,
-            PhotoGroupNamer namer, JsonMapper json, PlatformTransactionManager transactionManager) {
+    StopProposals(JdbcTemplate jdbc, JobQueue queue, SharedTrips trips, ItineraryStops itinerary,
+            PhotoClusterer clusterer, PhotoGroupNamer namer, JsonMapper json,
+            PlatformTransactionManager transactionManager) {
+        this.itinerary = itinerary;
         this.jdbc = jdbc;
         this.queue = queue;
         this.trips = trips;
@@ -82,6 +97,102 @@ class StopProposals implements JobHandler {
                 .stream().findFirst().flatMap(this::find);
     }
 
+    /** La propuesta pendiente que se acepta, ya bloqueada; sus fotos son solo las que siguen existiendo. */
+    private record Pending(UUID batchId, String name, String country, double lat, double lng,
+            LocalDateTime firstTakenAt, LocalDateTime lastTakenAt, List<UUID> photoIds) {
+    }
+
+    /**
+     * Inserta la parada en el itinerario y deja la propuesta ACCEPTED en la misma transacción: la fila de la
+     * propuesta queda bloqueada (dos aceptaciones a la vez se ordenan y la segunda da 409) y cualquier error
+     * del itinerario (412, 422...) deshace también el cambio de estado.
+     */
+    ItineraryStops.Added accept(UUID tripId, UUID proposalId, String ifMatch,
+            StopProposalDecision.Correction correction) {
+        trips.requireEditable(tripId);
+        StopProposalDecision.Correction fix = correction != null ? correction
+                : new StopProposalDecision.Correction(null, null, null, null, null, null, null);
+        return tx.execute(status -> {
+            Pending proposal = lockPending(tripId, proposalId);
+            if ((fix.lat() == null) != (fix.lng() == null)) {
+                String missing = fix.lat() == null ? "/lat" : "/lng";
+                throw new ItineraryValidationException(List.of(new ItineraryViolation(missing, "coords-incomplete",
+                        "La latitud y la longitud se corrigen juntas.")));
+            }
+            List<PhotoDoc> photos = photos(tripId, proposal.photoIds());
+            List<UUID> later = proposal.firstTakenAt() == null ? List.of() : jdbc.queryForList("""
+                    SELECT stop_id FROM stop_proposal
+                    WHERE batch_id = ? AND status = 'ACCEPTED' AND stop_id IS NOT NULL AND first_taken_at > ?
+                    ORDER BY first_taken_at""", UUID.class, proposal.batchId(),
+                    Timestamp.valueOf(proposal.firstTakenAt()));
+            String name = fix.name() != null ? fix.name()
+                    : proposal.name() == null ? "Parada sin nombre" : truncate(proposal.name(), 200);
+            ItineraryStops.Added added = itinerary.add(tripId, ifMatch, new ItineraryStops.NewStop(name,
+                    fix.country() != null ? fix.country() : proposal.country(),
+                    fix.lat() != null ? fix.lat() : proposal.lat(), fix.lng() != null ? fix.lng() : proposal.lng(),
+                    fix.chapterId(), fix.dayStart(), fix.dayEnd(), date(proposal.firstTakenAt()),
+                    date(proposal.lastTakenAt()), later, photos));
+            jdbc.update("UPDATE stop_proposal SET status = 'ACCEPTED', stop_id = ? WHERE id = ?", added.stopId(),
+                    proposalId);
+            return added;
+        });
+    }
+
+    /** Solo PENDING pasa a DISCARDED; el itinerario no se toca. */
+    void discard(UUID tripId, UUID proposalId) {
+        trips.requireEditable(tripId);
+        tx.executeWithoutResult(status -> {
+            lockPending(tripId, proposalId);
+            jdbc.update("UPDATE stop_proposal SET status = 'DISCARDED' WHERE id = ?", proposalId);
+        });
+    }
+
+    /** 404 si no es de este viaje o ya no le queda ninguna foto (el GET tampoco la enseña); 409 si no está PENDING. */
+    private Pending lockPending(UUID tripId, UUID proposalId) {
+        List<Pending> rows = jdbc.query("""
+                SELECT p.batch_id, p.name, p.country, p.lat, p.lng, p.first_taken_at, p.last_taken_at, p.status,
+                       ARRAY(SELECT u.id FROM unnest(p.photo_ids) WITH ORDINALITY u(id, n)
+                             WHERE EXISTS (SELECT 1 FROM photo WHERE photo.id = u.id AND photo.trip_id = b.trip_id)
+                             ORDER BY u.n) AS photo_ids
+                FROM stop_proposal p JOIN stop_proposal_batch b ON b.id = p.batch_id
+                WHERE b.trip_id = ? AND p.id = ?
+                FOR UPDATE OF p""", (rs, i) -> {
+            if (!"PENDING".equals(rs.getString("status"))) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "La propuesta ya está decidida");
+            }
+            Timestamp first = rs.getTimestamp("first_taken_at");
+            Timestamp last = rs.getTimestamp("last_taken_at");
+            return new Pending(rs.getObject("batch_id", UUID.class), rs.getString("name"), rs.getString("country"),
+                    rs.getDouble("lat"), rs.getDouble("lng"), first == null ? null : first.toLocalDateTime(),
+                    last == null ? null : last.toLocalDateTime(), uuids(rs.getArray("photo_ids")));
+        }, tripId, proposalId);
+        if (rows.isEmpty() || rows.getFirst().photoIds().isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "No existe la propuesta");
+        }
+        return rows.getFirst();
+    }
+
+    /** Las fotos de la parada, en el orden de la propuesta, como las sube el editor. */
+    private List<PhotoDoc> photos(UUID tripId, List<UUID> ids) {
+        Map<UUID, PhotoDoc> byId = new HashMap<>();
+        jdbc.query("SELECT id, width, height, taken_at FROM photo WHERE trip_id = ? AND id = ANY (?::uuid[])", rs -> {
+            UUID id = rs.getObject("id", UUID.class);
+            Timestamp taken = rs.getTimestamp("taken_at");
+            byId.put(id, new PhotoDoc("/media/" + id + "/large", null,
+                    taken == null ? null : taken.toLocalDateTime().toLocalDate().toString(), rs.getInt("width"),
+                    rs.getInt("height"), null));
+        }, tripId, ids.stream().map(UUID::toString).toArray(String[]::new));
+        return ids.stream().map(byId::get).filter(Objects::nonNull).toList();
+    }
+
+    private static LocalDate date(LocalDateTime time) {
+        return time == null ? null : time.toLocalDate();
+    }
+
+    private static String truncate(String text, int max) {
+        return text.length() <= max ? text : text.substring(0, max).strip();
+    }
+
     @Override
     public String type() {
         return JOB_TYPE;
@@ -90,6 +201,9 @@ class StopProposals implements JobHandler {
     @Override
     public void handle(String payload) {
         UUID tripId = json.readValue(payload, ProposalJob.class).tripId();
+        // Si otro POST vuelve a pedir el lote mientras tanto, cambia created_at: su fallo no es el de este intento.
+        List<OffsetDateTime> requested = jdbc.queryForList(
+                "SELECT created_at FROM stop_proposal_batch WHERE trip_id = ?", OffsetDateTime.class, tripId);
         try {
             // Fuera de la transacción: poner nombre tarda un segundo por grupo.
             PhotoClusters clusters = clusterer.cluster(tripId);
@@ -97,8 +211,11 @@ class StopProposals implements JobHandler {
             tx.executeWithoutResult(status -> store(tripId, clusters, places));
         } catch (RuntimeException e) {
             // La cola reintenta; mientras, el lote dice que el último intento falló.
-            jdbc.update("UPDATE stop_proposal_batch SET status = 'FAILED', finished_at = now() WHERE trip_id = ?",
-                    tripId);
+            if (!requested.isEmpty()) {
+                jdbc.update("""
+                        UPDATE stop_proposal_batch SET status = 'FAILED', finished_at = now()
+                        WHERE trip_id = ? AND created_at = ?""", tripId, requested.getFirst());
+            }
             throw e;
         }
     }
@@ -155,8 +272,14 @@ class StopProposals implements JobHandler {
 
     private Optional<StopProposalView> find(UUID batchId) {
         List<StopProposalView.Proposal> proposals = jdbc.query("""
-                SELECT id, position, lat, lng, name, country, first_taken_at, last_taken_at, photo_ids, status
-                FROM stop_proposal WHERE batch_id = ? ORDER BY position""", (rs, i) -> {
+                SELECT * FROM (
+                    SELECT id, position, lat, lng, name, country, first_taken_at, last_taken_at, status,
+                           ARRAY(SELECT u.id FROM unnest(photo_ids) WITH ORDINALITY u(id, n)
+                                 WHERE EXISTS (SELECT 1 FROM photo WHERE photo.id = u.id) ORDER BY u.n) AS photo_ids
+                    FROM stop_proposal WHERE batch_id = ?) p
+                -- Una propuesta pendiente cuyas fotos se han borrado todas ya no propone nada.
+                WHERE status <> 'PENDING' OR cardinality(photo_ids) > 0
+                ORDER BY position""", (rs, i) -> {
             Timestamp first = rs.getTimestamp("first_taken_at");
             Timestamp last = rs.getTimestamp("last_taken_at");
             return new StopProposalView.Proposal(rs.getObject("id", UUID.class), rs.getInt("position"),

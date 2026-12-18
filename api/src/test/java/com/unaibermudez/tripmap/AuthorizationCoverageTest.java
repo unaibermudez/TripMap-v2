@@ -268,6 +268,15 @@ class AuthorizationCoverageTest {
                 new Rule("GET /api/v1/trips/{id}/stop-proposals", new Expect(401, 404, 404, 404),
                         new Expect(401, 404, 403, 404),
                         t -> mvc.get().uri("/api/v1/trips/{id}/stop-proposals", t.id())),
+                // Decidir una propuesta: tras autorizar, una que no es del viaje es 404 (antes que el If-Match).
+                new Rule("POST /api/v1/trips/{id}/stop-proposals/{proposalId}/accept",
+                        new Expect(401, 404, 404, 404), new Expect(401, 404, 403, 404),
+                        t -> mvc.post().uri("/api/v1/trips/{id}/stop-proposals/{p}/accept", t.id(), UUID.randomUUID())
+                                .header(HttpHeaders.IF_MATCH, "\"0\"")),
+                new Rule("POST /api/v1/trips/{id}/stop-proposals/{proposalId}/discard",
+                        new Expect(401, 404, 404, 404), new Expect(401, 404, 403, 404),
+                        t -> mvc.post().uri("/api/v1/trips/{id}/stop-proposals/{p}/discard", t.id(),
+                                UUID.randomUUID())),
                 new Rule("GET /api/v1/trips/{id}/geometry", readPrivate, readPublic,
                         t -> mvc.get().uri("/api/v1/trips/{id}/geometry", t.id())),
                 new Rule("GET /api/v1/trips/{id}/suggested-order", readPrivate, readPublic,
