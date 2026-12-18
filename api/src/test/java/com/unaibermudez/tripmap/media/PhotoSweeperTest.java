@@ -77,4 +77,38 @@ class PhotoSweeperTest {
             jdbc.update("DELETE FROM photo WHERE id IN (?, ?)", used, recent);
         }
     }
+
+    @Test
+    void keepsPhotosWaitingInAProposalUntilItIsDiscarded() {
+        UUID trip = jdbc.queryForObject("SELECT id FROM trip WHERE slug = 'islandia-2026'", UUID.class);
+        Instant old = Instant.now().minus(3, ChronoUnit.DAYS);
+        UUID pending = photo(trip, old);
+        UUID leftOver = photo(trip, old);
+        UUID batch = UUID.randomUUID();
+        jdbc.update("INSERT INTO stop_proposal_batch (id, trip_id, status) VALUES (?, ?, 'READY')", batch, trip);
+        UUID proposal = proposal(batch, "PENDING", pending);
+        // Aceptada, pero esta foto no cupo en la parada (más de 50): tampoco se pierde.
+        proposal(batch, "ACCEPTED", leftOver);
+        try {
+            sweeper.sweep();
+            assertThat(exists(pending)).isTrue();
+            assertThat(exists(leftOver)).isTrue();
+
+            jdbc.update("UPDATE stop_proposal SET status = 'DISCARDED' WHERE id = ?", proposal);
+            sweeper.sweep();
+            assertThat(exists(pending)).isFalse();
+            assertThat(exists(leftOver)).isTrue();
+        } finally {
+            jdbc.update("DELETE FROM stop_proposal_batch WHERE id = ?", batch);
+            jdbc.update("DELETE FROM photo WHERE id = ?", leftOver);
+        }
+    }
+
+    private UUID proposal(UUID batch, String status, UUID photo) {
+        UUID id = UUID.randomUUID();
+        jdbc.update("""
+                INSERT INTO stop_proposal (id, batch_id, position, lat, lng, photo_ids, status)
+                VALUES (?, ?, 0, 64.1, -21.9, ARRAY[?::uuid], ?)""", id, batch, photo.toString(), status);
+        return id;
+    }
 }

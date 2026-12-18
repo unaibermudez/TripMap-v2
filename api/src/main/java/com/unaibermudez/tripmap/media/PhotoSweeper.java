@@ -1,8 +1,10 @@
 package com.unaibermudez.tripmap.media;
 
+import com.unaibermudez.tripmap.ingest.ProposalPhotos;
 import com.unaibermudez.tripmap.platform.QuotaService;
 import com.unaibermudez.tripmap.trips.PhotoReferences;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -32,14 +34,16 @@ class PhotoSweeper {
 
     private final JdbcTemplate jdbc;
     private final PhotoReferences references;
+    private final ProposalPhotos proposals;
     private final PhotoStorage storage;
     private final QuotaService quota;
     private final TransactionTemplate tx;
 
-    PhotoSweeper(JdbcTemplate jdbc, PhotoReferences references, PhotoStorage storage, QuotaService quota,
-            TransactionTemplate tx) {
+    PhotoSweeper(JdbcTemplate jdbc, PhotoReferences references, ProposalPhotos proposals, PhotoStorage storage,
+            QuotaService quota, TransactionTemplate tx) {
         this.jdbc = jdbc;
         this.references = references;
+        this.proposals = proposals;
         this.storage = storage;
         this.quota = quota;
         this.tx = tx;
@@ -63,8 +67,11 @@ class PhotoSweeper {
                     (row, n) -> new Candidate(row.getObject("id", UUID.class), row.getObject("trip_id", UUID.class),
                             row.getObject("owner_id", UUID.class), row.getLong("bytes")),
                     cursor, BATCH);
-            Set<UUID> used = references.referencedAmong(batch.stream()
-                    .filter(candidate -> candidate.tripId() != null).map(Candidate::id).toList());
+            List<UUID> inTrips = batch.stream()
+                    .filter(candidate -> candidate.tripId() != null).map(Candidate::id).toList();
+            // En una parada o esperando en una propuesta (pendiente, o aceptada pero sin sitio en la parada).
+            Set<UUID> used = new HashSet<>(references.referencedAmong(inTrips));
+            used.addAll(proposals.retainedAmong(inTrips));
             List<Candidate> unused = new ArrayList<>(batch.stream().filter(c -> !used.contains(c.id())).toList());
             for (Candidate photo : unused) {
                 if (delete(photo)) {
