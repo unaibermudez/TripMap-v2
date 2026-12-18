@@ -601,6 +601,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/trips/{id}/stop-proposals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Las propuestas de parada del viaje
+         * @description El lote vivo con sus propuestas en orden cronológico y el recuento de fotos sin GPS y de ruido. Solo quien puede editar el viaje: la posición de las fotos es privada.
+         */
+        get: operations["getStopProposals"];
+        put?: never;
+        /**
+         * Genera las propuestas de parada del viaje
+         * @description Agrupa las fotos del viaje por lugar y tiempo, pone nombre a cada grupo y guarda una propuesta por grupo, en segundo plano. Responde 202 con el lote en PENDING; consúltalo con GET hasta que esté READY. Volver a pedirlo reutiliza el lote: se reemplazan las propuestas PENDING y se conservan las aceptadas y descartadas. Solo quien puede editar el viaje.
+         */
+        post: operations["requestStopProposals"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/trips/{id}/suggested-order": {
         parameters: {
             query?: never;
@@ -992,6 +1016,60 @@ export interface components {
             /** @description Identificador legible, único en el viaje. Es el que lleva `?stop=` en la URL. */
             slug: string;
             title: string;
+        };
+        StopProposal: {
+            /** @description País ISO 3166-1 alfa-2 en mayúsculas. */
+            country?: string | null;
+            /**
+             * Format: date-time
+             * @description Hora de cámara de la primera foto, sin zona.
+             */
+            firstTakenAt?: string | null;
+            /** Format: uuid */
+            id: string;
+            /**
+             * Format: date-time
+             * @description Hora de cámara de la última foto, sin zona.
+             */
+            lastTakenAt?: string | null;
+            /** Format: double */
+            lat: number;
+            /** Format: double */
+            lng: number;
+            /** @description Nombre del lugar; nulo si no se encontró. */
+            name?: string | null;
+            /** @description Las fotos del grupo, por hora. */
+            photoIds: string[];
+            /** Format: int32 */
+            position: number;
+            /** @enum {string} */
+            status: "PENDING" | "ACCEPTED" | "DISCARDED";
+        };
+        /** @description El lote vivo de propuestas de parada de un viaje, a partir de sus fotos. Solo lo ve quien puede editar el viaje. */
+        StopProposalBatch: {
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            finishedAt?: string | null;
+            /** Format: uuid */
+            id: string;
+            /**
+             * Format: int32
+             * @description Fotos con GPS que no entraron en ningún grupo.
+             */
+            photosNoise: number;
+            /**
+             * Format: int32
+             * @description Fotos sin GPS, que no se pueden situar.
+             */
+            photosWithoutGps: number;
+            /** @description En orden cronológico. */
+            proposals: components["schemas"]["StopProposal"][];
+            /**
+             * @description PENDING mientras se genera (las propuestas son las del lote anterior, si las hay); READY cuando están; FAILED si el último intento falló (la cola lo reintenta; se puede volver a pedir).
+             * @enum {string}
+             */
+            status: "PENDING" | "READY" | "FAILED";
         };
         /** @description Las paradas de un capítulo en el orden sugerido. */
         SuggestedChapterOrder: {
@@ -2585,6 +2663,86 @@ export interface operations {
                 };
             };
             /** @description El viaje o el enlace no existen */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    getStopProposals: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description El lote */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StopProposalBatch"];
+                };
+            };
+            /** @description Puedes leer el viaje pero no editarlo */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description No existe, no lo puedes leer o aún no se han pedido propuestas */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    requestStopProposals: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description El lote, en PENDING */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StopProposalBatch"];
+                };
+            };
+            /** @description Puedes leer el viaje pero no editarlo */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description No existe o no lo puedes leer */
             404: {
                 headers: {
                     [name: string]: unknown;
