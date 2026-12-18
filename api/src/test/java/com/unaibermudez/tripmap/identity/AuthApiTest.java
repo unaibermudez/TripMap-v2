@@ -86,6 +86,7 @@ class AuthApiTest {
         assertThat(body.<String>read("$.email")).isEqualTo(email);
         assertThat(body.<List<String>>read("$.roles")).containsExactly("USER");
         assertThat(body.<Boolean>read("$.emailVerified")).isFalse();
+        assertThat(body.<Boolean>read("$.emailVerificationRequired")).isFalse();
     }
 
     @Test

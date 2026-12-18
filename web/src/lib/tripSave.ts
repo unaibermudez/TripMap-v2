@@ -6,6 +6,7 @@ export type TripPatchResult =
   /** 412: otra versión del viaje desde que se leyó la nuestra. */
   | { kind: 'conflict' }
   | { kind: 'invalid'; fields: Record<string, string>; message: string | null }
+  | { kind: 'unverified' }
   | { kind: 'failed'; message: string };
 
 export type TripLoadResult = { kind: 'loaded'; trip: TripDetails; version: string } | { kind: 'failed'; message: string };
@@ -16,7 +17,7 @@ export interface TripApi {
   load: () => Promise<TripLoadResult>;
 }
 
-export type TripSaveStatus = 'idle' | 'saving' | 'saved' | 'conflict' | 'invalid' | 'failed';
+export type TripSaveStatus = 'idle' | 'saving' | 'saved' | 'conflict' | 'invalid' | 'unverified' | 'failed';
 
 /** El resultado que la vista usa para rehacer su formulario: el viaje guardado o el que había en el servidor. */
 export interface TripSaveOutcome {
@@ -36,7 +37,7 @@ export function tripPatchResult({ status, data, error, etag }: TripResponse): Tr
   if (data !== undefined) return { kind: 'saved', trip: data, version: etag ?? `"${data.version}"` };
   const failure = patchFailure(status, error);
   if (failure.kind === 'conflict') return { kind: 'conflict' };
-  if (failure.kind === 'invalid') return failure;
+  if (failure.kind === 'invalid' || failure.kind === 'unverified') return failure;
   return { kind: 'failed', message: failure.message };
 }
 

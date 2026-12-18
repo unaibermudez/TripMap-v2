@@ -1,9 +1,11 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router';
 import { api } from '@/api/client';
+import { Notice } from '@/components/EmailVerification';
 import { Field, FormError } from '@/components/Field';
 import { buttonClass, PageShell } from '@/components/SiteHeader';
 import { login, useAuth } from '@/lib/auth';
+import { loadPendingToken } from '@/lib/emailVerification';
 import { oauthErrorMessage, parseProblem, problemMessage, safeNext } from '@/lib/problem';
 
 /** Si el servidor tiene Google configurado. Un fallo de red equivale a que no lo está. */
@@ -34,6 +36,8 @@ export function LoginPage() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(oauthErrorMessage(params.get('error')));
   const [busy, setBusy] = useState(false);
+  // Se llegó desde un enlace de confirmación sin sesión: al entrar se reintenta con el mismo token.
+  const [confirming] = useState(() => next === '/verificar-email' && loadPendingToken(sessionStorage, Date.now()) !== null);
 
   if (status === 'authenticated' && !busy) return <Navigate to={next} replace />;
 
@@ -58,6 +62,11 @@ export function LoginPage() {
     <PageShell>
       <main className="mx-auto flex max-w-sm flex-col gap-5 px-6 pt-10 pb-16">
         <h1 className="font-serif text-3xl font-medium text-title">Entrar</h1>
+        {confirming ? (
+          <Notice tone="info" title="Entra para confirmar tu email">
+            Al entrar lo confirmamos con el mismo enlace.
+          </Notice>
+        ) : null}
         <form onSubmit={(e) => void submit(e)} className="flex flex-col gap-3" noValidate>
           <Field label="Email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
           <Field
@@ -68,6 +77,11 @@ export function LoginPage() {
             value={password}
             onChange={(e) => setPassword(e.target.value)}
           />
+          <p className="-mt-1 text-sm">
+            <Link to="/recuperar-contrasena" className="text-title underline">
+              ¿Olvidaste la contraseña?
+            </Link>
+          </p>
           <FormError message={error} />
           <button type="submit" className={buttonClass} disabled={busy}>
             Entrar

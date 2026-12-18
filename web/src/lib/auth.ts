@@ -117,6 +117,11 @@ async function loadUser(): Promise<UserLoad> {
   return 'unavailable';
 }
 
+/** Vuelve a leer `/me`: por ejemplo, para que `emailVerified` cambie tras confirmar el email. */
+export async function refreshUser(): Promise<void> {
+  await loadUser();
+}
+
 let starting: Promise<void> | null = null;
 
 /** Recupera la sesión desde la cookie de refresh. Se llama una vez al cargar; las siguientes devuelven la misma promesa. */

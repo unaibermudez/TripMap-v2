@@ -15,13 +15,19 @@ import { AuthCallbackPage } from '@/routes/AuthCallbackPage';
 import { HomePage, loader as homeLoader } from '@/routes/HomePage';
 import { AccountPage } from '@/routes/AccountPage';
 import { AdminPage } from '@/routes/AdminPage';
+import { ForgotPasswordPage } from '@/routes/ForgotPasswordPage';
 import { LoginPage } from '@/routes/LoginPage';
+import { ResetPasswordPage } from '@/routes/ResetPasswordPage';
+import { VerifyEmailPage } from '@/routes/VerifyEmailPage';
 import { RegisterPage } from '@/routes/RegisterPage';
 import { TripsPage } from '@/routes/TripsPage';
 
 const router = createBrowserRouter([
   { path: '/', Component: HomePage, loader: homeLoader, HydrateFallback: () => <LoadingPage label="Cargando el catálogo…" /> },
   { path: '/login', element: <LoginPage />, HydrateFallback: () => null },
+  { path: '/recuperar-contrasena', element: <ForgotPasswordPage />, HydrateFallback: () => null },
+  { path: '/restablecer', element: <ResetPasswordPage />, HydrateFallback: () => null },
+  { path: '/verificar-email', element: <VerifyEmailPage />, HydrateFallback: () => null },
   { path: '/registro', element: <RegisterPage />, HydrateFallback: () => null },
   { path: '/auth/callback', element: <AuthCallbackPage />, HydrateFallback: () => null },
   { path: '/mis-viajes', element: <TripsPage />, HydrateFallback: () => null },

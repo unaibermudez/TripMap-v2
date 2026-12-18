@@ -3,6 +3,7 @@ import { z } from 'zod';
 const violationSchema = z.object({ pointer: z.string(), message: z.string().nullish() });
 
 const problemSchema = z.object({
+  type: z.string().optional(),
   title: z.string().optional(),
   detail: z.string().optional(),
   status: z.number().optional(),
@@ -42,6 +43,12 @@ export function problemViolations(body: unknown): Violation[] {
   if (!parsed.success) return [];
   const { errors, properties } = parsed.data;
   return (errors ?? properties?.errors ?? []).map(({ pointer, message }) => ({ pointer, message: message ?? 'No es válido.' }));
+}
+
+/** El `type` de un problema (en TripMap, `urn:tripmap:problem:<código>`), o `undefined`. */
+export function problemType(body: unknown): string | undefined {
+  const parsed = problemSchema.safeParse(body);
+  return parsed.success ? parsed.data.type : undefined;
 }
 
 /** Texto para mostrar de un problema: el detalle si lo hay, el título si no, y si no, `fallback`. */

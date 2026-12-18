@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { oauthErrorMessage, parseProblem, problemMessage, problemViolations, safeNext } from '@/lib/problem';
+import { oauthErrorMessage, parseProblem, problemMessage, problemType, problemViolations, safeNext } from '@/lib/problem';
 
 describe('parseProblem', () => {
   it('saca un mensaje por campo desde el JSON Pointer', () => {
@@ -70,5 +70,14 @@ describe('safeNext', () => {
     expect(safeNext('//evil.com')).toBe('/mis-viajes');
     expect(safeNext('https://evil.com')).toBe('/mis-viajes');
     expect(safeNext(null)).toBe('/mis-viajes');
+  });
+});
+
+describe('problemType', () => {
+  it('lee el type del problema y tolera cualquier otro cuerpo', () => {
+    expect(problemType({ type: 'urn:tripmap:problem:invalid-email-token', status: 400 })).toBe('urn:tripmap:problem:invalid-email-token');
+    expect(problemType({ status: 400 })).toBeUndefined();
+    expect(problemType('hola')).toBeUndefined();
+    expect(problemType(null)).toBeUndefined();
   });
 });

@@ -411,6 +411,10 @@
           "email" : {
             "type" : "string"
           },
+          "emailVerificationRequired" : {
+            "description" : "Si publicar y subir fotos exigen el email verificado (403 `email-not-verified`).",
+            "type" : "boolean"
+          },
           "emailVerified" : {
             "type" : "boolean"
           },
@@ -426,7 +430,7 @@
             "type" : "array"
           }
         },
-        "required" : [ "email", "emailVerified", "id", "roles" ],
+        "required" : [ "email", "emailVerificationRequired", "emailVerified", "id", "roles" ],
         "type" : "object"
       },
       "NewPasswordRequest" : {

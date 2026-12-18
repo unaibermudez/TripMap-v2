@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { shareLinksApi } from '@/api/shareLinks';
 import { tripApi } from '@/api/trip';
+import { VerifyNotice } from '@/components/EmailVerification';
 import { FormError } from '@/components/Field';
 import { useEditorStore, useEditorStoreApi } from '@/components/editor/EditorStoreProvider';
 import { buttonClass, inputClass } from '@/components/SiteHeader';
@@ -165,6 +166,7 @@ function ShareContent({ trip, onClose, onTripChange }: Omit<ShareDialogProps, 'o
         ))}
       </fieldset>
       <FormError message={tripStatus === 'invalid' || tripStatus === 'failed' ? tripMessage : null} />
+      {tripStatus === 'unverified' ? <VerifyNotice title="Verifica tu email para publicar" /> : null}
       {tripStatus === 'conflict' ? (
         <p role="alert" className="text-sm text-red-300">
           Alguien ha cambiado el viaje. Se ha leído su versión actual; vuelve a elegir.

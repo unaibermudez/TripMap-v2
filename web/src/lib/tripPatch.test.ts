@@ -58,6 +58,10 @@ describe('patchFailure', () => {
   it('400 sin campos da el detalle general', () => {
     expect(patchFailure(400, { detail: 'Cuerpo ilegible' })).toEqual({ kind: 'invalid', fields: {}, message: 'Cuerpo ilegible' });
   });
+  it('403 email-not-verified es «sin verificar», y otro 403 sigue siendo un permiso', () => {
+    expect(patchFailure(403, { type: 'urn:tripmap:problem:email-not-verified' })).toEqual({ kind: 'unverified' });
+    expect(patchFailure(403, { type: 'about:blank' }).kind).toBe('other');
+  });
   it('403 y el resto dan un mensaje', () => {
     expect(patchFailure(403, null).kind).toBe('other');
     expect(patchFailure(500, null)).toEqual({ kind: 'other', message: 'No se han podido guardar los datos del viaje.' });
