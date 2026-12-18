@@ -38,6 +38,13 @@ class MailMessageTest {
     }
 
     @Test
+    void toStringDoesNotLeakTheLinkOrTheBodies() {
+        MailMessage mail = MailMessage.verifyEmail(LINK);
+
+        assertThat(mail.toString()).contains("Confirma tu email en TripMap").doesNotContain("abc_DEF-123", "html");
+    }
+
+    @Test
     void theHtmlEscapesTheLink() {
         MailMessage mail = MailMessage.verifyEmail(URI.create("https://tripmap.example/x?a=1&b=2"));
 

@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
 import { confirmPasswordReset } from '@/api/emailVerification';
+import { clearLocalSession } from '@/lib/auth';
 import { Notice } from '@/components/EmailVerification';
 import { Field, FormError } from '@/components/Field';
 import { buttonClass, PageShell } from '@/components/SiteHeader';
@@ -32,7 +33,11 @@ export function ResetPasswordPage() {
     const { status, body } = await confirmPasswordReset(token, password);
     setBusy(false);
     const outcome = resetOutcome(status, body);
-    if (outcome === 'done') setPhase('done');
+    if (outcome === 'done') {
+      // La API revoca todas las sesiones, también la de esta pestaña: sin esto «Entrar» rebotaría a /mis-viajes.
+      clearLocalSession();
+      setPhase('done');
+    }
     else if (outcome === 'invalid-token') setPhase('invalid-token');
     else if (outcome === 'invalid-password') setFieldError(parseProblem(body).fields['password'] ?? 'La contraseña no es válida.');
     else setError(outcome === 'limited' ? 'Demasiados intentos. Espera un rato y vuelve a intentarlo.' : 'No se ha podido cambiar la contraseña. Inténtalo de nuevo.');
@@ -44,7 +49,7 @@ export function ResetPasswordPage() {
         <main className="mx-auto flex max-w-sm flex-col gap-5 px-6 pt-10 pb-16">
           <h1 className="font-serif text-3xl font-medium text-title">Contraseña cambiada</h1>
           <Notice tone="ok" title="Ya puedes entrar">
-            Usa la contraseña nueva. Hemos cerrado tus otras sesiones.
+            Usa la contraseña nueva. Hemos cerrado todas tus sesiones.
           </Notice>
           <Link to="/login" className={`${buttonClass} text-center`}>
             Entrar

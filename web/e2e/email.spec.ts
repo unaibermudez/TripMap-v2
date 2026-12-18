@@ -126,6 +126,17 @@ test('restablecer: el token sale de la URL, una contraseña corta se corrige y l
   await expect(page).toHaveURL(/\/login$/);
 });
 
+test('restablecer con una sesión abierta la cierra aquí: «Entrar» no rebota a Mis viajes', async ({ page }) => {
+  await mockApi(page, { signedIn: true });
+  await page.goto('/restablecer?token=good');
+  await page.getByLabel(/Contraseña nueva/).fill('una-contraseña-nueva');
+  await page.getByRole('button', { name: 'Cambiar contraseña' }).click();
+  await expect(page.getByText('Hemos cerrado todas tus sesiones.')).toBeVisible();
+  await page.getByRole('link', { name: 'Entrar', exact: true }).last().click();
+  await expect(page).toHaveURL(/\/login$/);
+  await expect(page.getByRole('heading', { name: 'Entrar' })).toBeVisible();
+});
+
 test('restablecer con un enlace caducado ofrece pedir otro', async ({ page }) => {
   await mockApi(page);
   await page.goto('/restablecer?token=mal');
