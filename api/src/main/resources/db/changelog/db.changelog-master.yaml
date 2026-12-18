@@ -32,3 +32,5 @@ databaseChangeLog:
       file: db/changelog/4.2-email-token.sql
   - include:
       file: db/changelog/6.3-reverse-geocode-cache.sql
+  - include:
+      file: db/changelog/6.3b-reverse-cache-index.sql

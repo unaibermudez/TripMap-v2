@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { beginSignOut, endSignOut, useAuth } from '@/lib/auth';
+import { beginSignOut, useAuth } from '@/lib/auth';
 
 export const linkClass = 'font-mono text-xs tracking-[0.12em] text-ui uppercase hover:text-title';
 export const buttonClass = `plate px-4 py-2.5 ${linkClass} disabled:opacity-50`;

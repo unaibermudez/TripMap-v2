@@ -10,7 +10,7 @@ import '@fontsource/ibm-plex-mono/400.css';
 import '@fontsource/ibm-plex-mono/500.css';
 import '@/styles/global.css';
 import { LoadingPage, MessagePage } from '@/components/MessagePage';
-import { initAuth } from '@/lib/auth';
+import { initAuth, settleSignOut } from '@/lib/auth';
 import { AuthCallbackPage } from '@/routes/AuthCallbackPage';
 import { HomePage, loader as homeLoader } from '@/routes/HomePage';
 import { AccountPage } from '@/routes/AccountPage';
@@ -75,6 +75,13 @@ const router = createBrowserRouter([
     HydrateFallback: () => null,
   },
 ]);
+
+let lastPath = router.state.location.pathname;
+router.subscribe((state) => {
+  if (state.navigation.state !== 'idle') return;
+  settleSignOut(lastPath, state.location.pathname);
+  lastPath = state.location.pathname;
+});
 
 void initAuth();
 
