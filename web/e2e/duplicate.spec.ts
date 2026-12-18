@@ -72,7 +72,7 @@ test.describe('duplicar una plantilla', () => {
     await page.goto('/');
     await page.getByRole('button', { name: 'Duplicar con mi fecha' }).click();
 
-    const dialog = page.getByRole('dialog', { name: 'Duplicar itinerario' });
+    const dialog = page.getByRole('dialog', { name: /^Duplicar/ });
     await expect(dialog.getByRole('heading', { name: 'Duplicar «Dolomitas en 5 días»' })).toBeVisible();
     await expect(dialog.getByLabel('Nombre del viaje')).toHaveValue('Dolomitas en 5 días');
     await expect(dialog.getByText('Elige el día 1 y verás las fechas de cada capítulo.')).toBeVisible();
@@ -105,7 +105,7 @@ test.describe('duplicar una plantilla', () => {
     server.reply = 'quota';
     await page.goto('/');
     await page.getByRole('button', { name: 'Duplicar con mi fecha' }).click();
-    const dialog = page.getByRole('dialog', { name: 'Duplicar itinerario' });
+    const dialog = page.getByRole('dialog', { name: /^Duplicar/ });
     await dialog.getByLabel('Día 1').fill('2027-06-12');
     await dialog.getByRole('button', { name: 'Crear mi viaje' }).click();
     await expect(dialog.getByRole('alert')).toContainText('Has llegado al límite de tu cuenta (20).');
@@ -117,7 +117,7 @@ test.describe('duplicar una plantilla', () => {
     await mockApi(page, true);
     await page.goto('/t/dolomitas-5-dias');
     await page.getByRole('button', { name: 'Duplicar', exact: true }).click();
-    await expect(page.getByRole('dialog', { name: 'Duplicar itinerario' }).getByLabel('Día 1')).toBeVisible();
+    await expect(page.getByRole('dialog', { name: /^Duplicar/ }).getByLabel('Día 1')).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog')).toBeHidden();
   });

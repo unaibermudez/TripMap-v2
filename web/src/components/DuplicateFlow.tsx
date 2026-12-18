@@ -1,8 +1,10 @@
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useId, useState, type FormEvent, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { api, type TripView } from '@/api/client';
 import { Field, FormError } from '@/components/Field';
 import { Button } from '@/components/Button';
+import { Dialog } from '@/components/Dialog';
+import { Notice } from '@/components/Notice';
 import { initAuth, useAuth } from '@/lib/auth';
 import { chapterSchedule, isIsoDate, toRequest, tripSchedule, validateDuplicate } from '@/lib/duplicate';
 import { parseProblem, problemMessage } from '@/lib/problem';
@@ -27,38 +29,12 @@ export function useDuplicate(): { request: (slug: string) => void; dialog: React
   return { request, dialog: <DuplicateDialog slug={slug} onClose={() => setSlug(null)} /> };
 }
 
-interface DuplicateDialogProps {
-  slug: string | null;
-  onClose: () => void;
-}
-
 /**
- * `<dialog>` nativo en modal, como el de compartir: foco atrapado, Esc cierra y el
- * foco vuelve al botón. Solo está en el DOM mientras está abierto: el visor tiene
+ * El diálogo común. Solo está en el DOM mientras está abierto: el visor tiene
  * otro `<dialog>` (la galería) y los dos no deben convivir.
  */
-function DuplicateDialog({ slug, onClose }: DuplicateDialogProps) {
-  const ref = useRef<HTMLDialogElement>(null);
-  const open = slug !== null;
-
-  // Al montarse se abre en modal. Cerrarlo con `close()` (y no solo desmontarlo)
-  // es lo que devuelve el foco al botón que lo abrió.
-  useEffect(() => {
-    const dialog = ref.current;
-    if (dialog !== null && !dialog.open) dialog.showModal();
-  }, [open]);
-
-  if (slug === null) return null;
-  return (
-    <dialog
-      ref={ref}
-      aria-label="Duplicar itinerario"
-      onClose={onClose}
-      className="plate m-auto w-[min(32rem,calc(100%-2rem))] max-w-none p-0 text-ui backdrop:bg-black/60"
-    >
-      <DuplicateContent key={slug} slug={slug} onClose={() => ref.current?.close()} />
-    </dialog>
-  );
+function DuplicateDialog({ slug, onClose }: { slug: string | null; onClose: () => void }) {
+  return slug === null ? null : <DuplicateContent key={slug} slug={slug} onClose={onClose} />;
 }
 
 type Loaded = { kind: 'loading' } | { kind: 'failed' } | { kind: 'ready'; template: TripView };
@@ -71,6 +47,7 @@ function DuplicateContent({ slug, onClose }: { slug: string; onClose: () => void
   const [fields, setFields] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const formId = useId();
 
   useEffect(() => {
     const controller = new AbortController();
@@ -116,73 +93,83 @@ function DuplicateContent({ slug, onClose }: { slug: string; onClose: () => void
     }
   }
 
-  if (loaded.kind === 'loading') return <p role="status" className="p-6 text-body">Cargando el itinerario…</p>;
-  if (loaded.kind === 'failed') {
+  if (loaded.kind === 'loading') {
     return (
-      <div className="flex flex-col gap-4 p-6">
-        <p role="alert" className="text-body">No se ha podido leer el itinerario.</p>
-        <div className="flex justify-end">
-          <Button type="button" onClick={onClose}>Cerrar</Button>
-        </div>
-      </div>
+      <Dialog open onClose={onClose} title="Duplicar itinerario" actions={<Button onClick={onClose}>Cancelar</Button>}>
+        <p role="status">Cargando el itinerario…</p>
+      </Dialog>
+    );
+  }
+  if (loaded.kind === 'failed' || loaded.template.kind !== 'TEMPLATE') {
+    const message =
+      loaded.kind === 'failed'
+        ? 'No se ha podido leer el itinerario.'
+        : 'Este viaje no es una plantilla: solo se pueden duplicar los itinerarios.';
+    return (
+      <Dialog
+        open
+        onClose={onClose}
+        title="Duplicar itinerario"
+        actions={
+          <Button variant="primary" onClick={onClose}>
+            Cerrar
+          </Button>
+        }
+      >
+        <Notice tone="error">{message}</Notice>
+      </Dialog>
     );
   }
 
   const { template } = loaded;
-  if (template.kind !== 'TEMPLATE') {
-    return (
-      <div className="flex flex-col gap-4 p-6">
-        <p role="alert" className="text-body">Este viaje no es una plantilla: solo se pueden duplicar los itinerarios.</p>
-        <div className="flex justify-end">
-          <Button type="button" onClick={onClose}>Cerrar</Button>
-        </div>
-      </div>
-    );
-  }
-
   const chapters = template.itinerary.chapters;
   const dated = isIsoDate(startDate);
   const total = dated ? tripSchedule(chapters, startDate) : null;
 
   return (
-    <form onSubmit={(e) => void submit(e, template.id)} noValidate className="flex flex-col gap-4 p-6" aria-label={`Duplicar ${template.title}`}>
-      <div>
-        <h2 className="font-serif text-2xl font-medium text-title">Duplicar «{template.title}»</h2>
-        <p className="mt-1 text-sm text-secondary">Se copia entero y queda en Mis viajes, como privado. Después lo editas.</p>
-      </div>
-      <Field label="Nombre del viaje" required maxLength={200} value={title} onChange={(e) => setTitle(e.target.value)} error={fields['title']} />
-      <Field label="Día 1" type="date" required value={startDate} onChange={(e) => setStartDate(e.target.value)} error={fields['startDate']} />
+    <Dialog
+      open
+      onClose={onClose}
+      title={`Duplicar «${template.title}»`}
+      description="Se copia entero y queda en Mis viajes, como privado. Después lo editas."
+      actions={
+        <>
+          <Button type="button" onClick={onClose}>
+            Cancelar
+          </Button>
+          <Button variant="primary" type="submit" form={formId} disabled={busy}>
+            Crear mi viaje
+          </Button>
+        </>
+      }
+    >
+      <form id={formId} onSubmit={(e) => void submit(e, template.id)} noValidate className="flex flex-col gap-4">
+        <Field label="Nombre del viaje" required maxLength={200} value={title} onChange={(e) => setTitle(e.target.value)} error={fields['title']} />
+        <Field label="Día 1" type="date" required value={startDate} onChange={(e) => setStartDate(e.target.value)} error={fields['startDate']} />
 
-      <div aria-live="polite" className="rounded-lg border border-hairline bg-white/[0.03] px-4 py-1">
-        {dated && total !== null ? (
-          <ul className="divide-y divide-hairline text-sm">
-            {chapterSchedule(chapters, startDate).map((chapter) => (
-              <li key={chapter.title} className="flex justify-between gap-3 py-2.5">
-                <span>
-                  <span className="text-title">{chapter.title}</span> <span className="text-muted">· {chapter.days}</span>
-                </span>
-                <span className="font-mono text-xs text-title tabular-nums">{chapter.dates}</span>
+        <div aria-live="polite" className="rounded-lg border border-hairline bg-white/[0.03] px-4 py-1">
+          {dated && total !== null ? (
+            <ul className="divide-y divide-hairline text-sm">
+              {chapterSchedule(chapters, startDate).map((chapter) => (
+                <li key={chapter.title} className="flex justify-between gap-3 py-2.5">
+                  <span>
+                    <span className="text-title">{chapter.title}</span> <span className="text-muted">· {chapter.days}</span>
+                  </span>
+                  <span className="font-mono text-xs text-title tabular-nums">{chapter.dates}</span>
+                </li>
+              ))}
+              <li className="flex justify-between gap-3 py-2.5">
+                <span className="text-title">El viaje, de principio a fin</span>
+                <span className="font-mono text-xs text-title tabular-nums">{total.dates}</span>
               </li>
-            ))}
-            <li className="flex justify-between gap-3 py-2.5">
-              <span className="text-title">El viaje, de principio a fin</span>
-              <span className="font-mono text-xs text-title tabular-nums">{total.dates}</span>
-            </li>
-          </ul>
-        ) : (
-          <p className="py-2.5 text-sm text-muted">Elige el día 1 y verás las fechas de cada capítulo.</p>
-        )}
-      </div>
+            </ul>
+          ) : (
+            <p className="py-2.5 text-sm text-muted">Elige el día 1 y verás las fechas de cada capítulo.</p>
+          )}
+        </div>
 
-      <FormError message={error} />
-      <div className="flex justify-end gap-2">
-        <Button type="button" onClick={onClose}>
-          Cancelar
-        </Button>
-        <Button variant="primary" type="submit" disabled={busy}>
-          Crear mi viaje
-        </Button>
-      </div>
-    </form>
+        <FormError message={error} />
+      </form>
+    </Dialog>
   );
 }

@@ -121,5 +121,5 @@ export function TripEditorError() {
   if (isRouteErrorResponse(error) && error.status === 403) {
     return <MessagePage title="Sin permiso">Puedes ver este viaje, pero no editarlo.</MessagePage>;
   }
-  return <MessagePage title="No se ha podido cargar el editor">Prueba de nuevo en unos minutos.</MessagePage>;
+  return <MessagePage title="No se ha podido cargar el editor" retry>Prueba de nuevo en unos minutos.</MessagePage>;
 }

@@ -46,5 +46,5 @@ export function SharedTripError() {
   if (isRouteErrorResponse(error) && error.status === 404) {
     return <MessagePage title="Enlace no válido">El enlace no existe, ha caducado o su dueño lo ha revocado.</MessagePage>;
   }
-  return <MessagePage title="No se ha podido cargar el viaje">Prueba de nuevo en unos minutos.</MessagePage>;
+  return <MessagePage title="No se ha podido cargar el viaje" retry>Prueba de nuevo en unos minutos.</MessagePage>;
 }
