@@ -18,7 +18,7 @@ Contenido de esta carpeta:
 
 | Fichero | Qué es |
 |---|---|
-| `terraform/` | VPC por defecto, grupo de seguridad (solo 80 y 443), instancia, IP elástica, dos repositorios ECR (app y PostGIS), bucket de fotos, roles de IAM, proveedor OIDC de GitHub y alerta de presupuesto |
+| `terraform/` | VPC por defecto, grupo de seguridad (solo 80 y 443), instancia, IP elástica, dos repositorios ECR (app y PostGIS), bucket de fotos, roles de IAM, proveedor OIDC de GitHub, alerta de presupuesto y aviso de copias (SNS y alarmas de CloudWatch) |
 | `compose.yml` | Producción: Caddy, la app y PostGIS. Solo Caddy publica puertos |
 | `compose.local.yml` | Override para probar en local sin TLS, con la imagen de la app construida en local (`tripmap-app:local`) |
 | `remote-deploy.sh` | Script que SSM ejecuta en la instancia en cada despliegue |
@@ -164,6 +164,21 @@ sudo gunzip -c /tmp/restore/data/tripmap-<fecha>.sql.gz | sudo docker compose ex
 ```
 
 (`restic snapshots` lista las instantáneas; `restore <id>` restaura una concreta.)
+
+## Aviso si la copia no llega
+
+Tras cada volcado bueno, `pg-dump.sh` publica la métrica `TripMap/BackupSucceeded` en CloudWatch con `Kind=local` (y `Kind=offsite` tras una subida buena a B2, solo si existe `restic.env`). Lo hace con la AWS CLI que ya tiene la instancia y el rol de instancia (permiso `cloudwatch:PutMetricData` acotado al espacio de nombres `TripMap`). Si publicar falla, solo deja un aviso en el log: la copia no se ve afectada.
+
+Terraform crea el tema SNS `tripmap-alerts`, la suscripción por correo y una alarma por `Kind=local` que salta si no entra ningún dato en 26 h (volcado fallido, temporizador parado, instancia caída). Te llega un correo al saltar y otro al recuperarse. La alarma de `Kind=offsite` existe solo con `offsite_backup_alarm_enabled = true`; actívala cuando actives B2, no antes (sin datos saltaría siempre).
+
+Pasos:
+
+1. Despliega primero (para que la instancia tenga el `pg-dump.sh` nuevo) y haz `terraform plan` y `terraform apply` en `deploy/terraform`. El correo es `alerts_email` o, si está vacío, `budget_email`.
+2. **Confirma la suscripción**: SNS manda un correo «AWS Notification - Subscription Confirmation» con un enlace. A diferencia del presupuesto, sin pulsarlo no llega ningún aviso.
+3. Hasta que corra la primera copia con el script nuevo la alarma estará en alarma (sin datos cuenta como fallo) y puede llegar un correo; al publicarse el primer dato vuelve a OK. Para no esperar a la noche: `sudo systemctl start tripmap-backup` por SSM.
+4. Al activar B2, pon `offsite_backup_alarm_enabled = true` y vuelve a aplicar.
+
+Coste: una alarma estándar (0,10 USD) y una métrica personalizada (0,30 USD) al mes, unos 0,40 USD; con la copia externa activa, unos 0,80 USD. Las peticiones y SNS por correo son céntimos o gratis; el nivel gratuito de CloudWatch (10 alarmas y 10 métricas) lo cubre entero mientras la cuenta no lo gaste con otro proyecto.
 
 ## Entrar en la instancia
 
