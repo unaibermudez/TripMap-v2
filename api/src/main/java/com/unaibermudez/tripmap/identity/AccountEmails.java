@@ -31,16 +31,18 @@ class AccountEmails implements JobHandler {
     private final JobQueue queue;
     private final EmailTokens tokens;
     private final AppUserRepository users;
+    private final UserIdentityRepository identities;
     private final Mailer mailer;
     private final MailProperties properties;
     private final JsonMapper json;
     private final TransactionTemplate tx;
 
-    AccountEmails(JobQueue queue, EmailTokens tokens, AppUserRepository users, Mailer mailer,
-            MailProperties properties, JsonMapper json, PlatformTransactionManager transactionManager) {
+    AccountEmails(JobQueue queue, EmailTokens tokens, AppUserRepository users,
+            UserIdentityRepository identities, Mailer mailer, MailProperties properties, JsonMapper json, PlatformTransactionManager transactionManager) {
         this.queue = queue;
         this.tokens = tokens;
         this.users = users;
+        this.identities = identities;
         this.mailer = mailer;
         this.properties = properties;
         this.json = json;
@@ -62,7 +64,8 @@ class AccountEmails implements JobHandler {
         EmailJob job = json.readValue(payload, EmailJob.class);
         Email email = tx.execute(status -> users.findById(job.userId())
                 .filter(user -> stillNeeded(user, job.purpose()))
-                .map(user -> new Email(user.getEmail(), tokens.issue(user.getId(), job.purpose())))
+                .map(user -> new Email(user.getEmail(), job.purpose() == EmailTokens.Purpose.SIGN_IN_WITH_GOOGLE ? null
+                        : tokens.issue(user.getId(), job.purpose())))
                 .orElse(null));
         if (email == null) {
             return;
@@ -72,17 +75,22 @@ class AccountEmails implements JobHandler {
                     link("/verificar-email", email.token()));
             case RESET_PASSWORD -> mailer.send(email.to(), "Restablece tu contraseña de TripMap",
                     link("/restablecer", email.token()));
+            case SIGN_IN_WITH_GOOGLE -> mailer.send(email.to(),
+                    "Tu cuenta de TripMap entra con Google",
+                    UriComponentsBuilder.fromUri(properties.webBaseUrl()).path("/login").build().encode().toUri());
         }
     }
 
     /** Entre que se encola y se envía, la cuenta puede haberse verificado, desactivado o quedado sin contraseña. */
-    private static boolean stillNeeded(AppUser user, EmailTokens.Purpose purpose) {
+    private boolean stillNeeded(AppUser user, EmailTokens.Purpose purpose) {
         if (user.isDisabled()) {
             return false;
         }
         return switch (purpose) {
             case VERIFY_EMAIL -> user.getEmailVerifiedAt() == null;
             case RESET_PASSWORD -> user.getPasswordHash() != null;
+            case SIGN_IN_WITH_GOOGLE -> user.getPasswordHash() == null
+                    && identities.existsByUserIdAndProvider(user.getId(), UserIdentity.Provider.GOOGLE);
         };
     }
 

@@ -13,6 +13,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 class AuthService {
 
     private final AppUserRepository users;
+    private final UserIdentityRepository identities;
     private final PasswordEncoder encoder;
     private final EmailTokens tokens;
     private final AccountEmails emails;
@@ -27,10 +28,11 @@ class AuthService {
      */
     private final String decoyHash;
 
-    AuthService(AppUserRepository users, PasswordEncoder encoder, EmailTokens tokens, AccountEmails emails,
+    AuthService(AppUserRepository users, UserIdentityRepository identities, PasswordEncoder encoder, EmailTokens tokens, AccountEmails emails,
             RefreshTokenRepository refreshTokens, RefreshTokenService sessions,
             PlatformTransactionManager transactionManager) {
         this.users = users;
+        this.identities = identities;
         this.encoder = encoder;
         this.tokens = tokens;
         this.emails = emails;
@@ -104,13 +106,19 @@ class AuthService {
 
     /**
      * Encola el correo para restablecer la contraseña. No dice si la cuenta
-     * existe: quien llama responde igual en todos los casos. Las cuentas sin
-     * contraseña (solo Google) y las desactivadas no reciben nada.
+     * existe ni de qué tipo: quien llama responde igual en todos los casos. Una
+     * cuenta que solo entra con Google no recibe restablecimiento sino un aviso
+     * que le recuerda entrar con Google; las desactivadas no reciben nada.
      */
     void requestPasswordReset(String email) {
-        tx.executeWithoutResult(status -> users.findByEmail(email)
-                .filter(user -> user.getPasswordHash() != null && !user.isDisabled())
-                .ifPresent(user -> emails.enqueue(user.getId(), EmailTokens.Purpose.RESET_PASSWORD)));
+        tx.executeWithoutResult(status -> users.findByEmail(email).filter(user -> !user.isDisabled())
+                .ifPresent(user -> {
+                    if (user.getPasswordHash() != null) {
+                        emails.enqueue(user.getId(), EmailTokens.Purpose.RESET_PASSWORD);
+                    } else if (identities.existsByUserIdAndProvider(user.getId(), UserIdentity.Provider.GOOGLE)) {
+                        emails.enqueue(user.getId(), EmailTokens.Purpose.SIGN_IN_WITH_GOOGLE);
+                    }
+                }));
     }
 
     /**

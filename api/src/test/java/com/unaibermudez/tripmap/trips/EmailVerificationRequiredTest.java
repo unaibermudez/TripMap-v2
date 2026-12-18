@@ -109,6 +109,17 @@ class EmailVerificationRequiredTest {
     }
 
     @Test
+    void anUnverifiedAdministratorIsNotExempt() throws Exception {
+        UUID admin = user(false, "ADMIN");
+        String token = token(admin, "ADMIN");
+        String id = id(createTrip(token, "PRIVATE"));
+
+        assertNotVerified(createTrip(token, "PUBLIC"));
+        assertNotVerified(patch(token, id, "{\"visibility\":\"LINK\"}"));
+        assertNotVerified(upload(token, id));
+    }
+
+    @Test
     void aVerifiedAccountPublishesAndUploads() throws Exception {
         String user = token(user(true));
 
@@ -152,16 +163,24 @@ class EmailVerificationRequiredTest {
     }
 
     private UUID user(boolean verified) {
+        return user(verified, "USER");
+    }
+
+    private UUID user(boolean verified, String role) {
         UUID id = UUID.randomUUID();
-        jdbc.update("INSERT INTO app_user (id, email, role, email_verified_at) VALUES (?, ?, 'USER', "
-                + (verified ? "now()" : "NULL") + ")", id, "v-" + id + "@example.com");
+        jdbc.update("INSERT INTO app_user (id, email, role, email_verified_at) VALUES (?, ?, ?, "
+                + (verified ? "now()" : "NULL") + ")", id, "v-" + id + "@example.com", role);
         return id;
     }
 
     private String token(UUID userId) {
+        return token(userId, "USER");
+    }
+
+    private String token(UUID userId, String role) {
         Instant now = Instant.now();
         JwtClaimsSet claims = JwtClaimsSet.builder().issuer(issuer).subject(userId.toString()).issuedAt(now)
-                .expiresAt(now.plusSeconds(600)).claim("roles", List.of("USER")).build();
+                .expiresAt(now.plusSeconds(600)).claim("roles", List.of(role)).build();
         return encoder.encode(JwtEncoderParameters.from(JwsHeader.with(SignatureAlgorithm.RS256).build(), claims))
                 .getTokenValue();
     }
