@@ -350,6 +350,28 @@ class AccountEmailApiTest {
         }
     }
 
+    @Test
+    void jobsEnqueuedBeforeTheGoogleReminderExistedStillSend() {
+        String email = register();
+        UUID id = jdbc.queryForObject("SELECT id FROM app_user WHERE email = ?", UUID.class, email);
+
+        emails.handle("{\"userId\":\"" + id + "\",\"purpose\":\"VERIFY_EMAIL\"}");
+        emails.handle("{\"userId\":\"" + id + "\",\"purpose\":\"RESET_PASSWORD\"}");
+
+        verify(mailer).send(eq(email), eq("Confirma tu email en TripMap"),
+                org.mockito.ArgumentMatchers.argThat(link -> link.getPath().equals("/verificar-email")));
+        verify(mailer).send(eq(email), eq("Restablece tu contraseña de TripMap"),
+                org.mockito.ArgumentMatchers.argThat(link -> link.getPath().equals("/restablecer")));
+    }
+
+    @Test
+    void normalEmailJobsKeepTheirOldPayload() {
+        String email = register();
+
+        assertThat(pendingJobs(email)).extracting(job -> (String) job.get("payload"))
+                .singleElement().asString().doesNotContain("signInWithGoogle");
+    }
+
     private String googleAccount() {
         UUID id = UUID.randomUUID();
         String email = "google-" + id + "@example.com";
