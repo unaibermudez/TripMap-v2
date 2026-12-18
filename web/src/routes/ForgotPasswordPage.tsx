@@ -18,9 +18,13 @@ export function ForgotPasswordPage() {
 
   async function submit(event: FormEvent): Promise<void> {
     event.preventDefault();
-    setBusy(true);
     setError(null);
     setFieldError(undefined);
+    if (email.trim() === '') {
+      setFieldError('Escribe el email de tu cuenta.');
+      return;
+    }
+    setBusy(true);
     const { status, body } = await requestPasswordReset(email.trim());
     setBusy(false);
     // El 202 es el mismo exista o no la cuenta (y sea o no solo de Google): nunca se dice cuál es.
