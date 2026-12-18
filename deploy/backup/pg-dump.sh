@@ -25,7 +25,7 @@ publish_metric() {
       -H 'X-aws-ec2-metadata-token-ttl-seconds: 60') &&
     region=$(curl -fsS --max-time 5 -H "X-aws-ec2-metadata-token: $token" \
       http://169.254.169.254/latest/meta-data/placement/region) &&
-    aws cloudwatch put-metric-data --region "$region" --namespace TripMap \
+    aws --cli-connect-timeout 10 --cli-read-timeout 20 cloudwatch put-metric-data --region "$region" --namespace TripMap \
       --metric-name BackupSucceeded --dimensions "Kind=$kind" --value 1 --unit Count
   } || echo "aviso: no se pudo publicar la métrica de copia ($kind)" >&2
 }
@@ -55,6 +55,8 @@ publish_metric local
 # Solo se llega aquí con un volcado válido. Si la subida falla, el volcado local
 # ya está y el servicio sale en error para que se note.
 "$(dirname "$0")/offsite.sh"
+# Misma condición que offsite.sh (RESTIC_ENV_FILE): si solo uno de los dos mira
+# el fichero, se publicaría una métrica de subida que no se hizo.
 if [ -f "$ENV_FILE" ]; then
   publish_metric offsite
 fi
