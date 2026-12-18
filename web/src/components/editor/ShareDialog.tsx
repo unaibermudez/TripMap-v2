@@ -5,7 +5,7 @@ import { VerifyNotice } from '@/components/EmailVerification';
 import { FormError } from '@/components/Field';
 import { useEditorStore, useEditorStoreApi } from '@/components/editor/EditorStoreProvider';
 import { Button } from '@/components/Button';
-import { inputClass } from '@/components/SiteHeader';
+import { inputClass } from '@/lib/fieldClass';
 import {
   EXPIRY_OPTIONS,
   VISIBILITY_OPTIONS,

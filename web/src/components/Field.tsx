@@ -1,5 +1,5 @@
 import { useId, type InputHTMLAttributes } from 'react';
-import { inputClass } from '@/components/SiteHeader';
+import { inputClass } from '@/lib/fieldClass';
 
 interface FieldProps extends InputHTMLAttributes<HTMLInputElement> {
   label: string;

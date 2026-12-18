@@ -6,7 +6,7 @@ import { useEditorStore, useEditorStoreApi } from '@/components/editor/EditorSto
 import { PlaceSearch } from '@/components/editor/PlaceSearch';
 import { PhotosField } from '@/components/editor/PhotosField';
 import { Button } from '@/components/Button';
-import { inputClass, linkClass } from '@/components/SiteHeader';
+import { inputClass } from '@/lib/fieldClass';
 import type { StopErrors } from '@/lib/chapterErrors';
 import { legLabel } from '@/lib/distances';
 import { legOf } from '@/lib/editorStore';
@@ -227,12 +227,12 @@ export function StopForm({ stopId, chapterId, number, isFirstOfTrip, isFirstInCh
             Texto (Markdown)
           </label>
           <div role="tablist" aria-label="Modo del texto" className="flex gap-3">
-            <button type="button" role="tab" aria-selected={!preview} className={`${linkClass} ${preview ? '' : 'text-title'}`} onClick={() => setPreview(false)}>
+            <Button size="sm" variant="ghost" role="tab" aria-selected={!preview} className={preview ? '' : 'bg-raised text-title'} onClick={() => setPreview(false)}>
               Escribir
-            </button>
-            <button type="button" role="tab" aria-selected={preview} className={`${linkClass} ${preview ? 'text-title' : ''}`} onClick={() => setPreview(true)}>
+            </Button>
+            <Button size="sm" variant="ghost" role="tab" aria-selected={preview} className={preview ? 'bg-raised text-title' : ''} onClick={() => setPreview(true)}>
               Vista previa
-            </button>
+            </Button>
           </div>
         </div>
         {preview ? (

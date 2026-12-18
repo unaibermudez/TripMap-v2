@@ -4,7 +4,8 @@ import { uploadPhoto } from '@/api/photos';
 import { VerifyNotice } from '@/components/EmailVerification';
 import { useEditorStore, useEditorStoreApi } from '@/components/editor/EditorStoreProvider';
 import { Button } from '@/components/Button';
-import { inputClass, linkClass } from '@/components/SiteHeader';
+import { buttonClasses } from '@/lib/buttonClass';
+import { inputClass } from '@/lib/fieldClass';
 import { addPhoto, fileProblem, MAX_PHOTOS_PER_STOP, movePhoto, PHOTO_TYPES, removePhoto, setCaption, thumbSrc } from '@/lib/photos';
 
 /**
@@ -87,7 +88,7 @@ export function PhotosField({ stopId }: { stopId: string }) {
         ))}
       </ul>
       <div className="flex flex-wrap items-center gap-3">
-        <label className={`${linkClass} cursor-pointer`}>
+        <label className={`${buttonClasses('secondary', 'sm')} has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-accent`}>
           {uploading === null ? 'Añadir fotos' : 'Subiendo…'}
           <input
             ref={input}

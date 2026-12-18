@@ -1,15 +1,16 @@
 import { useMemo, useState } from 'react';
-import { data, isRouteErrorResponse, redirect, useLoaderData, useParams, useRouteError, type LoaderFunctionArgs } from 'react-router';
+import { data, isRouteErrorResponse, Link, redirect, useLoaderData, useParams, useRouteError, type LoaderFunctionArgs } from 'react-router';
 import { api } from '@/api/client';
 import { itineraryApi } from '@/api/itinerary';
 import { ChapterList } from '@/components/editor/ChapterList';
 import { EditorMap } from '@/components/editor/EditorMap';
 import { EditorStoreProvider } from '@/components/editor/EditorStoreProvider';
-import { LeaveGuard, SaveControls } from '@/components/editor/SaveControls';
+import { LeaveGuard, SaveControls, SaveFeedback, SaveStatus } from '@/components/editor/SaveControls';
 import { ShareDialog } from '@/components/editor/ShareDialog';
 import { TripForm } from '@/components/editor/TripForm';
 import { MessagePage } from '@/components/MessagePage';
 import { Button, ButtonLink } from '@/components/Button';
+import { Icon } from '@/components/Icon';
 import { SiteHeader } from '@/components/SiteHeader';
 import { visibilityLabel } from '@/lib/tripList';
 import { initAuth, useAuth } from '@/lib/auth';
@@ -65,25 +66,37 @@ export function TripEditorPage() {
     // La `key` remonta el store al cambiar de viaje: hay un store por viaje.
     <EditorStoreProvider key={id} document={document} version={version} legs={legs}>
       <div className="flex h-full flex-col">
-        <SiteHeader />
-        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-hairline px-6 py-3">
-          <div className="flex flex-col gap-1">
-            <ButtonLink variant="ghost" size="sm" to="/mis-viajes">
-              Volver a Mis viajes
-            </ButtonLink>
-            <h1 className="font-serif text-2xl font-medium text-title">{current.title}</h1>
-          </div>
-          <div className="flex flex-wrap items-center gap-4">
-            {/* Con cambios sin guardar, LeaveGuard pregunta antes de salir. */}
-            <ButtonLink variant="ghost" size="sm" to={`/mis-viajes/${id}/ver`}>
-              Ver en el visor
-            </ButtonLink>
-            <Button size="sm" variant="secondary" type="button" onClick={() => setSharing(true)}>
-              Compartir <span className="text-muted">· {visibilityLabel(current.visibility)}</span>
-            </Button>
-            <SaveControls api={itinerary} />
-          </div>
-        </header>
+        <SiteHeader
+          center={
+            <nav aria-label="Ruta" className="flex min-w-0 items-center gap-2 text-sm">
+              <Link to="/mis-viajes" className="hidden shrink-0 text-secondary no-underline hover:text-title md:inline">
+                Mis viajes
+              </Link>
+              <span aria-hidden="true" className="hidden text-muted md:inline">
+                <Icon name="chevron" size={14} />
+              </span>
+              <h1 className="truncate font-medium text-title">{current.title}</h1>
+              <SaveStatus />
+            </nav>
+          }
+          actions={
+            <>
+              {/* Con cambios sin guardar, LeaveGuard pregunta antes de salir. */}
+              <ButtonLink variant="ghost" size="sm" to={`/mis-viajes/${id}/ver`} aria-label="Ver en el visor">
+                <Icon name="eye" />
+                <span className="hidden md:inline">Ver</span>
+              </ButtonLink>
+              <Button size="sm" variant="secondary" type="button" aria-label={`Compartir · ${visibilityLabel(current.visibility)}`} onClick={() => setSharing(true)}>
+                <Icon name="share" />
+                <span className="hidden md:inline">
+                  Compartir <span className="text-muted">· {visibilityLabel(current.visibility)}</span>
+                </span>
+              </Button>
+              <SaveControls api={itinerary} />
+            </>
+          }
+        />
+        <SaveFeedback />
         <LeaveGuard />
         <ShareDialog trip={current} open={sharing} onClose={() => setSharing(false)} onTripChange={setCurrent} />
         <div className="flex min-h-0 flex-1 flex-col lg:flex-row">

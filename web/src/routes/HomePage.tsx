@@ -1,10 +1,11 @@
 import { useEffect } from 'react';
 import type { LoaderFunctionArgs } from 'react-router';
-import { Link, useLoaderData } from 'react-router';
+import { Link, useLoaderData, useLocation } from 'react-router';
 import { api } from '@/api/client';
 import { CatalogCard } from '@/components/CatalogCard';
 import { useDuplicate } from '@/components/DuplicateFlow';
-import { SiteHeader, linkClass } from '@/components/SiteHeader';
+import { ButtonLink } from '@/components/Button';
+import { SiteHeader } from '@/components/SiteHeader';
 import { completeSignOut, endSignOut, useAuth } from '@/lib/auth';
 import type { Catalog } from '@/lib/catalog';
 
@@ -47,6 +48,11 @@ export function HomePage() {
     if (signingOut) endSignOut();
   }, [signingOut]);
   const catalog = useLoaderData<Catalog | null>();
+  // «Explorar» de la cabecera llega con `#catalogo`; el desplazamiento es el de esta página, no el del `body`.
+  const { hash } = useLocation();
+  useEffect(() => {
+    if (hash !== '') document.getElementById(hash.slice(1))?.scrollIntoView();
+  }, [hash]);
   const duplicate = useDuplicate();
   const featured = catalog?.journeys[0] ?? null;
 
@@ -105,9 +111,9 @@ export function HomePage() {
         {catalog === null ? (
           <p role="alert" className="mt-20 text-center text-body">
             No se ha podido cargar el catálogo.{' '}
-            <Link to="/" reloadDocument className={linkClass}>
+            <ButtonLink to="/" reloadDocument variant="ghost" size="sm">
               Reintentar
-            </Link>
+            </ButtonLink>
           </p>
         ) : (
           <section id="catalogo" className="mt-24" aria-label="Viajes e itinerarios">

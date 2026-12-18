@@ -3,7 +3,7 @@ import { tripApi } from '@/api/trip';
 import { Field, FormError } from '@/components/Field';
 import { useEditorStore, useEditorStoreApi } from '@/components/editor/EditorStoreProvider';
 import { Button } from '@/components/Button';
-import { inputClass } from '@/components/SiteHeader';
+import { inputClass } from '@/lib/fieldClass';
 import { kindLabel, type TripKind } from '@/lib/tripList';
 import {
   buildPatch,

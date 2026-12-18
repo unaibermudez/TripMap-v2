@@ -89,6 +89,8 @@ test.describe('administración', () => {
     await page.goto('/admin');
 
     await expect(page).toHaveURL(/mis-viajes/);
-    await expect(page.getByRole('link', { name: 'Administración' })).toHaveCount(0);
+    await page.getByRole('button', { name: 'Cuenta', exact: true }).click();
+    await expect(page.getByRole('menuitem', { name: 'Mi cuenta' })).toBeVisible();
+    await expect(page.getByRole('menuitem', { name: 'Administración' })).toHaveCount(0);
   });
 });

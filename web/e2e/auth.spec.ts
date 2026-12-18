@@ -127,7 +127,8 @@ test('un login correcto lleva a Mis viajes con la lista', async ({ page }) => {
   await expect(row).toContainText('7 paradas');
   await expect(row.getByRole('link', { name: 'Islandia', exact: true })).toHaveAttribute('href', '/t/islandia');
   await expect(row.getByRole('link', { name: 'Ver Islandia' })).toHaveAttribute('href', '/mis-viajes/1/ver');
-  await expect(page.getByRole('navigation', { name: 'Cuenta' })).toContainText('Salir');
+  await page.getByRole('button', { name: 'Cuenta', exact: true }).click();
+  await expect(page.getByRole('menu', { name: 'Cuenta' })).toContainText('Salir');
 });
 
 test('un login fallido muestra un error genérico y se queda en la página', async ({ page }) => {
@@ -217,7 +218,8 @@ test('salir cierra la sesión y Mis viajes pide entrar con retorno', async ({ pa
   await mockApi(page, { signedIn: true });
   await page.goto('/mis-viajes');
   await expect(page.getByRole('heading', { name: 'Mis viajes' })).toBeVisible();
-  await page.getByRole('button', { name: 'Salir' }).click();
+  await page.getByRole('button', { name: 'Cuenta', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Salir' }).click();
   await expect(page).toHaveURL('/');
   await expect(page.getByRole('link', { name: 'Entrar' })).toBeVisible();
   await page.goto('/mis-viajes');
@@ -229,7 +231,8 @@ test('salir cierra la sesión y Mis viajes pide entrar con retorno', async ({ pa
 test('salir desde la portada también cierra la sesión', async ({ page }) => {
   await mockApi(page, { signedIn: true });
   await page.goto('/');
-  await page.getByRole('button', { name: 'Salir' }).click();
+  await page.getByRole('button', { name: 'Cuenta', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Salir' }).click();
   await expect(page.getByRole('link', { name: 'Entrar' })).toBeVisible();
   await page.reload();
   await expect(page.getByRole('link', { name: 'Entrar' })).toBeVisible();
