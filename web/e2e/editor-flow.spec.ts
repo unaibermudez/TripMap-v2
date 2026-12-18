@@ -208,8 +208,8 @@ test('M2: de «Mis viajes» a un viaje de 3 capítulos y 10 paradas visto en el 
 
   // 1. Crear el viaje desde «Mis viajes».
   await page.goto('/mis-viajes');
-  await expect(page.getByText('Aún no tienes viajes.')).toBeVisible();
-  await page.getByRole('button', { name: 'Nuevo viaje' }).click();
+  await expect(page.getByRole('heading', { name: 'Todavía no tienes viajes' })).toBeVisible();
+  await page.getByRole('button', { name: 'Crear mi primer viaje' }).click();
   await page.getByLabel('Título', { exact: true }).fill('Vuelta a Islandia');
   await page.getByRole('button', { name: 'Crear viaje' }).click();
   await expect(page).toHaveURL(/\/mis-viajes\/t1\/editar$/);
