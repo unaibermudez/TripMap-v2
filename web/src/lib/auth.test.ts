@@ -91,3 +91,20 @@ describe('logout', () => {
     expect(localStorage.getItem('tripmap_had_session')).toBeNull();
   });
 });
+describe('settleSignOut', () => {
+  it('apaga signingOut si la navegación acaba fuera de la portada', async () => {
+    const { beginSignOut, settleSignOut, useAuth } = await load();
+    beginSignOut();
+    settleSignOut('/mis-viajes', '/mis-viajes');
+    expect(useAuth.getState().signingOut).toBe(true);
+    settleSignOut('/mis-viajes', '/cuenta');
+    expect(useAuth.getState().signingOut).toBe(false);
+  });
+
+  it('lo deja activo si la navegación llega a la portada', async () => {
+    const { beginSignOut, settleSignOut, useAuth } = await load();
+    beginSignOut();
+    settleSignOut('/mis-viajes', '/');
+    expect(useAuth.getState().signingOut).toBe(true);
+  });
+});

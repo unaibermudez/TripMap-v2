@@ -121,7 +121,11 @@ export function LeaveGuard() {
       title="Tienes cambios sin guardar"
       actions={
         <>
-          <button type="button" className={buttonClass} autoFocus onClick={() => {
+          <button
+            type="button"
+            className={buttonClass}
+            autoFocus
+            onClick={() => {
               endSignOut();
               blocker.reset();
             }}>

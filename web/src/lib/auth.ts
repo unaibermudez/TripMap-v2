@@ -26,6 +26,14 @@ export function endSignOut(): void {
   useAuth.setState({ signingOut: false });
 }
 
+/**
+ * Si la navegación acaba en una ruta que no es la portada, «Salir» ya no va a completarse: se
+ * apaga el flag para que las páginas protegidas no se queden en blanco.
+ */
+export function settleSignOut(previousPath: string, currentPath: string): void {
+  if (previousPath !== currentPath && currentPath !== '/') endSignOut();
+}
+
 /** Cierra la sesión si «Salir» está en marcha. Lo llama la portada al cargar, cuando la navegación ya ha llegado. */
 export async function completeSignOut(): Promise<void> {
   if (!useAuth.getState().signingOut) return;

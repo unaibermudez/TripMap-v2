@@ -26,7 +26,7 @@ public class ReverseGeocoder {
 
     public Optional<ReversePlace> reverse(double lat, double lng) {
         if (!(lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180)) {
-            throw new IllegalArgumentException("Coordenadas fuera de rango: " + lat + ", " + lng);
+            throw new IllegalArgumentException("Coordenadas fuera de rango");
         }
         int latCell = (int) Math.round(lat * CELLS_PER_DEGREE);
         int lngCell = (int) Math.round(lng * CELLS_PER_DEGREE);
