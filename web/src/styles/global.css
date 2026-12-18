@@ -18,6 +18,14 @@
   --color-secondary: #a9b7bc;
   --color-secondary-strong: #c5d0d4;
   --color-muted: #8b9ca2;
+  /* Basalto 2 (docs/rediseno-basalto-2.md) */
+  --color-raised: #151e23;
+  --color-raised-2: #1b262c;
+  --color-line: rgb(255 255 255 / 0.16);
+  --color-accent: #8ecbff;
+  --color-error: #ff9d94;
+  --color-warn: #e8c37a;
+  --color-ok: #8fd6a4;
 
   /* `WIDE_MIN_WIDTH` de src/lib/layout.ts (1140 px): desde aquí la barra de
      controles cabe en la fila del título. */
@@ -57,7 +65,7 @@ body {
    las miniaturas, el de anterior/siguiente). */
 @layer base {
   :focus-visible {
-    outline: 2px solid var(--color-title);
+    outline: 2px solid var(--color-accent);
     outline-offset: 2px;
   }
 }

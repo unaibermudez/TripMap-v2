@@ -5,7 +5,8 @@ import type { components } from '@/api/schema';
 import { VerifyStrip } from '@/components/EmailVerification';
 import { Field, FormError } from '@/components/Field';
 import { LoadingPage } from '@/components/MessagePage';
-import { buttonClass, inputClass, linkClass, PageShell } from '@/components/SiteHeader';
+import { Button, ButtonLink } from '@/components/Button';
+import { inputClass, PageShell } from '@/components/SiteHeader';
 import { useAuth } from '@/lib/auth';
 import { parseProblem, problemMessage } from '@/lib/problem';
 import { formatDate, kindLabel, stopCountLabel, viewerPath, visibilityLabel, type TripKind, type TripVisibility } from '@/lib/tripList';
@@ -63,12 +64,12 @@ function NewTripForm({ onCreated, onCancel }: { onCreated: (id: string) => void;
       </div>
       <FormError message={error} />
       <div className="flex gap-3">
-        <button type="submit" className={buttonClass} disabled={busy}>
+        <Button variant="primary" type="submit" disabled={busy}>
           Crear viaje
-        </button>
-        <button type="button" className={buttonClass} onClick={onCancel}>
+        </Button>
+        <Button type="button" onClick={onCancel}>
           Cancelar
-        </button>
+        </Button>
       </div>
     </form>
   );
@@ -96,26 +97,26 @@ function TripRow({ trip, onDelete }: { trip: TripSummary; onDelete: (id: string)
         </p>
       </div>
       <div className="flex items-center gap-4">
-        <Link to={`/mis-viajes/${trip.id}/ver`} className={linkClass} aria-label={`Ver ${trip.title}`}>
+        <ButtonLink variant="ghost" size="sm" to={`/mis-viajes/${trip.id}/ver`} aria-label={`Ver ${trip.title}`}>
           Ver
-        </Link>
-        <Link to={`/mis-viajes/${trip.id}/editar`} className={linkClass} aria-label={`Editar ${trip.title}`}>
+        </ButtonLink>
+        <ButtonLink variant="ghost" size="sm" to={`/mis-viajes/${trip.id}/editar`} aria-label={`Editar ${trip.title}`}>
           Editar
-        </Link>
+        </ButtonLink>
         {confirming ? (
           <div className="flex items-center gap-3" role="group" aria-label={`Borrar ${trip.title}`}>
             <span className="text-sm text-body">¿Borrar este viaje?</span>
-            <button type="button" className={linkClass} onClick={() => void onDelete(trip.id)}>
+            <Button size="sm" variant="danger" type="button" onClick={() => void onDelete(trip.id)}>
               Sí, borrar
-            </button>
-            <button type="button" className={linkClass} onClick={() => setConfirming(false)}>
+            </Button>
+            <Button size="sm" variant="ghost" type="button" onClick={() => setConfirming(false)}>
               No
-            </button>
+            </Button>
           </div>
         ) : (
-          <button type="button" className={linkClass} onClick={() => setConfirming(true)} aria-label={`Borrar ${trip.title}`}>
+          <Button size="sm" variant="danger" type="button" onClick={() => setConfirming(true)} aria-label={`Borrar ${trip.title}`}>
             Borrar
-          </button>
+          </Button>
         )}
       </div>
     </li>
@@ -152,9 +153,9 @@ function TripsList() {
         <div className="flex items-center justify-between gap-4">
           <h1 className="font-serif text-3xl font-medium text-title">Mis viajes</h1>
           {creating ? null : (
-            <button type="button" className={buttonClass} onClick={() => setCreating(true)}>
+            <Button variant="primary" type="button" onClick={() => setCreating(true)}>
               Nuevo viaje
-            </button>
+            </Button>
           )}
         </div>
         {creating ? (

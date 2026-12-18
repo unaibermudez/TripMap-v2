@@ -3,7 +3,7 @@ import { flushSync } from 'react-dom';
 import { useBlocker } from 'react-router';
 import { endSignOut } from '@/lib/auth';
 import { useEditorStore, useEditorStoreApi } from '@/components/editor/EditorStoreProvider';
-import { buttonClass } from '@/components/SiteHeader';
+import { Button } from '@/components/Button';
 import { locatedErrors } from '@/lib/chapterErrors';
 import type { ErrorLocation } from '@/lib/editor';
 import { errorCountLabel, saveLabel, type ItineraryApi } from '@/lib/itinerarySave';
@@ -67,36 +67,36 @@ export function SaveControls({ api }: { api: ItineraryApi }) {
         {label}
       </p>
       {status === 'invalid' && errorCount > 0 ? (
-        <button type="button" className="text-sm text-red-300 underline" onClick={showFirstError}>
+        <button type="button" className="text-sm text-error underline" onClick={showFirstError}>
           {errorCountLabel(errorCount)}
         </button>
       ) : null}
-      {status === 'invalid' && errorCount > 0 && message !== null ? <p className="text-sm text-red-300">{message}</p> : null}
+      {status === 'invalid' && errorCount > 0 && message !== null ? <p className="text-sm text-error">{message}</p> : null}
       {status === 'failed' && message !== null ? (
-        <p role="alert" className="text-sm text-red-300">
+        <p role="alert" className="text-sm text-error">
           {message}
         </p>
       ) : null}
-      <button type="button" className={buttonClass} disabled={!dirty || busy} onClick={() => void store.getState().save(api)}>
+      <Button variant="primary" type="button" disabled={!dirty || busy} onClick={() => void store.getState().save(api)}>
         {status === 'failed' && dirty ? 'Reintentar' : 'Guardar'}
-      </button>
+      </Button>
       {status === 'conflict' ? (
         <Dialog
           title="Alguien ha guardado otra versión"
           actions={
             <>
-              <button type="button" className={buttonClass} autoFocus onClick={() => void store.getState().reloadSaved(api)}>
+              <Button type="button" autoFocus onClick={() => void store.getState().reloadSaved(api)}>
                 Recargar la versión guardada
-              </button>
-              <button type="button" className={buttonClass} onClick={() => void store.getState().overwrite(api)}>
+              </Button>
+              <Button variant="danger" type="button" onClick={() => void store.getState().overwrite(api)}>
                 Sobrescribir con mis cambios
-              </button>
+              </Button>
             </>
           }
         >
           <p>El itinerario ha cambiado desde que lo abriste, en otra pestaña o en otro dispositivo.</p>
           <p>Recargar descarta tus cambios; sobrescribir sustituye la versión guardada por la tuya.</p>
-          {message === null ? null : <p className="text-red-300">{message}</p>}
+          {message === null ? null : <p className="text-error">{message}</p>}
         </Dialog>
       ) : null}
     </div>
@@ -121,19 +121,19 @@ export function LeaveGuard() {
       title="Tienes cambios sin guardar"
       actions={
         <>
-          <button
+          <Button
+            variant="primary"
             type="button"
-            className={buttonClass}
             autoFocus
             onClick={() => {
               endSignOut();
               blocker.reset();
             }}>
             Seguir editando
-          </button>
-          <button type="button" className={buttonClass} onClick={() => blocker.proceed()}>
+          </Button>
+          <Button variant="danger" type="button" onClick={() => blocker.proceed()}>
             Salir sin guardar
-          </button>
+          </Button>
         </>
       }
     >

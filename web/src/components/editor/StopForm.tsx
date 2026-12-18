@@ -5,6 +5,7 @@ import { TravelModeIcon } from '@/components/TravelModeIcon';
 import { useEditorStore, useEditorStoreApi } from '@/components/editor/EditorStoreProvider';
 import { PlaceSearch } from '@/components/editor/PlaceSearch';
 import { PhotosField } from '@/components/editor/PhotosField';
+import { Button } from '@/components/Button';
 import { inputClass, linkClass } from '@/components/SiteHeader';
 import type { StopErrors } from '@/lib/chapterErrors';
 import { legLabel } from '@/lib/distances';
@@ -26,7 +27,7 @@ interface StopFormProps {
 
 function ErrorText({ id, message }: { id: string; message: string | undefined }) {
   return (
-    <p id={id} aria-live="polite" className="text-sm text-red-300">
+    <p id={id} aria-live="polite" className="text-sm text-error">
       {message}
     </p>
   );
@@ -72,12 +73,12 @@ export function StopForm({ stopId, chapterId, number, isFirstOfTrip, isFirstInCh
       className="flex flex-col gap-3 border-t border-hairline p-3 outline-none"
     >
       <div className="flex flex-wrap items-center gap-3">
-        <button type="button" className={`${linkClass} disabled:opacity-40`} disabled={isFirstInChapter} onClick={() => moveStop(stopId, 'up')} aria-label={`Subir la parada ${number}`}>
+        <Button size="sm" variant="ghost" type="button" disabled={isFirstInChapter} onClick={() => moveStop(stopId, 'up')} aria-label={`Subir la parada ${number}`}>
           Subir
-        </button>
-        <button type="button" className={`${linkClass} disabled:opacity-40`} disabled={isLastInChapter} onClick={() => moveStop(stopId, 'down')} aria-label={`Bajar la parada ${number}`}>
+        </Button>
+        <Button size="sm" variant="ghost" type="button" disabled={isLastInChapter} onClick={() => moveStop(stopId, 'down')} aria-label={`Bajar la parada ${number}`}>
           Bajar
-        </button>
+        </Button>
         <label className="flex items-center gap-2 text-sm whitespace-nowrap text-secondary-strong">
           Mover a
           <select
@@ -94,24 +95,24 @@ export function StopForm({ stopId, chapterId, number, isFirstOfTrip, isFirstInCh
           </select>
         </label>
         {confirming ? null : (
-          <button type="button" className={linkClass} aria-label={`Borrar la parada ${number}`} onClick={() => setConfirming(true)}>
+          <Button size="sm" variant="danger" type="button" aria-label={`Borrar la parada ${number}`} onClick={() => setConfirming(true)}>
             Borrar
-          </button>
+          </Button>
         )}
       </div>
       {confirming ? (
         <div className="flex flex-wrap items-center gap-3" role="group" aria-label={`Confirmar el borrado de la parada ${number}`}>
           <span className="text-sm text-body">¿Borrar esta parada?</span>
-          <button type="button" className={linkClass} onClick={() => removeStop(stopId)}>
+          <Button size="sm" variant="danger" type="button" onClick={() => removeStop(stopId)}>
             Sí, borrar
-          </button>
-          <button type="button" className={linkClass} onClick={() => setConfirming(false)}>
+          </Button>
+          <Button size="sm" variant="ghost" type="button" onClick={() => setConfirming(false)}>
             No
-          </button>
+          </Button>
         </div>
       ) : null}
       {errors.general === undefined ? null : (
-        <p role="alert" className="text-sm text-red-300">
+        <p role="alert" className="text-sm text-error">
           {errors.general}
         </p>
       )}
@@ -163,14 +164,13 @@ export function StopForm({ stopId, chapterId, number, isFirstOfTrip, isFirstInCh
           {coordInput('lat', 'Latitud (de -90 a 90)')}
         </div>
         <div>
-          <button
+          <Button size="sm" variant="secondary"
             type="button"
-            className={linkClass}
             aria-pressed={placing}
             onClick={() => (placing ? store.getState().cancelPlacing() : store.getState().startPlacing())}
           >
             {placing ? 'Cancelar el movimiento' : 'Mover en el mapa'}
-          </button>
+          </Button>
         </div>
         <ErrorText id={`${uid}-coords-error`} message={errors.coords} />
       </fieldset>
@@ -214,9 +214,9 @@ export function StopForm({ stopId, chapterId, number, isFirstOfTrip, isFirstInCh
           <span className="text-sm text-body">
             {stop.arrivalVia.length === 1 ? '1 punto intermedio en el tramo de llegada' : `${stop.arrivalVia.length} puntos intermedios en el tramo de llegada`}
           </span>
-          <button type="button" className={linkClass} onClick={() => updateStop(stopId, { arrivalVia: [] })}>
+          <Button size="sm" variant="ghost" type="button" onClick={() => updateStop(stopId, { arrivalVia: [] })}>
             Vaciar puntos
-          </button>
+          </Button>
           <ErrorText id={`${uid}-via-error`} message={errors.arrivalVia} />
         </div>
       )}
@@ -236,7 +236,7 @@ export function StopForm({ stopId, chapterId, number, isFirstOfTrip, isFirstInCh
           </div>
         </div>
         {preview ? (
-          <div role="tabpanel" aria-label="Vista previa del texto" className="min-h-32 rounded-[3px] border border-hairline p-3">
+          <div role="tabpanel" aria-label="Vista previa del texto" className="min-h-32 rounded-sm border border-hairline p-3">
             {stop.body.trim() === '' ? <p className="text-sm text-body">Aún no hay texto.</p> : <Markdown body={stop.body} />}
           </div>
         ) : (

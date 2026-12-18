@@ -3,6 +3,7 @@ import { useParams } from 'react-router';
 import { uploadPhoto } from '@/api/photos';
 import { VerifyNotice } from '@/components/EmailVerification';
 import { useEditorStore, useEditorStoreApi } from '@/components/editor/EditorStoreProvider';
+import { Button } from '@/components/Button';
 import { inputClass, linkClass } from '@/components/SiteHeader';
 import { addPhoto, fileProblem, MAX_PHOTOS_PER_STOP, movePhoto, PHOTO_TYPES, removePhoto, setCaption, thumbSrc } from '@/lib/photos';
 
@@ -56,8 +57,8 @@ export function PhotosField({ stopId }: { stopId: string }) {
       {photos.length === 0 ? <p className="text-sm text-body">Aún no hay fotos.</p> : null}
       <ul className="flex flex-col gap-3">
         {photos.map((photo, index) => (
-          <li key={photo.src} className="flex items-start gap-3 rounded-[3px] border border-hairline p-2">
-            <img src={thumbSrc(photo.src)} alt="" width={96} height={72} loading="lazy" className="h-[72px] w-24 shrink-0 rounded-[2px] bg-plate object-cover" />
+          <li key={photo.src} className="flex items-start gap-3 rounded-sm border border-hairline p-2">
+            <img src={thumbSrc(photo.src)} alt="" width={96} height={72} loading="lazy" className="h-[72px] w-24 shrink-0 rounded-sm bg-plate object-cover" />
             <div className="flex min-w-0 flex-1 flex-col gap-2">
               <label className="sr-only" htmlFor={`${uid}-caption-${index}`}>
                 Pie de la foto {index + 1}
@@ -71,15 +72,15 @@ export function PhotosField({ stopId }: { stopId: string }) {
                 onChange={(e) => update(setCaption(photos, index, e.target.value))}
               />
               <div className="flex flex-wrap gap-3">
-                <button type="button" className={linkClass} disabled={index === 0} aria-label={`Subir la foto ${index + 1}`} onClick={() => update(movePhoto(photos, index, 'up'))}>
+                <Button size="sm" variant="ghost" type="button" disabled={index === 0} aria-label={`Subir la foto ${index + 1}`} onClick={() => update(movePhoto(photos, index, 'up'))}>
                   Subir
-                </button>
-                <button type="button" className={linkClass} disabled={index === photos.length - 1} aria-label={`Bajar la foto ${index + 1}`} onClick={() => update(movePhoto(photos, index, 'down'))}>
+                </Button>
+                <Button size="sm" variant="ghost" type="button" disabled={index === photos.length - 1} aria-label={`Bajar la foto ${index + 1}`} onClick={() => update(movePhoto(photos, index, 'down'))}>
                   Bajar
-                </button>
-                <button type="button" className={linkClass} aria-label={`Quitar la foto ${index + 1}`} onClick={() => update(removePhoto(photos, index))}>
+                </Button>
+                <Button size="sm" variant="ghost" type="button" aria-label={`Quitar la foto ${index + 1}`} onClick={() => update(removePhoto(photos, index))}>
                   Quitar
-                </button>
+                </Button>
               </div>
             </div>
           </li>
@@ -106,7 +107,7 @@ export function PhotosField({ stopId }: { stopId: string }) {
       </div>
       {unverified ? <VerifyNotice title="Verifica tu email para subir fotos" /> : null}
       {problems.length === 0 ? null : (
-        <ul role="alert" className="text-sm text-red-300">
+        <ul role="alert" className="text-sm text-error">
           {problems.map((problem) => (
             <li key={problem}>{problem}</li>
           ))}

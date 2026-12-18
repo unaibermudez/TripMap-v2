@@ -3,7 +3,8 @@ import { Navigate, useLocation, useNavigate } from 'react-router';
 import { exportMyData } from '@/api/account';
 import { Field, FormError } from '@/components/Field';
 import { LoadingPage } from '@/components/MessagePage';
-import { buttonClass, PageShell } from '@/components/SiteHeader';
+import { Button } from '@/components/Button';
+import { PageShell } from '@/components/SiteHeader';
 import { EXPORT_FILENAME, emailMatches } from '@/lib/accountDeletion';
 import { deleteAccount, useAuth } from '@/lib/auth';
 import { parseProblem, problemMessage } from '@/lib/problem';
@@ -37,9 +38,9 @@ function Export() {
       </h2>
       <p className="text-body">Un fichero JSON con tu cuenta, tus viajes con su itinerario y los datos de tus fotos (incluida la posición GPS del original, que no se publica).</p>
       <div>
-        <button type="button" className={buttonClass} disabled={busy} onClick={() => void run()}>
+        <Button type="button" disabled={busy} onClick={() => void run()}>
           {busy ? 'Preparando…' : 'Descargar'}
-        </button>
+        </Button>
       </div>
       <FormError message={error} />
     </section>
@@ -67,7 +68,7 @@ function Delete({ email }: { email: string }) {
   }
 
   return (
-    <section aria-labelledby="delete-title" className="plate flex flex-col gap-3 border-red-300/40 p-5">
+    <section aria-labelledby="delete-title" className="plate flex flex-col gap-3 border-error/40 p-5">
       <h2 id="delete-title" className="font-serif text-xl text-title">
         Borrar mi cuenta
       </h2>
@@ -79,9 +80,9 @@ function Delete({ email }: { email: string }) {
         <Field label="Contraseña (si tu cuenta tiene una)" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
         <FormError message={error} />
         <div>
-          <button type="submit" className={buttonClass} disabled={busy || !emailMatches(typed, email)}>
+          <Button variant="danger" type="submit" disabled={busy || !emailMatches(typed, email)}>
             Borrar la cuenta para siempre
-          </button>
+          </Button>
         </div>
       </form>
     </section>

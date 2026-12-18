@@ -90,7 +90,7 @@ export function PlaceSearch({ stopId }: { stopId: string }) {
           role="listbox"
           aria-label="Resultados de la búsqueda"
           hidden={!isExpanded}
-          className="absolute z-10 mt-1 max-h-64 w-full overflow-y-auto rounded-[3px] border border-hairline bg-black text-sm"
+          className="absolute z-10 mt-1 max-h-64 w-full overflow-y-auto rounded-sm border border-hairline bg-black text-sm"
         >
           {results.map((place, i) => (
             <li
@@ -110,7 +110,7 @@ export function PlaceSearch({ stopId }: { stopId: string }) {
           ))}
         </ul>
       </div>
-      <p role="status" aria-live="polite" className={`text-sm ${state.status === 'error' ? 'text-red-300' : 'text-body'}`}>
+      <p role="status" aria-live="polite" className={`text-sm ${state.status === 'error' ? 'text-error' : 'text-body'}`}>
         {state.status === 'loading' ? 'Buscando…' : null}
         {state.status === 'error' && !placed ? state.message : null}
         {state.status === 'done' && state.results.length === 0 ? 'Sin resultados' : null}

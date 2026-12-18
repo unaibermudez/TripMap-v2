@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { useNavigate } from 'react-router';
 import { verifyEmail } from '@/api/emailVerification';
 import { Notice, ResendButton, useResend } from '@/components/EmailVerification';
-import { buttonClass, PageShell } from '@/components/SiteHeader';
+import { Button, ButtonLink } from '@/components/Button';
+import { PageShell } from '@/components/SiteHeader';
 import { initAuth, logout, refreshUser, useAuth } from '@/lib/auth';
 import { clearPendingToken, loadPendingToken, savePendingToken, tokenFromSearch, verifyOutcome, type VerifyOutcome } from '@/lib/emailVerification';
 
@@ -81,9 +82,9 @@ export function VerifyEmailPage() {
         <Notice tone="ok" title={`Listo, ${user?.email ?? 'tu email'} está confirmado`}>
           Ya puedes publicar viajes y subir fotos.
         </Notice>
-        <Link to="/mis-viajes" className={`${buttonClass} text-center`}>
+        <ButtonLink variant="primary" to="/mis-viajes">
           Ir a mis viajes
-        </Link>
+        </ButtonLink>
       </Shell>
     );
   }
@@ -93,9 +94,9 @@ export function VerifyEmailPage() {
         <Notice tone="warn" title="Falta tu sesión">
           Por seguridad, el email solo se confirma desde una sesión de la cuenta a la que llegó el correo. Entra con ella y lo confirmamos al momento.
         </Notice>
-        <button type="button" className={buttonClass} onClick={() => void enter()}>
+        <Button variant="primary" type="button" onClick={() => void enter()}>
           Entrar
-        </button>
+        </Button>
         <p className="text-sm text-secondary">El enlace sigue valiendo: no se ha gastado.</p>
       </Shell>
     );
@@ -122,9 +123,9 @@ export function VerifyEmailPage() {
         {signedIn ? (
           <ResendButton state={resendState} onResend={() => void resend()} />
         ) : (
-          <Link to={LOGIN} className={`${buttonClass} text-center`}>
+          <ButtonLink variant="primary" to={LOGIN}>
             Entrar
-          </Link>
+          </ButtonLink>
         )}
       </Shell>
     );
@@ -134,9 +135,9 @@ export function VerifyEmailPage() {
       <Notice tone="warn" title={phase === 'limited' ? 'Demasiados intentos' : 'No se ha podido confirmar el email'}>
         {phase === 'limited' ? 'Espera un rato y vuelve a intentarlo.' : 'Inténtalo de nuevo en un momento.'}
       </Notice>
-      <button type="button" className={buttonClass} onClick={() => token !== null && void run(token)}>
+      <Button variant="primary" type="button" onClick={() => token !== null && void run(token)}>
         Reintentar
-      </button>
+      </Button>
     </Shell>
   );
 }

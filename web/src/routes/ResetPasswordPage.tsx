@@ -1,10 +1,10 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { Link } from 'react-router';
 import { confirmPasswordReset } from '@/api/emailVerification';
 import { clearLocalSession } from '@/lib/auth';
 import { Notice } from '@/components/EmailVerification';
 import { Field, FormError } from '@/components/Field';
-import { buttonClass, PageShell } from '@/components/SiteHeader';
+import { Button, ButtonLink } from '@/components/Button';
+import { PageShell } from '@/components/SiteHeader';
 import { passwordProblem, resetOutcome, tokenFromSearch } from '@/lib/emailVerification';
 import { parseProblem } from '@/lib/problem';
 
@@ -51,9 +51,9 @@ export function ResetPasswordPage() {
           <Notice tone="ok" title="Ya puedes entrar">
             Usa la contraseña nueva. Hemos cerrado todas tus sesiones.
           </Notice>
-          <Link to="/login" className={`${buttonClass} text-center`}>
+          <ButtonLink variant="primary" to="/login">
             Entrar
-          </Link>
+          </ButtonLink>
         </main>
       </PageShell>
     );
@@ -66,9 +66,9 @@ export function ResetPasswordPage() {
           <Notice tone="warn" title="Caducó o ya se usó">
             Los enlaces para cambiar la contraseña duran 1 hora y solo sirven una vez.
           </Notice>
-          <Link to="/recuperar-contrasena" className={`${buttonClass} text-center`}>
+          <ButtonLink to="/recuperar-contrasena">
             Pedir un enlace nuevo
-          </Link>
+          </ButtonLink>
         </main>
       </PageShell>
     );
@@ -88,9 +88,9 @@ export function ResetPasswordPage() {
             error={fieldError}
           />
           <FormError message={error} />
-          <button type="submit" className={buttonClass} disabled={busy}>
+          <Button variant="primary" type="submit" disabled={busy}>
             Cambiar contraseña
-          </button>
+          </Button>
         </form>
         <p className="text-sm text-secondary">Al cambiarla se cerrará tu sesión en todos los dispositivos.</p>
       </main>

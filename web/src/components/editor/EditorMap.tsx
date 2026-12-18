@@ -144,7 +144,7 @@ export function EditorMap() {
         <div ref={containerRef} className="h-full w-full" />
       </div>
       {needsPlacing ? (
-        <p role="status" className="pointer-events-none absolute left-3 top-3 rounded-[3px] border border-hairline bg-black/70 px-3 py-2 text-sm text-title">
+        <p role="status" className="pointer-events-none absolute left-3 top-3 rounded-sm border border-hairline bg-black/70 px-3 py-2 text-sm text-title">
           {moving ? 'Haz clic en el mapa para mover la parada (Esc cancela)' : 'Haz clic en el mapa para colocar la parada'}
         </p>
       ) : null}

@@ -3,7 +3,8 @@ import { Link } from 'react-router';
 import { requestPasswordReset } from '@/api/emailVerification';
 import { Notice } from '@/components/EmailVerification';
 import { Field, FormError } from '@/components/Field';
-import { buttonClass, PageShell } from '@/components/SiteHeader';
+import { Button } from '@/components/Button';
+import { PageShell } from '@/components/SiteHeader';
 import { parseProblem } from '@/lib/problem';
 
 type Phase = 'form' | 'sent';
@@ -65,9 +66,9 @@ export function ForgotPasswordPage() {
                 error={fieldError}
               />
               <FormError message={error} />
-              <button type="submit" className={buttonClass} disabled={busy || limited}>
+              <Button variant="primary" type="submit" disabled={busy || limited}>
                 Enviar enlace
-              </button>
+              </Button>
             </form>
           </>
         )}

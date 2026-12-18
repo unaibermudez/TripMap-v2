@@ -2,7 +2,8 @@ import { useState, type FormEvent } from 'react';
 import { tripApi } from '@/api/trip';
 import { Field, FormError } from '@/components/Field';
 import { useEditorStore, useEditorStoreApi } from '@/components/editor/EditorStoreProvider';
-import { buttonClass, inputClass } from '@/components/SiteHeader';
+import { Button } from '@/components/Button';
+import { inputClass } from '@/components/SiteHeader';
 import { kindLabel, type TripKind } from '@/lib/tripList';
 import {
   buildPatch,
@@ -76,7 +77,7 @@ export function TripForm({ trip, onSaved }: TripFormProps) {
           aria-invalid={fields['description'] === undefined ? undefined : true}
           aria-describedby={fields['description'] === undefined ? undefined : 'trip-description-error'}
         />
-        <p id="trip-description-error" aria-live="polite" className="text-sm text-red-300">
+        <p id="trip-description-error" aria-live="polite" className="text-sm text-error">
           {fields['description']}
         </p>
       </div>
@@ -92,7 +93,7 @@ export function TripForm({ trip, onSaved }: TripFormProps) {
       </div>
       <FormError message={tripStatus === 'invalid' || tripStatus === 'failed' || tripStatus === 'unverified' ? message : null} />
       {tripStatus === 'conflict' ? (
-        <p role="alert" className="text-sm text-red-300">
+        <p role="alert" className="text-sm text-error">
           Alguien ha cambiado el viaje. Se ha leído su versión actual; revisa tus cambios y vuelve a guardar. El itinerario no se toca.
         </p>
       ) : null}
@@ -102,9 +103,9 @@ export function TripForm({ trip, onSaved }: TripFormProps) {
         </p>
       ) : null}
       <div>
-        <button type="submit" className={buttonClass} disabled={busy}>
+        <Button variant="primary" type="submit" disabled={busy}>
           {tripStatus === 'conflict' ? 'Reintentar guardar datos del viaje' : 'Guardar datos del viaje'}
-        </button>
+        </Button>
       </div>
     </form>
   );

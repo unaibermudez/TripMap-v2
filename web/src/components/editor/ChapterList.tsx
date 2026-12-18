@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { ChapterForm } from '@/components/editor/ChapterForm';
 import { useEditorStore, useEditorStoreApi } from '@/components/editor/EditorStoreProvider';
 import { SuggestOrder } from '@/components/editor/SuggestOrder';
-import { buttonClass } from '@/components/SiteHeader';
+import { Button } from '@/components/Button';
 import { chapterErrors } from '@/lib/chapterErrors';
 
 export function ChapterList({ tripId }: { tripId: string }) {
@@ -21,7 +21,7 @@ export function ChapterList({ tripId }: { tripId: string }) {
       </h2>
       <SuggestOrder tripId={tripId} />
       {errors.trip.map((message) => (
-        <p key={message} role="alert" className="text-sm text-red-300">
+        <p key={message} role="alert" className="text-sm text-error">
           {message}
         </p>
       ))}
@@ -32,9 +32,9 @@ export function ChapterList({ tripId }: { tripId: string }) {
         ))}
       </ol>
       <div>
-        <button type="button" className={buttonClass} onClick={() => store.getState().addChapter()}>
+        <Button type="button" onClick={() => store.getState().addChapter()}>
           Añadir capítulo
-        </button>
+        </Button>
       </div>
     </section>
   );
