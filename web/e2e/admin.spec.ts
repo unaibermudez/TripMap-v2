@@ -64,18 +64,25 @@ const test = base.extend<{ consoleErrors: string[] }>({
 });
 
 test.describe('administración', () => {
-  test.skip(({ isMobile }) => isMobile, 'El flujo se prueba en escritorio.');
-
-  test('un administrador despublica un viaje y desactiva y reactiva una cuenta', async ({ page }) => {
+  test('un administrador despublica un viaje y desactiva y reactiva una cuenta, con confirmación', async ({ page }) => {
+    test.skip(test.info().project.name === 'movil', 'El flujo se prueba en escritorio.');
     const server = await mockApi(page, ['ADMIN']);
     await page.goto('/admin');
-    await expect(page.getByText('Un viaje publicado')).toBeVisible();
+    await expect(page.getByRole('rowheader', { name: 'Un viaje publicado' })).toBeVisible();
 
     await page.getByRole('button', { name: 'Despublicar Un viaje publicado' }).click();
+    const dialog = page.getByRole('alertdialog', { name: '¿Despublicar este viaje?' });
+    await expect(dialog.getByRole('button', { name: 'Cancelar' })).toBeFocused();
+    await dialog.getByRole('button', { name: 'Cancelar' }).click();
+    expect(server.calls).toEqual([]);
+    await page.getByRole('button', { name: 'Despublicar Un viaje publicado' }).click();
+    await dialog.getByRole('button', { name: 'Sí, despublicar' }).click();
     await expect(page.getByText('No hay ninguno.')).toBeVisible();
 
     await page.getByRole('button', { name: 'Desactivar otra@example.com' }).click();
-    await expect(page.getByText(/Desactivada/)).toBeVisible();
+    await page.getByRole('alertdialog', { name: '¿Desactivar esta cuenta?' }).getByRole('button', { name: 'Sí, desactivar' }).click();
+    await expect(page.getByRole('cell', { name: 'Desactivada' })).toBeVisible();
+    // Reactivar no destruye nada: sin confirmación.
     await page.getByRole('button', { name: 'Reactivar otra@example.com' }).click();
     await expect(page.getByRole('button', { name: 'Desactivar otra@example.com' })).toBeVisible();
 
@@ -84,7 +91,35 @@ test.describe('administración', () => {
     await expect(page.getByRole('button', { name: /admin@example.com/ })).toHaveCount(0);
   });
 
+  test('lista viajes y cuentas en tablas con encabezados', async ({ page }) => {
+    await mockApi(page, ['ADMIN']);
+    await page.goto('/admin');
+
+    const trips = page.getByRole('table', { name: 'Viajes publicados' });
+    await expect(trips.getByRole('columnheader')).toHaveText(['Título', 'Tipo', 'Visibilidad', 'Destacado', 'Actualizado', 'Acciones']);
+    await expect(trips.getByRole('row', { name: /Un viaje publicado/ })).toContainText('Destacado');
+    const users = page.getByRole('table', { name: 'Cuentas' });
+    await expect(users.getByRole('rowheader')).toHaveText(['admin@example.com', 'otra@example.com']);
+    await expect(users.getByRole('row', { name: /admin@example.com/ })).toContainText('Administrador');
+  });
+
+  for (const width of [360, 390]) {
+    test(`a ${width} px la tabla se desplaza sin ensanchar la página`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 });
+      await mockApi(page, ['ADMIN']);
+      await page.goto('/admin');
+      await expect(page.getByRole('table', { name: 'Cuentas' })).toBeVisible();
+
+      expect(await page.evaluate(() => { const s = document.querySelector('main')!.closest('.overflow-y-auto')!; return Math.max(s.scrollWidth - s.clientWidth, document.documentElement.scrollWidth - window.innerWidth); })).toBeLessThanOrEqual(0);
+      const scroller = page.locator('div.overflow-x-auto').last();
+      expect(await scroller.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true);
+      await page.getByRole('button', { name: 'Desactivar otra@example.com' }).scrollIntoViewIfNeeded();
+      await expect(page.getByRole('button', { name: 'Desactivar otra@example.com' })).toBeVisible();
+    });
+  }
+
   test('quien no es administrador no ve el enlace y la página le devuelve a sus viajes', async ({ page }) => {
+    test.skip(test.info().project.name === 'movil', 'El flujo se prueba en escritorio.');
     await mockApi(page, ['USER']);
     await page.goto('/admin');
 

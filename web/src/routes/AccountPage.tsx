@@ -4,10 +4,13 @@ import { exportMyData } from '@/api/account';
 import { Field, FormError } from '@/components/Field';
 import { LoadingPage } from '@/components/MessagePage';
 import { Button } from '@/components/Button';
+import { Chip } from '@/components/Chip';
 import { PageShell } from '@/components/SiteHeader';
 import { EXPORT_FILENAME, emailMatches } from '@/lib/accountDeletion';
 import { deleteAccount, useAuth } from '@/lib/auth';
 import { parseProblem, problemMessage } from '@/lib/problem';
+
+const CARD = 'flex flex-col gap-3 rounded-lg border border-hairline bg-plate p-5 sm:p-6';
 
 function download(blob: Blob): void {
   const url = URL.createObjectURL(blob);
@@ -16,6 +19,23 @@ function download(blob: Blob): void {
   link.download = EXPORT_FILENAME;
   link.click();
   URL.revokeObjectURL(url);
+}
+
+function Details({ email, verified }: { email: string; verified: boolean }) {
+  return (
+    <section aria-labelledby="details-title" className={CARD}>
+      <h2 id="details-title" className="font-serif text-xl text-title">
+        Datos de la cuenta
+      </h2>
+      <dl className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-6 gap-y-2">
+        <dt className="text-sm text-muted">Email</dt>
+        <dd className="flex min-w-0 flex-wrap items-center gap-2 text-title">
+          <span className="min-w-0 break-all">{email}</span>
+          {verified ? <Chip tone="ok">Verificado</Chip> : <Chip tone="warn">Sin verificar</Chip>}
+        </dd>
+      </dl>
+    </section>
+  );
 }
 
 function Export() {
@@ -32,7 +52,7 @@ function Export() {
   }
 
   return (
-    <section aria-labelledby="export-title" className="plate flex flex-col gap-3 p-5">
+    <section aria-labelledby="export-title" className={CARD}>
       <h2 id="export-title" className="font-serif text-xl text-title">
         Descargar mis datos
       </h2>
@@ -68,7 +88,7 @@ function Delete({ email }: { email: string }) {
   }
 
   return (
-    <section aria-labelledby="delete-title" className="plate flex flex-col gap-3 border-error/40 p-5">
+    <section aria-labelledby="delete-title" className={`${CARD} border-error/40`}>
       <h2 id="delete-title" className="font-serif text-xl text-title">
         Borrar mi cuenta
       </h2>
@@ -103,8 +123,8 @@ export function AccountPage() {
   return (
     <PageShell>
       <main className="mx-auto flex max-w-2xl flex-col gap-6 px-6 pt-10 pb-16">
-        <h1 className="font-serif text-3xl font-medium text-title">Mi cuenta</h1>
-        <p className="text-body">{user.email}</p>
+        <h1 className="font-serif text-4xl leading-tight font-medium text-title">Mi cuenta</h1>
+        <Details email={user.email} verified={user.emailVerified} />
         <Export />
         <Delete email={user.email} />
       </main>

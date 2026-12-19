@@ -4,7 +4,7 @@ import { clearLocalSession } from '@/lib/auth';
 import { Notice } from '@/components/EmailVerification';
 import { Field, FormError } from '@/components/Field';
 import { Button, ButtonLink } from '@/components/Button';
-import { PageShell } from '@/components/SiteHeader';
+import { AuthShell } from '@/components/AuthShell';
 import { passwordProblem, resetOutcome, tokenFromSearch } from '@/lib/emailVerification';
 import { parseProblem } from '@/lib/problem';
 
@@ -45,55 +45,46 @@ export function ResetPasswordPage() {
 
   if (phase === 'done') {
     return (
-      <PageShell>
-        <main className="mx-auto flex max-w-sm flex-col gap-5 px-6 pt-10 pb-16">
-          <h1 className="font-serif text-3xl font-medium text-title">Contraseña cambiada</h1>
-          <Notice tone="ok" title="Ya puedes entrar">
-            Usa la contraseña nueva. Hemos cerrado todas tus sesiones.
-          </Notice>
-          <ButtonLink variant="primary" to="/login">
-            Entrar
-          </ButtonLink>
-        </main>
-      </PageShell>
+      <AuthShell title="Contraseña cambiada">
+        <Notice tone="ok" title="Ya puedes entrar">
+          Usa la contraseña nueva. Hemos cerrado todas tus sesiones.
+        </Notice>
+        <ButtonLink variant="primary" size="lg" to="/login">
+          Entrar
+        </ButtonLink>
+      </AuthShell>
     );
   }
   if (phase === 'invalid-token') {
     return (
-      <PageShell>
-        <main className="mx-auto flex max-w-sm flex-col gap-5 px-6 pt-10 pb-16">
-          <h1 className="font-serif text-3xl font-medium text-title">Este enlace ya no vale</h1>
-          <Notice tone="warn" title="Caducó o ya se usó">
-            Los enlaces para cambiar la contraseña duran 1 hora y solo sirven una vez.
-          </Notice>
-          <ButtonLink to="/recuperar-contrasena">
-            Pedir un enlace nuevo
-          </ButtonLink>
-        </main>
-      </PageShell>
+      <AuthShell title="Este enlace ya no vale">
+        <Notice tone="warn" title="Caducó o ya se usó">
+          Los enlaces para cambiar la contraseña duran 1 hora y solo sirven una vez.
+        </Notice>
+        <ButtonLink variant="primary" size="lg" to="/recuperar-contrasena">
+          Pedir un enlace nuevo
+        </ButtonLink>
+      </AuthShell>
     );
   }
   return (
-    <PageShell>
-      <main className="mx-auto flex max-w-sm flex-col gap-5 px-6 pt-10 pb-16">
-        <h1 className="font-serif text-3xl font-medium text-title">Nueva contraseña</h1>
-        <form onSubmit={(e) => void submit(e)} className="flex flex-col gap-3" noValidate>
-          <Field
-            label="Contraseña nueva (de 10 a 128 caracteres)"
-            type="password"
-            autoComplete="new-password"
-            required
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            error={fieldError}
-          />
-          <FormError message={error} />
-          <Button variant="primary" type="submit" disabled={busy}>
-            Cambiar contraseña
-          </Button>
-        </form>
-        <p className="text-sm text-secondary">Al cambiarla se cerrará tu sesión en todos los dispositivos.</p>
-      </main>
-    </PageShell>
+    <AuthShell title="Nueva contraseña">
+      <form onSubmit={(e) => void submit(e)} className="flex flex-col gap-3" noValidate>
+        <Field
+          label="Contraseña nueva (de 10 a 128 caracteres)"
+          type="password"
+          autoComplete="new-password"
+          required
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          error={fieldError}
+        />
+        <FormError message={error} />
+        <Button variant="primary" size="lg" type="submit" disabled={busy}>
+          Cambiar contraseña
+        </Button>
+      </form>
+      <p className="text-sm text-secondary">Al cambiarla se cerrará tu sesión en todos los dispositivos.</p>
+    </AuthShell>
   );
 }

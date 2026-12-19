@@ -4,7 +4,7 @@ import { api } from '@/api/client';
 import { Notice } from '@/components/EmailVerification';
 import { Field, FormError } from '@/components/Field';
 import { Button } from '@/components/Button';
-import { PageShell } from '@/components/SiteHeader';
+import { AuthShell } from '@/components/AuthShell';
 import { buttonClasses } from '@/lib/buttonClass';
 import { login, useAuth } from '@/lib/auth';
 import { loadPendingToken } from '@/lib/emailVerification';
@@ -61,47 +61,49 @@ export function LoginPage() {
   }
 
   return (
-    <PageShell>
-      <main className="mx-auto flex max-w-sm flex-col gap-5 px-6 pt-10 pb-16">
-        <h1 className="font-serif text-3xl font-medium text-title">Entrar</h1>
-        {confirming ? (
-          <Notice tone="info" title="Entra para confirmar tu email">
-            Al entrar lo confirmamos con el mismo enlace.
-          </Notice>
-        ) : null}
-        <form onSubmit={(e) => void submit(e)} className="flex flex-col gap-3" noValidate>
-          <Field label="Email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
-          <Field
-            label="Contraseña"
-            type="password"
-            autoComplete="current-password"
-            required
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-          />
-          <p className="-mt-1 text-sm">
-            <Link to="/recuperar-contrasena" className="text-title underline">
-              ¿Olvidaste la contraseña?
-            </Link>
-          </p>
-          <FormError message={error} />
-          <Button variant="primary" type="submit" disabled={busy}>
-            Entrar
-          </Button>
-        </form>
-        {google ? (
-          // Navegación completa: el flujo OIDC redirige entre dominios y termina en /auth/callback.
-          <a href="/oauth2/authorization/google" className={buttonClasses('secondary')}>
+    <AuthShell title="Entrar">
+      {confirming ? (
+        <Notice tone="info" title="Entra para confirmar tu email">
+          Al entrar lo confirmamos con el mismo enlace.
+        </Notice>
+      ) : null}
+      {google ? (
+        <>
+          {/* Navegación completa: el flujo OIDC redirige entre dominios y termina en /auth/callback. */}
+          <a href="/oauth2/authorization/google" className={buttonClasses('secondary', 'lg')}>
             Entrar con Google
           </a>
-        ) : null}
-        <p className="text-sm text-body">
-          ¿No tienes cuenta?{' '}
-          <Link to="/registro" className="text-title underline">
-            Crear una
+          <div className="flex items-center gap-3 text-sm text-muted" aria-hidden="true">
+            <span className="h-px flex-1 bg-hairline" />o con tu correo<span className="h-px flex-1 bg-hairline" />
+          </div>
+        </>
+      ) : null}
+      <form onSubmit={(e) => void submit(e)} className="flex flex-col gap-3" noValidate>
+        <Field label="Email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+        <Field
+          label="Contraseña"
+          type="password"
+          autoComplete="current-password"
+          required
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+        />
+        <p className="-mt-1 text-sm">
+          <Link to="/recuperar-contrasena" className="text-accent underline">
+            ¿Olvidaste la contraseña?
           </Link>
         </p>
-      </main>
-    </PageShell>
+        <FormError message={error} />
+        <Button variant="primary" size="lg" type="submit" disabled={busy}>
+          Entrar
+        </Button>
+      </form>
+      <p className="text-sm text-body">
+        ¿No tienes cuenta?{' '}
+        <Link to="/registro" className="text-accent underline">
+          Crear una
+        </Link>
+      </p>
+    </AuthShell>
   );
 }

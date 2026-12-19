@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { verifyEmail } from '@/api/emailVerification';
 import { Notice, ResendButton, useResend } from '@/components/EmailVerification';
 import { Button, ButtonLink } from '@/components/Button';
-import { PageShell } from '@/components/SiteHeader';
+import { AuthShell } from '@/components/AuthShell';
 import { initAuth, logout, refreshUser, useAuth } from '@/lib/auth';
 import { clearPendingToken, loadPendingToken, savePendingToken, tokenFromSearch, verifyOutcome, type VerifyOutcome } from '@/lib/emailVerification';
 
@@ -14,17 +14,6 @@ const LOGIN = '/login?next=/verificar-email';
 /** El token de la URL o, si ya se quitó (recarga, vuelta del login), el guardado en esta pestaña. */
 function initialToken(): string | null {
   return tokenFromSearch(window.location.search) ?? loadPendingToken(sessionStorage, Date.now());
-}
-
-function Shell({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <PageShell>
-      <main className="mx-auto flex max-w-sm flex-col gap-5 px-6 pt-10 pb-16">
-        <h1 className="font-serif text-3xl font-medium text-title">{title}</h1>
-        {children}
-      </main>
-    </PageShell>
-  );
 }
 
 export function VerifyEmailPage() {
@@ -69,42 +58,42 @@ export function VerifyEmailPage() {
 
   if (phase === 'checking') {
     return (
-      <Shell title="Verificar el email">
+      <AuthShell title="Verificar el email">
         <p role="status" className="text-body">
           Confirmando tu email…
         </p>
-      </Shell>
+      </AuthShell>
     );
   }
   if (phase === 'verified') {
     return (
-      <Shell title="Email verificado">
+      <AuthShell title="Email verificado">
         <Notice tone="ok" title={`Listo, ${user?.email ?? 'tu email'} está confirmado`}>
           Ya puedes publicar viajes y subir fotos.
         </Notice>
-        <ButtonLink variant="primary" to="/mis-viajes">
+        <ButtonLink variant="primary" size="lg" to="/mis-viajes">
           Ir a mis viajes
         </ButtonLink>
-      </Shell>
+      </AuthShell>
     );
   }
   if (phase === 'needs-session') {
     return (
-      <Shell title="Entra para confirmar tu email">
+      <AuthShell title="Entra para confirmar tu email">
         <Notice tone="warn" title="Falta tu sesión">
           Por seguridad, el email solo se confirma desde una sesión de la cuenta a la que llegó el correo. Entra con ella y lo confirmamos al momento.
         </Notice>
-        <Button variant="primary" type="button" onClick={() => void enter()}>
+        <Button variant="primary" size="lg" type="button" onClick={() => void enter()}>
           Entrar
         </Button>
         <p className="text-sm text-secondary">El enlace sigue valiendo: no se ha gastado.</p>
-      </Shell>
+      </AuthShell>
     );
   }
   if (phase === 'invalid') {
     const signedIn = status === 'authenticated';
     return (
-      <Shell title="Este enlace ya no vale">
+      <AuthShell title="Este enlace ya no vale">
         {resendState === 'sent' ? (
           <Notice tone="ok" title="Te hemos enviado otro correo">
             Abre el enlace en este mismo navegador. Puede tardar unos minutos.
@@ -123,21 +112,21 @@ export function VerifyEmailPage() {
         {signedIn ? (
           <ResendButton state={resendState} onResend={() => void resend()} />
         ) : (
-          <ButtonLink variant="primary" to={LOGIN}>
+          <ButtonLink variant="primary" size="lg" to={LOGIN}>
             Entrar
           </ButtonLink>
         )}
-      </Shell>
+      </AuthShell>
     );
   }
   return (
-    <Shell title="Verificar el email">
+    <AuthShell title="Verificar el email">
       <Notice tone="warn" title={phase === 'limited' ? 'Demasiados intentos' : 'No se ha podido confirmar el email'}>
         {phase === 'limited' ? 'Espera un rato y vuelve a intentarlo.' : 'Inténtalo de nuevo en un momento.'}
       </Notice>
-      <Button variant="primary" type="button" onClick={() => token !== null && void run(token)}>
+      <Button variant="primary" size="lg" type="button" onClick={() => token !== null && void run(token)}>
         Reintentar
       </Button>
-    </Shell>
+    </AuthShell>
   );
 }
