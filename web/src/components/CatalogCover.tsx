@@ -24,7 +24,7 @@ export function CatalogCover({ trace, kind, cover }: CatalogCoverProps) {
         height={cover.height}
         loading="lazy"
         decoding="async"
-        className="block size-full bg-plate object-cover"
+        className="block size-full bg-raised object-cover"
         style={cover.focus === null ? undefined : { objectPosition: cover.focus }}
       />
     );
@@ -32,29 +32,28 @@ export function CatalogCover({ trace, kind, cover }: CatalogCoverProps) {
 
   const [width, height] = [800, 600];
   const map = mapCover(trace, width, height);
-  const stroke = kind === 'journey' ? '#7fd1c4' : '#e8c37a';
   return (
     <svg
       viewBox={`0 0 ${width} ${height}`}
       preserveAspectRatio="xMidYMid slice"
       aria-hidden="true"
-      className="block size-full bg-[radial-gradient(120%_100%_at_30%_20%,#17262b,#0c1215_70%)]"
+      className={`block size-full bg-raised ${kind === 'journey' ? 'text-accent' : 'text-warn'}`}
     >
       {map === null ? null : (
         <>
           <image href={map.imageUrl} width={width} height={height} preserveAspectRatio="none" />
-          <rect width={width} height={height} fill="rgb(8 12 14 / 0.32)" />
-          <path d={map.d} fill="none" stroke="rgb(8 12 14 / 0.75)" strokeWidth={9} strokeLinecap="round" strokeLinejoin="round" />
+          <rect width={width} height={height} className="fill-basalt" fillOpacity={0.32} />
+          <path d={map.d} fill="none" className="stroke-basalt" strokeOpacity={0.75} strokeWidth={9} strokeLinecap="round" strokeLinejoin="round" />
           <path
             d={map.d}
             fill="none"
-            stroke={stroke}
+            stroke="currentColor"
             strokeWidth={5}
             strokeLinecap="round"
             strokeLinejoin="round"
             strokeDasharray={kind === 'template' ? '1 11' : undefined}
           />
-          <circle cx={map.start[0]} cy={map.start[1]} r={9} fill="#f1f4f5" stroke="rgb(8 12 14 / 0.75)" strokeWidth={3} />
+          <circle cx={map.start[0]} cy={map.start[1]} r={9} className="fill-title stroke-basalt" strokeOpacity={0.75} strokeWidth={3} />
         </>
       )}
     </svg>
