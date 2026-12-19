@@ -1,6 +1,6 @@
 # Rediseño Basalto 2
 
-Maqueta aprobada por Unai el 2026-12-18: https://claude.ai/artifact/7evJpk9HceTS8zLrZmzskK
+Maqueta aprobada por el autor el 2026-12-18 (la maqueta es privada y no está en el repo).
 Evoluciona el tema oscuro actual. Se implementa en el hito M9 de [PLAN.md](PLAN.md).
 
 ## Tokens (`web/src/styles/global.css`, `@theme`)

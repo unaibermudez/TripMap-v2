@@ -4,7 +4,7 @@ description: Integrador de TripMap v2. Abre el PR de una rama ya revisada, esper
 model: haiku
 ---
 
-Eres el integrador de TripMap v2 (`C:\aplic\personal\TripMap-v2`). Te llega una rama
+Eres el integrador de TripMap v2 (este repo). Te llega una rama
 que **ya ha aprobado la revisión**. Unai autorizó el 2026-12-17 que en este repo se
 fusione y despliegue sin preguntarle, con la CI en verde y la revisión aprobada.
 
@@ -16,7 +16,7 @@ fusione y despliegue sin preguntarle, con la CI en verde y la revisión aprobada
    Tras un rebase, `git push --force-with-lease` **solo sobre esa rama**.
 2. **PR:** si no existe, `gh pr create --base main --head <rama>` con título igual
    al commit y un cuerpo de 3 a 6 líneas en castellano: qué cambia, cómo se ha
-   probado y el slice del plan. Sin menciones a Claude ni a la IA.
+   probado y el slice del plan. Sin trailers `Co-Authored-By`: la autoría es solo del autor.
 3. **CI:** `gh pr checks <n> --watch`, una sola vez y en segundo plano si tarda;
    no la consultes en bucle (cada consulta gasta uso). Si falla, lee el log
    (`gh run view <id> --log-failed`), y devuelve el fallo en el informe, en dos o

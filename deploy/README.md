@@ -35,7 +35,7 @@ Región por defecto: `eu-west-3` (París). Es una región UE sin activación pre
 - Cuenta de AWS y credenciales locales con permisos de administración (`aws configure sso` o `aws configure`).
 - Terraform 1.10 o superior y AWS CLI.
 - Un dominio o subdominio cuyo DNS puedas editar.
-- Un correo para los avisos de presupuesto.
+- Un correo para los avisos (`budget_email`).
 - Docker en tu máquina, solo para el primer push de la imagen de PostGIS si no quieres esperar al workflow (opcional).
 
 ## Pasos manuales
@@ -54,13 +54,13 @@ Región por defecto: `eu-west-3` (París). Es una región UE sin activación pre
    cp backend.hcl.example backend.hcl          # pon el nombre del bucket
    cp terraform.tfvars.example terraform.tfvars # pon domain y budget_email
    ```
-   Si otro proyecto de la cuenta ya creó el proveedor OIDC de GitHub (solo puede haber uno), añade `create_github_oidc_provider = false`.
+   Si la cuenta ya tiene el proveedor OIDC de GitHub (solo puede haber uno), añade `create_github_oidc_provider = false`.
 4. **Inicializar y revisar.**
    ```
    terraform init -backend-config=backend.hcl
    terraform plan
    ```
-5. **Aplicar.** `terraform apply`. Los avisos del presupuesto van directos al correo, sin suscripción que confirmar.
+5. **Aplicar.** `terraform apply`.
 6. **DNS.** Crea un registro `A` de tu dominio hacia la IP elástica (`terraform output dns_record`). Caddy no consigue el certificado hasta que el dominio resuelve a la instancia.
 7. **Esperar al cloud-init.** Tarda unos minutos; comprueba que terminó con `cloud-init status` dentro de la sesión (ver abajo). `compose.yml`, el `Caddyfile` y el script de copias no se copian a mano: cada despliegue los sube al bucket y la instancia los baja a `/opt/tripmap`.
 8. **El `.env`.** Dentro de la sesión, crea `/opt/tripmap/.env` a partir de `.env.example`, con una contraseña de Postgres real, `TRIPMAP_DOMAIN`, `POSTGIS_IMAGE` (`ecr_postgis_repository_url` con la etiqueta `latest`), `APP_IMAGE` (déjala vacía: el primer despliegue la rellena; una vacía o con etiqueta `latest` no cuenta como imagen anterior) y `PHOTOS_BUCKET` (`terraform output`), además del par RSA del JWT (`TRIPMAP_JWT_PRIVATE_KEY` y `TRIPMAP_JWT_PUBLIC_KEY`; la plantilla dice cómo generarlo). Sin él, la app no arranca. Que solo lo lea root: `chmod 600 /opt/tripmap/.env`. No se sube a git.
@@ -174,11 +174,9 @@ Terraform crea el tema SNS `tripmap-alerts`, la suscripción por correo y una al
 Pasos:
 
 1. Despliega primero (para que la instancia tenga el `pg-dump.sh` nuevo) y haz `terraform plan` y `terraform apply` en `deploy/terraform`. El correo es `alerts_email` o, si está vacío, `budget_email`.
-2. **Confirma la suscripción**: SNS manda un correo «AWS Notification - Subscription Confirmation» con un enlace. A diferencia del presupuesto, sin pulsarlo no llega ningún aviso.
+2. **Confirma la suscripción**: SNS manda un correo «AWS Notification - Subscription Confirmation» con un enlace. Sin pulsarlo no llega ningún aviso.
 3. Hasta que corra la primera copia con el script nuevo la alarma estará en alarma (sin datos cuenta como fallo) y puede llegar un correo; al publicarse el primer dato vuelve a OK. Para no esperar a la noche: `sudo systemctl start tripmap-backup` por SSM.
 4. Al activar B2, pon `offsite_backup_alarm_enabled = true` y vuelve a aplicar.
-
-Coste: una alarma estándar (0,10 USD) y una métrica personalizada (0,30 USD) al mes, unos 0,40 USD; con la copia externa activa, unos 0,80 USD. Las peticiones y SNS por correo son céntimos o gratis; el nivel gratuito de CloudWatch (10 alarmas y 10 métricas) lo cubre entero mientras la cuenta no lo gaste con otro proyecto.
 
 ## Entrar en la instancia
 
@@ -203,20 +201,6 @@ docker compose --env-file .env.example -f compose.yml -f compose.local.yml down 
 ```
 
 Caddy sirve en `http://localhost:8080` sin TLS y enruta a la app construida en local (amd64). La base de datos usa `postgis/postgis` (amd64) porque la imagen propia está en ECR, que solo se alcanza con credenciales de AWS.
-
-## Costes aproximados
-
-Precios de lista de París, al mes y sin créditos:
-
-| Concepto | USD |
-|---|---|
-| `t4g.small` (24 h) | 14 a 15 |
-| EBS gp3 de 20 GB | 1,8 |
-| IPv4 pública (la IP elástica) | 3,7 |
-| ECR, S3 y SSM | menos de 1 |
-| **Total** | **unos 20** |
-
-Hasta 2027-05-28 lo cubren los créditos. El presupuesto por defecto es de 20 USD con avisos al 80 y al 100 %, y como el gasto base ya ronda esa cifra, sube `budget_limit_usd` si los avisos molestan. Cubre toda la cuenta, que se comparte con otro proyecto. No hay NAT Gateway ni balanceador, que serían la partida más cara.
 
 ## Notas
 
