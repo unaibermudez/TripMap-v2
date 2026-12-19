@@ -1,7 +1,7 @@
 import { useTripStore, useTripStoreApi } from '@/components/TripStoreProvider';
 
 const kbd =
-  'rounded-[3px] border border-white/18 px-1.5 py-px font-mono text-xs leading-none text-secondary-strong';
+  'rounded-sm border border-line px-1.5 py-px font-mono text-xs leading-none text-secondary-strong';
 
 /**
  * Pista de escritorio, una sola vez: con las flechas se recorre el viaje. Se
@@ -21,7 +21,7 @@ export function KeysHint() {
         type="button"
         aria-label="Cerrar la pista"
         onClick={() => tripStore.getState().dismissHint('keys')}
-        className="flex size-7 cursor-pointer items-center justify-center rounded-[3px] text-muted hover:bg-white/5 hover:text-title"
+        className="flex size-7 cursor-pointer items-center justify-center rounded-sm text-muted hover:bg-white/5 hover:text-title"
       >
         <svg width={12} height={12} viewBox="0 0 12 12" aria-hidden="true" stroke="currentColor" strokeWidth={1.5}>
           <path d="M2 2l8 8M10 2l-8 8" />

@@ -111,7 +111,7 @@ export function BottomSheet({ dragHeight, onDragHeight, children }: BottomSheetP
       data-expanding={isExpanding ? '' : undefined}
       // Por encima de los controles de MapLibre (z-index 2): la atribución nunca
       // pinta sobre la hoja.
-      className="group/sheet absolute inset-x-0 bottom-0 z-[3] flex h-[var(--sheet-h)] flex-col rounded-t-[12px] border-t border-white/10 bg-plate md:contents"
+      className="group/sheet absolute inset-x-0 bottom-0 z-[3] flex h-[var(--sheet-h)] flex-col rounded-t-lg border-t border-line bg-plate md:contents"
     >
       <button
         type="button"

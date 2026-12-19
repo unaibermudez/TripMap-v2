@@ -31,14 +31,14 @@ export function OverviewChip() {
       type="button"
       aria-label={`Abrir el relato de ${stop.name}`}
       onClick={onClick}
-      className="flex w-full cursor-pointer items-center gap-3.5 px-4 pt-3.5 pb-3 text-left md:rounded-[4px] md:border md:border-hairline md:bg-[rgba(16,23,27,0.96)] md:py-2.5 md:pr-4 md:pl-2.5 md:hover:border-white/14 md:hover:bg-[#19242A]"
+      className="flex w-full cursor-pointer items-center gap-3.5 px-4 pt-3.5 pb-3 text-left md:rounded-lg md:border md:border-line md:bg-plate/96 md:py-2.5 md:pr-4 md:pl-2.5 md:hover:bg-raised"
     >
       {photo !== null && (
         <img
           src={withBase(thumbSrc(photo.src))}
           alt=""
           decoding="async"
-          className="size-16 shrink-0 rounded-[2px] object-cover"
+          className="size-16 shrink-0 rounded-sm object-cover"
           style={{ objectPosition: photo.focus }}
         />
       )}

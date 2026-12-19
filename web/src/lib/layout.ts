@@ -26,8 +26,8 @@ const CARD_WIDTH = 448;
 const RAIL_HEIGHT = 84;
 /** 44 px de botones más el borde de la placa, que va por dentro de la caja. */
 const TOOLBAR_HEIGHT = 46;
-/** Placa del título: rótulo, título de 36 px y fechas, medida en el navegador. */
-const TITLE_PLATE_HEIGHT = 106;
+/** Placa del título: título de 22 px y fechas, medida en el navegador. */
+const TITLE_PLATE_HEIGHT = 70;
 /** Hueco entre el título y la barra cuando esta va debajo. */
 const TOOLBAR_STACK_GAP = 12;
 /**

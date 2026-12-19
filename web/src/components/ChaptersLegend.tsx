@@ -20,7 +20,7 @@ export function ChaptersLegend() {
   return (
     <nav
       aria-labelledby={TITLE_ID}
-      className="plate absolute right-[var(--margin)] bottom-[var(--legend-bottom)] hidden w-[var(--chip-w)] flex-col gap-1.5 px-2 pt-3.5 pb-2 md:flex"
+      className="map-plate absolute right-[var(--margin)] bottom-[var(--legend-bottom)] hidden w-[var(--chip-w)] flex-col gap-1.5 px-2 pt-3.5 pb-2 md:flex"
     >
       <div className="flex items-baseline justify-between gap-3 px-2.5 pb-1">
         <h2
@@ -38,7 +38,7 @@ export function ChaptersLegend() {
               type="button"
               aria-label={`Ir al capítulo ${segment.chapter.title}`}
               onClick={() => store.getState().goToChapter(segment.chapter.id)}
-              className="group flex min-h-10 w-full cursor-pointer items-center gap-3 rounded-[3px] px-2.5 py-1.5 text-left hover:bg-white/[0.07]"
+              className="group flex min-h-10 w-full cursor-pointer items-center gap-3 rounded-sm px-2.5 py-1.5 text-left hover:bg-white/[0.07]"
             >
               <span
                 aria-hidden="true"

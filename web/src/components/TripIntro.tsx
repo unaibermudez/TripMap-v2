@@ -1,5 +1,6 @@
 import { Link } from 'react-router';
 import { STOP_TITLE_ID } from '@/components/StopMeta';
+import { readableTextOn } from '@/lib/color';
 import { tripDateRange } from '@/lib/dates';
 import { introStats } from '@/lib/panelText';
 import { useTripStore, useTripStoreApi } from '@/components/TripStoreProvider';
@@ -27,7 +28,7 @@ export function TripIntro({ editHref, onDuplicate }: { editHref?: string | undef
   return (
     <section
       aria-labelledby={TITLE_ID}
-      className="plate absolute inset-x-0 bottom-0 z-[3] flex h-[var(--sheet-h)] flex-col gap-3 rounded-b-none px-5 pt-5 pb-5 md:inset-x-auto md:top-[var(--margin)] md:bottom-auto md:left-[var(--margin)] md:h-auto md:w-[min(var(--intro-w),calc(100vw-var(--chip-w)-3*var(--margin)))] md:gap-5 md:rounded-[4px] md:p-8"
+      className="map-plate absolute inset-x-0 bottom-0 z-[3] flex h-[var(--sheet-h)] flex-col gap-3 rounded-b-none px-5 pt-5 pb-5 md:inset-x-auto md:top-[var(--margin)] md:bottom-auto md:left-[var(--margin)] md:h-auto md:w-[min(var(--intro-w),calc(100vw-var(--chip-w)-3*var(--margin)))] md:gap-5 md:rounded-lg md:p-8"
     >
       <div className="flex items-baseline justify-between gap-3">
         <p className="font-mono text-[10px] leading-[1.3] tracking-[0.16em] text-muted uppercase md:text-[11px]">
@@ -73,8 +74,8 @@ export function TripIntro({ editHref, onDuplicate }: { editHref?: string | undef
           type="button"
           aria-keyshortcuts="ArrowRight"
           onClick={start}
-          className="flex h-[52px] flex-1 cursor-pointer items-center justify-center gap-2.5 rounded-[3px] px-6 text-base font-bold text-basalt hover:brightness-110 md:flex-none"
-          style={{ backgroundColor: color }}
+          className="flex h-[52px] flex-1 cursor-pointer items-center justify-center gap-2.5 rounded-[4px] px-6 text-base font-semibold hover:brightness-110 md:flex-none"
+          style={{ backgroundColor: color, color: readableTextOn(color) }}
         >
           Empezar el viaje
           <svg
@@ -93,7 +94,7 @@ export function TripIntro({ editHref, onDuplicate }: { editHref?: string | undef
         </button>
         <span aria-hidden="true" className="hidden text-[13px] text-muted md:inline">
           o pulsa{' '}
-          <kbd className="rounded-[3px] border border-white/18 px-1.5 py-0.5 font-mono text-xs text-secondary-strong">
+          <kbd className="rounded-sm border border-line px-1.5 py-0.5 font-mono text-xs text-secondary-strong">
             →
           </kbd>
         </span>

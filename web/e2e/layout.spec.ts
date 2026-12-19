@@ -164,7 +164,7 @@ function overlays(page: Page) {
     // La tarjeta o, en la vista general, la ficha que la sustituye.
     tarjeta: page.getByRole('complementary', { name: 'Detalle de la parada' }),
     rail: page.getByRole('region', { name: 'Línea de tiempo del viaje' }),
-    titulo: page.getByRole('heading', { level: 1 }).locator('..'),
+    titulo: page.getByRole('heading', { level: 1 }).locator('xpath=ancestor::header[1]'),
     // La barra de escritorio y la columna de iconos de móvil.
     controles: page.getByRole('group', { name: 'Encuadre del mapa' }).locator('..'),
     hoja: page.getByRole('button', { name: /^(Recoger|Desplegar) el relato$/ }).locator('..'),
@@ -830,7 +830,7 @@ test.describe('escritorio estrecho', () => {
 
       // La placa del título mide lo que dice `TITLE_PLATE_HEIGHT` (layout.ts).
       const title = await overlays(page).titulo.boundingBox();
-      expect(title?.height ?? 0, `alto del título (${estado})`).toBeCloseTo(106, 0);
+      expect(title?.height ?? 0, `alto del título (${estado})`).toBeCloseTo(70, 0);
 
       await page.getByRole('button', { name: 'Todo el viaje' }).click();
       await page.waitForTimeout(FLY_SETTLE_MS);

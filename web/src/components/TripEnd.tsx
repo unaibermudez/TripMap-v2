@@ -25,7 +25,7 @@ export function TripEnd() {
   return (
     <section
       aria-label="Fin del viaje"
-      className="mt-6 flex flex-col gap-2.5 rounded-[4px] border px-5 pt-5 pb-5"
+      className="mt-6 flex flex-col gap-2.5 rounded-lg border px-5 pt-5 pb-5"
       style={{
         backgroundColor: `color-mix(in srgb, ${chapter.color} 7%, transparent)`,
         borderColor: `color-mix(in srgb, ${chapter.color} 35%, transparent)`,
@@ -44,7 +44,7 @@ export function TripEnd() {
       <button
         type="button"
         onClick={restart}
-        className="mt-1.5 flex h-12 cursor-pointer items-center justify-center rounded-[3px] border border-white/18 text-[15px] font-semibold text-title hover:bg-white/5"
+        className="mt-1.5 flex h-12 cursor-pointer items-center justify-center rounded-sm border border-line text-[15px] font-semibold text-title hover:bg-white/5"
       >
         {hasIntro ? 'Volver a la portada' : 'Volver al principio'}
       </button>

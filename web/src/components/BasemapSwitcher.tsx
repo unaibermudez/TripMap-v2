@@ -10,7 +10,7 @@ export function BasemapSwitcher() {
   const basemapId = useTripStore((state) => state.basemapId);
 
   return (
-    <div role="group" aria-label="Tipo de mapa" className="flex items-stretch border-l border-hairline px-1.5">
+    <div role="group" aria-label="Tipo de mapa" className="ml-1 flex items-center gap-0.5 border-l border-line pl-1.5">
       {BASEMAP_LIST.map((basemap) => {
         const active = basemap.id === basemapId;
 
@@ -20,8 +20,8 @@ export function BasemapSwitcher() {
             type="button"
             aria-pressed={active}
             onClick={() => tripStore.getState().setBasemap(basemap.id)}
-            className={`cursor-pointer px-2.5 font-mono text-[11px] tracking-[0.1em] uppercase ${
-              active ? 'text-title shadow-[inset_0_-2px_0_var(--color-title)]' : 'text-muted hover:text-ui'
+            className={`h-9 cursor-pointer rounded-sm px-3 text-[13px] font-medium ${
+              active ? 'bg-white/7 text-title' : 'text-secondary hover:bg-white/5 hover:text-title'
             }`}
           >
             {basemap.label}

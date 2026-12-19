@@ -1,3 +1,4 @@
+import { readableTextOn } from '@/lib/color';
 import { stepTargets } from '@/lib/panelText';
 import { selectCurrentChapter } from '@/lib/store';
 import { useTripStore, useTripStoreApi } from '@/components/TripStoreProvider';
@@ -36,12 +37,12 @@ const OVERVIEW_ICON = (
   </svg>
 );
 
-/** El botón principal: relleno con el color del capítulo, texto oscuro. */
+/** El botón principal: relleno con el color del capítulo y el texto que más contrasta con él. */
 const PRIMARY =
-  'flex h-[52px] min-w-0 flex-1 shrink-0 cursor-pointer md:flex-none items-center justify-between gap-3 rounded-[3px] px-4 text-left text-basalt hover:brightness-110 md:h-[60px] md:px-5';
+  'flex h-[52px] min-w-0 flex-1 shrink-0 cursor-pointer md:flex-none items-center justify-between gap-3 rounded-[4px] px-4 text-left hover:brightness-110 md:h-14 md:px-5';
 const PRIMARY_LABEL =
-  'font-mono text-[9px] leading-[1.3] tracking-[0.14em] uppercase opacity-75 md:text-[10px]';
-const PRIMARY_NAME = 'truncate text-[15px] leading-[1.25] font-bold md:text-base';
+  'text-[11px] leading-[1.3] font-medium tracking-[0.06em] uppercase';
+const PRIMARY_NAME = 'truncate text-[15px] leading-[1.25] font-semibold md:text-base';
 
 interface StopNavProps {
   className?: string;
@@ -61,6 +62,7 @@ export function StopNav({ className = '' }: StopNavProps) {
   const hasIntro = useTripStore((state) => state.hasIntro);
   const chapter = useTripStore(selectCurrentChapter);
   const { previous, next } = stepTargets(trip, currentStopIndex);
+  const primaryStyle = { backgroundColor: chapter.color, color: readableTextOn(chapter.color) };
 
   // Sin parada anterior, «Anterior» lleva a la portada si la hay; si no, no se
   // pinta.
@@ -79,7 +81,7 @@ export function StopNav({ className = '' }: StopNavProps) {
           type="button"
           aria-label={back.label}
           onClick={back.run}
-          className="flex size-[52px] shrink-0 cursor-pointer items-center justify-center rounded-[3px] border border-white/18 text-title hover:bg-white/5 md:hidden"
+          className="flex size-[52px] shrink-0 cursor-pointer items-center justify-center rounded-[4px] border border-line text-title hover:bg-white/5 md:hidden"
         >
           <Arrow direction="prev" />
         </button>
@@ -92,7 +94,7 @@ export function StopNav({ className = '' }: StopNavProps) {
           aria-keyshortcuts="ArrowRight"
           onClick={() => tripStore.getState().next()}
           className={PRIMARY}
-          style={{ backgroundColor: chapter.color }}
+          style={primaryStyle}
         >
           <span className="flex min-w-0 flex-col gap-0.5">
             <span className={PRIMARY_LABEL}>Siguiente parada</span>
@@ -101,7 +103,7 @@ export function StopNav({ className = '' }: StopNavProps) {
           <span className="flex items-center gap-2.5">
             <kbd
               aria-hidden="true"
-              className="hidden rounded-[3px] border border-basalt/35 px-1.5 py-px font-mono text-xs leading-none md:inline"
+              className="hidden rounded-[3px] border border-current/35 px-1.5 py-px font-mono text-xs leading-none md:inline"
             >
               →
             </kbd>
@@ -113,7 +115,7 @@ export function StopNav({ className = '' }: StopNavProps) {
           type="button"
           onClick={() => tripStore.getState().showOverview()}
           className={`${PRIMARY} justify-center`}
-          style={{ backgroundColor: chapter.color }}
+          style={primaryStyle}
         >
           {OVERVIEW_ICON}
           <span className={PRIMARY_NAME}>Ver el viaje entero</span>

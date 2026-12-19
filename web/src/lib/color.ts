@@ -88,3 +88,24 @@ export function darkenForContrast(hex: string, against = '#FFFFFF', min = 3): st
   }
   return '#000000';
 }
+
+const DARK_TEXT = '#0C1215';
+const LIGHT_TEXT = '#F1F4F5';
+const AA = 4.5;
+
+/**
+ * El texto que se lee sobre un fondo `#RRGGBB`, para el botón «Siguiente», que
+ * se rellena con el color del capítulo (un dato que elige quien crea el viaje).
+ * Primero el `basalt` o el `title` de la interfaz, el que más contraste dé si
+ * llega a AA (4,5); en los tonos medios, donde ninguno llega, negro o blanco
+ * puros, que siempre pasan. Con un valor que no es `#RRGGBB` (una variable CSS,
+ * por ejemplo), el oscuro.
+ */
+export function readableTextOn(background: string): string {
+  if (!/^#[0-9a-f]{6}$/i.test(background)) return DARK_TEXT;
+  const best = (candidates: readonly string[]): string =>
+    candidates.reduce((a, b) => (contrastRatio(background, b) > contrastRatio(background, a) ? b : a));
+
+  const themed = best([DARK_TEXT, LIGHT_TEXT]);
+  return contrastRatio(background, themed) >= AA ? themed : best(['#000000', '#FFFFFF']);
+}
