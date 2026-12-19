@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { Field, FormError } from '@/components/Field';
 import { Button } from '@/components/Button';
-import { PageShell } from '@/components/SiteHeader';
+import { AuthShell } from '@/components/AuthShell';
 import { login, register } from '@/lib/auth';
 import { parseProblem, problemMessage } from '@/lib/problem';
 
@@ -46,51 +46,48 @@ export function RegisterPage() {
   }
 
   return (
-    <PageShell>
-      <main className="mx-auto flex max-w-sm flex-col gap-5 px-6 pt-10 pb-16">
-        <h1 className="font-serif text-3xl font-medium text-title">Crear cuenta</h1>
-        {created ? (
-          <p role="status" className="text-body">
-            Cuenta creada, ya puedes entrar.{' '}
-            <Link to="/login" className="text-title underline">
-              Ir a entrar
-            </Link>
-          </p>
-        ) : (
-          <form onSubmit={(e) => void submit(e)} className="flex flex-col gap-3" noValidate>
-            <Field
-              label="Email"
-              type="email"
-              autoComplete="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              error={fields['email']}
-            />
-            <Field
-              label="Contraseña (de 10 a 128 caracteres)"
-              type="password"
-              autoComplete="new-password"
-              required
-              minLength={10}
-              maxLength={128}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              error={fields['password']}
-            />
-            <FormError message={error} />
-            <Button variant="primary" type="submit" disabled={busy}>
-              Crear cuenta
-            </Button>
-          </form>
-        )}
-        <p className="text-sm text-body">
-          ¿Ya tienes cuenta?{' '}
-          <Link to="/login" className="text-title underline">
-            Entrar
+    <AuthShell title="Crear cuenta">
+      {created ? (
+        <p role="status" className="text-body">
+          Cuenta creada, ya puedes entrar.{' '}
+          <Link to="/login" className="text-accent underline">
+            Ir a entrar
           </Link>
         </p>
-      </main>
-    </PageShell>
+      ) : (
+        <form onSubmit={(e) => void submit(e)} className="flex flex-col gap-3" noValidate>
+          <Field
+            label="Email"
+            type="email"
+            autoComplete="email"
+            required
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            error={fields['email']}
+          />
+          <Field
+            label="Contraseña (de 10 a 128 caracteres)"
+            type="password"
+            autoComplete="new-password"
+            required
+            minLength={10}
+            maxLength={128}
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            error={fields['password']}
+          />
+          <FormError message={error} />
+          <Button variant="primary" size="lg" type="submit" disabled={busy}>
+            Crear cuenta
+          </Button>
+        </form>
+      )}
+      <p className="text-sm text-body">
+        ¿Ya tienes cuenta?{' '}
+        <Link to="/login" className="text-accent underline">
+          Entrar
+        </Link>
+      </p>
+    </AuthShell>
   );
 }

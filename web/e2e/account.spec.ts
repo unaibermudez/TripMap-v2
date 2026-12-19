@@ -94,3 +94,27 @@ test.describe('mi cuenta', () => {
     await expect(page).toHaveURL(/mi-cuenta/);
   });
 });
+
+test('«Datos de la cuenta» muestra el email y si está verificado', async ({ page }) => {
+  await mockApi(page);
+  await page.goto('/mi-cuenta');
+
+  const details = page.getByRole('region', { name: 'Datos de la cuenta' });
+  await expect(details).toContainText('ana@example.com');
+  await expect(details).toContainText('Verificado');
+});
+
+for (const width of [360, 390]) {
+  test(`a ${width} px la cuenta no desborda`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await mockApi(page);
+    await page.goto('/mi-cuenta');
+    await expect(page.getByRole('heading', { name: 'Borrar mi cuenta' })).toBeVisible();
+
+    const overflow = await page.evaluate(() => {
+      const s = document.querySelector('main')!.closest('.overflow-y-auto')!;
+      return Math.max(s.scrollWidth - s.clientWidth, document.documentElement.scrollWidth - window.innerWidth);
+    });
+    expect(overflow).toBeLessThanOrEqual(0);
+  });
+}
