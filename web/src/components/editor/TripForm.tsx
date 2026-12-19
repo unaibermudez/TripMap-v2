@@ -103,7 +103,7 @@ export function TripForm({ trip, onSaved }: TripFormProps) {
         </p>
       ) : null}
       <div>
-        <Button variant="primary" type="submit" disabled={busy}>
+        <Button variant="secondary" type="submit" disabled={busy}>
           {tripStatus === 'conflict' ? 'Reintentar guardar datos del viaje' : 'Guardar datos del viaje'}
         </Button>
       </div>

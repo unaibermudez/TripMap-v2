@@ -286,6 +286,18 @@ describe('modo «Mover en el mapa»', () => {
     store.getState().selectStop('b');
     expect(store.getState().placing).toBe(false);
   });
+
+  it('en móvil, «Mover en el mapa» pasa a la pestaña del mapa y colocar la parada vuelve a la lista', () => {
+    const store = makeStore();
+    expect(store.getState().mobileTab).toBe('list');
+    store.getState().selectStop('a');
+    store.getState().startPlacing();
+    expect(store.getState().mobileTab).toBe('map');
+    store.getState().placeSelected([1, 2]);
+    expect(store.getState().mobileTab).toBe('list');
+    store.getState().setMobileTab('map');
+    expect(store.getState().mobileTab).toBe('map');
+  });
 });
 
 /** Una API simulada: cada PUT espera a que el test lo resuelva, para poder editar con él en vuelo. */

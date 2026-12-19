@@ -31,6 +31,7 @@ import type { Leg } from '@/lib/distances';
 import type { SuggestedOrder } from '@/lib/suggestedOrder';
 import { NETWORK_ERROR, type ItineraryApi, type PutResult, type SaveStatus } from '@/lib/itinerarySave';
 import { placementTarget } from '@/lib/editorMap';
+import type { EditorTab } from '@/lib/tabKeys';
 import type { TripPatch } from '@/lib/tripPatch';
 import type { TripApi, TripLoadResult, TripPatchResult, TripSaveOutcome, TripSaveStatus } from '@/lib/tripSave';
 
@@ -59,6 +60,9 @@ export interface EditorState {
   tripMessage: string | null;
   /** Versión leída tras un 412 del PATCH: solo vale para reintentarlo, el itinerario sigue con la suya. */
   tripRetryVersion: string | null;
+  /** Pestaña visible en móvil (< 640 px); en pantallas mayores se ven las dos. */
+  mobileTab: EditorTab;
+  setMobileTab: (tab: EditorTab) => void;
   /** Modo «Mover en el mapa»: el siguiente clic recoloca la parada seleccionada. */
   placing: boolean;
   /** Campos de capítulos y paradas nuevos que ya se han tocado, por `touchedKey`: solo ellos enseñan sus errores. */
@@ -205,6 +209,7 @@ export function createEditorStore(
       tripFields: {},
       tripMessage: null,
       tripRetryVersion: null,
+      mobileTab: 'list',
       placing: false,
       touched: {},
       revealErrors: false,
@@ -215,7 +220,11 @@ export function createEditorStore(
       },
 
       startPlacing: () => {
-        if (get().selectedStopId !== null) set({ placing: true });
+        // En móvil el clic es en el mapa: se pasa a su pestaña.
+        if (get().selectedStopId !== null) set({ placing: true, mobileTab: 'map' });
+      },
+      setMobileTab: (tab) => {
+        set({ mobileTab: tab });
       },
       cancelPlacing: () => set({ placing: false }),
       placeSelected: (coords) => {
@@ -223,7 +232,7 @@ export function createEditorStore(
         const target = placementTarget(draft, selectedStopId, placing);
         if (target === null) return;
         get().updateStop(target, { coords });
-        set({ placing: false });
+        set({ placing: false, mobileTab: 'list' });
       },
 
       addChapter: () => edit(addChapter(get().draft, newId), (e) => e.field !== 'chapters'),

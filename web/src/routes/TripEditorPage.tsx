@@ -7,7 +7,10 @@ import { EditorMap } from '@/components/editor/EditorMap';
 import { EditorStoreProvider } from '@/components/editor/EditorStoreProvider';
 import { LeaveGuard, SaveControls, SaveFeedback, SaveStatus } from '@/components/editor/SaveControls';
 import { ShareDialog } from '@/components/editor/ShareDialog';
-import { TripForm } from '@/components/editor/TripForm';
+import { MobileTabs } from '@/components/editor/MobileTabs';
+import { TripSummary } from '@/components/editor/TripSummary';
+import { useNarrowScreen } from '@/components/editor/useNarrowScreen';
+import { useEditorStore } from '@/components/editor/EditorStoreProvider';
 import { MessagePage } from '@/components/MessagePage';
 import { Button, ButtonLink } from '@/components/Button';
 import { Icon } from '@/components/Icon';
@@ -99,17 +102,47 @@ export function TripEditorPage() {
         <SaveFeedback />
         <LeaveGuard />
         <ShareDialog trip={current} open={sharing} onClose={() => setSharing(false)} onTripChange={setCurrent} />
-        <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
-          <div className="thin-scroll flex flex-col gap-6 overflow-y-auto px-6 py-6 lg:w-[28rem] lg:shrink-0 xl:w-[34rem]">
-            <TripForm trip={trip} onSaved={setCurrent} />
-            <ChapterList tripId={id} />
-          </div>
-          <div data-testid="editor-map-slot" className="min-h-64 flex-1 border-t border-hairline lg:min-h-0 lg:border-t-0 lg:border-l">
-            <EditorMap />
-          </div>
-        </div>
+        <EditorBody tripId={id} trip={trip} current={current} onSaved={setCurrent} />
       </div>
     </EditorStoreProvider>
+  );
+}
+
+interface EditorBodyProps {
+  tripId: string;
+  trip: TripDetails;
+  current: TripDetails;
+  onSaved: (trip: TripDetails) => void;
+}
+
+/** Panel en esquema y mapa. Hasta 640 px son dos pestañas; el mapa sigue montado y con su tamaño, solo se oculta. */
+function EditorBody({ tripId, trip, current, onSaved }: EditorBodyProps) {
+  const narrow = useNarrowScreen();
+  const tab = useEditorStore((s) => s.mobileTab);
+  const hideList = narrow && tab === 'map';
+  const hideMap = narrow && tab === 'list';
+  return (
+    <>
+      {narrow ? <MobileTabs /> : null}
+      <div className="relative flex min-h-0 flex-1 flex-col lg:flex-row">
+        <div
+          id="editor-panel-list"
+          {...(narrow ? { role: 'tabpanel', 'aria-labelledby': 'editor-tab-list' } : {})}
+          className={`thin-scroll flex flex-col gap-5 overflow-y-auto bg-basalt px-4 py-5 sm:px-5 lg:w-[28rem] lg:shrink-0 xl:w-[34rem] ${hideList ? 'max-sm:invisible max-sm:absolute max-sm:inset-0' : narrow ? 'max-sm:absolute max-sm:inset-0' : ''}`}
+        >
+          <TripSummary trip={trip} current={current} onSaved={onSaved} />
+          <ChapterList tripId={tripId} title={current.title} />
+        </div>
+        <div
+          id="editor-panel-map"
+          data-testid="editor-map-slot"
+          {...(narrow ? { role: 'tabpanel', 'aria-labelledby': 'editor-tab-map' } : {})}
+          className={`min-h-64 flex-1 border-t border-hairline lg:min-h-0 lg:border-t-0 lg:border-l ${hideMap ? 'max-sm:invisible max-sm:absolute max-sm:inset-0' : narrow ? 'max-sm:absolute max-sm:inset-0' : ''}`}
+        >
+          <EditorMap />
+        </div>
+      </div>
+    </>
   );
 }
 

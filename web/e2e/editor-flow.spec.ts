@@ -165,7 +165,7 @@ async function fillStop(page: Page, fields: { name?: string; title: string; coun
   if (fields.country !== undefined) await group.getByLabel(/^País/).fill(fields.country);
   await group.getByLabel('Día de inicio').fill(String(fields.day));
   if (fields.dayEnd !== undefined) await group.getByLabel('Día de fin (opcional)').fill(String(fields.dayEnd));
-  if (fields.mode !== undefined) await group.getByLabel('Modo de llegada').selectOption(fields.mode);
+  if (fields.mode !== undefined) await group.getByLabel('Llegada en').selectOption(fields.mode);
 }
 
 async function addStopBySearch(page: Page, chapter: number, place: Place, fields: Parameters<typeof fillStop>[1]): Promise<void> {
@@ -213,7 +213,7 @@ test('M2: de «Mis viajes» a un viaje de 3 capítulos y 10 paradas visto en el 
   await page.getByLabel('Título', { exact: true }).fill('Vuelta a Islandia');
   await page.getByRole('button', { name: 'Crear viaje' }).click();
   await expect(page).toHaveURL(/\/mis-viajes\/t1\/editar$/);
-  await expect(page.getByText('Aún no hay capítulos.')).toBeVisible();
+  await expect(page.getByRole('heading', { name: /^Empieza/ })).toBeVisible();
 
   // 2. Capítulo 1: tres paradas colocadas con un clic en el mapa.
   await addChapter(page, 1, 'Llegada');
