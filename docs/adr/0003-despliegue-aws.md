@@ -5,8 +5,7 @@ Fecha: 2026-12-11. Estado: aceptada.
 ## Contexto
 
 La v2 necesita un servidor propio: API, PostGIS, fotos y TLS. Lo mantiene una
-sola persona, con créditos de AWS hasta 2027-05-28 y unos 15 a 20 USD al mes
-después. La cuenta de AWS se comparte con otro proyecto. El proyecto también
+sola persona. El proyecto también
 quiere dejar evidencia pública de infraestructura como código.
 
 ## Decisión
@@ -51,6 +50,6 @@ quiere dejar evidencia pública de infraestructura como código.
 - La infraestructura se reconstruye con `terraform apply`; mudarse de proveedor
   es reescribir `deploy/`, no la aplicación.
 - El proveedor OIDC de GitHub es único por cuenta: la variable
-  `create_github_oidc_provider` permite reutilizar el de otro proyecto.
-- Se paga la IPv4 pública (unos 3,7 USD al mes) por tener una IP fija y
+  `create_github_oidc_provider` permite reutilizar uno ya existente.
+- Se paga la IPv4 pública por tener una IP fija y
   Caddy directo, en lugar de un balanceador.

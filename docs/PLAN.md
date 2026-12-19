@@ -52,9 +52,9 @@ slice donde se aplica.
 | [Trabajos en segundo plano (ADR)](adr/0008-cola-de-trabajos.md) | Cola en una tabla `job` de Postgres con `FOR UPDATE SKIP LOCKED`, reintentos espaciados y estado `dead`, encolada en la misma transacción que el cambio que la origina | Correos, borrado de cuentas, procesado de fotos, clustering y rutas, sin meter un broker |
 | Fotos | **S3** con el AWS SDK v2, en un bucket privado. Variantes webp generadas en el servidor; lo que se sirve no lleva EXIF, así que el GPS nunca se publica. En los tests, LocalStack o MinIO con Testcontainers | Servicio gestionado en la misma región que la instancia: sin disco que vigilar en la instancia y sin otro contenedor que mantener |
 | Servicios externos | OSRM (rutas) y Nominatim (geocodificación) públicos, siempre a través de la cola: 1 petición por segundo, User-Agent propio y caché permanente. Si fallan, el tramo se dibuja con el spline de la v1 | Respeta sus políticas de uso. Plan B de rutas: OpenRouteService con clave gratuita |
-| Despliegue (ADR) | AWS en una región UE: EC2 `t4g.small` (ARM Graviton, 2 GB, Ubuntu 24.04 arm64) con Docker Compose: Caddy (TLS), la app y PostGIS. Infraestructura en Terraform (`deploy/terraform/`). GitHub Actions entra en AWS por OIDC (sin claves guardadas), construye la imagen arm64 en runners `ubuntu-24.04-arm`, la sube a **ECR** y despliega con **SSM Run Command**: sin SSH ni puerto 22 abierto. Si falta RAM, `t4g.medium` | Créditos de AWS hasta 2027-05-28; después, unos 15 a 20 USD al mes. La infraestructura queda escrita en el repo y la instancia se reconstruye con `terraform apply` |
+| Despliegue (ADR) | AWS en una región UE: EC2 `t4g.small` (ARM Graviton, 2 GB, Ubuntu 24.04 arm64) con Docker Compose: Caddy (TLS), la app y PostGIS. Infraestructura en Terraform (`deploy/terraform/`). GitHub Actions entra en AWS por OIDC (sin claves guardadas), construye la imagen arm64 en runners `ubuntu-24.04-arm`, la sube a **ECR** y despliega con **SSM Run Command**: sin SSH ni puerto 22 abierto. Si falta RAM, `t4g.medium` | La infraestructura queda escrita en el repo y la instancia se reconstruye con `terraform apply` |
 | PostGIS en ARM | Imagen propia multiarquitectura (`FROM postgres` con el paquete `postgis` de apt) en GHCR, usada también por Testcontainers | La imagen oficial `postgis/postgis` sigue publicándose solo para amd64, y la instancia es ARM |
-| Copias | Cada noche, `pg_dump` y los objetos de S3 con restic a **Backblaze B2**, fuera de AWS, con aviso si la copia no llega y un ensayo de restauración con script | La cuenta de AWS es compartida con otro proyecto: las copias no pueden depender de ella |
+| Copias | Cada noche, `pg_dump` y los objetos de S3 con restic a **Backblaze B2**, fuera de AWS, con aviso si la copia no llega y un ensayo de restauración con script | Las copias no pueden depender de la cuenta de AWS |
 
 Arquitectura de despliegue, base del diagrama del README:
 
@@ -309,8 +309,8 @@ no se alarga.
 | Riesgo | Mitigación |
 |---|---|
 | Perder el impulso en un proyecto largo | M0 desplegado en 7 sesiones, cada hito termina desplegado, `docs/PLAN.md` dice cuál es el siguiente slice tras cada `/clear`, y dos hitos con post (MVP y M6) |
-| Fin de los créditos de AWS el 2027-05-28 | Alerta de presupuesto desde 0.6; a partir de esa fecha, unos 15 a 20 USD al mes. Todo en Terraform, así que mudarse a otro proveedor es reescribir `deploy/`, no la app |
-| Coste inesperado en AWS | Alerta de presupuesto, sin NAT Gateway ni balanceador (Caddy hace de proxy), recursos etiquetados con el proyecto porque la cuenta se comparte con otro |
+| Cambiar de proveedor de nube | Todo en Terraform, así que mudarse es reescribir `deploy/`, no la app |
+| Coste inesperado en AWS | Alerta de presupuesto, sin NAT Gateway ni balanceador (Caddy hace de proxy), recursos etiquetados con el proyecto |
 | RAM justa: 2 GB para la JVM, PostGIS y Caddy | Límites de memoria en compose y en la JVM, swap en la instancia; si no basta, `t4g.medium` cambiando una variable de Terraform |
 | Imágenes sin arm64 | PostGIS propia; antes de adoptar cualquier imagen, comprobar que publica arm64 |
 | Políticas de OSRM y Nominatim | Cola a 1 petición por segundo, caché permanente, cuota por usuario, spline como alternativa y OpenRouteService como plan B |
@@ -327,7 +327,7 @@ Se deciden en su momento; todas cuestan dinero o crean cuentas.
 | Decisión | Cuándo | Recomendación |
 |---|---|---|
 | Dominio | Antes de 0.6 | Comprar uno propio y usar un subdominio para TripMap: resuelve también el dominio pendiente de la v1 y del portfolio. Alternativa gratis: un subdominio de DuckDNS |
-| Región de AWS y umbral de la alerta de presupuesto | 0.6 | Una región UE; la alerta, por debajo de lo que cubren los créditos al mes |
+| Región de AWS y umbral de la alerta de presupuesto | 0.6 | Una región UE; la alerta, por debajo del gasto esperado |
 | Cliente OAuth de Google | 1.3 | Proyecto propio en Google Cloud (gratis), pantalla de consentimiento solo con `openid email profile`, que no necesita verificación de Google. Redirect en `localhost` para desarrollo y en el dominio de producción |
 | Proveedor de correo | Aplazado (2026-12-17) hasta tener dominio propio | Brevo por SMTP, plan gratuito, con SPF y DKIM en el dominio. DuckDNS no permite SPF ni DKIM. Mientras, 4.2 usa envío simulado |
 | Cuenta de Backblaze B2 | 4.5 | Plan gratuito. El destino de las copias ya está decidido (2026-12-11) |
@@ -425,7 +425,7 @@ que entra está en este plan; esto es lo que se descarta y por qué:
   `compose.yml`, `Caddyfile` y ADR 0003. Validado con `terraform validate`,
   `tflint` y el compose local; nada ejecutado contra AWS. Desviaciones:
   - `create_github_oidc_provider` por si la cuenta ya tiene el proveedor
-    OIDC de GitHub (es compartida).
+    OIDC de GitHub.
   - La instancia ignora cambios de AMI y de user-data para no recrearse y
     perder la base de datos.
   - El presupuesto cubre toda la cuenta: filtrar por etiqueta exige
@@ -835,8 +835,7 @@ que entra está en este plan; esto es lo que se descarta y por qué:
   (`alerts_email`, por defecto `budget_email`) y una alarma por tipo con periodo de
   1 h, 26 periodos y `treat_missing_data = breaching`; la de `offsite` solo con
   `offsite_backup_alarm_enabled` (false). `cloudwatch:PutMetricData` en el rol,
-  acotado al espacio de nombres `TripMap`. Coste: unos 0,40 USD al mes (0,80 con
-  B2). Probado el script con stubs de `curl` y `aws` (publica y tolera el fallo);
+  acotado al espacio de nombres `TripMap`. Probado el script con stubs de `curl` y `aws` (publica y tolera el fallo);
   `terraform fmt -check` y `validate` en verde; no se ha hecho `apply`. Falta
   (Unai): desplegar, `terraform apply` y confirmar la suscripción SNS desde el
   correo; al activar B2, `offsite_backup_alarm_enabled = true`. Desviación: la

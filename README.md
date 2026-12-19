@@ -4,7 +4,7 @@ Viajes contados en un mapa con su línea de tiempo. Es la continuación de [Trip
 
 En producción: https://tripmap-unai.duckdns.org (el viaje de ejemplo es [Islandia 2026](https://tripmap-unai.duckdns.org/t/islandia-2026)).
 
-![Visor de TripMap con el viaje a Islandia: mapa de satélite, ruta, línea de tiempo y ficha de la parada](web/public/home-visor.jpg)
+![Visor de TripMap con el viaje a Islandia: mapa de satélite, ruta, línea de tiempo y ficha de la parada](docs/img/visor.jpg)
 
 El plan, los hitos y la bitácora de lo hecho están en [docs/PLAN.md](docs/PLAN.md). Las decisiones de arquitectura, en [docs/adr/](docs/adr/README.md).
 
