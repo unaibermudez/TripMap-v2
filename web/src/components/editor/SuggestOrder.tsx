@@ -32,7 +32,7 @@ export function SuggestOrder({ tripId }: { tripId: string }) {
 
   return (
     <div className="flex flex-wrap items-center gap-3">
-      <Button type="button" disabled={dirty || shown?.kind === 'loading'} onClick={() => void suggest()}>
+      <Button size="sm" variant="ghost" type="button" disabled={dirty || shown?.kind === 'loading'} onClick={() => void suggest()}>
         Sugerir orden
       </Button>
       {dirty ? <p className="text-sm text-body">Guarda los cambios para sugerir un orden.</p> : null}

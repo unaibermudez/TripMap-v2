@@ -44,15 +44,15 @@ type PutReply = 'ok' | 'conflict' | 'invalid';
 
 interface Server {
   version: number;
-  puts: { ifMatch: string | undefined; body: { chapters: { stops: { name: string }[] }[] } }[];
+  puts: { ifMatch: string | undefined; body: { chapters: { stops: { name: string; arrivalMode?: string | null }[] }[] } }[];
   /** Qué responde cada PUT, en orden; cuando se acaba, `ok`. */
   replies: PutReply[];
   logouts: number;
 }
 
-async function mockApi(page: Page, replies: PutReply[] = [], canEdit = true): Promise<Server> {
+async function mockApi(page: Page, replies: PutReply[] = [], canEdit = true, initial: { chapters: unknown[] } = ITINERARY): Promise<Server> {
   const server: Server = { version: 1, puts: [], replies, logouts: 0 };
-  let document = structuredClone(ITINERARY);
+  let document = structuredClone(initial) as typeof ITINERARY;
   const json = (route: Route, status: number, body: unknown, headers: Record<string, string> = {}) =>
     route.fulfill({ status, contentType: status < 400 ? 'application/json' : 'application/problem+json', body: JSON.stringify(body), headers });
 
@@ -340,5 +340,138 @@ test.describe('la cabecera del editor', () => {
       return { page: document.documentElement.scrollWidth - window.innerWidth, header: (el?.scrollWidth ?? 0) - (el?.clientWidth ?? 0) };
     });
     expect(overflow).toEqual({ page: 0, header: 0 });
+  });
+});
+
+test.describe('el panel en esquema', () => {
+  test.skip(({ isMobile }) => isMobile, 'El esquema de escritorio se prueba en escritorio; las pestañas, más abajo.');
+
+  test('un capítulo se pliega y se despliega con su botón, y abrir una parada lo despliega', async ({ page }) => {
+    await mockApi(page);
+    await page.goto('/mis-viajes/t1/editar');
+    const toggle = page.getByRole('button', { name: /^Sur/ });
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    await expect(toggle).toContainText('Días 2 a 3 · 2 paradas');
+    const controls = await toggle.getAttribute('aria-controls');
+    expect(controls).toBe('chapter-body-c2');
+    await expect(page.locator(`#${controls}`)).toBeVisible();
+    await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await expect(page.locator('#chapter-body-c2')).toHaveCount(0);
+    // Los demás siguen como estaban.
+    await expect(page.getByRole('button', { name: /^Llegada/ })).toHaveAttribute('aria-expanded', 'true');
+    await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    // Plegar no cambia el documento.
+    await expect(page.getByRole('button', { name: 'Guardar' })).toBeDisabled();
+  });
+
+  test('la parada abierta marca su capítulo y lo mantiene desplegado', async ({ page }) => {
+    await mockApi(page);
+    await page.goto('/mis-viajes/t1/editar');
+    await page.getByRole('button', { name: /Vík/ }).click();
+    const toggle = page.getByRole('button', { name: /^Sur/ });
+    await expect(toggle).toHaveAttribute('aria-current', 'true');
+    await expect(page.getByRole('button', { name: /^Llegada/ })).not.toHaveAttribute('aria-current', 'true');
+    await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    await expect(page.getByRole('group', { name: 'Parada 2' })).toBeVisible();
+  });
+
+  test('la primera parada no ofrece «Llegada en» y no envía llegada; las demás sí', async ({ page }) => {
+    const server = await mockApi(page);
+    await page.goto('/mis-viajes/t1/editar');
+    await page.getByRole('button', { name: /Reikiavik/ }).click();
+    const first = page.getByRole('group', { name: 'Parada 1' });
+    await expect(first.getByLabel('Llegada en')).toHaveCount(0);
+    await expect(first.getByText('La primera parada del viaje no tiene tramo de llegada.')).toBeVisible();
+    await first.getByLabel('Nombre').fill('Reykjavik');
+    await page.getByRole('button', { name: /Vík/ }).click();
+    await expect(page.getByRole('group', { name: 'Parada 2' }).getByLabel('Llegada en')).toHaveValue('car');
+    await page.getByRole('banner').getByRole('button', { name: 'Guardar' }).click();
+    await expect(page.getByRole('banner').getByRole('status')).toHaveText('Guardado');
+    const sent = server.puts[0]?.body.chapters[0]?.stops[0];
+    expect(sent).toMatchObject({ name: 'Reykjavik' });
+    // Lo mismo que se enviaba antes: sin modo de llegada, que es lo único que la API admite en la primera parada.
+    expect(sent?.arrivalMode ?? null).toBeNull();
+  });
+
+  test('«Guardar datos del viaje» sigue en su formulario, plegado hasta pulsar «Datos del viaje»', async ({ page }) => {
+    await mockApi(page);
+    await page.goto('/mis-viajes/t1/editar');
+    const toggle = page.getByRole('button', { name: 'Datos del viaje' });
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await expect(page.getByRole('button', { name: 'Guardar datos del viaje' })).toBeHidden();
+    await toggle.click();
+    await expect(page.getByRole('button', { name: 'Guardar datos del viaje' })).toBeVisible();
+  });
+
+  test('un viaje sin capítulos enseña los tres pasos y un solo primario que añade el primero', async ({ page }) => {
+    await mockApi(page, [], true, { chapters: [] });
+    await page.goto('/mis-viajes/t1/editar');
+    await expect(page.getByRole('heading', { name: 'Empieza «Islandia corta»' })).toBeVisible();
+    await expect(page.getByRole('listitem').filter({ hasText: 'Busca la primera parada' })).toBeVisible();
+    await expect(page.getByRole('banner').getByRole('button', { name: 'Guardar' })).toBeDisabled();
+    await page.getByRole('button', { name: 'Añadir capítulo' }).click();
+    await expect(page.getByRole('heading', { name: /^Empieza/ })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /^Capítulo 1/ })).toHaveAttribute('aria-expanded', 'true');
+    await expect(page.getByRole('banner').getByRole('button', { name: 'Guardar' })).toBeEnabled();
+  });
+});
+
+test.describe('en móvil, Lista y Mapa son pestañas', () => {
+  for (const width of [360, 390]) {
+    test(`a ${width} px: roles, flechas del teclado y sin desbordar`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 });
+      await mockApi(page);
+      await page.goto('/mis-viajes/t1/editar');
+      const tabs = page.getByRole('tablist', { name: 'Vista del editor' });
+      const list = tabs.getByRole('tab', { name: 'Lista' });
+      const map = tabs.getByRole('tab', { name: 'Mapa' });
+      await expect(list).toHaveAttribute('aria-selected', 'true');
+      await expect(map).toHaveAttribute('aria-selected', 'false');
+      await expect(page.getByRole('tabpanel', { name: 'Lista' })).toBeVisible();
+      await expect(page.getByRole('button', { name: /^Llegada/ })).toBeVisible();
+      await expect(page.getByTestId('editor-map-slot')).toBeHidden();
+
+      await list.focus();
+      await page.keyboard.press('ArrowRight');
+      await expect(map).toBeFocused();
+      await expect(map).toHaveAttribute('aria-selected', 'true');
+      await expect(page.getByRole('tabpanel', { name: 'Mapa' })).toBeVisible();
+      await expect(page.getByRole('button', { name: /^Llegada/ })).toBeHidden();
+      const box = await page.getByTestId('editor-map-slot').boundingBox();
+      expect(box?.height).toBeGreaterThan(300);
+
+      await page.keyboard.press('ArrowLeft');
+      await expect(list).toBeFocused();
+      await expect(list).toHaveAttribute('aria-selected', 'true');
+      await page.keyboard.press('End');
+      await expect(map).toHaveAttribute('aria-selected', 'true');
+      await page.keyboard.press('Home');
+      await expect(list).toHaveAttribute('aria-selected', 'true');
+
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      expect(overflow).toBe(0);
+    });
+  }
+
+  test('«Mover en el mapa» pasa a la pestaña del mapa', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 800 });
+    await mockApi(page);
+    await page.goto('/mis-viajes/t1/editar');
+    await page.getByRole('button', { name: /Vík/ }).click();
+    await page.getByRole('button', { name: 'Mover en el mapa' }).click();
+    await expect(page.getByRole('tab', { name: 'Mapa' })).toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByTestId('editor-map-slot')).toBeVisible();
+  });
+
+  test('en pantalla ancha no hay pestañas y se ven la lista y el mapa', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'Solo en escritorio.');
+    await mockApi(page);
+    await page.goto('/mis-viajes/t1/editar');
+    await expect(page.getByRole('tablist')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /^Llegada/ })).toBeVisible();
+    await expect(page.getByTestId('editor-map-slot')).toBeVisible();
   });
 });

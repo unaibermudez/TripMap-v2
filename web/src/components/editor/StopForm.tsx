@@ -70,7 +70,7 @@ export function StopForm({ stopId, chapterId, number, isFirstOfTrip, isFirstInCh
       tabIndex={-1}
       role="group"
       aria-label={`Parada ${number}`}
-      className="flex flex-col gap-3 border-t border-hairline p-3 outline-none"
+      className="flex flex-col gap-3 border-t border-hairline bg-basalt p-3 outline-none"
     >
       <div className="flex flex-wrap items-center gap-3">
         <Button size="sm" variant="ghost" type="button" disabled={isFirstInChapter} onClick={() => moveStop(stopId, 'up')} aria-label={`Subir la parada ${number}`}>
@@ -176,11 +176,11 @@ export function StopForm({ stopId, chapterId, number, isFirstOfTrip, isFirstInCh
       </fieldset>
 
       {isFirstOfTrip ? (
-        <p className="text-sm text-body">Es la primera parada del viaje: no tiene llegada.</p>
+        <p className="text-sm text-body">La primera parada del viaje no tiene tramo de llegada.</p>
       ) : (
         <div className="flex flex-col gap-1.5">
           <label htmlFor={`${uid}-mode`} className="text-sm text-secondary-strong">
-            Modo de llegada
+            Llegada en
           </label>
           <div className="flex items-center gap-2 text-ui">
             {stop.arrivalMode === null ? null : <TravelModeIcon mode={stop.arrivalMode} />}
