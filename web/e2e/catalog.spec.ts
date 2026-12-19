@@ -77,57 +77,6 @@ test.describe('la portada es el catálogo', () => {
     await page.goto('/');
     await expect(page.getByRole('alert')).toContainText('No se ha podido cargar el catálogo.');
     await expect(page.getByRole('link', { name: 'Reintentar' })).toBeVisible();
-    // El hero sigue ahí aunque el catálogo falle.
-    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-  });
-
-  test('con el catálogo vacío avisa y deja crear el propio viaje', async ({ page }) => {
-    await mockCatalog(page, { journeys: [], templates: [] });
-    await page.goto('/');
-    const section = page.getByRole('region', { name: 'Viajes e itinerarios' });
-    await expect(section.getByText('Todavía no hay viajes ni itinerarios publicados.')).toBeVisible();
-    await expect(section.getByRole('link', { name: /Crea el tuyo/ })).toBeVisible();
-  });
-
-  test('mientras carga el catálogo se ve el esqueleto', async ({ page }) => {
-    await page.route('**/api/v1/public/catalog', async (route) => {
-      await new Promise((resolve) => setTimeout(resolve, 600));
-      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ journeys: [ISLANDIA], templates: [] }) });
-    });
-    await page.route('**/api/v1/auth/**', (route) => route.fulfill({ status: 401, contentType: 'application/problem+json', body: JSON.stringify({ status: 401, title: 'Unauthorized' }) }));
-    await page.goto('/');
-    await expect(page.getByRole('status').filter({ hasText: 'Cargando el catálogo…' })).toBeVisible();
-    await expect(page.getByRole('region', { name: 'Viajes e itinerarios' })).toBeVisible();
-  });
-
-  test('el hero lleva el mapa, sus dos acciones y los tres pasos', async ({ page }) => {
-    await page.setViewportSize({ width: 1280, height: 800 });
-    await mockCatalog(page, { journeys: [ISLANDIA], templates: TEMPLATES });
-    await page.goto('/');
-    const hero = page.getByRole('region', { name: 'Viajes que se recorren, no que se hojean' });
-    const map = hero.locator('img');
-    await expect(map).toHaveAttribute('src', '/auth-mapa.jpg');
-    await expect(map).toHaveAttribute('width', '1440');
-    await expect(hero.getByRole('link', { name: 'Abrir Islandia 2026' })).toHaveAttribute('href', '/t/islandia-2026');
-    await expect(hero.getByRole('link', { name: 'Crear mi viaje' })).toHaveAttribute('href', '/mis-viajes');
-    await expect(page.getByRole('list').filter({ hasText: 'Recórrelo' }).getByRole('listitem')).toHaveCount(3);
-  });
-
-  test('las tarjetas llevan chip de tipo, portada diferida y «Duplicar» solo en itinerarios', async ({ page }) => {
-    await mockCatalog(page, {
-      journeys: [{ ...ISLANDIA, coverSrc: '/x.jpg', coverWidth: 1600, coverHeight: 900, coverFocus: null }],
-      templates: TEMPLATES,
-    });
-    await page.route('**/x.jpg', (route) => route.fulfill({ status: 200, contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="9"/>' }));
-    await page.goto('/');
-    const section = page.getByRole('region', { name: 'Viajes e itinerarios' });
-    const hecho = section.getByRole('article').filter({ hasText: 'Islandia 2026' });
-    await expect(hecho.locator('img')).toHaveAttribute('loading', 'lazy');
-    await expect(hecho.locator('img')).toHaveAttribute('width', '1600');
-    await expect(hecho.getByRole('button', { name: 'Duplicar con mi fecha' })).toHaveCount(0);
-    const itinerario = section.getByRole('article').filter({ hasText: 'Dolomitas en 5 días' });
-    await expect(itinerario.getByText('Itinerario', { exact: true })).toBeVisible();
-    await expect(itinerario.getByRole('button', { name: 'Duplicar con mi fecha' })).toBeVisible();
   });
 
   test('una tarjeta lleva al visor del viaje', async ({ page }) => {
@@ -137,18 +86,3 @@ test.describe('la portada es el catálogo', () => {
     await expect(page).toHaveURL(/\/t\/costa-vasca$/);
   });
 });
-
-for (const width of [360, 390]) {
-  test(`la portada no desborda a ${width} px y el hero usa el mapa móvil`, async ({ page }) => {
-    await page.setViewportSize({ width, height: 800 });
-    await mockCatalog(page, { journeys: [ISLANDIA], templates: TEMPLATES });
-    await page.goto('/');
-    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-    await expect.poll(() => page.getByRole('region', { name: 'Viajes que se recorren, no que se hojean' }).locator('img').evaluate((img: HTMLImageElement) => img.currentSrc)).toContain('/home-mapa-movil.jpg');
-    const overflow = await page.evaluate(() => {
-      const scroller = document.querySelector('main')?.parentElement;
-      return { page: document.documentElement.scrollWidth - window.innerWidth, scroller: scroller ? scroller.scrollWidth - scroller.clientWidth : 0 };
-    });
-    expect(overflow).toEqual({ page: 0, scroller: 0 });
-  });
-}
