@@ -34,7 +34,7 @@ export function PhotoStrip() {
             // ancho: la tira no tiene más que 4 px de aire debajo. En el diseño
             // la opacidad de las inactivas es del botón entero, así que su filo
             // va tan apagado como la foto (0,12 × 0,6).
-            className={`relative h-11 w-[52px] shrink-0 cursor-pointer overflow-hidden rounded-[2px] outline-offset-2 focus-visible:outline-2 focus-visible:outline-title focus-visible:after:absolute focus-visible:after:inset-0 focus-visible:after:rounded-[2px] focus-visible:after:shadow-[inset_0_0_0_2px_var(--color-title)] ${
+            className={`relative h-11 w-[52px] shrink-0 cursor-pointer overflow-hidden rounded-sm outline-offset-2 focus-visible:outline-2 focus-visible:outline-title focus-visible:after:absolute focus-visible:after:inset-0 focus-visible:after:rounded-sm focus-visible:after:shadow-[inset_0_0_0_2px_var(--color-title)] ${
               isActive ? 'outline-2 outline-title' : 'outline-1 outline-white/[0.072]'
             }`}
           >

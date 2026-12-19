@@ -35,8 +35,8 @@ describe('isWideWidth', () => {
 
 describe('desktopTopInset', () => {
   it('en ancho, el título; más estrecho, el título y la barra debajo', () => {
-    expect(desktopTopInset(1440)).toBe(130);
-    expect(desktopTopInset(1024)).toBe(130 + 12 + 46);
+    expect(desktopTopInset(1440)).toBe(94);
+    expect(desktopTopInset(1024)).toBe(94 + 12 + 46);
   });
 });
 
@@ -74,7 +74,7 @@ describe('snapSheetOpen', () => {
 describe('cameraPadding', () => {
   it('escritorio: deja fuera la tarjeta, el raíl y el título', () => {
     expect(cameraPadding(DESKTOP, { isOverview: false, isPanelOpen: false })).toEqual({
-      top: 130,
+      top: 94,
       right: 496,
       bottom: 132,
       left: 24,
@@ -89,7 +89,7 @@ describe('cameraPadding', () => {
 
   it('escritorio, vista general: a la derecha solo tapan la ficha y la leyenda', () => {
     expect(cameraPadding(DESKTOP, { isOverview: true, isPanelOpen: false })).toEqual({
-      top: 130,
+      top: 94,
       right: 388,
       bottom: 132,
       left: 24,
@@ -97,7 +97,7 @@ describe('cameraPadding', () => {
   });
 
   it('escritorio estrecho: arriba deja también la barra', () => {
-    expect(cameraPadding({ width: 1024, height: 768 }, { isOverview: false, isPanelOpen: false }).top).toBe(188);
+    expect(cameraPadding({ width: 1024, height: 768 }, { isOverview: false, isPanelOpen: false }).top).toBe(152);
   });
 
   it('móvil: abajo, la hoja recogida o a media altura', () => {
@@ -190,7 +190,7 @@ describe('layoutCssVars', () => {
   });
 
   it('--toolbar-stack-top pone la barra 12 px bajo el título', () => {
-    expect(layoutCssVars(STOP)['--toolbar-stack-top']).toBe('142px');
+    expect(layoutCssVars(STOP)['--toolbar-stack-top']).toBe('106px');
   });
 
   it('con la tarjeta, el raíl, la barra y la atribución se paran antes de ella', () => {

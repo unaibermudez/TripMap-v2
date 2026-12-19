@@ -32,13 +32,14 @@ const FOCUS_ICON = (
 );
 const OVERVIEW_ICON = <path d="M1.5 5.5v-4h4M10.5 1.5h4v4M14.5 10.5v4h-4M5.5 14.5h-4v-4" />;
 
-const TOOLBAR_BUTTON = 'flex cursor-pointer items-center gap-2 px-3.5 text-[13px] font-medium';
+const TOOLBAR_BUTTON =
+  'flex h-9 cursor-pointer items-center gap-2 rounded-sm px-3 text-[13px] font-medium hover:bg-white/5 aria-pressed:bg-white/7 aria-pressed:text-title';
 
 const FRAMING_GROUP = 'Encuadre del mapa';
 const FOCUS_LABEL = 'Centrar en la parada actual';
 
 const ICON_BUTTON =
-  'flex size-[var(--icon-btn)] cursor-pointer items-center justify-center text-ui';
+  'flex size-[var(--icon-btn)] cursor-pointer items-center justify-center text-ui hover:bg-white/5 aria-pressed:bg-white/7 aria-pressed:text-title';
 
 /**
  * Encuadres del mapa y tipo de mapa. En escritorio, barra a la izquierda de la
@@ -58,7 +59,7 @@ export function MapControls({ onFocusStop, onShowOverview }: MapControlsProps) {
         // del título, a la izquierda de la tarjeta (en la vista general, que no
         // tiene tarjeta, contra el margen derecho).
         // En la portada no hay título encima: va siempre arriba a la derecha.
-        className={`plate absolute hidden h-[var(--toolbar-h)] items-stretch md:flex ${
+        className={`map-plate absolute hidden h-[var(--toolbar-h)] items-center gap-0.5 p-1 md:flex ${
           isIntro
             ? 'top-[var(--margin)] right-[var(--margin)]'
             : 'top-[var(--toolbar-stack-top)] left-[var(--margin)] wide:top-[var(--margin)] wide:right-[var(--plates-right)] wide:left-auto'
@@ -66,7 +67,7 @@ export function MapControls({ onFocusStop, onShowOverview }: MapControlsProps) {
           isOverview ? 'text-secondary-strong' : 'text-ui'
         }`}
       >
-        <div role="group" aria-label={FRAMING_GROUP} className="flex items-stretch">
+        <div role="group" aria-label={FRAMING_GROUP} className="flex items-center gap-0.5">
           <button
             type="button"
             // El texto visible es el del diseño; el nombre no puede ser igual
@@ -85,7 +86,7 @@ export function MapControls({ onFocusStop, onShowOverview }: MapControlsProps) {
             onClick={onShowOverview}
             // En la vista general se marca como en el diseño; «Parada actual» no
             // lleva marca: es el estado normal.
-            className={`${TOOLBAR_BUTTON} border-l border-hairline aria-pressed:font-semibold aria-pressed:text-title aria-pressed:shadow-[inset_0_-2px_0_var(--color-title)]`}
+            className={TOOLBAR_BUTTON}
           >
             <Icon size={16}>{OVERVIEW_ICON}</Icon>
             <span className="sr-only wide:not-sr-only">Todo el viaje</span>
@@ -94,11 +95,11 @@ export function MapControls({ onFocusStop, onShowOverview }: MapControlsProps) {
         <BasemapSwitcher />
       </div>
 
-      <div className="plate absolute top-[var(--m-margin)] right-[var(--m-margin)] flex flex-col divide-y divide-hairline md:hidden">
+      <div className="map-plate absolute top-[var(--m-margin)] right-[var(--m-margin)] flex flex-col divide-y divide-line overflow-hidden md:hidden">
         <div
           role="group"
           aria-label={FRAMING_GROUP}
-          className="flex flex-col divide-y divide-hairline"
+          className="flex flex-col divide-y divide-line"
         >
           <button
             type="button"

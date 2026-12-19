@@ -4,7 +4,7 @@ import { photoAlt } from '@/lib/panelText';
 import { selectCurrentPhoto, selectCurrentStop } from '@/lib/store';
 import { useTripStore, useTripStoreApi } from '@/components/TripStoreProvider';
 
-const OVERLAY = 'rounded-[2px] bg-[rgba(12,18,21,0.82)]';
+const OVERLAY = 'rounded-sm bg-basalt/80';
 
 /**
  * La foto visible de la parada, con su contador, el botón de pantalla completa
@@ -21,7 +21,7 @@ export function StopHero() {
 
   return (
     <figure className="shrink-0">
-      <div className="relative h-[196px] bg-basalt md:h-[264px] md:bg-[#1A2328]">
+      <div className="relative h-[196px] bg-basalt md:h-[264px] md:bg-raised-2">
         {/* Con la foto como `key`, al cambiar de parada se monta otra imagen y
             no se queda la anterior a la vista con el pie de la nueva. */}
         <img

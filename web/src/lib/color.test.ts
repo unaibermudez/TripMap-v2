@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { contrastRatio, darkenForContrast } from '@/lib/color';
+import { contrastRatio, darkenForContrast, readableTextOn } from '@/lib/color';
 import { islandia } from '@/fixtures/islandia';
 
 function hue(hex: string): number {
@@ -49,5 +49,35 @@ describe('darkenForContrast', () => {
 
   it('respeta otro mínimo', () => {
     expect(contrastRatio(darkenForContrast('#8EC9D6', '#FFFFFF', 4.5), '#FFFFFF')).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
+describe('readableTextOn', () => {
+  it('elige texto oscuro sobre colores claros y claro sobre oscuros', () => {
+    expect(readableTextOn('#E2B35C')).toBe('#0C1215');
+    expect(readableTextOn('#FFFFFF')).toBe('#0C1215');
+    expect(readableTextOn('#1F3A5F')).toBe('#F1F4F5');
+    expect(readableTextOn('#000000')).toBe('#F1F4F5');
+  });
+
+  it('con un valor que no es #RRGGBB usa el oscuro', () => {
+    expect(readableTextOn('var(--color-title)')).toBe('#0C1215');
+  });
+
+  it('alcanza AA (4,5) con los colores de capítulo del viaje de ejemplo', () => {
+    for (const chapter of islandia.chapters) {
+      expect(contrastRatio(chapter.color, readableTextOn(chapter.color))).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it('alcanza AA con una malla de colores, incluidos los medios', () => {
+    for (let r = 0; r <= 255; r += 51) {
+      for (let g = 0; g <= 255; g += 51) {
+        for (let b = 0; b <= 255; b += 51) {
+          const hex = `#${[r, g, b].map((v) => v.toString(16).padStart(2, '0')).join('')}`;
+          expect(contrastRatio(hex, readableTextOn(hex))).toBeGreaterThanOrEqual(4.5);
+        }
+      }
+    }
   });
 });

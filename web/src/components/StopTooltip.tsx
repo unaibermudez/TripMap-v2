@@ -22,7 +22,7 @@ export function StopTooltip({ hover }: { hover: StopHover | null }) {
   return (
     <div
       role="tooltip"
-      className="plate pointer-events-none absolute z-[2] flex -translate-x-1/2 -translate-y-full flex-col gap-0.5 px-3 py-2 whitespace-nowrap"
+      className="map-plate pointer-events-none rounded-sm absolute z-[2] flex -translate-x-1/2 -translate-y-full flex-col gap-0.5 px-3 py-2 whitespace-nowrap"
       style={{ left: hover.x, top: hover.y - 14 }}
     >
       <span className="text-[13px] leading-[1.25] font-semibold text-title">{stop.name}</span>

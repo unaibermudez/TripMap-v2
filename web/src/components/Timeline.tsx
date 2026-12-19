@@ -23,7 +23,7 @@ export function Timeline() {
       // En móvil va dentro de la hoja, que ya pone el fondo; en escritorio es
       // una placa abajo, de margen a margen hasta la tarjeta (en la vista
       // general, hasta el margen derecho).
-      className="flex h-[var(--m-rail-h)] shrink-0 overflow-hidden border-b border-hairline md:absolute md:right-[var(--plates-right)] md:bottom-[var(--margin)] md:left-[var(--margin)] md:h-[var(--rail-h)] md:rounded-[3px] md:border md:bg-[rgb(12_18_21/var(--rail-alpha))]"
+      className="flex h-[var(--m-rail-h)] shrink-0 overflow-hidden border-b border-hairline md:border-b-0 md:absolute md:right-[var(--plates-right)] md:bottom-[var(--margin)] md:left-[var(--margin)] md:h-[var(--rail-h)] md:map-plate md:[--plate-alpha:var(--rail-alpha)]"
     >
       {segments.map((segment, index) =>
         index === activeIndex ? (

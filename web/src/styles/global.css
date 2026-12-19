@@ -78,6 +78,14 @@ body {
   border-radius: 3px;
 }
 
+/* Placa del visor (Basalto 2): la superficie `plate` con borde `line` y radio 8
+   sobre el mapa. `plate` se queda como estaba para el editor. */
+@utility map-plate {
+  background-color: color-mix(in srgb, var(--color-plate) calc(var(--plate-alpha, 0.9) * 100%), transparent);
+  border: 1px solid var(--color-line);
+  border-radius: 8px;
+}
+
 /* Barras de desplazamiento finas en la tarjeta y la hoja, como en el diseño. */
 @utility thin-scroll {
   scrollbar-width: thin;

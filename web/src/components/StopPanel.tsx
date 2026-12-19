@@ -17,7 +17,7 @@ export const STOP_PANEL_CONTENT_ID = 'stop-panel-content';
 
 /** Escritorio: la tarjeta flotante, de arriba abajo a la derecha. */
 const CARD =
-  'md:top-[var(--margin)] md:bottom-[var(--margin)] md:w-[var(--card-w)] md:rounded-[4px] md:border md:border-hairline md:bg-[rgba(16,23,27,0.96)]';
+  'md:top-[var(--margin)] md:bottom-[var(--margin)] md:w-[var(--card-w)] md:rounded-lg md:border md:border-line md:bg-plate/96';
 /**
  * Escritorio, vista general: solo la ficha, que pone su propia placa. Va bajo la
  * barra cuando la barra está en la fila del título (`wide`); por debajo la barra

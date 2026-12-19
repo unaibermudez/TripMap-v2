@@ -24,7 +24,7 @@ export function SheetPeek() {
           type="button"
           onClick={openStory}
           aria-label="Abrir el relato de la parada"
-          className="mt-3.5 shrink-0 cursor-pointer rounded-[3px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+          className="mt-3.5 shrink-0 cursor-pointer rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
         >
           <img
             key={photo.src}
@@ -32,7 +32,7 @@ export function SheetPeek() {
             alt=""
             width={photo.width}
             height={photo.height}
-            className="size-14 rounded-[3px] object-cover"
+            className="size-14 rounded-sm object-cover"
           />
         </button>
       )}
