@@ -1,6 +1,6 @@
 import type { components } from '@/api/schema';
 import { formatDateRange } from '@/lib/dates';
-import type { ItineraryDocument } from '@/lib/editor';
+import { fromDocument, type Draft, type ItineraryDocument } from '@/lib/editor';
 import { formatCoords } from '@/lib/format';
 import { parseProblem, problemMessage, problemViolations, type Violation } from '@/lib/problem';
 
@@ -175,6 +175,34 @@ export function batchSummary(batch: StopProposalBatch): string {
   if (batch.photosWithoutGps > 0) parts.push(`${batch.photosWithoutGps} sin ubicación`);
   if (batch.photosNoise > 0) parts.push(`${batch.photosNoise} sueltas`);
   return parts.length === 0 ? '' : `Quedan fuera ${parts.join(' y ')}.`;
+}
+
+/**
+ * La parada que el servidor ha creado, metida en un borrador que se ha seguido
+ * editando mientras el aceptar estaba en vuelo: sin ella, el siguiente guardado
+ * la borraría. Va en su capítulo y su posición; si el capítulo ya no está en el
+ * borrador, se añade tal como lo guardó el servidor. Si ha quedado la primera
+ * del viaje, la que seguía recibe la llegada que el servidor le asignó.
+ */
+export function withAcceptedStop(current: Draft, saved: ItineraryDocument, stopId: string): Draft {
+  const savedChapters = fromDocument(saved).chapters;
+  const chapter = savedChapters.find((candidate) => candidate.stops.some((stop) => stop.id === stopId));
+  if (chapter === undefined || current.chapters.some((candidate) => candidate.stops.some((stop) => stop.id === stopId))) return current;
+  const index = chapter.stops.findIndex((stop) => stop.id === stopId);
+  const added = chapter.stops[index];
+  if (added === undefined) return current;
+  const next = chapter.stops[index + 1];
+  if (!current.chapters.some((candidate) => candidate.id === chapter.id)) return { chapters: [...current.chapters, chapter] };
+  return {
+    chapters: current.chapters.map((candidate) => {
+      if (candidate.id !== chapter.id) return candidate;
+      const stops = candidate.stops.map((stop) =>
+        next !== undefined && stop.id === next.id && stop.arrivalMode === null ? { ...stop, arrivalMode: next.arrivalMode } : stop,
+      );
+      stops.splice(Math.min(index, stops.length), 0, added);
+      return { ...candidate, stops };
+    }),
+  };
 }
 
 /** La lista con una propuesta ya decidida, sin pedirla otra vez. */

@@ -38,7 +38,7 @@ export function ProposalsPanel({ tripId, itinerary }: { tripId: string; itinerar
   const api = useMemo(() => proposalsApi(tripId), [tripId]);
   const { status, batch, message, notice, conflict } = useEditorStore((s) => s.proposals);
   const dirty = useEditorStore((s) => s.dirty);
-  const saving = useEditorStore((s) => s.saveStatus === 'saving');
+  const saving = useEditorStore((s) => s.saveStatus === 'saving' || s.proposals.busyId !== null);
   const pending = useMemo(() => pendingProposals(batch), [batch]);
   const actions = store.getState();
   const narrow = useNarrowScreen();
@@ -46,11 +46,21 @@ export function ProposalsPanel({ tripId, itinerary }: { tripId: string; itinerar
   // En móvil es una pestaña: ocupa el área y, si no es la activa, se oculta sin desmontarse.
   const mobile = narrow ? `max-sm:absolute max-sm:inset-0 max-sm:w-full ${tab === 'proposals' ? '' : 'max-sm:invisible'}` : '';
 
-  // Mientras se genera, se lee el lote cada pocos segundos; el temporizador muere al cambiar el estado o desmontar.
+  // Mientras se genera, se lee el lote: la siguiente espera empieza al terminar la anterior petición, así que no se
+  // solapan. El sondeo acaba al cambiar el estado (listo o fallido) o al desmontar.
   useEffect(() => {
     if (status !== 'pending') return;
-    const timer = setInterval(() => void store.getState().refreshProposals(api), POLL_MS);
-    return () => clearInterval(timer);
+    let stopped = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const tick = async () => {
+      await store.getState().refreshProposals(api);
+      if (!stopped) timer = setTimeout(() => void tick(), POLL_MS);
+    };
+    timer = setTimeout(() => void tick(), POLL_MS);
+    return () => {
+      stopped = true;
+      clearTimeout(timer);
+    };
   }, [status, api, store]);
 
   return (

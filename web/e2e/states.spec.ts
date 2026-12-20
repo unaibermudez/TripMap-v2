@@ -40,7 +40,10 @@ test.describe('estados con cabecera', () => {
     await expect(page.getByRole('banner')).toBeVisible();
     await expect(page.getByRole('heading', { name: 'No se ha podido cargar el viaje' })).toBeVisible();
     failing = false;
+    // «Reintentar» recarga la página: se espera a que vuelva a pedirla antes de mirar el resultado.
+    const retried = page.waitForResponse('**/api/v1/public/shared/**');
     await page.getByRole('button', { name: 'Reintentar' }).click();
-    await expect(page.getByRole('heading', { name: 'Enlace no válido' })).toBeVisible();
+    await retried;
+    await expect(page.getByRole('heading', { name: 'Enlace no válido' })).toBeVisible({ timeout: 15_000 });
   });
 });

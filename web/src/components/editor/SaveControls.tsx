@@ -79,7 +79,8 @@ export function SaveControls({ api }: { api: ItineraryApi }) {
   const status = useEditorStore((s) => s.saveStatus);
   const message = useEditorStore((s) => s.saveMessage);
   const tripSaving = useEditorStore((s) => s.tripStatus === 'saving');
-  const busy = status === 'saving' || status === 'reloading' || tripSaving;
+  const accepting = useEditorStore((s) => s.proposals.busyId !== null);
+  const busy = status === 'saving' || status === 'reloading' || tripSaving || accepting;
 
   return (
     <>
