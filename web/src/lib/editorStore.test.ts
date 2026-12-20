@@ -4,6 +4,7 @@ import type { ItineraryApi, LoadResult, PutResult } from '@/lib/itinerarySave';
 import type { TripDetails, TripPatch } from '@/lib/tripPatch';
 import type { TripApi, TripPatchResult } from '@/lib/tripSave';
 import { createEditorStore, type EditorStore } from '@/lib/editorStore';
+import type { ProposalsApi } from '@/lib/stopProposals';
 
 function stop(id: string, extra: Partial<DraftStop> = {}): DraftStop {
   return {
@@ -498,5 +499,96 @@ describe('errores visibles', () => {
     expect(store.getState().saveStatus).toBe('invalid');
     expect(store.getState().revealErrors).toBe(true);
     expect(api.put).not.toHaveBeenCalled();
+  });
+});
+
+describe('propuestas de parada', () => {
+  const PROPOSAL = {
+    id: 'p1',
+    position: 0,
+    lat: 64,
+    lng: -20,
+    photoIds: ['f1'],
+    status: 'PENDING' as const,
+  };
+  const BATCH = { id: 'b1', createdAt: '2027-01-01T00:00:00Z', status: 'READY' as const, photosNoise: 0, photosWithoutGps: 0, proposals: [PROPOSAL] };
+  const NEW_DOC: ItineraryDocument = {
+    chapters: [{ id: 'norte', title: 'Norte', subtitle: null, color: '#c2410c', stops: [stop('a', { arrivalMode: null }), stop('b'), stop('nueva')] }],
+  };
+
+  function proposalsApi(overrides: Partial<ProposalsApi> = {}): ProposalsApi {
+    return {
+      load: vi.fn().mockResolvedValue({ kind: 'loaded', batch: BATCH }),
+      request: vi.fn().mockResolvedValue({ kind: 'requested', batch: { ...BATCH, status: 'PENDING', proposals: [] } }),
+      accept: vi.fn().mockResolvedValue({ kind: 'accepted', document: NEW_DOC, version: '"v2"', stopId: 'nueva' }),
+      discard: vi.fn().mockResolvedValue({ kind: 'discarded' }),
+      ...overrides,
+    };
+  }
+
+  it('abrir lee el lote y lo deja listo', async () => {
+    const store = makeStore();
+    await store.getState().openProposals(proposalsApi());
+    expect(store.getState().proposals).toMatchObject({ open: true, status: 'ready' });
+  });
+
+  it('un 404 al leer es «sin lote» y pedir el análisis lo deja pendiente', async () => {
+    const store = makeStore();
+    const api = proposalsApi({ load: vi.fn().mockResolvedValue({ kind: 'none' }) });
+    await store.getState().openProposals(api);
+    expect(store.getState().proposals.status).toBe('none');
+    await store.getState().requestProposals(api);
+    expect(store.getState().proposals.status).toBe('pending');
+  });
+
+  it('aceptar envía el ETag del itinerario y adopta el documento y la versión nuevos sin recargar', async () => {
+    const store = makeStore();
+    const api = proposalsApi();
+    await store.getState().openProposals(api);
+    await store.getState().acceptProposal(api, 'p1');
+    expect(api.accept).toHaveBeenCalledWith('p1', '"v1"', undefined);
+    const state = store.getState();
+    expect(state.version).toBe('"v2"');
+    expect(state.dirty).toBe(false);
+    expect(state.selectedStopId).toBe('nueva');
+    expect(state.draft.chapters[0]?.stops.map((s) => s.id)).toContain('nueva');
+    expect(state.proposals.batch?.proposals[0]?.status).toBe('ACCEPTED');
+  });
+
+  it('con cambios sin guardar no acepta', async () => {
+    const store = makeStore();
+    const api = proposalsApi();
+    await store.getState().openProposals(api);
+    store.getState().updateStop('a', { name: 'Otro' });
+    await store.getState().acceptProposal(api, 'p1');
+    expect(api.accept).not.toHaveBeenCalled();
+  });
+
+  it('un 412 abre el aviso de conflicto y no toca el borrador', async () => {
+    const store = makeStore();
+    const api = proposalsApi({ accept: vi.fn().mockResolvedValue({ kind: 'conflict' }) });
+    await store.getState().openProposals(api);
+    await store.getState().acceptProposal(api, 'p1');
+    expect(store.getState().proposals).toMatchObject({ conflict: true, busyId: null });
+    expect(store.getState().version).toBe('"v1"');
+  });
+
+  it('un 409 vuelve a leer el lote y avisa', async () => {
+    const store = makeStore();
+    const api = proposalsApi({ accept: vi.fn().mockResolvedValue({ kind: 'stale', message: 'Ya decidida.' }) });
+    await store.getState().openProposals(api);
+    await store.getState().acceptProposal(api, 'p1');
+    expect(api.load).toHaveBeenCalledTimes(2);
+    expect(store.getState().proposals.notice).toBe('Ya decidida.');
+  });
+
+  it('un 422 deja los errores en la propuesta y descartar la marca como descartada', async () => {
+    const store = makeStore();
+    const api = proposalsApi({ accept: vi.fn().mockResolvedValue({ kind: 'invalid', errors: [{ pointer: '/country', message: 'Falta el país.' }], message: 'x' }) });
+    await store.getState().openProposals(api);
+    await store.getState().acceptProposal(api, 'p1');
+    expect(store.getState().proposals.errors['p1']?.general).toEqual(['Falta el país.']);
+    await store.getState().discardProposal(api, 'p1');
+    expect(store.getState().proposals.batch?.proposals[0]?.status).toBe('DISCARDED');
   });
 });

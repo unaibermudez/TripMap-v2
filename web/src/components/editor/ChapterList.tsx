@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { ChapterForm } from '@/components/editor/ChapterForm';
 import { EditorEmpty } from '@/components/editor/EditorEmpty';
 import { useEditorStore, useEditorStoreApi } from '@/components/editor/EditorStoreProvider';
+import { ProposalsToggle } from '@/components/editor/ProposalsPanel';
 import { SuggestOrder } from '@/components/editor/SuggestOrder';
 import { Button } from '@/components/Button';
 import { chapterErrors } from '@/lib/chapterErrors';
@@ -19,7 +20,7 @@ export function ChapterList({ tripId, title }: { tripId: string; title: string }
   const errors = useMemo(() => chapterErrors(draft, serverErrors, { touched, reveal }), [draft, serverErrors, touched, reveal]);
   const chapters = draft.chapters;
 
-  if (isEmptyDraft(chapters)) return <EditorEmpty title={title} />;
+  if (isEmptyDraft(chapters)) return <EditorEmpty tripId={tripId} title={title} />;
 
   return (
     <section aria-labelledby="chapters-heading" className="flex flex-col gap-3">
@@ -27,9 +28,12 @@ export function ChapterList({ tripId, title }: { tripId: string; title: string }
         <h2 id="chapters-heading" className="font-mono text-[11px] font-medium tracking-wider text-secondary uppercase">
           Capítulos
         </h2>
-        <Button size="sm" variant="secondary" type="button" onClick={() => store.getState().addChapter()}>
-          Añadir capítulo
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <ProposalsToggle tripId={tripId} />
+          <Button size="sm" variant="secondary" type="button" onClick={() => store.getState().addChapter()}>
+            Añadir capítulo
+          </Button>
+        </div>
       </div>
       <SuggestOrder tripId={tripId} />
       {errors.trip.map((message) => (

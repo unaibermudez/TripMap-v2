@@ -1,0 +1,126 @@
+import { describe, expect, it } from 'vitest';
+import {
+  acceptResult,
+  batchResult,
+  discardResult,
+  overLimit,
+  overLimitText,
+  pendingProposals,
+  proposalCard,
+  proposalErrors,
+  whenLabel,
+  withStatus,
+  type StopProposal,
+  type StopProposalBatch,
+} from '@/lib/stopProposals';
+
+const ID = '11111111-1111-4111-8111-111111111111';
+
+function proposal(extra: Partial<StopProposal> = {}): StopProposal {
+  return {
+    id: 'p1',
+    position: 0,
+    lat: 46.589,
+    lng: 12.255,
+    name: 'Lago di Misurina',
+    country: 'IT',
+    firstTakenAt: '2027-06-14T09:40:12',
+    lastTakenAt: '2027-06-14T11:05:00',
+    photoIds: [ID, 'x'],
+    status: 'PENDING',
+    ...extra,
+  };
+}
+
+function batch(proposals: StopProposal[]): StopProposalBatch {
+  return { id: 'b1', createdAt: '2027-06-20T10:00:00Z', status: 'READY', photosNoise: 2, photosWithoutGps: 0, proposals };
+}
+
+describe('overLimit', () => {
+  it('no avisa hasta pasar de 50', () => {
+    expect(overLimit(50)).toBeNull();
+    expect(overLimitText(12)).toBeNull();
+  });
+  it('dice cuántas entran y cuántas se quedan sin usar', () => {
+    expect(overLimit(63)).toEqual({ placed: 50, left: 13 });
+    expect(overLimitText(63)).toBe('Solo entran 50 fotos en la parada; las otras 13 se quedan sin usar.');
+  });
+});
+
+describe('whenLabel', () => {
+  it('une la fecha y las horas de cámara sin pasar por Date', () => {
+    expect(whenLabel('2027-06-14T09:40:12', '2027-06-14T11:05:00')).toBe('14 jun 2027 · 09:40–11:05');
+  });
+  it('entre dos días da el rango de fechas', () => {
+    expect(whenLabel('2027-06-14T23:50:00', '2027-06-15T00:10:00')).toBe('14–15 jun 2027 · 23:50–00:10');
+  });
+  it('sin hora de cámara no dice nada', () => {
+    expect(whenLabel(null, null)).toBe('');
+  });
+});
+
+describe('proposalCard', () => {
+  it('usa la miniatura de la primera foto y cuenta las fotos', () => {
+    const card = proposalCard(proposal());
+    expect(card).toMatchObject({ name: 'Lago di Misurina', photoCount: 2, thumb: `/media/${ID}/thumb`, limitNotice: null });
+  });
+  it('pone un nombre si no se encontró lugar y avisa si hay más de 50 fotos', () => {
+    const card = proposalCard(proposal({ name: null, photoIds: Array.from({ length: 51 }, (_, i) => `f${i}`) }));
+    expect(card.name).toBe('Lugar sin nombre');
+    expect(card.limitNotice).toContain('las otras 1 se quedan sin usar');
+  });
+});
+
+describe('pendingProposals y withStatus', () => {
+  it('deja solo las pendientes con fotos', () => {
+    const b = batch([proposal(), proposal({ id: 'p2', status: 'DISCARDED' }), proposal({ id: 'p3', photoIds: [] })]);
+    expect(pendingProposals(b).map((p) => p.id)).toEqual(['p1']);
+    expect(pendingProposals(null)).toEqual([]);
+  });
+  it('marca una propuesta como decidida', () => {
+    const next = withStatus(batch([proposal()]), 'p1', 'ACCEPTED');
+    expect(pendingProposals(next)).toEqual([]);
+  });
+});
+
+describe('resultados de la API', () => {
+  it('un 404 al leer el lote es «sin lote»', () => {
+    expect(batchResult({ status: 404, data: undefined, error: undefined })).toEqual({ kind: 'none' });
+    expect(batchResult({ status: 500, data: undefined, error: undefined }).kind).toBe('failed');
+  });
+  it('aceptar sin ETag es un fallo, aunque llegue el cuerpo', () => {
+    const data = { stopId: 's9', itinerary: { chapters: [] } };
+    expect(acceptResult({ status: 200, data, error: undefined, etag: '"2"' })).toMatchObject({ kind: 'accepted', version: '"2"', stopId: 's9' });
+    expect(acceptResult({ status: 200, data, error: undefined, etag: null }).kind).toBe('failed');
+  });
+  it('distingue 412, 409 y 422', () => {
+    const base = { data: undefined, etag: null };
+    expect(acceptResult({ ...base, status: 412, error: undefined })).toEqual({ kind: 'conflict' });
+    expect(acceptResult({ ...base, status: 409, error: undefined }).kind).toBe('stale');
+    const invalid = acceptResult({ ...base, status: 422, error: { errors: [{ pointer: '/name', message: 'Demasiado largo.' }] } });
+    expect(invalid).toMatchObject({ kind: 'invalid', errors: [{ pointer: '/name', message: 'Demasiado largo.' }] });
+  });
+  it('descartar: 204 sale bien y 409 es «ya decidida»', () => {
+    expect(discardResult({ status: 204, data: undefined, error: undefined })).toEqual({ kind: 'discarded' });
+    expect(discardResult({ status: 409, data: undefined, error: undefined }).kind).toBe('stale');
+  });
+});
+
+describe('proposalErrors', () => {
+  it('reparte los punteros del cuerpo por campo y el resto a la tarjeta', () => {
+    const errors = proposalErrors(
+      [
+        { pointer: '/name', message: 'Nombre no válido.' },
+        { pointer: '/dayStart', message: 'Día fuera de rango.' },
+        { pointer: '/country', message: 'Falta el país.' },
+        { pointer: '/chapters/0/stops/1/name', message: 'Repetido.' },
+      ],
+      'x',
+    );
+    expect(errors.fields).toEqual({ name: 'Nombre no válido.', dayStart: 'Día fuera de rango.' });
+    expect(errors.general).toEqual(['Falta el país.', 'Repetido.']);
+  });
+  it('sin violaciones usa el mensaje general', () => {
+    expect(proposalErrors([], 'Algo falló.').general).toEqual(['Algo falló.']);
+  });
+});

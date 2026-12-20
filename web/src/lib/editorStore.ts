@@ -32,6 +32,16 @@ import type { SuggestedOrder } from '@/lib/suggestedOrder';
 import { NETWORK_ERROR, type ItineraryApi, type PutResult, type SaveStatus } from '@/lib/itinerarySave';
 import { placementTarget } from '@/lib/editorMap';
 import type { EditorTab } from '@/lib/tabKeys';
+import {
+  proposalErrors,
+  proposalNetworkError,
+  withStatus,
+  type AcceptResult,
+  type Correction,
+  type ProposalErrors,
+  type ProposalsApi,
+  type StopProposalBatch,
+} from '@/lib/stopProposals';
 import type { TripPatch } from '@/lib/tripPatch';
 import type { TripApi, TripLoadResult, TripPatchResult, TripSaveOutcome, TripSaveStatus } from '@/lib/tripSave';
 
@@ -63,6 +73,22 @@ export interface EditorState {
   /** Pestaña visible en móvil (< 640 px); en pantallas mayores se ven las dos. */
   mobileTab: EditorTab;
   setMobileTab: (tab: EditorTab) => void;
+  proposals: ProposalsState;
+  /** Abre el panel y lee el lote de propuestas. */
+  openProposals: (api: ProposalsApi) => Promise<void>;
+  closeProposals: () => void;
+  /** Lee el lote otra vez (el sondeo mientras se genera y tras una propuesta ya decidida). */
+  refreshProposals: (api: ProposalsApi) => Promise<void>;
+  /** Pide el análisis de las fotos del viaje. */
+  requestProposals: (api: ProposalsApi) => Promise<void>;
+  /**
+   * Acepta una propuesta con el ETag del itinerario guardado. No corre con cambios
+   * sin guardar: la respuesta sustituye al borrador y se perderían.
+   */
+  acceptProposal: (api: ProposalsApi, proposalId: string, correction?: Correction) => Promise<void>;
+  discardProposal: (api: ProposalsApi, proposalId: string) => Promise<void>;
+  /** Tras un 412 al aceptar: relee el itinerario guardado. */
+  reloadAfterProposalConflict: (api: ItineraryApi) => Promise<void>;
   /** Modo «Mover en el mapa»: el siguiente clic recoloca la parada seleccionada. */
   placing: boolean;
   /** Campos de capítulos y paradas nuevos que ya se han tocado, por `touchedKey`: solo ellos enseñan sus errores. */
@@ -115,6 +141,33 @@ export interface EditorState {
    */
   saveTripDetails: (api: TripApi, patch: TripPatch) => Promise<TripSaveOutcome | null>;
 }
+
+/** El panel de propuestas de parada: visible, qué se sabe del lote y qué está en curso. */
+export interface ProposalsState {
+  open: boolean;
+  /** `none`: aún no se ha pedido el análisis; `error`: no se ha podido leer el lote. */
+  status: 'loading' | 'none' | 'pending' | 'ready' | 'failed' | 'error';
+  batch: StopProposalBatch | null;
+  message: string | null;
+  /** La propuesta que se está aceptando o descartando; solo hay una a la vez. */
+  busyId: string | null;
+  /** Aviso corto sobre la lista (una propuesta ya decidida, por ejemplo). */
+  notice: string | null;
+  errors: Readonly<Record<string, ProposalErrors>>;
+  /** 412 al aceptar: el itinerario guardado cambió. */
+  conflict: boolean;
+}
+
+const NO_PROPOSALS: ProposalsState = {
+  open: false,
+  status: 'loading',
+  batch: null,
+  message: null,
+  busyId: null,
+  notice: null,
+  errors: {},
+  conflict: false,
+};
 
 export type EditorStore = StoreApi<EditorState>;
 
@@ -196,6 +249,25 @@ export function createEditorStore(
       }
     };
 
+    const setProposals = (patch: Partial<ProposalsState>) => set({ proposals: { ...get().proposals, ...patch } });
+
+    const applyBatch = (batch: StopProposalBatch) =>
+      setProposals({ batch, message: null, status: batch.status === 'PENDING' ? 'pending' : batch.status === 'FAILED' ? 'failed' : 'ready' });
+
+    const failProposal = (proposalId: string, errors: ProposalErrors) =>
+      setProposals({ busyId: null, errors: { ...get().proposals.errors, [proposalId]: errors } });
+
+    const fetchBatch = async (api: ProposalsApi) => {
+      try {
+        const result = await api.load();
+        if (result.kind === 'loaded') applyBatch(result.batch);
+        else if (result.kind === 'none') setProposals({ status: 'none', batch: null });
+        else setProposals({ status: 'error', message: result.message });
+      } catch {
+        setProposals({ status: 'error', message: proposalNetworkError });
+      }
+    };
+
     return {
       draft: fromDocument(doc),
       legs: { version, byStop: legs },
@@ -210,6 +282,7 @@ export function createEditorStore(
       tripMessage: null,
       tripRetryVersion: null,
       mobileTab: 'list',
+      proposals: NO_PROPOSALS,
       placing: false,
       touched: {},
       revealErrors: false,
@@ -217,6 +290,83 @@ export function createEditorStore(
       touch: (id, field) => {
         const key = touchedKey(id, field);
         if (get().touched[key] === undefined) set({ touched: { ...get().touched, [key]: true } });
+      },
+
+      openProposals: async (api) => {
+        setProposals({ open: true, notice: null });
+        if (get().proposals.batch === null) {
+          setProposals({ status: 'loading' });
+          await fetchBatch(api);
+        }
+      },
+      closeProposals: () => setProposals({ open: false }),
+      refreshProposals: (api) => fetchBatch(api),
+      requestProposals: async (api) => {
+        setProposals({ status: 'loading', message: null, notice: null });
+        try {
+          const result = await api.request();
+          if (result.kind === 'requested') applyBatch(result.batch);
+          else setProposals({ status: 'error', message: result.message });
+        } catch {
+          setProposals({ status: 'error', message: proposalNetworkError });
+        }
+      },
+      acceptProposal: async (api, proposalId, correction) => {
+        const { dirty, saveStatus, tripStatus, version, proposals } = get();
+        if (proposals.busyId !== null || dirty || saveStatus === 'saving' || saveStatus === 'reloading' || tripStatus === 'saving') return;
+        const { [proposalId]: _cleared, ...errors } = proposals.errors;
+        setProposals({ busyId: proposalId, notice: null, errors });
+        let result: AcceptResult;
+        try {
+          result = await api.accept(proposalId, version, correction);
+        } catch {
+          result = { kind: 'failed', message: proposalNetworkError };
+        }
+        switch (result.kind) {
+          case 'accepted': {
+            // Misma vía que un guardado: el documento y el ETag nuevos, sin recargar.
+            get().markSaved(result.document, result.version);
+            get().selectStop(result.stopId);
+            const { batch } = get().proposals;
+            setProposals({ busyId: null, ...(batch === null ? {} : { batch: withStatus(batch, proposalId, 'ACCEPTED') }) });
+            return;
+          }
+          case 'conflict':
+            setProposals({ busyId: null, conflict: true });
+            return;
+          case 'stale':
+            setProposals({ busyId: null, notice: result.message });
+            await fetchBatch(api);
+            return;
+          case 'invalid':
+            failProposal(proposalId, proposalErrors(result.errors, result.message));
+            return;
+          case 'failed':
+            failProposal(proposalId, { fields: {}, general: [result.message] });
+        }
+      },
+      discardProposal: async (api, proposalId) => {
+        if (get().proposals.busyId !== null) return;
+        setProposals({ busyId: proposalId, notice: null });
+        let result;
+        try {
+          result = await api.discard(proposalId);
+        } catch {
+          result = { kind: 'failed', message: proposalNetworkError } as const;
+        }
+        if (result.kind === 'discarded') {
+          const { batch } = get().proposals;
+          setProposals({ busyId: null, ...(batch === null ? {} : { batch: withStatus(batch, proposalId, 'DISCARDED') }) });
+        } else if (result.kind === 'stale') {
+          setProposals({ busyId: null, notice: result.message });
+          await fetchBatch(api);
+        } else {
+          failProposal(proposalId, { fields: {}, general: [result.message] });
+        }
+      },
+      reloadAfterProposalConflict: async (api) => {
+        await get().reloadSaved(api);
+        setProposals({ conflict: false });
       },
 
       startPlacing: () => {
