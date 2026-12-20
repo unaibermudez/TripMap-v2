@@ -35,6 +35,7 @@ import type { EditorTab } from '@/lib/tabKeys';
 import {
   proposalErrors,
   proposalNetworkError,
+  withAcceptedStop,
   withStatus,
   type AcceptResult,
   type Correction,
@@ -257,14 +258,19 @@ export function createEditorStore(
     const failProposal = (proposalId: string, errors: ProposalErrors) =>
       setProposals({ busyId: null, errors: { ...get().proposals.errors, [proposalId]: errors } });
 
+    /** Cada lectura o decisión del lote sube el contador: una respuesta de una petición anterior no pisa a la nueva. */
+    let batchSeq = 0;
+
     const fetchBatch = async (api: ProposalsApi) => {
+      const seq = ++batchSeq;
       try {
         const result = await api.load();
+        if (seq !== batchSeq) return;
         if (result.kind === 'loaded') applyBatch(result.batch);
         else if (result.kind === 'none') setProposals({ status: 'none', batch: null });
         else setProposals({ status: 'error', message: result.message });
       } catch {
-        setProposals({ status: 'error', message: proposalNetworkError });
+        if (seq === batchSeq) setProposals({ status: 'error', message: proposalNetworkError });
       }
     };
 
@@ -308,17 +314,21 @@ export function createEditorStore(
       refreshProposals: (api) => fetchBatch(api),
       requestProposals: async (api) => {
         setProposals({ status: 'loading', message: null, notice: null });
+        const seq = ++batchSeq;
         try {
           const result = await api.request();
+          if (seq !== batchSeq) return;
           if (result.kind === 'requested') applyBatch(result.batch);
           else setProposals({ status: 'error', message: result.message });
         } catch {
-          setProposals({ status: 'error', message: proposalNetworkError });
+          if (seq === batchSeq) setProposals({ status: 'error', message: proposalNetworkError });
         }
       },
       acceptProposal: async (api, proposalId, correction) => {
         const { dirty, saveStatus, tripStatus, version, proposals } = get();
         if (proposals.busyId !== null || dirty || saveStatus === 'saving' || saveStatus === 'reloading' || tripStatus === 'saving') return;
+        // Lo que se envía; si se edita mientras tanto, la respuesta no puede pisarlo.
+        const sent = get().draft;
         const { [proposalId]: _cleared, ...errors } = proposals.errors;
         setProposals({ busyId: proposalId, notice: null, errors });
         let result: AcceptResult;
@@ -330,14 +340,18 @@ export function createEditorStore(
         switch (result.kind) {
           case 'accepted': {
             // Misma vía que un guardado: el documento y el ETag nuevos, sin recargar.
-            get().markSaved(result.document, result.version);
+            get().markSaved(result.document, result.version, sent);
+            if (get().dirty) set({ draft: withAcceptedStop(get().draft, result.document, result.stopId) });
             get().selectStop(result.stopId);
+            batchSeq += 1;
             const { batch } = get().proposals;
             setProposals({ busyId: null, ...(batch === null ? {} : { batch: withStatus(batch, proposalId, 'ACCEPTED') }) });
             return;
           }
           case 'conflict':
-            setProposals({ busyId: null, conflict: true });
+            // Con cambios propios se usa el conflicto del guardado, que deja elegir; sin ellos, solo recargar.
+            if (get().dirty) set({ saveStatus: 'conflict' });
+            setProposals({ busyId: null, conflict: !get().dirty });
             return;
           case 'stale':
             setProposals({ busyId: null, notice: result.message });
@@ -360,6 +374,7 @@ export function createEditorStore(
           result = { kind: 'failed', message: proposalNetworkError } as const;
         }
         if (result.kind === 'discarded') {
+          batchSeq += 1;
           const { batch } = get().proposals;
           setProposals({ busyId: null, ...(batch === null ? {} : { batch: withStatus(batch, proposalId, 'DISCARDED') }) });
         } else if (result.kind === 'stale') {
@@ -370,8 +385,13 @@ export function createEditorStore(
         }
       },
       reloadAfterProposalConflict: async (api) => {
-        await get().reloadSaved(api);
         setProposals({ conflict: false });
+        // Si entretanto hay cambios propios, no se descartan sin avisar: conflicto del guardado, con sus dos salidas.
+        if (get().dirty) {
+          set({ saveStatus: 'conflict' });
+          return;
+        }
+        await get().reloadSaved(api);
       },
 
       startPlacing: () => {
@@ -437,7 +457,7 @@ export function createEditorStore(
 
       saveTripDetails: async (api, patch) => {
         const { saveStatus, tripStatus, version, tripRetryVersion } = get();
-        if (tripStatus === 'saving' || saveStatus === 'saving' || saveStatus === 'reloading') return null;
+        if (tripStatus === 'saving' || saveStatus === 'saving' || saveStatus === 'reloading' || get().proposals.busyId !== null) return null;
         set({ tripStatus: 'saving', tripFields: {}, tripMessage: null });
         let result: TripPatchResult;
         try {
@@ -492,7 +512,8 @@ export function createEditorStore(
 
       save: async (api) => {
         const { dirty, saveStatus, draft, version } = get();
-        if (!dirty || saveStatus === 'saving' || saveStatus === 'reloading' || get().tripStatus === 'saving') return;
+        // Aceptar una propuesta cambia la versión: no corren a la vez.
+        if (!dirty || saveStatus === 'saving' || saveStatus === 'reloading' || get().tripStatus === 'saving' || get().proposals.busyId !== null) return;
         if (validateDraft(draft).length > 0) {
           set({ saveStatus: 'invalid', saveMessage: null, revealErrors: true });
           return;
@@ -512,6 +533,7 @@ export function createEditorStore(
       },
 
       overwrite: async (api) => {
+        if (get().proposals.busyId !== null) return;
         set({ saveStatus: 'saving', saveMessage: null });
         const loaded = await load(api);
         if (loaded.kind === 'failed') {

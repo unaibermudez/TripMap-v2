@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { fromDocument, type DraftStop, type ItineraryDocument } from '@/lib/editor';
 import {
   acceptResult,
   buildCorrection,
@@ -11,6 +12,7 @@ import {
   proposalCard,
   proposalErrors,
   whenLabel,
+  withAcceptedStop,
   withStatus,
   type StopProposal,
   type StopProposalBatch,
@@ -137,5 +139,30 @@ describe('proposalErrors', () => {
   });
   it('sin violaciones usa el mensaje general', () => {
     expect(proposalErrors([], 'Algo falló.').general).toEqual(['Algo falló.']);
+  });
+});
+
+describe('withAcceptedStop', () => {
+  const stop = (id: string, extra: Partial<DraftStop> = {}): DraftStop => ({
+    id, slug: id, name: id, title: id, country: 'IS', coords: [0, 0], dayStart: 1, dayEnd: null, body: '', arrivalMode: 'car', arrivalVia: [], photos: [], ...extra,
+  });
+  const saved: ItineraryDocument = {
+    chapters: [{ id: 'c1', title: 'C1', subtitle: null, color: '#c2410c', stops: [stop('n', { arrivalMode: null }), stop('a', { arrivalMode: 'car' })] }],
+  };
+
+  it('mete la parada nueva en su sitio del borrador editado y le da la llegada al que era primero', () => {
+    const edited = fromDocument({ chapters: [{ id: 'c1', title: 'Editado', subtitle: null, color: '#c2410c', stops: [stop('a', { arrivalMode: null, name: 'Mía' })] }] });
+    const next = withAcceptedStop(edited, saved, 'n');
+    expect(next.chapters[0]?.title).toBe('Editado');
+    expect(next.chapters[0]?.stops.map((s) => [s.id, s.arrivalMode])).toEqual([['n', null], ['a', 'car']]);
+    expect(next.chapters[0]?.stops[1]?.name).toBe('Mía');
+  });
+  it('si el capítulo ya no está, lo añade tal como lo guardó el servidor', () => {
+    const next = withAcceptedStop({ chapters: [] }, saved, 'n');
+    expect(next.chapters.map((c) => c.id)).toEqual(['c1']);
+  });
+  it('si la parada ya está, no hace nada', () => {
+    const draft = fromDocument(saved);
+    expect(withAcceptedStop(draft, saved, 'n')).toBe(draft);
   });
 });

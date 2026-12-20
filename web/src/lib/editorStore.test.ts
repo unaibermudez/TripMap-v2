@@ -4,7 +4,7 @@ import type { ItineraryApi, LoadResult, PutResult } from '@/lib/itinerarySave';
 import type { TripDetails, TripPatch } from '@/lib/tripPatch';
 import type { TripApi, TripPatchResult } from '@/lib/tripSave';
 import { createEditorStore, type EditorStore } from '@/lib/editorStore';
-import type { ProposalsApi } from '@/lib/stopProposals';
+import type { AcceptResult, BatchResult, ProposalsApi } from '@/lib/stopProposals';
 
 function stop(id: string, extra: Partial<DraftStop> = {}): DraftStop {
   return {
@@ -590,5 +590,96 @@ describe('propuestas de parada', () => {
     expect(store.getState().proposals.errors['p1']?.general).toEqual(['Falta el país.']);
     await store.getState().discardProposal(api, 'p1');
     expect(store.getState().proposals.batch?.proposals[0]?.status).toBe('DISCARDED');
+  });
+
+  function spyApi() {
+    return { put: vi.fn(), load: vi.fn() } satisfies ItineraryApi;
+  }
+
+  function deferred<T>() {
+    let resolve!: (value: T) => void;
+    const promise = new Promise<T>((done) => {
+      resolve = done;
+    });
+    return { promise, resolve };
+  }
+  const ACCEPTED = { kind: 'accepted' as const, document: NEW_DOC, version: '"v2"', stopId: 'nueva' };
+
+  it('una edición durante el aceptar se conserva y la parada nueva entra en el borrador', async () => {
+    const store = makeStore();
+    const gate = deferred<AcceptResult>();
+    const api = proposalsApi({ accept: vi.fn().mockReturnValue(gate.promise) });
+    await store.getState().openProposals(api);
+    const pending = store.getState().acceptProposal(api, 'p1');
+    store.getState().updateStop('c', { name: 'Editada' });
+    gate.resolve(ACCEPTED);
+    await pending;
+    const stops = store.getState().draft.chapters.flatMap((chapter) => chapter.stops);
+    expect(stops.map((s) => s.id)).toContain('nueva');
+    expect(stops.find((s) => s.id === 'c')?.name).toBe('Editada');
+    expect(store.getState()).toMatchObject({ version: '"v2"', dirty: true });
+  });
+
+  it('mientras se acepta no se guarda ni se sobrescribe', async () => {
+    const store = makeStore();
+    const gate = deferred<AcceptResult>();
+    const api = proposalsApi({ accept: vi.fn().mockReturnValue(gate.promise) });
+    const itinerary = spyApi();
+    await store.getState().openProposals(api);
+    const pending = store.getState().acceptProposal(api, 'p1');
+    store.getState().updateStop('c', { name: 'Editada' });
+    await store.getState().save(itinerary);
+    await store.getState().overwrite(itinerary);
+    expect(itinerary.put).not.toHaveBeenCalled();
+    expect(itinerary.load).not.toHaveBeenCalled();
+    gate.resolve(ACCEPTED);
+    await pending;
+  });
+
+  it('no acepta con un guardado en vuelo', async () => {
+    const store = makeStore();
+    const api = proposalsApi();
+    await store.getState().openProposals(api);
+    store.setState({ saveStatus: 'saving' });
+    await store.getState().acceptProposal(api, 'p1');
+    expect(api.accept).not.toHaveBeenCalled();
+  });
+
+  it('un 412 con cambios propios usa el conflicto del guardado y no el de recargar', async () => {
+    const store = makeStore();
+    const gate = deferred<AcceptResult>();
+    const api = proposalsApi({ accept: vi.fn().mockReturnValue(gate.promise) });
+    await store.getState().openProposals(api);
+    const pending = store.getState().acceptProposal(api, 'p1');
+    store.getState().updateStop('c', { name: 'Editada' });
+    gate.resolve({ kind: 'conflict' });
+    await pending;
+    expect(store.getState().saveStatus).toBe('conflict');
+    expect(store.getState().proposals.conflict).toBe(false);
+  });
+
+  it('recargar tras el conflicto no descarta cambios propios', async () => {
+    const store = makeStore();
+    const itinerary = spyApi();
+    store.setState({ proposals: { ...store.getState().proposals, conflict: true } });
+    store.getState().updateStop('c', { name: 'Editada' });
+    await store.getState().reloadAfterProposalConflict(itinerary);
+    expect(itinerary.load).not.toHaveBeenCalled();
+    expect(store.getState().saveStatus).toBe('conflict');
+    expect(store.getState().draft.chapters[1]?.stops[0]?.name).toBe('Editada');
+  });
+
+  it('una lectura vieja que llega tarde no pisa a la nueva', async () => {
+    const store = makeStore();
+    const first = deferred<BatchResult>();
+    const stale = { ...BATCH, status: 'PENDING' as const, proposals: [] };
+    const load = vi.fn().mockReturnValueOnce(first.promise).mockResolvedValueOnce({ kind: 'loaded', batch: BATCH });
+    const api = proposalsApi({ load });
+    const slow = store.getState().refreshProposals(api);
+    await store.getState().refreshProposals(api);
+    expect(store.getState().proposals.status).toBe('ready');
+    first.resolve({ kind: 'loaded', batch: stale });
+    await slow;
+    expect(store.getState().proposals.status).toBe('ready');
   });
 });
