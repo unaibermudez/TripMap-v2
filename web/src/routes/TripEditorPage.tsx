@@ -6,6 +6,7 @@ import { ChapterList } from '@/components/editor/ChapterList';
 import { EditorMap } from '@/components/editor/EditorMap';
 import { EditorStoreProvider } from '@/components/editor/EditorStoreProvider';
 import { LeaveGuard, SaveControls, SaveFeedback, SaveStatus } from '@/components/editor/SaveControls';
+import { ProposalsPanel } from '@/components/editor/ProposalsPanel';
 import { ShareDialog } from '@/components/editor/ShareDialog';
 import { MobileTabs } from '@/components/editor/MobileTabs';
 import { TripSummary } from '@/components/editor/TripSummary';
@@ -19,6 +20,7 @@ import { visibilityLabel } from '@/lib/tripList';
 import { initAuth, useAuth } from '@/lib/auth';
 import { legsFromGeometry, type Leg } from '@/lib/distances';
 import type { ItineraryDocument } from '@/lib/editor';
+import type { ItineraryApi } from '@/lib/itinerarySave';
 import type { TripDetails } from '@/lib/tripPatch';
 
 interface LoadedEditor {
@@ -102,7 +104,7 @@ export function TripEditorPage() {
         <SaveFeedback />
         <LeaveGuard />
         <ShareDialog trip={current} open={sharing} onClose={() => setSharing(false)} onTripChange={setCurrent} />
-        <EditorBody tripId={id} trip={trip} current={current} onSaved={setCurrent} />
+        <EditorBody tripId={id} trip={trip} current={current} onSaved={setCurrent} itinerary={itinerary} />
       </div>
     </EditorStoreProvider>
   );
@@ -113,12 +115,14 @@ interface EditorBodyProps {
   trip: TripDetails;
   current: TripDetails;
   onSaved: (trip: TripDetails) => void;
+  itinerary: ItineraryApi;
 }
 
 /** Panel en esquema y mapa. Hasta 640 px son dos pestañas; el mapa sigue montado y con su tamaño, solo se oculta. */
-function EditorBody({ tripId, trip, current, onSaved }: EditorBodyProps) {
+function EditorBody({ tripId, trip, current, onSaved, itinerary }: EditorBodyProps) {
   const narrow = useNarrowScreen();
   const tab = useEditorStore((s) => s.mobileTab);
+  const proposalsOpen = useEditorStore((s) => s.proposals.open);
   const hideList = narrow && tab === 'map';
   const hideMap = narrow && tab === 'list';
   return (
@@ -141,6 +145,7 @@ function EditorBody({ tripId, trip, current, onSaved }: EditorBodyProps) {
         >
           <EditorMap />
         </div>
+        {proposalsOpen ? <ProposalsPanel tripId={tripId} itinerary={itinerary} /> : null}
       </div>
     </>
   );

@@ -1,4 +1,5 @@
 import { useEditorStoreApi } from '@/components/editor/EditorStoreProvider';
+import { ProposalsToggle } from '@/components/editor/ProposalsPanel';
 import { Button } from '@/components/Button';
 import { Icon } from '@/components/Icon';
 
@@ -9,7 +10,7 @@ const STEPS = [
 ];
 
 /** Un viaje sin capítulos: los tres pasos y un único primario, «Añadir capítulo». */
-export function EditorEmpty({ title }: { title: string }) {
+export function EditorEmpty({ tripId, title }: { tripId: string; title: string }) {
   const store = useEditorStoreApi();
   return (
     <section aria-labelledby="editor-empty-heading" className="flex flex-col gap-4">
@@ -30,11 +31,12 @@ export function EditorEmpty({ title }: { title: string }) {
           </li>
         ))}
       </ol>
-      <div>
+      <div className="flex flex-wrap items-center gap-3">
         <Button variant="primary" size="lg" type="button" onClick={() => store.getState().addChapter()}>
           <Icon name="plus" />
           Añadir capítulo
         </Button>
+        <ProposalsToggle tripId={tripId} />
       </div>
     </section>
   );

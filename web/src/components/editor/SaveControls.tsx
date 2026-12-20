@@ -97,14 +97,17 @@ export function SaveControls({ api }: { api: ItineraryApi }) {
               <Button type="button" data-autofocus onClick={() => void store.getState().reloadSaved(api)}>
                 Recargar la versión guardada
               </Button>
-              <Button variant="danger" type="button" onClick={() => void store.getState().overwrite(api)}>
-                Sobrescribir con mis cambios
-              </Button>
+              {/* Sin cambios propios, sobrescribir enviaría la versión vieja sobre la nueva. */}
+              {dirty ? (
+                <Button variant="danger" type="button" onClick={() => void store.getState().overwrite(api)}>
+                  Sobrescribir con mis cambios
+                </Button>
+              ) : null}
             </>
           }
         >
           <p>El itinerario ha cambiado desde que lo abriste, en otra pestaña o en otro dispositivo.</p>
-          <p>Recargar descarta tus cambios; sobrescribir sustituye la versión guardada por la tuya.</p>
+          {dirty ? <p>Recargar descarta tus cambios; sobrescribir sustituye la versión guardada por la tuya.</p> : null}
           {message === null ? null : <p className="text-error">{message}</p>}
         </Dialog>
       ) : null}
