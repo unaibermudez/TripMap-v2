@@ -124,6 +124,8 @@ export interface ProposalCard {
   thumb: string;
   when: string;
   where: string;
+  /** El nombre propuesto tal cual, vacío si no se encontró. */
+  nameValue: string;
   /** El aviso de más de 50 fotos, o `null`. */
   limitNotice: string | null;
 }
@@ -134,12 +136,37 @@ export function proposalCard(proposal: StopProposal): ProposalCard {
   return {
     id: proposal.id,
     name: name === undefined || name === '' ? 'Lugar sin nombre' : name,
+    nameValue: name ?? '',
     photoCount: proposal.photoIds.length,
     thumb: first === undefined ? '' : `/media/${first}/thumb`,
     when: whenLabel(proposal.firstTakenAt, proposal.lastTakenAt),
     where: formatCoords([proposal.lng, proposal.lat]),
     limitNotice: overLimitText(proposal.photoIds.length),
   };
+}
+
+/** Lo que escribe quien corrige: todo en texto, como lo da el formulario. */
+export interface CorrectionForm {
+  name: string;
+  /** Vacío: el último capítulo, que es lo que hace el servidor sin indicarlo. */
+  chapterId: string;
+  dayStart: string;
+  dayEnd: string;
+}
+
+export function emptyCorrection(nameValue: string): CorrectionForm {
+  return { name: nameValue, chapterId: '', dayStart: '', dayEnd: '' };
+}
+
+/** Solo viaja lo que se ha cambiado o rellenado: el resto lo decide el servidor. Los días, enteros. */
+export function buildCorrection(form: CorrectionForm, nameValue: string): Correction {
+  const correction: Correction = {};
+  const name = form.name.trim();
+  if (name !== '' && name !== nameValue) correction.name = name;
+  if (form.chapterId !== '') correction.chapterId = form.chapterId;
+  if (/^\d+$/.test(form.dayStart)) correction.dayStart = Number(form.dayStart);
+  if (/^\d+$/.test(form.dayEnd)) correction.dayEnd = Number(form.dayEnd);
+  return correction;
 }
 
 /** «148 fotos agrupadas por lugar y hora.» más lo que se queda fuera. */

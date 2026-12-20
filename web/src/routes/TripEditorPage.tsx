@@ -123,8 +123,8 @@ function EditorBody({ tripId, trip, current, onSaved, itinerary }: EditorBodyPro
   const narrow = useNarrowScreen();
   const tab = useEditorStore((s) => s.mobileTab);
   const proposalsOpen = useEditorStore((s) => s.proposals.open);
-  const hideList = narrow && tab === 'map';
-  const hideMap = narrow && tab === 'list';
+  const hideList = narrow && tab !== 'list';
+  const hideMap = narrow && tab !== 'map';
   return (
     <>
       {narrow ? <MobileTabs /> : null}

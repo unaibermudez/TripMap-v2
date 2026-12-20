@@ -1,14 +1,17 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useId, useMemo, useState } from 'react';
 import { proposalsApi } from '@/api/stopProposals';
 import { useEditorStore, useEditorStoreApi } from '@/components/editor/EditorStoreProvider';
 import { Button } from '@/components/Button';
 import { Chip } from '@/components/Chip';
 import { Dialog } from '@/components/Dialog';
+import { Field } from '@/components/Field';
 import { Icon } from '@/components/Icon';
 import { Notice } from '@/components/Notice';
 import { SkeletonList } from '@/components/Skeleton';
+import { useNarrowScreen } from '@/components/editor/useNarrowScreen';
+import { inputClass } from '@/lib/fieldClass';
 import type { ItineraryApi } from '@/lib/itinerarySave';
-import { batchSummary, pendingProposals, proposalCard, type ProposalCard } from '@/lib/stopProposals';
+import { batchSummary, buildCorrection, emptyCorrection, pendingProposals, proposalCard, type CorrectionForm, type ProposalCard } from '@/lib/stopProposals';
 
 const POLL_MS = 2000;
 
@@ -38,6 +41,10 @@ export function ProposalsPanel({ tripId, itinerary }: { tripId: string; itinerar
   const saving = useEditorStore((s) => s.saveStatus === 'saving');
   const pending = useMemo(() => pendingProposals(batch), [batch]);
   const actions = store.getState();
+  const narrow = useNarrowScreen();
+  const tab = useEditorStore((s) => s.mobileTab);
+  // En móvil es una pestaña: ocupa el área y, si no es la activa, se oculta sin desmontarse.
+  const mobile = narrow ? `max-sm:absolute max-sm:inset-0 max-sm:w-full ${tab === 'proposals' ? '' : 'max-sm:invisible'}` : '';
 
   // Mientras se genera, se lee el lote cada pocos segundos; el temporizador muere al cambiar el estado o desmontar.
   useEffect(() => {
@@ -49,7 +56,8 @@ export function ProposalsPanel({ tripId, itinerary }: { tripId: string; itinerar
   return (
     <aside
       aria-label="Propuestas"
-      className="thin-scroll flex min-h-0 flex-col overflow-y-auto border-hairline bg-basalt max-lg:absolute max-lg:inset-y-0 max-lg:right-0 max-lg:z-10 max-lg:w-[26rem] max-lg:max-w-full max-lg:border-l lg:w-[26rem] lg:shrink-0 lg:border-l"
+      {...(narrow ? { role: 'tabpanel', 'aria-labelledby': 'editor-tab-proposals' } : {})}
+      className={`${mobile} thin-scroll flex min-h-0 flex-col overflow-y-auto border-hairline bg-basalt max-lg:absolute max-lg:inset-y-0 max-lg:right-0 max-lg:z-10 max-lg:w-[26rem] max-lg:max-w-full max-lg:border-l lg:w-[26rem] lg:shrink-0 lg:border-l`}
     >
       <div className="flex flex-col gap-1.5 border-b border-hairline px-5 pt-4 pb-3">
         <div className="flex items-center justify-between gap-2">
@@ -158,6 +166,11 @@ function ProposalItem({ card, api }: { card: ProposalCard; api: ReturnType<typeo
   const blocked = useEditorStore((s) => s.dirty || s.saveStatus === 'saving' || s.saveStatus === 'reloading' || s.tripStatus === 'saving');
   const busy = busyId === card.id;
   const disabled = busyId !== null;
+  const chapters = useEditorStore((s) => s.draft.chapters);
+  const [form, setForm] = useState<CorrectionForm | null>(null);
+  const chapterId = useId();
+  const chapterError = errors?.fields.chapterId;
+  const patch = (change: Partial<CorrectionForm>) => setForm((current) => (current === null ? current : { ...current, ...change }));
   return (
     <li>
       <article aria-label={card.name} aria-busy={busy} className="flex flex-col gap-3 rounded-lg border border-line bg-raised p-3">
@@ -174,6 +187,38 @@ function ProposalItem({ card, api }: { card: ProposalCard; api: ReturnType<typeo
           </div>
         </div>
         {card.limitNotice === null ? null : <Notice tone="warn">{card.limitNotice}</Notice>}
+        {form === null ? null : (
+          <div className="flex flex-col gap-1">
+            <Field label="Nombre" value={form.name} error={errors?.fields.name} onChange={(event) => patch({ name: event.target.value })} />
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor={chapterId} className="text-sm text-secondary-strong">
+                Capítulo
+              </label>
+              <select
+                id={chapterId}
+                className={inputClass}
+                value={form.chapterId}
+                aria-invalid={chapterError === undefined ? undefined : true}
+                aria-describedby={chapterError === undefined ? undefined : `${chapterId}-error`}
+                onChange={(event) => patch({ chapterId: event.target.value })}
+              >
+                <option value="">El último capítulo</option>
+                {chapters.map((chapter) => (
+                  <option key={chapter.id} value={chapter.id}>
+                    {chapter.title}
+                  </option>
+                ))}
+              </select>
+              <p id={`${chapterId}-error`} className="text-sm text-error">
+                {chapterError}
+              </p>
+            </div>
+            <div className="flex gap-3">
+              <Field label="Primer día" inputMode="numeric" placeholder="Automático" value={form.dayStart} error={errors?.fields.dayStart} onChange={(event) => patch({ dayStart: event.target.value.replace(/\D/g, '') })} />
+              <Field label="Último día" inputMode="numeric" placeholder="Automático" value={form.dayEnd} error={errors?.fields.dayEnd} onChange={(event) => patch({ dayEnd: event.target.value.replace(/\D/g, '') })} />
+            </div>
+          </div>
+        )}
         {errors?.general.map((text) => (
           <Notice key={text} tone="error">
             {text}
@@ -185,9 +230,18 @@ function ProposalItem({ card, api }: { card: ProposalCard; api: ReturnType<typeo
             className="flex-1"
             disabled={disabled || blocked}
             aria-label={`Aceptar ${card.name}`}
-            onClick={() => void store.getState().acceptProposal(api, card.id)}
+            onClick={() => void store.getState().acceptProposal(api, card.id, form === null ? undefined : buildCorrection(form, card.nameValue))}
           >
             {busy ? 'Añadiendo…' : 'Aceptar'}
+          </Button>
+          <Button
+            variant="ghost"
+            aria-expanded={form !== null}
+            disabled={disabled}
+            aria-label={`${form === null ? 'Corregir' : 'Cancelar la corrección de'} ${card.name}`}
+            onClick={() => setForm(form === null ? emptyCorrection(card.nameValue) : null)}
+          >
+            {form === null ? 'Corregir' : 'Cancelar'}
           </Button>
           <Button variant="ghost" disabled={disabled} aria-label={`Descartar ${card.name}`} onClick={() => void store.getState().discardProposal(api, card.id)}>
             Descartar

@@ -1,16 +1,17 @@
 import { useRef, type KeyboardEvent } from 'react';
 import { useEditorStore, useEditorStoreApi } from '@/components/editor/EditorStoreProvider';
-import { EDITOR_TABS, tabKeyTarget } from '@/lib/tabKeys';
+import { editorTabs, tabKeyTarget } from '@/lib/tabKeys';
 
 /** Pestañas Lista y Mapa del editor en móvil; el tabpanel de cada una lo pinta la página. */
 export function MobileTabs() {
   const store = useEditorStoreApi();
   const current = useEditorStore((s) => s.mobileTab);
+  const tabs = editorTabs(useEditorStore((s) => s.proposals.open));
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
 
   const onKeyDown = (event: KeyboardEvent, index: number) => {
-    const target = tabKeyTarget(event.key, index, EDITOR_TABS.length);
-    const next = target === null ? undefined : EDITOR_TABS[target];
+    const target = tabKeyTarget(event.key, index, tabs.length);
+    const next = target === null ? undefined : tabs[target];
     if (target === null || next === undefined) return;
     event.preventDefault();
     store.getState().setMobileTab(next.id);
@@ -20,7 +21,7 @@ export function MobileTabs() {
   return (
     <div className="border-b border-hairline px-4 py-2.5">
       <div role="tablist" aria-label="Vista del editor" className="flex overflow-hidden rounded-sm border border-line">
-        {EDITOR_TABS.map((tab, index) => {
+        {tabs.map((tab, index) => {
           const selected = tab.id === current;
           return (
             <button
