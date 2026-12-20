@@ -126,7 +126,8 @@ const test = base.extend<{ consoleErrors: string[] }>({
   ],
 });
 
-const panel = (page: Page) => page.getByRole('complementary', { name: 'Propuestas' });
+/** En escritorio es un `aside`; en móvil, el tabpanel de su pestaña. */
+const panel = (page: Page) => page.getByRole('complementary', { name: 'Propuestas' }).or(page.getByRole('tabpanel', { name: 'Propuestas' }));
 
 async function open(page: Page): Promise<void> {
   await page.goto('/mis-viajes/t1/editar');
@@ -221,4 +222,60 @@ test.describe('propuestas de paradas', () => {
     const card = panel(page).getByRole('article', { name: 'Passo Giau' });
     await expect(card.getByRole('alert').filter({ hasText: 'Falta el país.' })).toBeVisible();
   });
+});
+
+test.describe('corregir antes de aceptar', () => {
+  test.skip(({ isMobile }) => isMobile, 'Solo en escritorio.');
+
+  test('envía solo lo corregido y un 422 se pinta en su campo', async ({ page }) => {
+    const server = await mockApi(page, { analysed: true, pendingGets: 0, acceptReplies: ['invalid'] });
+    await open(page);
+    const card = panel(page).getByRole('article', { name: 'Passo Giau' });
+    await card.getByRole('button', { name: 'Corregir Passo Giau' }).click();
+    await card.getByLabel('Nombre').fill('Passo Giau alto');
+    await card.getByLabel('Capítulo').selectOption('c1');
+    await card.getByLabel('Primer día').fill('2');
+    await card.getByRole('button', { name: 'Aceptar Passo Giau' }).click();
+
+    await expect(card.getByLabel('Nombre')).toHaveAccessibleDescription('Ese nombre no se admite.');
+    await expect(card.getByLabel('Nombre')).toHaveAttribute('aria-invalid', 'true');
+    await expect(card.getByRole('alert').filter({ hasText: 'Falta el país.' })).toBeVisible();
+    expect(server.accepts[0]?.body).toEqual({ name: 'Passo Giau alto', chapterId: 'c1', dayStart: 2 });
+
+    await card.getByLabel('Nombre').fill('Passo Giau');
+    await card.getByRole('button', { name: 'Aceptar Passo Giau' }).click();
+    await expect(panel(page).getByRole('article', { name: 'Passo Giau' })).toHaveCount(0);
+    expect(server.accepts[1]?.ifMatch).toBe('"1"');
+  });
+});
+
+test.describe('en móvil el panel es una pestaña', () => {
+  for (const width of [360, 390]) {
+    test(`a ${width} px: pestaña Propuestas, aceptar y sin desbordar`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 });
+      const server = await mockApi(page, { analysed: true, pendingGets: 0 });
+      await page.goto('/mis-viajes/t1/editar');
+      await expect(page.getByRole('tab', { name: 'Propuestas' })).toHaveCount(0);
+      await page.getByRole('button', { name: 'Propuestas desde fotos' }).click();
+      const tab = page.getByRole('tab', { name: 'Propuestas' });
+      await expect(tab).toHaveAttribute('aria-selected', 'true');
+      await expect(panel(page)).toBeVisible();
+      await expect(page.getByTestId('editor-map-slot')).toBeHidden();
+      await expect(panel(page).getByRole('article')).toHaveCount(3);
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      expect(overflow).toBe(0);
+      const card = await panel(page).getByRole('article').first().boundingBox();
+      expect((card?.x ?? 0) + (card?.width ?? 0)).toBeLessThanOrEqual(width);
+
+      await panel(page).getByRole('button', { name: 'Corregir Passo Giau' }).click();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBe(0);
+      await panel(page).getByRole('button', { name: 'Aceptar Lago di Misurina' }).click();
+      await expect(panel(page).getByRole('article')).toHaveCount(2);
+      expect(server.accepts).toHaveLength(1);
+
+      await page.getByRole('tab', { name: 'Lista' }).click();
+      await expect(page.getByRole('button', { name: /^2 Lago di Misurina/ })).toBeVisible();
+      await expect(panel(page)).toBeHidden();
+    });
+  }
 });

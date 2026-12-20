@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { tabKeyTarget } from '@/lib/tabKeys';
+import { editorTabs, tabKeyTarget } from '@/lib/tabKeys';
 
 describe('tabKeyTarget', () => {
   it('las flechas mueven con vuelta al principio y al final', () => {
@@ -16,5 +16,12 @@ describe('tabKeyTarget', () => {
 
   it('Escape, Tab y las demás teclas no son de las pestañas', () => {
     for (const key of ['Escape', 'Tab', 'a', 'Enter', 'ArrowDown', 'ArrowUp']) expect(tabKeyTarget(key, 0, 2)).toBeNull();
+  });
+});
+
+describe('editorTabs', () => {
+  it('la pestaña de propuestas solo existe con el panel abierto', () => {
+    expect(editorTabs(false).map((tab) => tab.id)).toEqual(['list', 'map']);
+    expect(editorTabs(true).map((tab) => tab.id)).toEqual(['list', 'map', 'proposals']);
   });
 });

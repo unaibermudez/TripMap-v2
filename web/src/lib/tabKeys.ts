@@ -1,11 +1,16 @@
 import { menuKeyTarget } from '@/lib/menuKeys';
 
-export type EditorTab = 'list' | 'map';
+export type EditorTab = 'list' | 'map' | 'proposals';
 
 export const EDITOR_TABS: readonly { id: EditorTab; label: string }[] = [
   { id: 'list', label: 'Lista' },
   { id: 'map', label: 'Mapa' },
 ];
+
+/** Las pestañas visibles: la de propuestas solo existe con el panel abierto. */
+export function editorTabs(withProposals: boolean): readonly { id: EditorTab; label: string }[] {
+  return withProposals ? [...EDITOR_TABS, { id: 'proposals', label: 'Propuestas' }] : EDITOR_TABS;
+}
 
 /**
  * El índice de la pestaña a la que va el foco con una tecla de flecha, Inicio o

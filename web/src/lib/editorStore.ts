@@ -293,13 +293,18 @@ export function createEditorStore(
       },
 
       openProposals: async (api) => {
+        // En móvil el panel es una pestaña más.
+        set({ mobileTab: 'proposals' });
         setProposals({ open: true, notice: null });
         if (get().proposals.batch === null) {
           setProposals({ status: 'loading' });
           await fetchBatch(api);
         }
       },
-      closeProposals: () => setProposals({ open: false }),
+      closeProposals: () => {
+        if (get().mobileTab === 'proposals') set({ mobileTab: 'list' });
+        setProposals({ open: false });
+      },
       refreshProposals: (api) => fetchBatch(api),
       requestProposals: async (api) => {
         setProposals({ status: 'loading', message: null, notice: null });

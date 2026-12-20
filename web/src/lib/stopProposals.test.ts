@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   acceptResult,
+  buildCorrection,
+  emptyCorrection,
   batchResult,
   discardResult,
   overLimit,
@@ -103,6 +105,19 @@ describe('resultados de la API', () => {
   it('descartar: 204 sale bien y 409 es «ya decidida»', () => {
     expect(discardResult({ status: 204, data: undefined, error: undefined })).toEqual({ kind: 'discarded' });
     expect(discardResult({ status: 409, data: undefined, error: undefined }).kind).toBe('stale');
+  });
+});
+
+describe('buildCorrection', () => {
+  it('sin tocar nada no envía nada', () => {
+    expect(buildCorrection(emptyCorrection('Misurina'), 'Misurina')).toEqual({});
+  });
+  it('envía solo lo cambiado: nombre recortado, capítulo y días enteros', () => {
+    const form = { name: '  Lago di Braies ', chapterId: 'c2', dayStart: '2', dayEnd: '3' };
+    expect(buildCorrection(form, 'Misurina')).toEqual({ name: 'Lago di Braies', chapterId: 'c2', dayStart: 2, dayEnd: 3 });
+  });
+  it('un nombre vacío o un día ilegible se omiten', () => {
+    expect(buildCorrection({ name: ' ', chapterId: '', dayStart: '', dayEnd: 'x' }, 'Misurina')).toEqual({});
   });
 });
 
