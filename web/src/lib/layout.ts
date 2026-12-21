@@ -23,7 +23,7 @@ export const viewerHeight = (): number => window.innerHeight - SITE_HEADER_HEIGH
 
 const MARGIN = 24;
 const CARD_WIDTH = 448;
-const RAIL_HEIGHT = 84;
+const RAIL_HEIGHT = 92;
 /** 44 px de botones más el borde de la placa, que va por dentro de la caja. */
 const TOOLBAR_HEIGHT = 46;
 /** Placa del título: título de 22 px y fechas, medida en el navegador. */

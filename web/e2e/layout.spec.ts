@@ -270,7 +270,7 @@ async function expectOverviewLayout(page: Page): Promise<void> {
   expect(legend.width).toBeCloseTo(340, 0);
   expect(legend.x + legend.width).toBeCloseTo(right, 0);
   expect(legend.y + legend.height, 'la leyenda va 20 px sobre el raíl').toBeCloseTo(
-    viewport.height - 128,
+    viewport.height - 136,
     0,
   );
 }
@@ -525,7 +525,7 @@ test.describe('tarjeta de la parada', () => {
     await expect(whole).toBeFocused();
     // Es el mismo botón: Enter lleva a la vista general.
     await page.keyboard.press('Enter');
-    await expect(page.getByRole('button', { name: 'Todo el viaje' })).toHaveAttribute(
+    await expect(page.getByRole('button', { name: 'Vista general' })).toHaveAttribute(
       'aria-pressed',
       'true',
     );
@@ -832,7 +832,7 @@ test.describe('escritorio estrecho', () => {
       const title = await overlays(page).titulo.boundingBox();
       expect(title?.height ?? 0, `alto del título (${estado})`).toBeCloseTo(70, 0);
 
-      await page.getByRole('button', { name: 'Todo el viaje' }).click();
+      await page.getByRole('button', { name: 'Vista general' }).click();
       await page.waitForTimeout(FLY_SETTLE_MS);
       await expectNoOverlaps(page, `${estado}, vista general`);
       if (size.width !== 1440) await shoot(page, testInfo, `07-estrecho-${size.width}`);
@@ -955,7 +955,7 @@ test.describe('hoja inferior en móvil', () => {
   test('en la vista general, desplegar la hoja abre el relato, como la ficha', async ({ page }) => {
     await openTrip(page);
     const cuerpo = page.locator('#stop-panel-content');
-    const todo = page.getByRole('button', { name: 'Todo el viaje' });
+    const todo = page.getByRole('button', { name: 'Vista general' });
     const ficha = page.getByRole('button', { name: /^Abrir el relato de / });
 
     for (const open of [
@@ -1072,12 +1072,12 @@ test.describe('pistas al pasar el ratón', () => {
 });
 
 test.describe('vista general', () => {
-  test('«Todo el viaje» cambia la tarjeta por la ficha y la leyenda, y se sale de ella', async ({
+  test('«Vista general» cambia la tarjeta por la ficha y la leyenda, y se sale de ella', async ({
     page,
   }, testInfo) => {
     await openTrip(page);
     const desktop = testInfo.project.name === 'escritorio';
-    const todo = page.getByRole('button', { name: 'Todo el viaje' });
+    const todo = page.getByRole('button', { name: 'Vista general' });
     const parada = page.getByRole('button', { name: 'Centrar en la parada actual' });
     const ficha = page.getByRole('button', { name: 'Abrir el relato de Aeropuerto de Keflavík' });
     const { leyenda } = overlays(page);
@@ -1183,7 +1183,7 @@ test.describe('capturas de referencia', () => {
       await shoot(page, testInfo, 'ref-kerid-media');
     }
 
-    await page.getByRole('button', { name: 'Todo el viaje' }).click();
+    await page.getByRole('button', { name: 'Vista general' }).click();
     await chooseBasemap(page, desktop, 'Mapa');
     await expect(page.getByRole('link', { name: /CARTO/i })).toBeVisible({ timeout: 30_000 });
     await page.waitForLoadState('networkidle');

@@ -1,5 +1,6 @@
 import { Link } from 'react-router';
 import { tripDateRange } from '@/lib/dates';
+import { OverviewIcon } from '@/components/MapControls';
 import { useTripStore } from '@/components/TripStoreProvider';
 
 const TITLE_ACTION =
@@ -8,10 +9,19 @@ const TITLE_ACTION =
 /**
  * Placa del título del viaje, arriba a la izquierda: el título en serif y las
  * fechas en mono debajo (en móvil, en una sola línea y con fechas cortas). Las
- * acciones del dueño, «Editar» o «Duplicar», van a su derecha.
+ * acciones, «Vista general» y, del dueño, «Editar» o «Duplicar», van a su derecha.
  */
-export function TripTitle({ editHref, onDuplicate }: { editHref?: string | undefined; onDuplicate?: (() => void) | undefined }) {
+export function TripTitle({
+  editHref,
+  onDuplicate,
+  onShowOverview,
+}: {
+  editHref?: string | undefined;
+  onDuplicate?: (() => void) | undefined;
+  onShowOverview: () => void;
+}) {
   const trip = useTripStore((state) => state.trip);
+  const isOverview = useTripStore((state) => state.isOverview);
 
   return (
     <header className="map-plate absolute top-[var(--m-margin)] left-[var(--m-margin)] flex items-center gap-3 px-3 py-[9px] md:top-[var(--margin)] md:left-[var(--margin)] md:gap-4 md:px-4 md:py-3">
@@ -26,6 +36,17 @@ export function TripTitle({ editHref, onDuplicate }: { editHref?: string | undef
           {tripDateRange(trip)}
         </span>
       </div>
+      {/* En móvil la placa no tiene sitio: su botón es el de la columna de iconos. */}
+      <button
+        type="button"
+        aria-pressed={isOverview}
+        onClick={onShowOverview}
+        className={`${TITLE_ACTION} hidden h-9 items-center gap-2 px-3 aria-pressed:bg-white/7 aria-pressed:text-title md:flex`}
+      >
+        <OverviewIcon size={16} />
+        {/* Con la tarjeta cerca, solo el icono; el nombre sigue ahí. */}
+        <span className="sr-only wide:not-sr-only">Vista general</span>
+      </button>
       {editHref === undefined ? null : (
         <Link to={editHref} className={TITLE_ACTION}>
           Editar

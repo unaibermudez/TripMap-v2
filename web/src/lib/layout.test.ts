@@ -76,7 +76,7 @@ describe('cameraPadding', () => {
     expect(cameraPadding(DESKTOP, { isOverview: false, isPanelOpen: false })).toEqual({
       top: 94,
       right: 496,
-      bottom: 132,
+      bottom: 140,
       left: 24,
     });
   });
@@ -91,7 +91,7 @@ describe('cameraPadding', () => {
     expect(cameraPadding(DESKTOP, { isOverview: true, isPanelOpen: false })).toEqual({
       top: 94,
       right: 388,
-      bottom: 132,
+      bottom: 140,
       left: 24,
     });
   });
@@ -171,8 +171,8 @@ describe('layoutCssVars', () => {
   it('expone las medidas en px', () => {
     const vars = layoutCssVars(STOP);
     expect(vars['--card-w']).toBe('448px');
-    expect(vars['--rail-h']).toBe('84px');
-    expect(vars['--attrib-bottom']).toBe('116px');
+    expect(vars['--rail-h']).toBe('92px');
+    expect(vars['--attrib-bottom']).toBe('124px');
     expect(vars['--chip-w']).toBe('340px');
     expect(vars['--minimap-w']).toBe('240px');
     expect(vars['--sheet-collapsed']).toBe('248px');
@@ -208,7 +208,7 @@ describe('layoutCssVars', () => {
   it('la ficha va 16 px bajo la barra y la leyenda 20 px sobre el raíl', () => {
     const vars = layoutCssVars(OVERVIEW);
     expect(vars['--chip-top']).toBe('84px');
-    expect(vars['--legend-bottom']).toBe('128px');
+    expect(vars['--legend-bottom']).toBe('136px');
   });
 
   it('en la vista general las placas y el raíl son algo más opacos', () => {
