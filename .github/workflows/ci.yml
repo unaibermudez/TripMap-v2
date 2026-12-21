@@ -13,7 +13,48 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Decide qué jobs pesados hacen falta. Siempre corre, así que ningún check
+  # queda «pendiente» por un filtro de rutas. Solo filtra los PR: los push
+  # (main incluido, que dispara el despliegue) ejecutan todo.
+  cambios:
+    runs-on: ubuntu-24.04
+    outputs:
+      api: ${{ steps.filtro.outputs.api }}
+      web: ${{ steps.filtro.outputs.web }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: filtro
+        env:
+          EVENTO: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          api=true
+          web=true
+          if [ "$EVENTO" = "pull_request" ]; then
+            api=false
+            web=false
+            # Se mira el PR contra su base. Rutas que no son ni api/, ni web/,
+            # ni docs/, ni .claude/, ni Markdown (workflows, raíz, infra...)
+            # hacen correr todo: ante la duda, la CI completa.
+            while IFS= read -r f; do
+              case "$f" in
+                api/openapi.json) api=true; web=true ;;
+                api/*) api=true ;;
+                web/*) web=true ;;
+                docs/*|.claude/*|*.md) ;;
+                *) api=true; web=true ;;
+              esac
+            done < <(git diff --name-only "$BASE" HEAD)
+          fi
+          echo "api=$api" >> "$GITHUB_OUTPUT"
+          echo "web=$web" >> "$GITHUB_OUTPUT"
+          echo "Jobs pesados: api=$api web=$web" >> "$GITHUB_STEP_SUMMARY"
+
   api:
+    needs: cambios
+    if: needs.cambios.outputs.api == 'true'
     runs-on: ubuntu-24.04
     defaults:
       run:
@@ -43,6 +84,8 @@ jobs:
         run: git diff --exit-code -- openapi.json
 
   web:
+    needs: cambios
+    if: needs.cambios.outputs.web == 'true'
     runs-on: ubuntu-24.04
     defaults:
       run:
@@ -74,8 +117,15 @@ jobs:
           if-no-files-found: ignore
       - run: npm run build
 
+  # Dos shards en paralelo: el e2e era el job más lento (~4,8 min).
   e2e:
+    needs: cambios
+    if: needs.cambios.outputs.web == 'true'
     runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
     defaults:
       run:
         working-directory: web
@@ -87,11 +137,36 @@ jobs:
           cache: npm
           cache-dependency-path: web/package-lock.json
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
-      - run: npm run test:e2e
+      # El navegador se cachea por versión de dependencias. Con caché solo
+      # hacen falta las librerías del sistema; sin ella, se descarga todo.
+      - name: Caché de navegadores de Playwright
+        id: playwright-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('web/package-lock.json') }}
+      - if: steps.playwright-cache.outputs.cache-hit != 'true'
+        run: npx playwright install --with-deps chromium
+      - if: steps.playwright-cache.outputs.cache-hit == 'true'
+        run: npx playwright install-deps chromium
+      - run: npm run test:e2e -- --shard=${{ matrix.shard }}/2
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
-          name: e2e-output
+          name: e2e-output-${{ matrix.shard }}
           path: web/e2e/.output
           if-no-files-found: ignore
+
+  # Check único para la protección de rama, si algún día se activa: siempre
+  # informa, y un job saltado por el filtro cuenta como bueno.
+  ci-ok:
+    needs: [cambios, api, web, e2e]
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - run: |
+          echo '${{ toJSON(needs) }}'
+          if echo '${{ join(needs.*.result, ' ') }}' | grep -Eq 'failure|cancelled'; then
+            echo "Algún job ha fallado"
+            exit 1
+          fi
