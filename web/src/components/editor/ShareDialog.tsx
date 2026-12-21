@@ -79,7 +79,7 @@ function ShareContent({ trip }: Pick<ShareDialogProps, 'trip'>) {
 
   async function chooseVisibility(visibility: TripVisibility): Promise<void> {
     if (visibility === trip.visibility) return;
-    const outcome = await store.getState().saveTripDetails(tripApi(trip.id), { visibility });
+    await store.getState().saveTripDetails(tripApi(trip.id), { visibility });
   }
 
   async function createLink(): Promise<void> {
@@ -89,7 +89,7 @@ function ShareContent({ trip }: Pick<ShareDialogProps, 'trip'>) {
     // El enlace de un viaje privado no abre: antes de crearlo, el viaje pasa a «Por enlace».
     if (trip.visibility === 'PRIVATE') {
       const outcome = await store.getState().saveTripDetails(tripApi(trip.id), { visibility: 'LINK' });
-        if (outcome === null || outcome.trip.visibility === 'PRIVATE') {
+      if (outcome === null || outcome.trip.visibility === 'PRIVATE') {
         setWorking(false);
         return;
       }

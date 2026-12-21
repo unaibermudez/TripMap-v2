@@ -82,12 +82,12 @@ describe('visibleTripErrors', () => {
 });
 
 describe('itineraryVersionAfterPatch', () => {
-  it('usa la versión que devolvió el PATCH', () => {
-    expect(itineraryVersionAfterPatch('"v2"', '"v1"', false)).toBe('"v2"');
+  it('adopta la versión que devolvió el PATCH', () => {
+    expect(itineraryVersionAfterPatch('"v1"', '"v2"', false)).toBe('"v2"');
   });
 
-  it('tras un reintento por 412 mantiene la anterior para que el PUT avise', () => {
-    expect(itineraryVersionAfterPatch('"v9"', '"v1"', true)).toBe('"v1"');
+  it('tras un 412 del PATCH conserva la del itinerario', () => {
+    expect(itineraryVersionAfterPatch('"v1"', '"v9"', true)).toBe('"v1"');
   });
 });
 

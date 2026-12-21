@@ -282,6 +282,7 @@ export function createEditorStore(
     /** El PATCH de los datos del viaje, sin comprobar si hay otro guardado en curso (lo hace quien lo llama). */
     const patchTrip = async (api: TripApi, patch: TripPatch): Promise<TripSaveOutcome | null> => {
       const { version, tripRetryVersion } = get();
+      const retry = tripRetryVersion !== null;
       set({ tripStatus: 'saving', tripFields: {}, tripMessage: null });
       let result: TripPatchResult;
       try {
@@ -291,7 +292,14 @@ export function createEditorStore(
       }
       switch (result.kind) {
         case 'saved':
-          set({ version: result.version, tripBase: result.trip, tripRetryVersion: null, tripStatus: 'saved', tripRevealErrors: false });
+          // Tras un 412 previo, la versión del itinerario no avanza (ver `itineraryVersionAfterPatch`); el PATCH sigue con la última conocida.
+          set({
+            version: itineraryVersionAfterPatch(version, result.version, retry),
+            tripRetryVersion: retry ? result.version : null,
+            tripBase: result.trip,
+            tripStatus: 'saved',
+            tripRevealErrors: false,
+          });
           return { kind: 'saved', trip: result.trip };
         case 'conflict': {
           let loaded: TripLoadResult;
@@ -557,11 +565,8 @@ export function createEditorStore(
         }
         set({ saveStatus: 'saving', saveMessage: null });
         let tripSaved = false;
-        let putVersion = get().version;
         for (const step of plan.steps) {
           if (step === 'trip') {
-            const before = get().version;
-            const retry = get().tripRetryVersion !== null;
             const outcome = await patchTrip(tripApi, tripPatch);
             if (outcome?.kind !== 'saved') {
               // Lo que falló: el mensaje del PATCH; el itinerario ni se intenta.
@@ -577,9 +582,8 @@ export function createEditorStore(
             // Si no se ha seguido escribiendo, el formulario pasa a lo guardado (sin espacios sobrantes).
             const { tripBase: saved, tripValues: written } = get();
             if (saved !== null && Object.keys(tripFormPatch(saved, written)).length === 0) set({ tripValues: formValues(saved) });
-            putVersion = itineraryVersionAfterPatch(get().version, before, retry);
           } else {
-            await put(api, putVersion);
+            await put(api, get().version);
             const { saveStatus: after, saveMessage } = get();
             if (tripSaved && after === 'failed') set({ saveMessage: partialFailureMessage(saveMessage) });
             return;
@@ -597,6 +601,8 @@ export function createEditorStore(
           draft,
           version: savedVersion,
           dirty: !unchanged,
+          // La versión del itinerario es ya la más reciente: el PATCH parte de ella.
+          tripRetryVersion: null,
           serverErrors: [],
           selectedStopId: stillThere ? selectedStopId : null,
           revealErrors: false,

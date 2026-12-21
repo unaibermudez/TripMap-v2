@@ -230,7 +230,8 @@ describe('saveTripDetails', () => {
     expect(patches[1]?.version).toBe('"v7"');
     patches[1]?.resolve({ kind: 'saved', trip, version: '"v8"' });
     await retry;
-    expect(store.getState()).toMatchObject({ version: '"v8"', tripRetryVersion: null, tripStatus: 'saved' });
+    // La versión del itinerario no avanza con un PATCH de reintento; el siguiente PATCH parte de la nueva.
+    expect(store.getState()).toMatchObject({ version: '"v1"', tripRetryVersion: '"v8"', tripStatus: 'saved' });
   });
 
   it('guarda los errores por campo, los mensajes y los fallos de red', async () => {
@@ -794,10 +795,30 @@ describe('saveAll', () => {
     const retry = store.getState().saveAll(itinerary.api, trips);
     const put = await vi.waitFor(() => nextPut(itinerary.puts));
     expect(patches[1]?.version).toBe('"v7"');
-    // Tras un 412 no se sabe si tocaron el itinerario: el PUT lleva la versión anterior y el servidor decide.
+    // La versión compartida ya cambió: el PUT lleva la del itinerario y el servidor da 412 para que el usuario decida.
     expect(put.version).toBe('"v1"');
     put.resolve({ kind: 'conflict' });
     await retry;
     expect(store.getState().saveStatus).toBe('conflict');
+  });
+  it('si el PATCH de un reintento va bien y el PUT falla por red, el siguiente guardado sigue con la versión del itinerario', async () => {
+    const { store, patches, trips, itinerary, reply } = setup();
+    reply({ kind: 'conflict' });
+    store.getState().setTripValue('title', 'Nuevo');
+    store.getState().updateStop('a', { name: 'X' });
+    await store.getState().saveAll(itinerary.api, trips);
+
+    reply({ kind: 'saved', trip: { ...TRIP, title: 'Nuevo' }, version: '"v8"' });
+    const retry = store.getState().saveAll(itinerary.api, trips);
+    (await vi.waitFor(() => nextPut(itinerary.puts))).resolve({ kind: 'failed', message: 'Sin red.' });
+    await retry;
+    expect(store.getState().version).toBe('"v1"');
+
+    const again = store.getState().saveAll(itinerary.api, trips);
+    await vi.waitFor(() => expect(itinerary.puts).toHaveLength(2));
+    expect(itinerary.puts[1]?.version).toBe('"v1"');
+    expect(patches).toHaveLength(2);
+    itinerary.puts[1]?.resolve({ kind: 'conflict' });
+    await again;
   });
 });
