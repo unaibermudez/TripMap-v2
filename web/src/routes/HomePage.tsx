@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
-import type { LoaderFunctionArgs } from 'react-router';
-import { Link, useLoaderData, useLocation } from 'react-router';
+import type { LoaderFunctionArgs, ShouldRevalidateFunctionArgs } from 'react-router';
+import { Link, useLoaderData, useLocation, useNavigate } from 'react-router';
 import { api } from '@/api/client';
 import { CatalogCard } from '@/components/CatalogCard';
 import { buttonClasses } from '@/lib/buttonClass';
@@ -11,6 +11,7 @@ import { Skeleton } from '@/components/Skeleton';
 import { SiteHeader } from '@/components/SiteHeader';
 import { completeSignOut, endSignOut, useAuth } from '@/lib/auth';
 import type { Catalog } from '@/lib/catalog';
+import { applyFilter, emptyFilterText, FILTERS, readFilter, writeFilter } from '@/lib/catalogFilter';
 import { catalogView, heroAction } from '@/lib/home';
 
 /** El catálogo, o `null` si no se ha podido leer: la portada sigue sirviendo, sin viajes. */
@@ -22,6 +23,14 @@ export async function loader({ request }: LoaderFunctionArgs): Promise<Catalog |
   } catch {
     return null;
   }
+}
+
+/**
+ * Leer la portada otra vez solo hace falta al llegar a ella o al salir de la sesión (el loader cierra la
+ * sesión pendiente): cambiar de filtro no vuelve a pedir el catálogo.
+ */
+export function shouldRevalidate({ currentUrl, nextUrl }: ShouldRevalidateFunctionArgs): boolean {
+  return currentUrl.pathname !== nextUrl.pathname || useAuth.getState().signingOut;
 }
 
 const STEPS = [
@@ -82,13 +91,17 @@ export function HomePage() {
   }, [signingOut]);
   const catalog = useLoaderData<Catalog | null>();
   // «Explorar» de la cabecera llega con `#catalogo`; el desplazamiento es el de esta página, no el del `body`.
-  const { hash } = useLocation();
+  const { hash, search } = useLocation();
+  const navigate = useNavigate();
+  const filter = readFilter(search);
   useEffect(() => {
     if (hash !== '') document.getElementById(hash.slice(1))?.scrollIntoView();
   }, [hash]);
   const duplicate = useDuplicate();
   const action = heroAction(catalog?.journeys[0] ?? null);
   const view = catalogView(catalog);
+  const shown = catalog === null ? null : applyFilter(catalog, filter);
+  const emptyText = view === 'ready' && shown !== null && shown.journeys.length + shown.templates.length === 0 ? emptyFilterText(filter) : null;
 
   return (
     <div className="h-full overflow-y-auto">
@@ -152,16 +165,37 @@ export function HomePage() {
           <section id="catalogo" className="scroll-mt-4 px-5 pt-10 sm:px-14" aria-label="Viajes e itinerarios">
             <h2 className="font-serif text-3xl font-medium text-title sm:text-4xl">Viajes e itinerarios</h2>
             <p className="mt-1.5 text-sm text-body sm:text-[15px]">Los hechos se recorren; los itinerarios se copian con tu fecha.</p>
+            {view === 'ready' ? (
+              <div role="group" aria-label="Filtrar por tipo" className="mt-5 flex flex-wrap gap-2">
+                {FILTERS.map(({ id, label }) => (
+                  <button
+                    key={id}
+                    type="button"
+                    aria-pressed={filter === id}
+                    // Una entrada de historial por filtro (el botón atrás deshace el cambio); `#catalogo` se conserva.
+                    onClick={() => void navigate({ search: writeFilter(search, id), hash }, { preventScrollReset: true })}
+                    className="h-9 cursor-pointer rounded-sm border border-line px-3.5 text-sm font-medium text-secondary hover:bg-white/5 hover:text-title aria-pressed:border-accent/45 aria-pressed:bg-white/7 aria-pressed:text-title"
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            ) : null}
             {view === 'empty' ? (
               <p role="status" className="mt-5 text-sm text-muted">
                 Todavía no hay viajes ni itinerarios publicados.
               </p>
             ) : null}
+            {emptyText !== null ? (
+              <p role="status" className="mt-5 text-sm text-muted">
+                {emptyText}
+              </p>
+            ) : null}
             <div className="mt-5 grid gap-5 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3">
-              {catalog?.journeys.map((entry) => (
+              {shown?.journeys.map((entry) => (
                 <CatalogCard key={entry.id} entry={entry} kind="journey" />
               ))}
-              {catalog?.templates.map((entry) => (
+              {shown?.templates.map((entry) => (
                 <CatalogCard key={entry.id} entry={entry} kind="template" onDuplicate={() => duplicate.request(entry.slug)} />
               ))}
               <NewTripCard />

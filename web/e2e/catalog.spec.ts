@@ -138,6 +138,128 @@ test.describe('la portada es el catálogo', () => {
   });
 });
 
+test.describe('filtros del catálogo', () => {
+  const todos = { journeys: [ISLANDIA], templates: TEMPLATES };
+
+  async function titles(page: Page): Promise<string[]> {
+    return page.getByRole('region', { name: 'Viajes e itinerarios' }).getByRole('article').getByRole('heading').allTextContents();
+  }
+
+  test('«Todos» es el valor por defecto y cada filtro cambia las tarjetas y la URL', async ({ page }) => {
+    await mockCatalog(page, todos);
+    await page.goto('/');
+    const group = page.getByRole('group', { name: 'Filtrar por tipo' });
+    await expect(group.getByRole('button', { name: 'Todos' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(group.getByRole('button', { name: 'Viajes hechos' })).toHaveAttribute('aria-pressed', 'false');
+    await expect.poll(() => titles(page)).toEqual(['Islandia 2026', 'Dolomitas en 5 días', 'Costa Vasca en 3 días']);
+
+    await group.getByRole('button', { name: 'Viajes hechos' }).click();
+    await expect(page).toHaveURL(/\/\?tipo=hechos$/);
+    await expect(group.getByRole('button', { name: 'Viajes hechos' })).toHaveAttribute('aria-pressed', 'true');
+    await expect.poll(() => titles(page)).toEqual(['Islandia 2026']);
+
+    await group.getByRole('button', { name: 'Itinerarios' }).click();
+    await expect(page).toHaveURL(/\/\?tipo=itinerarios$/);
+    await expect.poll(() => titles(page)).toEqual(['Dolomitas en 5 días', 'Costa Vasca en 3 días']);
+
+    await group.getByRole('button', { name: 'Todos' }).click();
+    await expect(page).toHaveURL(/\/$/);
+    await expect.poll(() => titles(page)).toHaveLength(3);
+  });
+
+  test('«Empezar un viaje» sigue en todos los filtros', async ({ page }) => {
+    await mockCatalog(page, todos);
+    for (const tipo of ['', '?tipo=hechos', '?tipo=itinerarios']) {
+      await page.goto(`/${tipo}`);
+      await expect(page.getByRole('region', { name: 'Viajes e itinerarios' }).getByRole('link', { name: /Empezar un viaje/ })).toBeVisible();
+    }
+  });
+
+  test('la URL se puede enlazar y el botón atrás deshace el cambio', async ({ page }) => {
+    await mockCatalog(page, todos);
+    await page.goto('/?tipo=itinerarios');
+    const group = page.getByRole('group', { name: 'Filtrar por tipo' });
+    await expect(group.getByRole('button', { name: 'Itinerarios' })).toHaveAttribute('aria-pressed', 'true');
+    await expect.poll(() => titles(page)).toEqual(['Dolomitas en 5 días', 'Costa Vasca en 3 días']);
+
+    await group.getByRole('button', { name: 'Viajes hechos' }).click();
+    await expect(page).toHaveURL(/tipo=hechos/);
+    await page.goBack();
+    await expect(page).toHaveURL(/tipo=itinerarios/);
+    await expect(group.getByRole('button', { name: 'Itinerarios' })).toHaveAttribute('aria-pressed', 'true');
+    await expect.poll(() => titles(page)).toHaveLength(2);
+    await page.goForward();
+    await expect.poll(() => titles(page)).toEqual(['Islandia 2026']);
+  });
+
+  test('un valor desconocido vale «Todos» y no se vuelve a pedir el catálogo al filtrar', async ({ page }) => {
+    let calls = 0;
+    await mockCatalog(page, todos);
+    await page.route('**/api/v1/public/catalog', (route) => {
+      calls += 1;
+      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(todos) });
+    });
+    await page.goto('/?tipo=raro');
+    const group = page.getByRole('group', { name: 'Filtrar por tipo' });
+    await expect(group.getByRole('button', { name: 'Todos' })).toHaveAttribute('aria-pressed', 'true');
+    await group.getByRole('button', { name: 'Itinerarios' }).click();
+    await expect(page).toHaveURL(/tipo=itinerarios/);
+    expect(calls).toBe(1);
+  });
+
+  test('conserva #catalogo al filtrar', async ({ page }) => {
+    await mockCatalog(page, todos);
+    await page.goto('/#catalogo');
+    await page.getByRole('group', { name: 'Filtrar por tipo' }).getByRole('button', { name: 'Viajes hechos' }).click();
+    await expect(page).toHaveURL(/\/\?tipo=hechos#catalogo$/);
+  });
+
+  test('se maneja con el teclado', async ({ page }) => {
+    await mockCatalog(page, todos);
+    await page.goto('/');
+    const button = page.getByRole('group', { name: 'Filtrar por tipo' }).getByRole('button', { name: 'Itinerarios' });
+    await button.focus();
+    await expect(button).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL(/tipo=itinerarios/);
+    await expect(button).toBeFocused();
+    await page.keyboard.press('Shift+Tab');
+    await page.keyboard.press('Space');
+    await expect(page).toHaveURL(/tipo=hechos/);
+  });
+
+  test('sin itinerarios o sin viajes hechos, el filtro lo dice', async ({ page }) => {
+    await mockCatalog(page, { journeys: [ISLANDIA], templates: [] });
+    await page.goto('/?tipo=itinerarios');
+    const section = page.getByRole('region', { name: 'Viajes e itinerarios' });
+    await expect(section.getByText('Todavía no hay itinerarios publicados.')).toBeVisible();
+    await expect(section.getByRole('article')).toHaveCount(0);
+    await expect(section.getByRole('link', { name: /Empezar un viaje/ })).toBeVisible();
+
+    await page.unroute('**/api/v1/**');
+    await mockCatalog(page, { journeys: [], templates: TEMPLATES });
+    await page.goto('/?tipo=hechos');
+    await expect(section.getByText('Todavía no hay viajes hechos publicados.')).toBeVisible();
+  });
+});
+
+for (const width of [360, 390]) {
+  test(`los filtros no desbordan a ${width} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await mockCatalog(page, { journeys: [ISLANDIA], templates: TEMPLATES });
+    await page.goto('/?tipo=hechos');
+    const group = page.getByRole('group', { name: 'Filtrar por tipo' });
+    await expect(group.getByRole('button')).toHaveCount(3);
+    const overflow = await page.evaluate(() => {
+      const scroller = document.querySelector('main')?.parentElement;
+      return { page: document.documentElement.scrollWidth - window.innerWidth, scroller: scroller ? scroller.scrollWidth - scroller.clientWidth : 0 };
+    });
+    expect(overflow).toEqual({ page: 0, scroller: 0 });
+    const box = await group.boundingBox();
+    expect(box && box.x + box.width <= width).toBe(true);
+  });
+}
+
 for (const width of [360, 390]) {
   test(`la portada no desborda a ${width} px y el hero usa el mapa móvil`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });

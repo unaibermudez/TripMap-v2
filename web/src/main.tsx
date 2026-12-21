@@ -12,7 +12,7 @@ import '@/styles/global.css';
 import { LoadingPage, MessagePage } from '@/components/MessagePage';
 import { initAuth, settleSignOut } from '@/lib/auth';
 import { AuthCallbackPage } from '@/routes/AuthCallbackPage';
-import { HomeFallback, HomePage, loader as homeLoader } from '@/routes/HomePage';
+import { HomeFallback, HomePage, loader as homeLoader, shouldRevalidate as homeShouldRevalidate } from '@/routes/HomePage';
 import { AccountPage } from '@/routes/AccountPage';
 import { AdminPage } from '@/routes/AdminPage';
 import { ForgotPasswordPage } from '@/routes/ForgotPasswordPage';
@@ -23,7 +23,7 @@ import { RegisterPage } from '@/routes/RegisterPage';
 import { TripsPage } from '@/routes/TripsPage';
 
 const router = createBrowserRouter([
-  { path: '/', Component: HomePage, loader: homeLoader, HydrateFallback: HomeFallback },
+  { path: '/', Component: HomePage, loader: homeLoader, shouldRevalidate: homeShouldRevalidate, HydrateFallback: HomeFallback },
   { path: '/login', element: <LoginPage />, HydrateFallback: () => null },
   { path: '/recuperar-contrasena', element: <ForgotPasswordPage />, HydrateFallback: () => null },
   { path: '/restablecer', element: <ResetPasswordPage />, HydrateFallback: () => null },
