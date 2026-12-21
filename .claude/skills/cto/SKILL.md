@@ -38,9 +38,11 @@ Unai está en el plan **Pro**: el uso es escaso. Lee los límites así:
 | 5 h 60–75 % o semana 75–90 % | Justo: solo tareas pequeñas, nada de Opus en subagentes, revisión con Sonnet |
 | 5 h ≥ 75 % o semana ≥ 90 % | No lanzas nada nuevo. Terminas e integras lo que esté en curso, si cabe, y cierras el día (paso 6) |
 
-- **Nunca dos `dev` a la vez.** Con Pro, el paralelismo solo adelanta el corte. Única
-  excepción, solo en el tramo «normal»: un `dev` y un `integrator` (que espera la CI
-  de la tarea anterior); como mucho dos agentes a la vez.
+- **Como mucho un `dev` y una integración a la vez**, nunca dos `dev` ni dos
+  integraciones. Con Pro, el paralelismo solo adelanta el corte; esta única
+  excepción (un `dev` mientras el `integrator` de la tarea anterior espera la CI)
+  solo vale en el tramo «normal». El `integrator` en modo «vigilar» (de solo lectura,
+  con `haiku`) no cuenta.
 - Si un límite corta un subagente a mitad, su trabajo queda en su rama: apúntalo
   como «en curso» en el cierre y retómalo mañana.
 - **Las ventanas se reinician a mitad del día.** Apunta el `resetsAt` de cada una
@@ -141,11 +143,15 @@ Lo grande o de seguridad va solo.
    rama se queda subida sin PR y la tarea va al cierre como bloqueada, con el motivo.
 5. **Integración con `integrator`** (`haiku`; `sonnet` si hay conflictos), también
    con `isolation: "worktree"` porque cambia de rama y hace rebase: PR, CI en
-   verde y merge con rebase. **No esperes al despliegue**: en cuanto se fusiona,
-   lanza la siguiente tarea. El integrador vigila el despliegue y la comprobación en
-   producción después; si falla, te avisa y se revierte con un PR (y no lanzas más
-   hasta resolverlo). Mientras el integrador espera la CI de una tarea, puedes
-   lanzar el `dev` de la siguiente (tramo «normal»; nunca dos `dev`).
+   verde y merge con rebase; **termina al fusionar** y no espera al despliegue (un
+   subagente devuelve un solo informe, al terminar). Al recibirlo, lanza la siguiente
+   tarea y, aparte y en segundo plano, un `integrator` con `haiku` y el encargo
+   «solo vigilar» el commit fusionado: espera el run de `deploy.yml`, comprueba
+   `/api/v1/public/catalog` en producción e informa en 3 líneas. Si el despliegue
+   falla, no lanzas más integraciones y encargas a un `integrator` el PR de revert.
+   Mientras el `integrator` espera la CI de una tarea, puedes lanzar el `dev` de la
+   siguiente (tramo «normal»): como mucho un `dev` y una integración a la vez; el
+   vigilante no cuenta.
 6. **Anota** en tu cabeza el resultado (una línea): qué, PR, desplegado o no.
 
 No le cuentes a Unai cada paso: él no quiere ver el código ni el proceso. Solo le
