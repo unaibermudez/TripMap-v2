@@ -81,42 +81,42 @@ function EditorShell({ tripId: id }: { tripId: string }) {
   if (current === null) return null;
 
   return (
-      <div className="flex h-full flex-col">
-        <SiteHeader
-          center={
-            <nav aria-label="Ruta" className="flex min-w-0 items-center gap-2 text-sm">
-              <Link to="/mis-viajes" className="hidden shrink-0 text-secondary no-underline hover:text-title md:inline">
-                Mis viajes
-              </Link>
-              <span aria-hidden="true" className="hidden text-muted md:inline">
-                <Icon name="chevron" size={14} />
+    <div className="flex h-full flex-col">
+      <SiteHeader
+        center={
+          <nav aria-label="Ruta" className="flex min-w-0 items-center gap-2 text-sm">
+            <Link to="/mis-viajes" className="hidden shrink-0 text-secondary no-underline hover:text-title md:inline">
+              Mis viajes
+            </Link>
+            <span aria-hidden="true" className="hidden text-muted md:inline">
+              <Icon name="chevron" size={14} />
+            </span>
+            <h1 className="truncate font-medium text-title">{current.title}</h1>
+            <SaveStatus />
+          </nav>
+        }
+        actions={
+          <>
+            {/* Con cambios sin guardar, LeaveGuard pregunta antes de salir. */}
+            <ButtonLink variant="ghost" size="sm" to={`/mis-viajes/${id}/ver`} aria-label="Ver en el visor">
+              <Icon name="eye" />
+              <span className="hidden md:inline">Ver</span>
+            </ButtonLink>
+            <Button size="sm" variant="secondary" type="button" aria-label={`Compartir · ${visibilityLabel(current.visibility)}`} onClick={() => setSharing(true)}>
+              <Icon name="share" />
+              <span className="hidden md:inline">
+                Compartir <span className="text-muted">· {visibilityLabel(current.visibility)}</span>
               </span>
-              <h1 className="truncate font-medium text-title">{current.title}</h1>
-              <SaveStatus />
-            </nav>
-          }
-          actions={
-            <>
-              {/* Con cambios sin guardar, LeaveGuard pregunta antes de salir. */}
-              <ButtonLink variant="ghost" size="sm" to={`/mis-viajes/${id}/ver`} aria-label="Ver en el visor">
-                <Icon name="eye" />
-                <span className="hidden md:inline">Ver</span>
-              </ButtonLink>
-              <Button size="sm" variant="secondary" type="button" aria-label={`Compartir · ${visibilityLabel(current.visibility)}`} onClick={() => setSharing(true)}>
-                <Icon name="share" />
-                <span className="hidden md:inline">
-                  Compartir <span className="text-muted">· {visibilityLabel(current.visibility)}</span>
-                </span>
-              </Button>
-              <SaveControls api={itinerary} tripApi={trips} />
-            </>
-          }
-        />
-        <SaveFeedback />
-        <LeaveGuard />
-        <ShareDialog trip={current} open={sharing} onClose={() => setSharing(false)} />
-        <EditorBody tripId={id} title={current.title} itinerary={itinerary} />
-      </div>
+            </Button>
+            <SaveControls api={itinerary} tripApi={trips} />
+          </>
+        }
+      />
+      <SaveFeedback />
+      <LeaveGuard />
+      <ShareDialog trip={current} open={sharing} onClose={() => setSharing(false)} />
+      <EditorBody tripId={id} title={current.title} itinerary={itinerary} />
+    </div>
   );
 }
 

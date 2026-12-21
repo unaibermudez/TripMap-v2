@@ -64,11 +64,13 @@ export function visibleTripErrors(
   return { ...shown, ...serverFields };
 }
 
-/** Qué versión lleva el PUT tras un PATCH que ha ido bien. */
-export function itineraryVersionAfterPatch(patched: string, before: string, patchWasRetry: boolean): string {
-  // Tras un 412 del PATCH alguien más ha guardado: no se sabe si tocó el itinerario. Con la versión
-  // anterior, si lo tocó el PUT da 412 y el usuario elige; usar la nueva lo pisaría sin avisar.
-  return patchWasRetry ? before : patched;
+/**
+ * La versión del itinerario tras un PATCH que ha ido bien. Tras un 412 del PATCH, la versión
+ * que lo aceptó incluye lo que guardó otra persona, que puede haber tocado el itinerario: no se
+ * adopta, así el siguiente PUT da 412 y el usuario decide. Sin 412 previo, la versión nueva es solo nuestra.
+ */
+export function itineraryVersionAfterPatch(current: string, patched: string, patchWasRetry: boolean): string {
+  return patchWasRetry ? current : patched;
 }
 
 /** El mensaje cuando el itinerario falla tras guardar los datos: dice qué quedó guardado y qué no. */
