@@ -24,6 +24,7 @@ Hay dos formas de trabajar, y cada una tiene sus pasos:
   que toca, hace commit, sube su rama y abre el PR, sin tocar la bitácora; la
   suite completa la pasa la CI; el PR se fusiona con rebase, con la CI en verde y
   la revisión aprobada, y la bitácora la escribe el CTO al cierre.
+  Lo demás de este fichero vale igual.
 
 ## Estructura
 

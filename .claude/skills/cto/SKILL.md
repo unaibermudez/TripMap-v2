@@ -198,10 +198,14 @@ bloqueadas seguidas:
    `../brain/REGISTRO.md`. Las decisiones de Unai del día, a `../brain/DECISIONES.md`.
    Commit y push del brain, un commit por tema (es su regla). Antes del push,
    `git pull --rebase`: el remoto del brain suele ir por delante.
-   **Bitácora de `docs/PLAN.md`**: los `dev` ya no la tocan. Encarga a un `dev` con
-   `haiku` (con worktree) que marque los slices fusionados del día con su fecha, PR
-   y desviaciones (se las pasas tú) en un solo commit `docs: …` directo a `main`
-   (solo documentación, regla del brain), con `git pull --rebase` antes del push.
+   **Bitácora de `docs/PLAN.md`**: la escribes tú, no un `dev`. Marca los slices
+   fusionados del día con su fecha, PR y desviaciones en un solo commit `docs: …`
+   directo a `main` (solo documentación, regla del brain), con `git pull --rebase`
+   antes del push.
+   **Copias de los agentes**: borra con `git worktree remove` (sin `--force`) las de
+   `.claude/worktrees/` que no tengan cambios ni commits que falten en `main`
+   (`git cherry origin/main HEAD`). Si su `web/node_modules` es un enlace, quita
+   antes solo el enlace: si no, puede vaciar el original.
 2. Si queda trabajo a medias, deja un handoff en `../brain/handoffs/AAAA-MM-DD-tripmap-v2.md`
    (menos de una página).
 3. **Lecciones del día:** si algo falló o costó más de la cuenta por una causa que
