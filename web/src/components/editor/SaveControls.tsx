@@ -5,9 +5,12 @@ import { endSignOut } from '@/lib/auth';
 import { useEditorStore, useEditorStoreApi } from '@/components/editor/EditorStoreProvider';
 import { Button } from '@/components/Button';
 import { Dialog } from '@/components/Dialog';
+import { visibleTripErrors } from '@/lib/saveAll';
 import { locatedErrors } from '@/lib/chapterErrors';
 import type { ErrorLocation } from '@/lib/editor';
+import { hasUnsaved } from '@/lib/editorStore';
 import { errorCountLabel, saveLabel, type ItineraryApi } from '@/lib/itinerarySave';
+import type { TripApi } from '@/lib/tripSave';
 
 /** Lleva la vista al formulario del primer error; la parada ya la ha abierto el store. */
 function revealError(location: ErrorLocation | null): void {
@@ -21,7 +24,7 @@ function revealError(location: ErrorLocation | null): void {
 
 /** El estado de guardado como chip de la cabecera; en móvil, un punto con el texto solo para lectores de pantalla. */
 export function SaveStatus() {
-  const dirty = useEditorStore((s) => s.dirty);
+  const dirty = useEditorStore(hasUnsaved);
   const status = useEditorStore((s) => s.saveStatus);
   const label = saveLabel(status, dirty);
   const tone = status === 'saving' || status === 'reloading' ? 'text-accent' : dirty ? 'text-warn' : 'text-ok';
@@ -42,6 +45,7 @@ export function SaveFeedback() {
   const draft = useEditorStore((s) => s.draft);
   const serverErrors = useEditorStore((s) => s.serverErrors);
   const errorCount = useMemo(() => locatedErrors(draft, serverErrors).length, [draft, serverErrors]);
+  const tripErrorCount = useEditorStore((s) => Object.keys(visibleTripErrors(s.tripValues, s.touched, s.tripRevealErrors, s.tripFields)).length);
 
   const showFirstError = () => {
     let location: ErrorLocation | null = null;
@@ -53,8 +57,9 @@ export function SaveFeedback() {
   };
 
   const invalid = status === 'invalid' && errorCount > 0;
+  const tripInvalid = status === 'invalid' && tripErrorCount > 0;
   const failed = status === 'failed' && message !== null;
-  if (!invalid && !failed) return null;
+  if (!invalid && !tripInvalid && !failed) return null;
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-hairline bg-plate px-4 py-2 sm:px-6">
       {invalid ? (
@@ -62,6 +67,7 @@ export function SaveFeedback() {
           {errorCountLabel(errorCount)}
         </button>
       ) : null}
+      {tripInvalid ? <p className="text-sm text-error">Revisa los datos del viaje: {errorCountLabel(tripErrorCount)}.</p> : null}
       {invalid && message !== null ? <p className="text-sm text-error">{message}</p> : null}
       {failed ? (
         <p role="alert" className="text-sm text-error">
@@ -73,9 +79,10 @@ export function SaveFeedback() {
 }
 
 /** El botón «Guardar» del itinerario y lo que pasa si el servidor lo rechaza por un conflicto. */
-export function SaveControls({ api }: { api: ItineraryApi }) {
+export function SaveControls({ api, tripApi }: { api: ItineraryApi; tripApi: TripApi }) {
   const store = useEditorStoreApi();
   const dirty = useEditorStore((s) => s.dirty);
+  const unsaved = useEditorStore(hasUnsaved);
   const status = useEditorStore((s) => s.saveStatus);
   const message = useEditorStore((s) => s.saveMessage);
   const tripSaving = useEditorStore((s) => s.tripStatus === 'saving');
@@ -84,8 +91,8 @@ export function SaveControls({ api }: { api: ItineraryApi }) {
 
   return (
     <>
-      <Button size="sm" variant="primary" type="button" disabled={!dirty || busy} onClick={() => void store.getState().save(api)}>
-        {status === 'failed' && dirty ? 'Reintentar' : 'Guardar'}
+      <Button size="sm" variant="primary" type="button" disabled={!unsaved || busy} onClick={() => void store.getState().saveAll(api, tripApi)}>
+        {status === 'failed' && unsaved ? 'Reintentar' : 'Guardar'}
       </Button>
       {status === 'conflict' ? (
         <Dialog
@@ -118,7 +125,7 @@ export function SaveControls({ api }: { api: ItineraryApi }) {
 
 /** Avisa antes de salir del editor con cambios sin guardar: al navegar dentro de la app y al cerrar o recargar. */
 export function LeaveGuard() {
-  const dirty = useEditorStore((s) => s.dirty);
+  const dirty = useEditorStore(hasUnsaved);
   const blocker = useBlocker(({ currentLocation, nextLocation }) => dirty && currentLocation.pathname !== nextLocation.pathname);
 
   useEffect(() => {
@@ -151,7 +158,7 @@ export function LeaveGuard() {
         </>
       }
     >
-      <p>Si sales ahora, se pierden los cambios del itinerario que no has guardado.</p>
+      <p>Si sales ahora, se pierden los cambios que no has guardado.</p>
     </Dialog>
   );
 }

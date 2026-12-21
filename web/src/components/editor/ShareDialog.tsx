@@ -26,7 +26,6 @@ interface ShareDialogProps {
   trip: TripDetails;
   open: boolean;
   onClose: () => void;
-  onTripChange: (trip: TripDetails) => void;
 }
 
 /**
@@ -34,7 +33,7 @@ interface ShareDialogProps {
  * contenido solo existe con el diálogo abierto, así que la dirección de un enlace
  * recién creado se pierde al cerrar: solo se enseña una vez.
  */
-export function ShareDialog({ trip, open, onClose, onTripChange }: ShareDialogProps) {
+export function ShareDialog({ trip, open, onClose }: ShareDialogProps) {
   return (
     <Dialog
       open={open}
@@ -47,12 +46,12 @@ export function ShareDialog({ trip, open, onClose, onTripChange }: ShareDialogPr
         </Button>
       }
     >
-      <ShareContent trip={trip} onTripChange={onTripChange} />
+      <ShareContent trip={trip} />
     </Dialog>
   );
 }
 
-function ShareContent({ trip, onTripChange }: Pick<ShareDialogProps, 'trip' | 'onTripChange'>) {
+function ShareContent({ trip }: Pick<ShareDialogProps, 'trip'>) {
   const store = useEditorStoreApi();
   const links = useMemo(() => shareLinksApi(trip.id), [trip.id]);
   const tripStatus = useEditorStore((s) => s.tripStatus);
@@ -81,7 +80,6 @@ function ShareContent({ trip, onTripChange }: Pick<ShareDialogProps, 'trip' | 'o
   async function chooseVisibility(visibility: TripVisibility): Promise<void> {
     if (visibility === trip.visibility) return;
     const outcome = await store.getState().saveTripDetails(tripApi(trip.id), { visibility });
-    if (outcome !== null) onTripChange(outcome.trip);
   }
 
   async function createLink(): Promise<void> {
@@ -91,8 +89,7 @@ function ShareContent({ trip, onTripChange }: Pick<ShareDialogProps, 'trip' | 'o
     // El enlace de un viaje privado no abre: antes de crearlo, el viaje pasa a «Por enlace».
     if (trip.visibility === 'PRIVATE') {
       const outcome = await store.getState().saveTripDetails(tripApi(trip.id), { visibility: 'LINK' });
-      if (outcome !== null) onTripChange(outcome.trip);
-      if (outcome === null || outcome.trip.visibility === 'PRIVATE') {
+        if (outcome === null || outcome.trip.visibility === 'PRIVATE') {
         setWorking(false);
         return;
       }

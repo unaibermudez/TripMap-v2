@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { tripApi } from '@/api/trip';
 import { data, isRouteErrorResponse, Link, redirect, useLoaderData, useParams, useRouteError, type LoaderFunctionArgs } from 'react-router';
 import { api } from '@/api/client';
 import { itineraryApi } from '@/api/itinerary';
@@ -62,14 +63,24 @@ export async function loader({ params, request }: LoaderFunctionArgs): Promise<L
 export function TripEditorPage() {
   const { id = '' } = useParams();
   const { trip, document, version, legs } = useLoaderData<LoadedEditor>();
-  // Lo último que se sabe del viaje en el servidor: lo cambian el formulario y el diálogo de compartir.
-  const [current, setCurrent] = useState(trip);
-  const [sharing, setSharing] = useState(false);
-  const itinerary = useMemo(() => itineraryApi(id), [id]);
 
   return (
     // La `key` remonta el store al cambiar de viaje: hay un store por viaje.
-    <EditorStoreProvider key={id} document={document} version={version} legs={legs}>
+    <EditorStoreProvider key={id} document={document} version={version} legs={legs} trip={trip}>
+      <EditorShell tripId={id} />
+    </EditorStoreProvider>
+  );
+}
+
+/** La cabecera y el cuerpo del editor; lo último que se sabe del viaje en el servidor lo guarda el store. */
+function EditorShell({ tripId: id }: { tripId: string }) {
+  const current = useEditorStore((s) => s.tripBase);
+  const [sharing, setSharing] = useState(false);
+  const itinerary = useMemo(() => itineraryApi(id), [id]);
+  const trips = useMemo(() => tripApi(id), [id]);
+  if (current === null) return null;
+
+  return (
       <div className="flex h-full flex-col">
         <SiteHeader
           center={
@@ -97,29 +108,26 @@ export function TripEditorPage() {
                   Compartir <span className="text-muted">· {visibilityLabel(current.visibility)}</span>
                 </span>
               </Button>
-              <SaveControls api={itinerary} />
+              <SaveControls api={itinerary} tripApi={trips} />
             </>
           }
         />
         <SaveFeedback />
         <LeaveGuard />
-        <ShareDialog trip={current} open={sharing} onClose={() => setSharing(false)} onTripChange={setCurrent} />
-        <EditorBody tripId={id} trip={trip} current={current} onSaved={setCurrent} itinerary={itinerary} />
+        <ShareDialog trip={current} open={sharing} onClose={() => setSharing(false)} />
+        <EditorBody tripId={id} title={current.title} itinerary={itinerary} />
       </div>
-    </EditorStoreProvider>
   );
 }
 
 interface EditorBodyProps {
   tripId: string;
-  trip: TripDetails;
-  current: TripDetails;
-  onSaved: (trip: TripDetails) => void;
+  title: string;
   itinerary: ItineraryApi;
 }
 
 /** Panel en esquema y mapa. Hasta 640 px son dos pestañas; el mapa sigue montado y con su tamaño, solo se oculta. */
-function EditorBody({ tripId, trip, current, onSaved, itinerary }: EditorBodyProps) {
+function EditorBody({ tripId, title, itinerary }: EditorBodyProps) {
   const narrow = useNarrowScreen();
   const tab = useEditorStore((s) => s.mobileTab);
   const proposalsOpen = useEditorStore((s) => s.proposals.open);
@@ -134,8 +142,8 @@ function EditorBody({ tripId, trip, current, onSaved, itinerary }: EditorBodyPro
           {...(narrow ? { role: 'tabpanel', 'aria-labelledby': 'editor-tab-list' } : {})}
           className={`thin-scroll flex flex-col gap-5 overflow-y-auto bg-basalt px-4 py-5 sm:px-5 lg:w-[28rem] lg:shrink-0 xl:w-[34rem] ${hideList ? 'max-sm:invisible max-sm:absolute max-sm:inset-0' : narrow ? 'max-sm:absolute max-sm:inset-0' : ''}`}
         >
-          <TripSummary trip={trip} current={current} onSaved={onSaved} />
-          <ChapterList tripId={tripId} title={current.title} />
+          <TripSummary />
+          <ChapterList tripId={tripId} title={title} />
         </div>
         <div
           id="editor-panel-map"

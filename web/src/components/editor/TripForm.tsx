@@ -1,68 +1,29 @@
-import { useState, type FormEvent } from 'react';
-import { tripApi } from '@/api/trip';
 import { Field, FormError } from '@/components/Field';
 import { useEditorStore, useEditorStoreApi } from '@/components/editor/EditorStoreProvider';
-import { Button } from '@/components/Button';
 import { inputClass } from '@/lib/fieldClass';
+import { TRIP_TOUCH_ID, visibleTripErrors } from '@/lib/saveAll';
 import { kindLabel, type TripKind } from '@/lib/tripList';
-import {
-  buildPatch,
-  formValues,
-  validateTripForm,
-  type TripDetails,
-  type TripFormValues,
-} from '@/lib/tripPatch';
 
-interface TripFormProps {
-  trip: TripDetails;
-  onSaved: (trip: TripDetails) => void;
-}
-
-/** Los datos del viaje se guardan aparte del itinerario: PATCH con If-Match de la versión del store. */
-export function TripForm({ trip, onSaved }: TripFormProps) {
+/**
+ * Los datos del viaje. Lo escrito vive en el store y se guarda con el «Guardar» de la
+ * cabecera junto con el itinerario; los errores salen al tocar el campo o al intentar guardar.
+ */
+export function TripForm() {
   const store = useEditorStoreApi();
-  const [saved, setSaved] = useState<TripDetails>(trip);
-  const [values, setValues] = useState<TripFormValues>(() => formValues(trip));
-  const [fields, setFields] = useState<Record<string, string>>({});
+  const values = useEditorStore((s) => s.tripValues);
+  const touched = useEditorStore((s) => s.touched);
+  const reveal = useEditorStore((s) => s.tripRevealErrors);
+  const serverFields = useEditorStore((s) => s.tripFields);
   const tripStatus = useEditorStore((s) => s.tripStatus);
   const message = useEditorStore((s) => s.tripMessage);
-  // El PATCH y el PUT del itinerario comparten versión: mientras uno guarda, el otro espera.
-  const busy = useEditorStore((s) => s.tripStatus === 'saving' || s.saveStatus === 'saving' || s.saveStatus === 'reloading');
-  const [done, setDone] = useState(false);
-
-  const set = <K extends keyof TripFormValues>(key: K, value: TripFormValues[K]) => {
-    setValues((current) => ({ ...current, [key]: value }));
-    setDone(false);
-  };
-
-  async function submit(event: FormEvent): Promise<void> {
-    event.preventDefault();
-    setDone(false);
-    const invalid = validateTripForm(values);
-    setFields(invalid);
-    if (Object.keys(invalid).length > 0) return;
-    const patch = buildPatch(saved, values);
-    if (Object.keys(patch).length === 0) {
-      setDone(true);
-      return;
-    }
-    const outcome = await store.getState().saveTripDetails(tripApi(saved.id), patch);
-    const { tripStatus, tripFields } = store.getState();
-    if (tripStatus === 'invalid') setFields(tripFields);
-    if (outcome === null) return;
-    // Con un conflicto, el formulario conserva lo escrito y se compara con la versión que hay ahora en el servidor.
-    setSaved(outcome.trip);
-    if (outcome.kind === 'saved') {
-      setValues(formValues(outcome.trip));
-      setDone(true);
-      onSaved(outcome.trip);
-    }
-  }
+  const fields = visibleTripErrors(values, touched, reveal, serverFields);
+  const { setTripValue } = store.getState();
+  const blur = (field: string) => () => store.getState().touch(TRIP_TOUCH_ID, field);
 
   return (
-    <form onSubmit={(e) => void submit(e)} className="plate flex flex-col gap-3 p-4" noValidate aria-label="Datos del viaje">
+    <form onSubmit={(e) => e.preventDefault()} className="plate flex flex-col gap-3 p-4" noValidate aria-label="Datos del viaje">
       <h2 className="font-serif text-xl text-title">Datos del viaje</h2>
-      <Field label="Título" required maxLength={200} value={values.title} onChange={(e) => set('title', e.target.value)} error={fields['title']} />
+      <Field label="Título" required maxLength={200} value={values.title} onChange={(e) => setTripValue('title', e.target.value)} onBlur={blur('title')} error={fields['title']} />
       <div className="flex flex-col gap-1.5">
         <label htmlFor="trip-description" className="text-sm text-secondary-strong">
           Descripción
@@ -73,7 +34,8 @@ export function TripForm({ trip, onSaved }: TripFormProps) {
           rows={3}
           maxLength={2000}
           value={values.description}
-          onChange={(e) => set('description', e.target.value)}
+          onChange={(e) => setTripValue('description', e.target.value)}
+          onBlur={blur('description')}
           aria-invalid={fields['description'] === undefined ? undefined : true}
           aria-describedby={fields['description'] === undefined ? undefined : 'trip-description-error'}
         />
@@ -84,12 +46,12 @@ export function TripForm({ trip, onSaved }: TripFormProps) {
       <div className="flex flex-wrap gap-4">
         <label className="flex flex-col gap-1.5 text-sm text-secondary-strong">
           Tipo
-          <select className={inputClass} value={values.kind} onChange={(e) => set('kind', e.target.value as TripKind)}>
+          <select className={inputClass} value={values.kind} onChange={(e) => setTripValue('kind', e.target.value as TripKind)}>
             <option value="JOURNEY">{kindLabel('JOURNEY')}</option>
             <option value="TEMPLATE">{kindLabel('TEMPLATE')}</option>
           </select>
         </label>
-        <Field label="Fecha de inicio (opcional)" type="date" value={values.startDate} onChange={(e) => set('startDate', e.target.value)} error={fields['startDate']} />
+        <Field label="Fecha de inicio (opcional)" type="date" value={values.startDate} onChange={(e) => setTripValue('startDate', e.target.value)} onBlur={blur('startDate')} error={fields['startDate']} />
       </div>
       <FormError message={tripStatus === 'invalid' || tripStatus === 'failed' || tripStatus === 'unverified' ? message : null} />
       {tripStatus === 'conflict' ? (
@@ -97,16 +59,11 @@ export function TripForm({ trip, onSaved }: TripFormProps) {
           Alguien ha cambiado el viaje. Se ha leído su versión actual; revisa tus cambios y vuelve a guardar. El itinerario no se toca.
         </p>
       ) : null}
-      {done ? (
-        <p role="status" className="text-sm text-secondary">
-          Datos guardados.
-        </p>
-      ) : null}
-      <div>
-        <Button variant="secondary" type="submit" disabled={busy}>
-          {tripStatus === 'conflict' ? 'Reintentar guardar datos del viaje' : 'Guardar datos del viaje'}
-        </Button>
-      </div>
     </form>
   );
+}
+
+/** Los campos del formulario que ahora mismo enseñan un error: si hay alguno, el formulario no puede quedarse plegado. */
+export function useTripErrorsShown(): boolean {
+  return useEditorStore((s) => Object.keys(visibleTripErrors(s.tripValues, s.touched, s.tripRevealErrors, s.tripFields)).length > 0);
 }

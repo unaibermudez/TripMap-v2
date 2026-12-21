@@ -43,7 +43,15 @@ import {
   type ProposalsApi,
   type StopProposalBatch,
 } from '@/lib/stopProposals';
-import type { TripPatch } from '@/lib/tripPatch';
+import { formValues, validateTripForm, type TripDetails, type TripFormValues, type TripPatch } from '@/lib/tripPatch';
+import {
+  isTripDirty,
+  itineraryVersionAfterPatch,
+  partialFailureMessage,
+  planSave,
+  tripFormPatch,
+  TRIP_TOUCH_ID,
+} from '@/lib/saveAll';
 import type { TripApi, TripLoadResult, TripPatchResult, TripSaveOutcome, TripSaveStatus } from '@/lib/tripSave';
 
 /**
@@ -71,6 +79,19 @@ export interface EditorState {
   tripMessage: string | null;
   /** Versión leída tras un 412 del PATCH: solo vale para reintentarlo, el itinerario sigue con la suya. */
   tripRetryVersion: string | null;
+  /** Los datos del viaje tal como están en el servidor; `null` si el editor se abre sin ellos (pruebas). */
+  tripBase: TripDetails | null;
+  /** Lo escrito en el formulario de datos del viaje; se guarda con el mismo «Guardar» que el itinerario. */
+  tripValues: TripFormValues;
+  /** Tras un intento de guardar fallido por validación se enseñan todos los errores del formulario. */
+  tripRevealErrors: boolean;
+  setTripValue: <K extends keyof TripFormValues>(key: K, value: TripFormValues[K]) => void;
+  /**
+   * Guarda lo que haya cambiado: los datos del viaje (PATCH) y el itinerario (PUT), en ese
+   * orden y con la versión que devuelve el primero para el segundo. Si el primero falla no
+   * se lanza el segundo; con errores de validación no se guarda nada.
+   */
+  saveAll: (api: ItineraryApi, trip: TripApi) => Promise<void>;
   /** Pestaña visible en móvil (< 640 px); en pantallas mayores se ven las dos. */
   mobileTab: EditorTab;
   setMobileTab: (tab: EditorTab) => void;
@@ -170,7 +191,14 @@ const NO_PROPOSALS: ProposalsState = {
   conflict: false,
 };
 
+const EMPTY_TRIP = { title: '', description: null, kind: 'JOURNEY', visibility: 'PRIVATE', startDate: null } as const;
+
 export type EditorStore = StoreApi<EditorState>;
+
+/** Hay cambios sin guardar, del itinerario o de los datos del viaje. */
+export function hasUnsaved(state: Pick<EditorState, 'dirty' | 'tripBase' | 'tripValues'>): boolean {
+  return state.dirty || isTripDirty(state.tripBase, state.tripValues);
+}
 
 /** El tramo por carretera de una parada, solo mientras el borrador sea lo que se leyó del servidor: si no, estaría desfasado. */
 export function legOf(state: Pick<EditorState, 'dirty' | 'version' | 'legs'>, stopId: string): Leg | undefined {
@@ -189,6 +217,7 @@ export function createEditorStore(
   version: string,
   newId: IdGenerator = randomId,
   legs: Readonly<Record<string, Leg>> = {},
+  trip: TripDetails | null = null,
 ): EditorStore {
   return createStore<EditorState>()((set, get) => {
     /**
@@ -250,6 +279,46 @@ export function createEditorStore(
       }
     };
 
+    /** El PATCH de los datos del viaje, sin comprobar si hay otro guardado en curso (lo hace quien lo llama). */
+    const patchTrip = async (api: TripApi, patch: TripPatch): Promise<TripSaveOutcome | null> => {
+      const { version, tripRetryVersion } = get();
+      set({ tripStatus: 'saving', tripFields: {}, tripMessage: null });
+      let result: TripPatchResult;
+      try {
+        result = await api.patch(patch, tripRetryVersion ?? version);
+      } catch {
+        result = { kind: 'failed', message: NETWORK_ERROR };
+      }
+      switch (result.kind) {
+        case 'saved':
+          set({ version: result.version, tripBase: result.trip, tripRetryVersion: null, tripStatus: 'saved', tripRevealErrors: false });
+          return { kind: 'saved', trip: result.trip };
+        case 'conflict': {
+          let loaded: TripLoadResult;
+          try {
+            loaded = await api.load();
+          } catch {
+            loaded = { kind: 'failed', message: NETWORK_ERROR };
+          }
+          if (loaded.kind === 'failed') {
+            set({ tripStatus: 'failed', tripMessage: loaded.message });
+            return null;
+          }
+          set({ tripStatus: 'conflict', tripRetryVersion: loaded.version, tripBase: loaded.trip });
+          return { kind: 'conflict', trip: loaded.trip };
+        }
+        case 'invalid':
+          set({ tripStatus: 'invalid', tripFields: result.fields, tripMessage: result.message });
+          return null;
+        case 'unverified':
+          set({ tripStatus: 'unverified', tripMessage: 'Verifica tu correo para publicar.' });
+          return null;
+        case 'failed':
+          set({ tripStatus: 'failed', tripMessage: result.message });
+          return null;
+      }
+    };
+
     const setProposals = (patch: Partial<ProposalsState>) => set({ proposals: { ...get().proposals, ...patch } });
 
     const applyBatch = (batch: StopProposalBatch) =>
@@ -287,6 +356,9 @@ export function createEditorStore(
       tripFields: {},
       tripMessage: null,
       tripRetryVersion: null,
+      tripBase: trip,
+      tripValues: formValues(trip ?? EMPTY_TRIP),
+      tripRevealErrors: false,
       mobileTab: 'list',
       proposals: NO_PROPOSALS,
       placing: false,
@@ -456,43 +528,64 @@ export function createEditorStore(
       },
 
       saveTripDetails: async (api, patch) => {
-        const { saveStatus, tripStatus, version, tripRetryVersion } = get();
-        if (tripStatus === 'saving' || saveStatus === 'saving' || saveStatus === 'reloading' || get().proposals.busyId !== null) return null;
-        set({ tripStatus: 'saving', tripFields: {}, tripMessage: null });
-        let result: TripPatchResult;
-        try {
-          result = await api.patch(patch, tripRetryVersion ?? version);
-        } catch {
-          result = { kind: 'failed', message: NETWORK_ERROR };
+        const { saveStatus, tripStatus, proposals } = get();
+        if (tripStatus === 'saving' || saveStatus === 'saving' || saveStatus === 'reloading' || proposals.busyId !== null) return null;
+        return patchTrip(api, patch);
+      },
+
+      setTripValue: (key, value) => {
+        const { tripValues, tripFields } = get();
+        const { [key]: _cleared, ...fields } = tripFields;
+        set({ tripValues: { ...tripValues, [key]: value }, tripFields: fields });
+        get().touch(TRIP_TOUCH_ID, key);
+      },
+
+      saveAll: async (api, tripApi) => {
+        const { saveStatus, tripStatus, proposals, tripBase, tripValues, dirty, draft } = get();
+        if (tripStatus === 'saving' || saveStatus === 'saving' || saveStatus === 'reloading' || proposals.busyId !== null) return;
+        const tripPatch = tripBase === null ? {} : tripFormPatch(tripBase, tripValues);
+        const plan = planSave({
+          tripPatch,
+          tripErrors: validateTripForm(tripValues),
+          itineraryDirty: dirty,
+          itineraryErrorCount: validateDraft(draft).length,
+        });
+        if (plan.kind === 'nothing') return;
+        if (plan.kind === 'invalid') {
+          set({ saveStatus: 'invalid', saveMessage: null, revealErrors: true, tripRevealErrors: true });
+          return;
         }
-        switch (result.kind) {
-          case 'saved':
-            set({ version: result.version, tripRetryVersion: null, tripStatus: 'saved' });
-            return { kind: 'saved', trip: result.trip };
-          case 'conflict': {
-            let loaded: TripLoadResult;
-            try {
-              loaded = await api.load();
-            } catch {
-              loaded = { kind: 'failed', message: NETWORK_ERROR };
+        set({ saveStatus: 'saving', saveMessage: null });
+        let tripSaved = false;
+        let putVersion = get().version;
+        for (const step of plan.steps) {
+          if (step === 'trip') {
+            const before = get().version;
+            const retry = get().tripRetryVersion !== null;
+            const outcome = await patchTrip(tripApi, tripPatch);
+            if (outcome?.kind !== 'saved') {
+              // Lo que falló: el mensaje del PATCH; el itinerario ni se intenta.
+              const { tripStatus: failed, tripMessage } = get();
+              const message =
+                failed === 'conflict'
+                  ? 'Alguien ha cambiado el viaje. Se ha leído su versión actual; revisa los datos y vuelve a guardar. El itinerario no se ha guardado.'
+                  : `No se han guardado los datos del viaje. ${tripMessage ?? 'Revisa los campos marcados.'} El itinerario no se ha guardado.`;
+              set({ saveStatus: 'failed', saveMessage: message });
+              return;
             }
-            if (loaded.kind === 'failed') {
-              set({ tripStatus: 'failed', tripMessage: loaded.message });
-              return null;
-            }
-            set({ tripStatus: 'conflict', tripRetryVersion: loaded.version });
-            return { kind: 'conflict', trip: loaded.trip };
+            tripSaved = true;
+            // Si no se ha seguido escribiendo, el formulario pasa a lo guardado (sin espacios sobrantes).
+            const { tripBase: saved, tripValues: written } = get();
+            if (saved !== null && Object.keys(tripFormPatch(saved, written)).length === 0) set({ tripValues: formValues(saved) });
+            putVersion = itineraryVersionAfterPatch(get().version, before, retry);
+          } else {
+            await put(api, putVersion);
+            const { saveStatus: after, saveMessage } = get();
+            if (tripSaved && after === 'failed') set({ saveMessage: partialFailureMessage(saveMessage) });
+            return;
           }
-          case 'invalid':
-            set({ tripStatus: 'invalid', tripFields: result.fields, tripMessage: result.message });
-            return null;
-          case 'unverified':
-            set({ tripStatus: 'unverified', tripMessage: 'Verifica tu correo para publicar.' });
-            return null;
-          case 'failed':
-            set({ tripStatus: 'failed', tripMessage: result.message });
-            return null;
         }
+        set({ saveStatus: 'saved', tripRevealErrors: false });
       },
 
       markSaved: (saved, savedVersion, sent) => {

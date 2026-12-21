@@ -48,10 +48,15 @@ interface Server {
   /** Qué responde cada PUT, en orden; cuando se acaba, `ok`. */
   replies: PutReply[];
   logouts: number;
+  /** Los PATCH de datos del viaje, con su `If-Match`. */
+  patches: { ifMatch: string | undefined; body: Record<string, unknown> }[];
+  /** Los métodos de las peticiones de guardado, en orden. */
+  saveCalls: string[];
 }
 
 async function mockApi(page: Page, replies: PutReply[] = [], canEdit = true, initial: { chapters: unknown[] } = ITINERARY): Promise<Server> {
-  const server: Server = { version: 1, puts: [], replies, logouts: 0 };
+  const server: Server = { version: 1, puts: [], replies, logouts: 0, patches: [], saveCalls: [] };
+  let trip: Record<string, unknown> = { ...TRIP };
   let document = structuredClone(initial) as typeof ITINERARY;
   const json = (route: Route, status: number, body: unknown, headers: Record<string, string> = {}) =>
     route.fulfill({ status, contentType: status < 400 ? 'application/json' : 'application/problem+json', body: JSON.stringify(body), headers });
@@ -67,7 +72,17 @@ async function mockApi(page: Page, replies: PutReply[] = [], canEdit = true, ini
       return route.fulfill({ status: 204 });
     }
     if (path === '/me') return json(route, 200, { id: 'u1', email: 'ana@example.com', emailVerified: true, roles: ['USER'] });
-    if (path === '/trips/t1' && method === 'GET') return json(route, 200, { ...TRIP, canEdit, version: server.version }, { ETag: `"${server.version}"` });
+    if (path === '/trips/t1' && method === 'GET') return json(route, 200, { ...trip, canEdit, version: server.version }, { ETag: `"${server.version}"` });
+    if (path === '/trips/t1' && method === 'PATCH') {
+      const body = request.postDataJSON() as Record<string, unknown>;
+      server.patches.push({ ifMatch: request.headers()['if-match'], body });
+      server.saveCalls.push('PATCH');
+      // Como la API: con otra versión, 412; si no, se aplica y sube la versión compartida.
+      if (request.headers()['if-match'] !== `"${server.version}"`) return json(route, 412, { status: 412, title: 'Precondition Failed' });
+      server.version += 1;
+      trip = { ...trip, ...body };
+      return json(route, 200, { ...trip, version: server.version }, { ETag: `"${server.version}"` });
+    }
     if (path === '/trips/t1/geometry') {
       const feature = (stopId: string, extra: object) => ({
         type: 'Feature',
@@ -87,6 +102,7 @@ async function mockApi(page: Page, replies: PutReply[] = [], canEdit = true, ini
     if (path === '/trips/t1/itinerary' && method === 'PUT') {
       const body = request.postDataJSON() as typeof ITINERARY;
       server.puts.push({ ifMatch: request.headers()['if-match'], body });
+      server.saveCalls.push('PUT');
       const reply = server.replies.shift() ?? 'ok';
       if (reply === 'conflict') {
         // Otra pestaña ha guardado entretanto.
@@ -396,14 +412,67 @@ test.describe('el panel en esquema', () => {
     expect(sent?.arrivalMode ?? null).toBeNull();
   });
 
-  test('«Guardar datos del viaje» sigue en su formulario, plegado hasta pulsar «Datos del viaje»', async ({ page }) => {
+  test('el formulario de datos va plegado y ya no tiene botón propio de guardar', async ({ page }) => {
     await mockApi(page);
     await page.goto('/mis-viajes/t1/editar');
     const toggle = page.getByRole('button', { name: 'Datos del viaje' });
     await expect(toggle).toHaveAttribute('aria-expanded', 'false');
-    await expect(page.getByRole('button', { name: 'Guardar datos del viaje' })).toBeHidden();
     await toggle.click();
-    await expect(page.getByRole('button', { name: 'Guardar datos del viaje' })).toBeVisible();
+    await expect(page.getByRole('textbox', { name: 'Título', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: /Guardar datos del viaje/ })).toHaveCount(0);
+  });
+
+  test('un solo «Guardar» envía el PATCH y luego el PUT con la versión nueva', async ({ page }) => {
+    const server = await mockApi(page);
+    await page.goto('/mis-viajes/t1/editar');
+    const save = page.getByRole('banner').getByRole('button', { name: 'Guardar', exact: true });
+    await expect(save).toBeDisabled();
+    await page.getByRole('button', { name: 'Datos del viaje' }).click();
+    await page.getByRole('textbox', { name: 'Título', exact: true }).fill('Islandia en agosto');
+    await expect(page.getByText('Cambios sin guardar')).toBeVisible();
+    await renameStop(page, 'Vík', 'Vik del sur');
+    await save.click();
+    await expect(page.getByText('Guardado', { exact: true })).toBeVisible();
+    await expect(save).toBeDisabled();
+    expect(server.saveCalls).toEqual(['PATCH', 'PUT']);
+    expect(server.patches).toEqual([{ ifMatch: '"1"', body: { title: 'Islandia en agosto' } }]);
+    // El PUT lleva la versión que devolvió el PATCH: sin 412 falso.
+    expect(server.puts.map((put) => put.ifMatch)).toEqual(['"2"']);
+    expect(server.puts[0]?.body.chapters[1]?.stops[0]?.name).toBe('Vik del sur');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Islandia en agosto');
+  });
+
+  test('con solo datos cambiados no se envía el PUT', async ({ page }) => {
+    const server = await mockApi(page);
+    await page.goto('/mis-viajes/t1/editar');
+    await page.getByRole('button', { name: 'Datos del viaje' }).click();
+    await page.getByRole('textbox', { name: 'Título', exact: true }).fill('Otro título');
+    await page.getByRole('banner').getByRole('button', { name: 'Guardar', exact: true }).click();
+    await expect(page.getByText('Guardado', { exact: true })).toBeVisible();
+    expect(server.saveCalls).toEqual(['PATCH']);
+  });
+
+  test('un título vacío no guarda nada, ni el itinerario, y enseña el error', async ({ page }) => {
+    const server = await mockApi(page);
+    await page.goto('/mis-viajes/t1/editar');
+    await renameStop(page, 'Vík', 'Vik del sur');
+    await page.getByRole('button', { name: 'Datos del viaje' }).click();
+    const title = page.getByRole('form', { name: 'Datos del viaje' }).getByRole('textbox', { name: 'Título', exact: true });
+    await title.fill('');
+    await title.blur();
+    await expect(page.getByText('El título es obligatorio.')).toBeVisible();
+    await page.getByRole('banner').getByRole('button', { name: 'Guardar', exact: true }).click();
+    await expect(page.getByText('Revisa los datos del viaje')).toBeVisible();
+    expect(server.saveCalls).toEqual([]);
+  });
+
+  test('salir con solo los datos cambiados también pide confirmación', async ({ page }) => {
+    await mockApi(page);
+    await page.goto('/mis-viajes/t1/editar');
+    await page.getByRole('button', { name: 'Datos del viaje' }).click();
+    await page.getByRole('textbox', { name: 'Título', exact: true }).fill('Otro título');
+    await page.getByRole('link', { name: 'Mis viajes' }).click();
+    await expect(page.getByRole('alertdialog', { name: 'Tienes cambios sin guardar' })).toBeVisible();
   });
 
   test('un viaje sin capítulos enseña los tres pasos y un solo primario que añade el primero', async ({ page }) => {
