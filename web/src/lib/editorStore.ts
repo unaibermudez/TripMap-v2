@@ -487,7 +487,7 @@ export function createEditorStore(
             set({ tripStatus: 'invalid', tripFields: result.fields, tripMessage: result.message });
             return null;
           case 'unverified':
-            set({ tripStatus: 'unverified', tripMessage: 'Verifica tu email para publicar.' });
+            set({ tripStatus: 'unverified', tripMessage: 'Verifica tu correo para publicar.' });
             return null;
           case 'failed':
             set({ tripStatus: 'failed', tripMessage: result.message });

@@ -28,7 +28,7 @@ function Details({ email, verified }: { email: string; verified: boolean }) {
         Datos de la cuenta
       </h2>
       <dl className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-6 gap-y-2">
-        <dt className="text-sm text-muted">Email</dt>
+        <dt className="text-sm text-muted">Correo</dt>
         <dd className="flex min-w-0 flex-wrap items-center gap-2 text-title">
           <span className="min-w-0 break-all">{email}</span>
           {verified ? <Chip tone="ok">Verificado</Chip> : <Chip tone="warn">Sin verificar</Chip>}
@@ -96,7 +96,7 @@ function Delete({ email }: { email: string }) {
         Se borran tu cuenta, todos tus viajes, los enlaces que hayas compartido y tus fotos. No se puede deshacer. Si quieres conservar algo, descarga antes tus datos.
       </p>
       <form onSubmit={(e) => void submit(e)} className="flex flex-col gap-3" noValidate aria-label="Borrar la cuenta">
-        <Field label={`Escribe tu email (${email}) para confirmar`} type="email" autoComplete="off" value={typed} onChange={(e) => setTyped(e.target.value)} />
+        <Field label={`Escribe tu correo (${email}) para confirmar`} type="email" autoComplete="off" value={typed} onChange={(e) => setTyped(e.target.value)} />
         <Field label="Contraseña (si tu cuenta tiene una)" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
         <FormError message={error} />
         <div>

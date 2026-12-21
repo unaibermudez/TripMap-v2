@@ -159,7 +159,7 @@ function Users({ selfId, onError, onConfirm }: { selfId: string; onError: (messa
       </h2>
       {users === null ? <SkeletonList label="Cargando…" rows={2} /> : null}
       {users !== null ? (
-        <DataTable labelledBy="users-title" columns={['Email', 'Rol', 'Verificada', 'Estado', 'Alta']}>
+        <DataTable labelledBy="users-title" columns={['Correo', 'Rol', 'Verificada', 'Estado', 'Alta']}>
           {users.map((user) => (
             <tr key={user.id}>
               <th scope="row" className={`${TD} max-w-[18rem] text-left font-medium break-all text-title`}>

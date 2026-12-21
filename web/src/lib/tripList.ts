@@ -1,4 +1,4 @@
-const KINDS = { JOURNEY: 'Viaje', TEMPLATE: 'Plantilla' } as const;
+const KINDS = { JOURNEY: 'Viaje', TEMPLATE: 'Itinerario' } as const;
 const VISIBILITIES = { PRIVATE: 'Privado', LINK: 'Con enlace', PUBLIC: 'Público' } as const;
 
 export type TripKind = keyof typeof KINDS;

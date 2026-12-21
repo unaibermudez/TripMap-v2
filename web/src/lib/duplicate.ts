@@ -10,7 +10,7 @@ interface ScheduleChapter {
 
 export interface ChapterSchedule {
   title: string;
-  /** «días 1 a 2» o «día 3»: lo que dice la plantilla, sin fechas. */
+  /** «días 1 a 2» o «día 3»: lo que dice el itinerario, sin fechas. */
   days: string;
   /** Las fechas que salen con el día 1 elegido: «12–13 jun 2027». */
   dates: string;

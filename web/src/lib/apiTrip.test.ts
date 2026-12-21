@@ -57,8 +57,8 @@ describe('tripFromItinerary', () => {
     expect(tripFromItinerary({ title: 'Nuevo', description: null, startDate: null }, { chapters: [] }, noRoads)).toBeNull();
   });
 
-  it('una plantilla sin fecha de inicio no la lleva', () => {
-    const loaded = tripFromItinerary({ title: 'Plantilla', description: null, startDate: null }, islandiaTripView.itinerary, noRoads);
+  it('un itinerario sin fecha de inicio no la lleva', () => {
+    const loaded = tripFromItinerary({ title: 'Itinerario', description: null, startDate: null }, islandiaTripView.itinerary, noRoads);
     expect(loaded?.trip.startDate).toBeUndefined();
   });
 });

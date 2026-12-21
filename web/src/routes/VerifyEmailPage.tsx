@@ -58,17 +58,17 @@ export function VerifyEmailPage() {
 
   if (phase === 'checking') {
     return (
-      <AuthShell title="Verificar el email">
+      <AuthShell title="Verificar el correo">
         <p role="status" className="text-body">
-          Confirmando tu email…
+          Confirmando tu correo…
         </p>
       </AuthShell>
     );
   }
   if (phase === 'verified') {
     return (
-      <AuthShell title="Email verificado">
-        <Notice tone="ok" title={`Listo, ${user?.email ?? 'tu email'} está confirmado`}>
+      <AuthShell title="Correo verificado">
+        <Notice tone="ok" title={`Listo, ${user?.email ?? 'tu correo'} está confirmado`}>
           Ya puedes publicar viajes y subir fotos.
         </Notice>
         <ButtonLink variant="primary" size="lg" to="/mis-viajes">
@@ -79,9 +79,9 @@ export function VerifyEmailPage() {
   }
   if (phase === 'needs-session') {
     return (
-      <AuthShell title="Entra para confirmar tu email">
+      <AuthShell title="Entra para confirmar tu correo">
         <Notice tone="warn" title="Falta tu sesión">
-          Por seguridad, el email solo se confirma desde una sesión de la cuenta a la que llegó el correo. Entra con ella y lo confirmamos al momento.
+          Por seguridad, el correo solo se confirma desde una sesión de la cuenta a la que llegó el correo. Entra con ella y lo confirmamos al momento.
         </Notice>
         <Button variant="primary" size="lg" type="button" onClick={() => void enter()}>
           Entrar
@@ -105,7 +105,7 @@ export function VerifyEmailPage() {
         ) : (
           <Notice tone="warn" title="Caducó o ya se usó">
             {signedIn
-              ? 'Los enlaces para confirmar el email duran 48 horas y solo sirven una vez.'
+              ? 'Los enlaces para confirmar el correo duran 48 horas y solo sirven una vez.'
               : 'Entra en tu cuenta para pedir otro correo de confirmación.'}
           </Notice>
         )}
@@ -120,8 +120,8 @@ export function VerifyEmailPage() {
     );
   }
   return (
-    <AuthShell title="Verificar el email">
-      <Notice tone="warn" title={phase === 'limited' ? 'Demasiados intentos' : 'No se ha podido confirmar el email'}>
+    <AuthShell title="Verificar el correo">
+      <Notice tone="warn" title={phase === 'limited' ? 'Demasiados intentos' : 'No se ha podido confirmar el correo'}>
         {phase === 'limited' ? 'Espera un rato y vuelve a intentarlo.' : 'Inténtalo de nuevo en un momento.'}
       </Notice>
       <Button variant="primary" size="lg" type="button" onClick={() => token !== null && void run(token)}>

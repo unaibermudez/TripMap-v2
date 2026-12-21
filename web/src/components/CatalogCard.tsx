@@ -11,7 +11,7 @@ export function CatalogCard({ entry, kind, onDuplicate }: { entry: CatalogEntry;
       <Link to={`/t/${entry.slug}`} tabIndex={-1} aria-hidden="true" className="relative block aspect-[16/10] overflow-hidden bg-raised">
         <CatalogCover trace={entry.trace} kind={kind} cover={entryCover(entry)} />
         <span className="absolute top-3 left-3 rounded-sm bg-basalt/70">
-          <Chip tone={kind === 'journey' ? 'accent' : 'warn'}>{kind === 'journey' ? 'Hecho' : 'Itinerario'}</Chip>
+          <Chip tone={kind === 'journey' ? 'accent' : 'warn'}>{kind === 'journey' ? 'Viaje hecho' : 'Itinerario'}</Chip>
         </span>
       </Link>
       <div className="flex flex-1 flex-col gap-2 px-[18px] pt-4 pb-[18px]">

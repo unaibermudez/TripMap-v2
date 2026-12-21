@@ -58,7 +58,7 @@ class AccountService {
     void delete(UUID userId, String email, String password) {
         AppUser user = require(userId);
         if (email == null || !user.getEmail().equalsIgnoreCase(email.strip())) {
-            throw forbidden("El email no coincide con el de la cuenta.");
+            throw forbidden("El correo no coincide con el de la cuenta.");
         }
         if (user.getPasswordHash() != null
                 && (password == null || !encoder.matches(password, user.getPasswordHash()))) {

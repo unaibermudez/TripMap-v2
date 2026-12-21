@@ -1,7 +1,7 @@
 import { test as base, expect, type Page } from '@playwright/test';
 import { islandiaTripGeometry, islandiaTripView } from '../src/fixtures/islandiaApi';
 
-/** La plantilla del catálogo: el itinerario de Islandia sin fecha de inicio, como un `TEMPLATE`. */
+/** El itinerario del catálogo: el itinerario de Islandia sin fecha de inicio, como un `TEMPLATE`. */
 const template = structuredClone(islandiaTripView);
 template.id = 'tpl-1';
 template.slug = 'dolomitas-5-dias';
@@ -66,7 +66,7 @@ const test = base.extend<{ consoleErrors: string[] }>({
   ],
 });
 
-test.describe('duplicar una plantilla', () => {
+test.describe('duplicar un itinerario', () => {
   test('desde el catálogo: elige la fecha, ve las fechas de cada capítulo y crea el viaje', async ({ page }) => {
     const server = await mockApi(page, true);
     await page.goto('/');
@@ -112,7 +112,7 @@ test.describe('duplicar una plantilla', () => {
     await expect(page).toHaveURL(/\/$/);
   });
 
-  test('en el visor de la plantilla hay un «Duplicar» que abre el mismo diálogo', async ({ page, isMobile }) => {
+  test('en el visor de el itinerario hay un «Duplicar» que abre el mismo diálogo', async ({ page, isMobile }) => {
     test.skip(isMobile, 'El visor se prueba en escritorio.');
     await mockApi(page, true);
     await page.goto('/t/dolomitas-5-dias');

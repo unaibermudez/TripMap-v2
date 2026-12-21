@@ -57,7 +57,7 @@ export function RegisterPage() {
       ) : (
         <form onSubmit={(e) => void submit(e)} className="flex flex-col gap-3" noValidate>
           <Field
-            label="Email"
+            label="Correo"
             type="email"
             autoComplete="email"
             required

@@ -55,15 +55,16 @@ export function LoginPage() {
     setBusy(false);
     setError(
       result.status === 401 || result.status === 400
-        ? 'Email o contraseña incorrectos.'
+        ? 'Correo o contraseña incorrectos.'
         : problemMessage(parseProblem(result.body), 'No se ha podido entrar. Inténtalo de nuevo.'),
     );
   }
 
   return (
     <AuthShell title="Entrar">
+      <p className="-mt-2 text-body">Sigue donde lo dejaste.</p>
       {confirming ? (
-        <Notice tone="info" title="Entra para confirmar tu email">
+        <Notice tone="info" title="Entra para confirmar tu correo">
           Al entrar lo confirmamos con el mismo enlace.
         </Notice>
       ) : null}
@@ -71,7 +72,7 @@ export function LoginPage() {
         <>
           {/* Navegación completa: el flujo OIDC redirige entre dominios y termina en /auth/callback. */}
           <a href="/oauth2/authorization/google" className={buttonClasses('secondary', 'lg')}>
-            Entrar con Google
+            Continuar con Google
           </a>
           <div className="flex items-center gap-3 text-sm text-muted" aria-hidden="true">
             <span className="h-px flex-1 bg-hairline" />o con tu correo<span className="h-px flex-1 bg-hairline" />
@@ -79,7 +80,7 @@ export function LoginPage() {
         </>
       ) : null}
       <form onSubmit={(e) => void submit(e)} className="flex flex-col gap-3" noValidate>
-        <Field label="Email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+        <Field label="Correo" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
         <Field
           label="Contraseña"
           type="password"

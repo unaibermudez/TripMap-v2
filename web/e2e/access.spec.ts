@@ -47,12 +47,12 @@ test.describe('escritorio', () => {
     await mockAnonymous(page);
     await page.goto('/login');
 
-    const google = page.getByRole('link', { name: 'Entrar con Google' });
+    const google = page.getByRole('link', { name: 'Continuar con Google' });
     await expect(google).toBeVisible();
     const submit = page.getByRole('button', { name: 'Entrar', exact: true });
     expect((await google.boundingBox())!.y).toBeLessThan((await submit.boundingBox())!.y);
     expect((await submit.boundingBox())!.height).toBe(48);
-    expect((await page.getByLabel('Email').boundingBox())!.height).toBe(44);
+    expect((await page.getByLabel('Correo').boundingBox())!.height).toBe(44);
   });
 });
 

@@ -97,10 +97,10 @@ test('«¿Olvidaste la contraseña?» lleva a pedir el enlace y la confirmación
   await expect(page).toHaveURL(/\/recuperar-contrasena$/);
   // Sin esperar al cambio de página, el campo de /login (aún montado) recibiría el texto.
   await expect(page.getByRole('heading', { name: 'Recuperar la contraseña' })).toBeVisible();
-  await page.getByLabel('Email').fill('ana@example.com');
+  await page.getByLabel('Correo').fill('ana@example.com');
   await page.getByRole('button', { name: 'Enviar enlace' }).click();
   await expect(page.getByRole('heading', { name: 'Revisa tu correo' })).toBeVisible();
-  await expect(page.getByRole('status')).toContainText('Si hay una cuenta con ese email');
+  await expect(page.getByRole('status')).toContainText('Si hay una cuenta con ese correo');
   expect(calls.reset).toEqual(['ana@example.com']);
 });
 
@@ -108,14 +108,14 @@ test('enviar el formulario vacío no llama a la API y pide el email', async ({ p
   const { calls } = await mockApi(page);
   await page.goto('/recuperar-contrasena');
   await page.getByRole('button', { name: 'Enviar enlace' }).click();
-  await expect(page.getByLabel('Email')).toHaveAccessibleDescription('Escribe el email de tu cuenta.');
+  await expect(page.getByLabel('Correo')).toHaveAccessibleDescription('Escribe el correo de tu cuenta.');
   expect(calls.reset).toEqual([]);
 });
 
 test('pedir demasiados enlaces avisa y bloquea el botón', async ({ page }) => {
   await mockApi(page);
   await page.goto('/recuperar-contrasena');
-  await page.getByLabel('Email').fill('limite@example.com');
+  await page.getByLabel('Correo').fill('limite@example.com');
   await page.getByRole('button', { name: 'Enviar enlace' }).click();
   await expect(page.getByRole('alert')).toHaveText('Has pedido demasiados enlaces. Espera un rato y vuelve a intentarlo.');
   await expect(page.getByRole('button', { name: 'Enviar enlace' })).toBeDisabled();
@@ -160,7 +160,7 @@ test('restablecer con un enlace caducado ofrece pedir otro', async ({ page }) =>
 test('verificar con sesión: renueva la sesión antes, confirma y no deja el token en la URL ni guardado', async ({ page }) => {
   const { calls } = await mockApi(page, { signedIn: true });
   await page.goto('/verificar-email?token=good');
-  await expect(page.getByRole('heading', { name: 'Email verificado' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Correo verificado' })).toBeVisible();
   await expect(page.getByRole('status')).toContainText('ana@example.com está confirmado');
   await expect(page).not.toHaveURL(/token=/);
   expect(calls.refreshBeforeVerify).toBe(true);
@@ -171,18 +171,18 @@ test('verificar con sesión: renueva la sesión antes, confirma y no deja el tok
 test('verificar sin sesión: entra y se reintenta solo con el mismo token', async ({ page }) => {
   const { calls } = await mockApi(page);
   await page.goto('/verificar-email?token=good');
-  await expect(page.getByRole('heading', { name: 'Entra para confirmar tu email' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Entra para confirmar tu correo' })).toBeVisible();
   await expect(page).not.toHaveURL(/token=/);
   expect(await pending(page)).toBe(1);
 
   await page.getByRole('button', { name: 'Entrar' }).click();
   await expect(page).toHaveURL(/\/login\?next=%2Fverificar-email$|\/login\?next=\/verificar-email$/);
   await expect(page.getByText('Al entrar lo confirmamos con el mismo enlace.')).toBeVisible();
-  await page.getByLabel('Email').fill('ana@example.com');
+  await page.getByLabel('Correo').fill('ana@example.com');
   await page.getByLabel('Contraseña', { exact: true }).fill(PASSWORD);
   await page.getByRole('button', { name: 'Entrar', exact: true }).click();
 
-  await expect(page.getByRole('heading', { name: 'Email verificado' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Correo verificado' })).toBeVisible();
   expect(calls.verify).toBe(2);
   expect(await pending(page)).toBe(0);
 });
@@ -191,7 +191,7 @@ test('un enlace caducado, con sesión, permite reenviar el correo', async ({ pag
   await mockApi(page, { signedIn: true });
   await page.goto('/verificar-email?token=mal');
   await expect(page.getByRole('heading', { name: 'Este enlace ya no vale' })).toBeVisible();
-  await page.getByRole('button', { name: 'Reenviar correo' }).click();
+  await page.getByRole('button', { name: 'Reenviar el enlace' }).click();
   await expect(page.getByRole('status')).toContainText('Te hemos enviado otro correo');
 });
 
@@ -205,9 +205,9 @@ test('un enlace caducado sin sesión pide entrar', async ({ page }) => {
 test('la franja de «Mis viajes» avisa a la cuenta sin verificar y permite reenviar el correo', async ({ page }) => {
   await mockApi(page, { signedIn: true });
   await page.goto('/mis-viajes');
-  const strip = page.getByText('Confirma tu email para publicar y subir fotos.');
+  const strip = page.getByText('Confirma tu correo para publicar y subir fotos.');
   await expect(strip).toBeVisible();
-  await page.getByRole('button', { name: 'Reenviar correo' }).click();
+  await page.getByRole('button', { name: 'Reenviar el enlace' }).click();
   await expect(page.getByText('Te hemos enviado otro correo. Revisa también el correo no deseado.')).toBeVisible();
 });
 
@@ -215,5 +215,5 @@ test('la franja no sale con el email verificado', async ({ page }) => {
   await mockApi(page, { signedIn: true, verified: true });
   await page.goto('/mis-viajes');
   await expect(page.getByRole('heading', { name: 'Mis viajes' })).toBeVisible();
-  await expect(page.getByText('Confirma tu email para publicar y subir fotos.')).toHaveCount(0);
+  await expect(page.getByText('Confirma tu correo para publicar y subir fotos.')).toHaveCount(0);
 });

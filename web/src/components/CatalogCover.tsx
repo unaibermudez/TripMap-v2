@@ -5,7 +5,7 @@ interface CatalogCoverProps {
   /** Posiciones `[lng, lat]` de las paradas, en orden. */
   trace: number[][];
   kind: 'journey' | 'template';
-  /** La foto del viaje; sin ella (una plantilla) se pinta una imagen de satélite de la zona con la ruta encima. */
+  /** La foto del viaje; sin ella (un itinerario) se pinta una imagen de satélite de la zona con la ruta encima. */
   cover: EntryCover | null;
 }
 

@@ -13,7 +13,7 @@ describe('entryStats', () => {
 });
 
 describe('entryWhen', () => {
-  it('una plantilla dice cuántos días dura', () => {
+  it('un itinerario dice cuántos días dura', () => {
     expect(entryWhen(entry({ startDate: null, days: 8 }))).toBe('Itinerario de 8 días');
     expect(entryWhen(entry({ startDate: null, days: 1 }))).toBe('Itinerario de 1 día');
   });

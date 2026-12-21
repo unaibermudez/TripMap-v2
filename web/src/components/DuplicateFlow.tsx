@@ -10,7 +10,7 @@ import { chapterSchedule, isIsoDate, toRequest, tripSchedule, validateDuplicate 
 import { parseProblem, problemMessage } from '@/lib/problem';
 
 /**
- * Duplicar una plantilla. `request(slug)` lleva al login (y de vuelta a esta
+ * Duplicar un itinerario. `request(slug)` lleva al login (y de vuelta a esta
  * página) si no hay sesión y, con ella, abre el diálogo; `dialog` es lo que hay
  * que pintar en la página.
  */
@@ -104,7 +104,7 @@ function DuplicateContent({ slug, onClose }: { slug: string; onClose: () => void
     const message =
       loaded.kind === 'failed'
         ? 'No se ha podido leer el itinerario.'
-        : 'Este viaje no es una plantilla: solo se pueden duplicar los itinerarios.';
+        : 'Este viaje no es un itinerario: solo se pueden duplicar los itinerarios.';
     return (
       <Dialog
         open

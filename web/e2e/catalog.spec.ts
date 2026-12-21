@@ -55,12 +55,12 @@ test.describe('la portada es el catálogo', () => {
 
     const section = page.getByRole('region', { name: 'Viajes e itinerarios' });
     const hecho = section.getByRole('article').filter({ hasText: 'Islandia 2026' });
-    await expect(hecho.getByText('Hecho', { exact: true })).toBeVisible();
+    await expect(hecho.getByText('Viaje hecho', { exact: true })).toBeVisible();
     await expect(hecho.getByText('11 días')).toBeVisible();
     await expect(hecho.getByText('30 paradas')).toBeVisible();
     await expect(section.getByRole('link', { name: 'Dolomitas en 5 días' }).first()).toHaveAttribute('href', '/t/dolomitas-5-dias');
     await expect(section.getByText('Itinerario de 5 días')).toBeVisible();
-    await expect(section.getByRole('link', { name: /Crea el tuyo/ })).toHaveAttribute('href', '/mis-viajes');
+    await expect(section.getByRole('link', { name: /Empezar un viaje/ })).toHaveAttribute('href', '/mis-viajes');
     // Ni la portada ni sus tarjetas desbordan en horizontal.
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   });
@@ -86,7 +86,7 @@ test.describe('la portada es el catálogo', () => {
     await page.goto('/');
     const section = page.getByRole('region', { name: 'Viajes e itinerarios' });
     await expect(section.getByText('Todavía no hay viajes ni itinerarios publicados.')).toBeVisible();
-    await expect(section.getByRole('link', { name: /Crea el tuyo/ })).toBeVisible();
+    await expect(section.getByRole('link', { name: /Empezar un viaje/ })).toBeVisible();
   });
 
   test('mientras carga el catálogo se ve el esqueleto', async ({ page }) => {

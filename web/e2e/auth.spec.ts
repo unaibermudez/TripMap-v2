@@ -110,7 +110,7 @@ const test = base.extend<{ consoleErrors: string[] }>({
 });
 
 async function fillLogin(page: Page, password = PASSWORD) {
-  await page.getByLabel('Email').fill('ana@example.com');
+  await page.getByLabel('Correo').fill('ana@example.com');
   await page.getByLabel('Contraseña').fill(password);
   await page.getByRole('button', { name: 'Entrar', exact: true }).click();
 }
@@ -138,14 +138,14 @@ test('un login fallido muestra un error genérico y se queda en la página', asy
   await mockApi(page);
   await page.goto('/login');
   await fillLogin(page, 'mala');
-  await expect(page.getByRole('alert')).toHaveText('Email o contraseña incorrectos.');
+  await expect(page.getByRole('alert')).toHaveText('Correo o contraseña incorrectos.');
   await expect(page).toHaveURL(/\/login$/);
 });
 
 test('el registro entra directamente con las mismas credenciales', async ({ page }) => {
   await mockApi(page);
   await page.goto('/registro');
-  await page.getByLabel('Email').fill('ana@example.com');
+  await page.getByLabel('Correo').fill('ana@example.com');
   await page.getByLabel(/Contraseña/).fill(PASSWORD);
   await page.getByRole('button', { name: 'Crear cuenta' }).click();
   await expect(page).toHaveURL(/\/mis-viajes$/);
@@ -154,7 +154,7 @@ test('el registro entra directamente con las mismas credenciales', async ({ page
 test('si tras el registro no se puede entrar, avisa de que la cuenta está creada', async ({ page }) => {
   await mockApi(page);
   await page.goto('/registro');
-  await page.getByLabel('Email').fill('ana@example.com');
+  await page.getByLabel('Correo').fill('ana@example.com');
   await page.getByLabel(/Contraseña/).fill('otra-contraseña-1');
   await page.getByRole('button', { name: 'Crear cuenta' }).click();
   await expect(page.getByRole('status')).toContainText('Cuenta creada, ya puedes entrar');
@@ -163,7 +163,7 @@ test('si tras el registro no se puede entrar, avisa de que la cuenta está cread
 test('el registro cerrado y los errores de validación se muestran', async ({ page }) => {
   await mockApi(page, { registration: 'closed' });
   await page.goto('/registro');
-  await page.getByLabel('Email').fill('ana@example.com');
+  await page.getByLabel('Correo').fill('ana@example.com');
   await page.getByLabel(/Contraseña/).fill(PASSWORD);
   await page.getByRole('button', { name: 'Crear cuenta' }).click();
   await expect(page.getByRole('alert')).toHaveText('El registro está cerrado por ahora.');
@@ -172,23 +172,23 @@ test('el registro cerrado y los errores de validación se muestran', async ({ pa
 test('un error de validación se pinta en su campo', async ({ page }) => {
   await mockApi(page, { registration: 'invalid' });
   await page.goto('/registro');
-  await page.getByLabel('Email').fill('ana');
+  await page.getByLabel('Correo').fill('ana');
   await page.getByLabel(/Contraseña/).fill(PASSWORD);
   await page.getByRole('button', { name: 'Crear cuenta' }).click();
-  await expect(page.getByLabel('Email')).toHaveAccessibleDescription('no es un email válido');
-  await expect(page.getByLabel('Email')).toHaveAttribute('aria-invalid', 'true');
+  await expect(page.getByLabel('Correo')).toHaveAccessibleDescription('no es un email válido');
+  await expect(page.getByLabel('Correo')).toHaveAttribute('aria-invalid', 'true');
 });
 
 test('el botón de Google solo aparece si el proveedor está activo', async ({ page }) => {
   await mockApi(page, { google: true });
   await page.goto('/login');
-  await expect(page.getByRole('link', { name: 'Entrar con Google' })).toHaveAttribute('href', '/oauth2/authorization/google');
+  await expect(page.getByRole('link', { name: 'Continuar con Google' })).toHaveAttribute('href', '/oauth2/authorization/google');
 
   await page.unrouteAll();
   await mockApi(page, { google: false });
   await page.goto('/login');
   await expect(page.getByRole('button', { name: 'Entrar', exact: true })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Entrar con Google' })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Continuar con Google' })).toHaveCount(0);
 });
 
 test('/login muestra el mensaje de los códigos de error de Google', async ({ page }) => {

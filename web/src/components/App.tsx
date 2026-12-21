@@ -18,7 +18,7 @@ interface AppProps {
   geometries: GeometryTable;
   /** En la vista del dueño, el enlace al editor del viaje. */
   editHref?: string;
-  /** En una plantilla, la acción de duplicarla. */
+  /** En un itinerario, la acción de duplicarla. */
   onDuplicate?: () => void;
 }
 

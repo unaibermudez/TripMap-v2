@@ -8,7 +8,7 @@ import type { Trip, TripInput } from '@/lib/schema';
 export interface LoadedTrip {
   trip: Trip;
   geometries: GeometryTable;
-  /** Una plantilla se puede duplicar; un viaje hecho, no. */
+  /** Un itinerario se puede duplicar; un viaje hecho, no. */
   kind: TripView['kind'];
 }
 

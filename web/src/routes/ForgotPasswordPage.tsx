@@ -22,7 +22,7 @@ export function ForgotPasswordPage() {
     setError(null);
     setFieldError(undefined);
     if (email.trim() === '') {
-      setFieldError('Escribe el email de tu cuenta.');
+      setFieldError('Escribe el correo de tu cuenta.');
       return;
     }
     setBusy(true);
@@ -42,16 +42,16 @@ export function ForgotPasswordPage() {
       {phase === 'sent' ? (
         <>
           <Notice tone="ok" title="Enlace enviado">
-            Si hay una cuenta con ese email, te hemos enviado un enlace para cambiar la contraseña. Caduca en 1 hora.
+            Si hay una cuenta con ese correo, te hemos enviado un enlace para cambiar la contraseña. Caduca en 1 hora.
           </Notice>
           <p className="text-sm text-body">Puede tardar unos minutos. Mira también en el correo no deseado.</p>
         </>
       ) : (
         <>
-          <p className="text-body">Escribe el email de tu cuenta y te enviaremos un enlace para elegir una contraseña nueva.</p>
+          <p className="text-body">Escribe el correo de tu cuenta y te enviaremos un enlace para elegir una contraseña nueva.</p>
           <form onSubmit={(e) => void submit(e)} className="flex flex-col gap-3" noValidate>
             <Field
-              label="Email"
+              label="Correo"
               type="email"
               autoComplete="email"
               required
