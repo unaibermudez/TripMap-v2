@@ -106,7 +106,7 @@ export function PhotosField({ stopId }: { stopId: string }) {
           </span>
         )}
       </div>
-      {unverified ? <VerifyNotice title="Verifica tu email para subir fotos" /> : null}
+      {unverified ? <VerifyNotice title="Verifica tu correo para subir fotos" /> : null}
       {problems.length === 0 ? null : (
         <ul role="alert" className="text-sm text-error">
           {problems.map((problem) => (

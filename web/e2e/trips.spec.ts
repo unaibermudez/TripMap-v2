@@ -137,7 +137,7 @@ test('el diálogo de nuevo viaje: ?nuevo=1 lo abre, radios con grupo, Escape cie
   await page.getByRole('button', { name: 'Nuevo viaje' }).click();
   await expect(dialog.getByRole('textbox', { name: 'Título' })).toHaveValue('');
   await dialog.getByRole('textbox', { name: 'Título' }).fill('Ruta del Cantábrico');
-  await dialog.getByRole('radio', { name: 'Plantilla' }).check();
+  await dialog.getByRole('radio', { name: 'Itinerario' }).check();
   await dialog.getByRole('radio', { name: 'Público' }).check();
   await dialog.getByRole('button', { name: 'Crear viaje' }).click();
   await expect(page).toHaveURL(/\/mis-viajes\/new\/editar$/);

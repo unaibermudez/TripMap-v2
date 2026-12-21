@@ -145,7 +145,7 @@ class AuthService {
     static class VerificationNeedsSessionException extends RuntimeException {
 
         VerificationNeedsSessionException() {
-            super("Entra con tu cuenta en este navegador y vuelve a abrir el enlace para confirmar el email.", null,
+            super("Entra con tu cuenta en este navegador y vuelve a abrir el enlace para confirmar el correo.", null,
                     false, false);
         }
     }
@@ -153,7 +153,7 @@ class AuthService {
     static class InvalidCredentialsException extends RuntimeException {
 
         InvalidCredentialsException() {
-            super("Email o contraseña incorrectos", null, false, false);
+            super("Correo o contraseña incorrectos", null, false, false);
         }
     }
 

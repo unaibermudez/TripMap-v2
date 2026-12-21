@@ -179,9 +179,9 @@ class TripService {
         Trip source = policy.requireReadable(templateId);
         if (source.getKind() != Trip.Kind.TEMPLATE) {
             ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.UNPROCESSABLE_CONTENT,
-                    "Solo se pueden duplicar plantillas.");
+                    "Solo se pueden duplicar itinerarios.");
             problem.setType(URI.create("urn:tripmap:problem:not-a-template"));
-            problem.setTitle("No es una plantilla");
+            problem.setTitle("No es un itinerario");
             throw new ErrorResponseException(HttpStatus.UNPROCESSABLE_CONTENT, problem, null);
         }
         quota.reserve(CurrentUser.id(), QuotaService.Resource.TRIPS, 1);

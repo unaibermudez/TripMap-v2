@@ -63,16 +63,16 @@ test.describe('mi cuenta', () => {
     const button = page.getByRole('button', { name: 'Borrar la cuenta para siempre' });
     await expect(button).toBeDisabled();
 
-    await page.getByLabel(/Escribe tu email/).fill('otra@example.com');
+    await page.getByLabel(/Escribe tu correo/).fill('otra@example.com');
     await expect(button).toBeDisabled();
-    await page.getByLabel(/Escribe tu email/).fill('Ana@Example.com');
+    await page.getByLabel(/Escribe tu correo/).fill('Ana@Example.com');
     await expect(button).toBeEnabled();
   });
 
   test('borra la cuenta y vuelve a la portada sin sesión', async ({ page }) => {
     const server = await mockApi(page);
     await page.goto('/mi-cuenta');
-    await page.getByLabel(/Escribe tu email/).fill('ana@example.com');
+    await page.getByLabel(/Escribe tu correo/).fill('ana@example.com');
     await page.getByLabel(/^Contraseña/).fill('una-contraseña-larga-1');
 
     await page.getByRole('button', { name: 'Borrar la cuenta para siempre' }).click();
@@ -85,7 +85,7 @@ test.describe('mi cuenta', () => {
   test('si la contraseña no vale, lo dice y la cuenta sigue', async ({ page }) => {
     await mockApi(page, { deleteStatus: 403 });
     await page.goto('/mi-cuenta');
-    await page.getByLabel(/Escribe tu email/).fill('ana@example.com');
+    await page.getByLabel(/Escribe tu correo/).fill('ana@example.com');
     await page.getByLabel(/^Contraseña/).fill('mal');
 
     await page.getByRole('button', { name: 'Borrar la cuenta para siempre' }).click();

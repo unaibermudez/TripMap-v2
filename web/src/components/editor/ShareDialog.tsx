@@ -158,7 +158,7 @@ function ShareContent({ trip, onTripChange }: Pick<ShareDialogProps, 'trip' | 'o
         ))}
       </fieldset>
       <FormError message={tripStatus === 'invalid' || tripStatus === 'failed' ? tripMessage : null} />
-      {tripStatus === 'unverified' ? <VerifyNotice title="Verifica tu email para publicar" /> : null}
+      {tripStatus === 'unverified' ? <VerifyNotice title="Verifica tu correo para publicar" /> : null}
       {tripStatus === 'conflict' ? (
         <Notice tone="error">Alguien ha cambiado el viaje. Se ha leído su versión actual; vuelve a elegir.</Notice>
       ) : null}

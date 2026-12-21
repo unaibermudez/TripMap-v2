@@ -37,7 +37,7 @@ export function useResend(): { state: ResendState; resend: () => Promise<void> }
 export function ResendButton({ state, onResend }: { state: ResendState; onResend: () => void }) {
   return (
     <Button type="button" disabled={state === 'sending' || state === 'sent'} onClick={onResend}>
-      Reenviar correo
+      Reenviar el enlace
     </Button>
   );
 }
@@ -87,7 +87,7 @@ export function VerifyStrip() {
           ? 'Te hemos enviado otro correo. Revisa también el correo no deseado.'
           : state === 'limited'
             ? `${LIMITED}. Inténtalo de nuevo dentro de un rato.`
-            : 'Confirma tu email para publicar y subir fotos.'}
+            : 'Confirma tu correo para publicar y subir fotos.'}
       </span>
       <ResendButton state={state} onResend={() => void resend()} />
     </div>

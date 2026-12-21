@@ -18,9 +18,9 @@ final class Credentials {
 
     /** Sin reglas de composición: solo longitud (NIST SP 800-63B). */
     record RegisterRequest(
-            @NotBlank(message = "El email es obligatorio")
-            @Email(message = "El email no es válido")
-            @Size(max = 254, message = "El email no puede pasar de 254 caracteres")
+            @NotBlank(message = "El correo es obligatorio")
+            @Email(message = "El correo no es válido")
+            @Size(max = 254, message = "El correo no puede pasar de 254 caracteres")
             String email,
             @NotNull(message = "La contraseña es obligatoria")
             @Size(min = 10, max = 128, message = "La contraseña tiene que tener entre 10 y 128 caracteres")
@@ -33,8 +33,8 @@ final class Credentials {
 
     /** Solo se limita el tamaño: la política de contraseñas se aplica al darse de alta. */
     record LoginRequest(
-            @NotBlank(message = "El email es obligatorio")
-            @Size(max = 254, message = "El email no puede pasar de 254 caracteres")
+            @NotBlank(message = "El correo es obligatorio")
+            @Size(max = 254, message = "El correo no puede pasar de 254 caracteres")
             String email,
             @NotBlank(message = "La contraseña es obligatoria")
             @Size(max = 128, message = "La contraseña no puede pasar de 128 caracteres")
@@ -53,9 +53,9 @@ final class Credentials {
     }
 
     record PasswordResetRequest(
-            @NotBlank(message = "El email es obligatorio")
-            @Email(message = "El email no es válido")
-            @Size(max = 254, message = "El email no puede pasar de 254 caracteres")
+            @NotBlank(message = "El correo es obligatorio")
+            @Email(message = "El correo no es válido")
+            @Size(max = 254, message = "El correo no puede pasar de 254 caracteres")
             String email) {
 
         PasswordResetRequest {

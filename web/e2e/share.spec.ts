@@ -158,9 +158,9 @@ test.describe('compartir un viaje', () => {
     const dialog = page.getByRole('dialog', { name: 'Compartir Islandia corta' });
     await dialog.getByRole('radio', { name: /Público/ }).click();
 
-    await expect(dialog.getByRole('alert')).toContainText('Verifica tu email para publicar');
+    await expect(dialog.getByRole('alert')).toContainText('Verifica tu correo para publicar');
     await expect(dialog.getByRole('radio', { name: /Privado/ })).toBeChecked();
-    await dialog.getByRole('button', { name: 'Reenviar correo' }).click();
+    await dialog.getByRole('button', { name: 'Reenviar el enlace' }).click();
     await expect(dialog.getByRole('status')).toContainText('Te hemos enviado otro correo');
     expect(server.resends).toBe(1);
   });

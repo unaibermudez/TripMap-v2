@@ -41,8 +41,8 @@ function NewTripCard() {
           <path d="M12 5v14M5 12h14" />
         </svg>
       </span>
-      <h3 className="font-serif text-2xl font-medium text-title group-hover:underline">Crea el tuyo</h3>
-      <p className="max-w-[14rem] text-sm text-body">Búscalo en el mapa y añade tus paradas.</p>
+      <h3 className="font-serif text-2xl font-medium text-title group-hover:underline">Empezar un viaje</h3>
+      <p className="max-w-[14rem] text-sm text-body">En blanco o desde un itinerario. Se crea privado.</p>
     </Link>
   );
 }

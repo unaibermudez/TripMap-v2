@@ -17,7 +17,7 @@ export async function uploadPhoto(tripId: string, file: File): Promise<UploadRes
         return form;
       },
     });
-    if (isEmailNotVerified(response.status, error)) return { ok: false, message: 'Verifica tu email para subir fotos.', unverified: true };
+    if (isEmailNotVerified(response.status, error)) return { ok: false, message: 'Verifica tu correo para subir fotos.', unverified: true };
     if (data?.src === undefined || data.width === undefined || data.height === undefined) {
       return { ok: false, message: problemMessage(parseProblem(error), `No se ha podido subir «${file.name}».`) };
     }

@@ -2,7 +2,7 @@ import { test as base, expect } from '@playwright/test';
 import { islandiaTripGeometry, islandiaTripView } from '../src/fixtures/islandiaApi';
 
 /**
- * Una plantilla no lleva fecha de inicio ni fotos: el visor la cuenta en «Día N»
+ * Un itinerario no lleva fecha de inicio ni fotos: el visor la cuenta en «Día N»
  * y no se rompe sin la primera foto que la portada y el panel dan por sentada.
  */
 const template = structuredClone(islandiaTripView);
@@ -29,7 +29,7 @@ const test = base.extend<{ consoleErrors: string[] }>({
   ],
 });
 
-test('la plantilla se cuenta en «Día N» y se recorre sin fotos', async ({ page, isMobile }) => {
+test('el itinerario se cuenta en «Día N» y se recorre sin fotos', async ({ page, isMobile }) => {
   test.skip(isMobile, 'El recorrido del visor se prueba en escritorio.');
   await page.route('**/api/v1/public/trips/dolomitas-5-dias', (route) => route.fulfill({ json: template }));
   await page.route('**/api/v1/public/trips/dolomitas-5-dias/geometry', (route) =>

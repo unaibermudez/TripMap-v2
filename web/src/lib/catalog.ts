@@ -10,7 +10,7 @@ export function entryStats(entry: Pick<CatalogEntry, 'days' | 'stops' | 'chapter
   return [plural(entry.days, 'día', 'días'), plural(entry.stops, 'parada', 'paradas'), plural(entry.chapters, 'capítulo', 'capítulos')];
 }
 
-/** Cuándo fue: las fechas reales si el viaje las tiene y, si no (una plantilla), «Itinerario de 8 días». */
+/** Cuándo fue: las fechas reales si el viaje las tiene y, si no (un itinerario), «Itinerario de 8 días». */
 export function entryWhen(entry: Pick<CatalogEntry, 'startDate' | 'days'>): string {
   if (entry.startDate === null) return `Itinerario de ${entry.days} ${entry.days === 1 ? 'día' : 'días'}`;
   return formatDays(entry.startDate, 1, entry.days);
