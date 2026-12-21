@@ -697,10 +697,10 @@ describe('pistas de uso', () => {
 
   it('dismissHint apunta una pista sin repetirla', () => {
     const store = makeStore();
-    store.getState().dismissHint('keys');
+    store.getState().dismissHint('swipe');
     const after = store.getState().seenHints;
-    store.getState().dismissHint('keys');
+    store.getState().dismissHint('swipe');
     expect(store.getState().seenHints).toBe(after);
-    expect(after).toEqual(['keys']);
+    expect(after).toEqual(['swipe']);
   });
 });
