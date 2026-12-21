@@ -108,7 +108,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Login con email y contraseña
+         * Login con correo y contraseña
          * @description Abre una sesión: devuelve el token de acceso y pone la cookie de refresh.
          */
         post: operations["login"];
@@ -149,7 +149,7 @@ export interface paths {
         put?: never;
         /**
          * Pide el correo para restablecer la contraseña
-         * @description Responde 202 exista o no la cuenta, para no revelar qué emails tienen una. Si existe y tiene contraseña, le llega un enlace (`/restablecer?token=`) que caduca en una hora. Si solo entra con Google, le llega un aviso para entrar con Google, sin enlace de restablecimiento.
+         * @description Responde 202 exista o no la cuenta, para no revelar qué correos tienen una. Si existe y tiene contraseña, le llega un enlace (`/restablecer?token=`) que caduca en una hora. Si solo entra con Google, le llega un aviso para entrar con Google, sin enlace de restablecimiento.
          */
         post: operations["requestPasswordReset"];
         delete?: never;
@@ -228,8 +228,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Alta con email y contraseña
-         * @description Responde 202 tanto si la cuenta se crea como si el email ya existía, para no revelar qué emails tienen cuenta. Después se entra con `/login`. Con el registro cerrado, 403.
+         * Alta con correo y contraseña
+         * @description Responde 202 tanto si la cuenta se crea como si el correo ya existía, para no revelar qué correos tienen cuenta. Después se entra con `/login`. Con el registro cerrado, 403.
          */
         post: operations["register"];
         delete?: never;
@@ -248,7 +248,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Confirma el email con el token del correo
+         * Confirma la dirección de correo con el token del correo
          * @description El token llega en el enlace del correo de verificación (`/verificar-email?token=`). Es de un solo uso y caduca a las 48 horas. Solo verifica con la cookie `tripmap_refresh` de una sesión de esa misma cuenta y la cabecera `X-Requested-With: tripmap`: si no, 403 y el token sigue valiendo para cuando se entre.
          */
         post: operations["verifyEmail"];
@@ -291,7 +291,7 @@ export interface paths {
         post?: never;
         /**
          * Borra la cuenta y todo lo suyo
-         * @description Irreversible. Borra los viajes, los enlaces, las sesiones y las fotos. Hay que repetir el email y, si la cuenta tiene contraseña, la contraseña.
+         * @description Irreversible. Borra los viajes, los enlaces, las sesiones y las fotos. Hay que repetir el correo y, si la cuenta tiene contraseña, la contraseña.
          */
         delete: operations["deleteMe"];
         options?: never;
@@ -330,7 +330,7 @@ export interface paths {
         put?: never;
         /**
          * Vuelve a mandar el correo de verificación
-         * @description Con un enlace nuevo que anula los anteriores. Si el email ya está verificado no manda nada.
+         * @description Con un enlace nuevo que anula los anteriores. Si la dirección de correo ya está verificada no manda nada.
          */
         post: operations["resendVerificationEmail"];
         delete?: never;
@@ -348,7 +348,7 @@ export interface paths {
         };
         /**
          * El catálogo de la portada
-         * @description Los viajes públicos destacados por un administrador: los viajes hechos y las plantillas.
+         * @description Los viajes públicos destacados por un administrador: los viajes hechos y los itinerarios.
          */
         get: operations["getCatalog"];
         put?: never;
@@ -486,8 +486,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Duplica una plantilla como un viaje tuyo
-         * @description El viaje nuevo es un viaje hecho, privado, con la fecha de inicio que se pide y la plantilla de origen guardada. Cuenta para la cuota de viajes. El slug sale del título.
+         * Duplica un viaje de tipo itinerario como un viaje tuyo
+         * @description El viaje nuevo es un viaje hecho, privado, con la fecha de inicio que se pide, y recuerda de qué viaje se copió. Cuenta para la cuota de viajes. El slug sale del título.
          */
         post: operations["duplicateTrip"];
         delete?: never;
@@ -735,7 +735,7 @@ export interface components {
             /** @example USER */
             role: string;
         };
-        /** @description Formas de entrar además de email y contraseña */
+        /** @description Formas de entrar además de correo y contraseña */
         AuthProvidersResponse: {
             /** @description Si está activo el acceso con Google (`GET /oauth2/authorization/google`) */
             google: boolean;
@@ -743,7 +743,7 @@ export interface components {
         Catalog: {
             /** @description Viajes hechos, el más reciente primero. */
             journeys: components["schemas"]["CatalogEntry"][];
-            /** @description Plantillas, por orden alfabético. */
+            /** @description Itinerarios, por orden alfabético. */
             templates: components["schemas"]["CatalogEntry"][];
         };
         /** @description Un viaje destacado, con lo justo para pintar su tarjeta. */
@@ -754,7 +754,7 @@ export interface components {
             coverFocus: string | null;
             /** Format: int32 */
             coverHeight: number | null;
-            /** @description Una foto del viaje; nulo si no tiene (las plantillas). */
+            /** @description Una foto del viaje; nulo si no tiene (los itinerarios). */
             coverSrc: string | null;
             /** Format: int32 */
             coverWidth: number | null;
@@ -769,7 +769,7 @@ export interface components {
             slug: string;
             /**
              * Format: date
-             * @description Fecha del día 1; las plantillas no la llevan.
+             * @description Fecha del día 1; los itinerarios no la llevan.
              */
             startDate: string | null;
             /** Format: int32 */
@@ -817,7 +817,7 @@ export interface components {
             kind: "JOURNEY" | "TEMPLATE";
             /**
              * Format: date
-             * @description Fecha del día 1. Una plantilla no la lleva.
+             * @description Fecha del día 1. Un viaje de tipo itinerario no la lleva.
              */
             startDate?: string;
             title: string;
@@ -830,12 +830,12 @@ export interface components {
             token: string;
         };
         DeleteAccountRequest: {
-            /** @description El email de la cuenta, para confirmar. */
+            /** @description El correo de la cuenta, para confirmar. */
             email: string;
             /** @description La contraseña; solo si la cuenta tiene una. */
             password?: string | null;
         };
-        /** @description Copia una plantilla como un viaje tuyo, privado y con fechas. */
+        /** @description Copia un viaje de tipo itinerario como un viaje tuyo, privado y con fechas. */
         DuplicateTripRequest: {
             /**
              * Format: date
@@ -893,7 +893,7 @@ export interface components {
         };
         MeView: {
             email: string;
-            /** @description Si publicar y subir fotos exigen el email verificado (403 `email-not-verified`). */
+            /** @description Si publicar y subir fotos exigen el correo verificado (403 `email-not-verified`). */
             emailVerificationRequired: boolean;
             emailVerified: boolean;
             /** Format: uuid */
@@ -1268,7 +1268,7 @@ export interface components {
             slug: string;
             /**
              * Format: date
-             * @description Fecha del día 1; sin ella (una plantilla) se muestra «Día N».
+             * @description Fecha del día 1; sin ella (un viaje de tipo itinerario) se muestra «Día N».
              */
             startDate: string | null;
             title: string;
@@ -1524,7 +1524,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetail"];
                 };
             };
-            /** @description Email o contraseña incorrectos, o cuenta desactivada */
+            /** @description Correo o contraseña incorrectos, o cuenta desactivada */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -1593,7 +1593,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Email no válido */
+            /** @description Correo no válido */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -1751,7 +1751,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Email o contraseña no válidos */
+            /** @description Correo o contraseña no válidos */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -1795,7 +1795,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Email verificado */
+            /** @description Correo verificado */
             204: {
                 headers: {
                     [name: string]: unknown;
@@ -1941,7 +1941,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetail"];
                 };
             };
-            /** @description El email o la contraseña no coinciden */
+            /** @description El correo o la contraseña no coinciden */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -2230,7 +2230,7 @@ export interface operations {
                     "application/json": components["schemas"]["TripDetails"];
                 };
             };
-            /** @description Datos no válidos (una plantilla no lleva `startDate`) */
+            /** @description Datos no válidos (un viaje de tipo itinerario no lleva `startDate`) */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -2447,7 +2447,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetail"];
                 };
             };
-            /** @description El viaje no es una plantilla (`not-a-template`) */
+            /** @description El viaje no es de tipo itinerario (`not-a-template`) */
             422: {
                 headers: {
                     [name: string]: unknown;

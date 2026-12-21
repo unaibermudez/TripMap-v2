@@ -61,7 +61,7 @@ class TripController {
     @ApiResponse(responseCode = "201", description = "El viaje creado, con su versión en el ETag",
             headers = @Header(name = HttpHeaders.ETAG, schema = @Schema(type = "string")), content = @Content(
                     mediaType = "application/json", schema = @Schema(implementation = TripService.TripDetails.class)))
-    @ApiResponse(responseCode = "400", description = "Datos no válidos (una plantilla no lleva `startDate`)",
+    @ApiResponse(responseCode = "400", description = "Datos no válidos (un viaje de tipo itinerario no lleva `startDate`)",
             content = @Content(mediaType = "application/problem+json",
                     schema = @Schema(implementation = ProblemDetail.class)))
     @ApiResponse(responseCode = "409", description = "Cuota de viajes de la cuenta agotada (`quota-exceeded`)",
@@ -75,9 +75,9 @@ class TripController {
     }
 
     @PostMapping("/{id}/duplicate")
-    @Operation(operationId = "duplicateTrip", summary = "Duplica una plantilla como un viaje tuyo",
-            description = "El viaje nuevo es un viaje hecho, privado, con la fecha de inicio que se pide y la "
-                    + "plantilla de origen guardada. Cuenta para la cuota de viajes. El slug sale del título.")
+    @Operation(operationId = "duplicateTrip", summary = "Duplica un viaje de tipo itinerario como un viaje tuyo",
+            description = "El viaje nuevo es un viaje hecho, privado, con la fecha de inicio que se pide, y "
+                    + "recuerda de qué viaje se copió. Cuenta para la cuota de viajes. El slug sale del título.")
     @ApiResponse(responseCode = "201", description = "El viaje nuevo, con su versión en el ETag",
             headers = @Header(name = HttpHeaders.ETAG, schema = @Schema(type = "string")), content = @Content(
                     mediaType = "application/json", schema = @Schema(implementation = TripService.TripDetails.class)))
@@ -88,7 +88,7 @@ class TripController {
     @ApiResponse(responseCode = "409", description = "Cuota de viajes de la cuenta agotada (`quota-exceeded`)",
             content = @Content(mediaType = "application/problem+json",
                     schema = @Schema(implementation = ProblemDetail.class)))
-    @ApiResponse(responseCode = "422", description = "El viaje no es una plantilla (`not-a-template`)",
+    @ApiResponse(responseCode = "422", description = "El viaje no es de tipo itinerario (`not-a-template`)",
             content = @Content(mediaType = "application/problem+json",
                     schema = @Schema(implementation = ProblemDetail.class)))
     ResponseEntity<TripService.TripDetails> duplicate(@PathVariable UUID id,

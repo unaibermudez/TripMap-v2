@@ -64,7 +64,7 @@
         "type" : "object"
       },
       "AuthProvidersResponse" : {
-        "description" : "Formas de entrar además de email y contraseña",
+        "description" : "Formas de entrar además de correo y contraseña",
         "properties" : {
           "google" : {
             "description" : "Si está activo el acceso con Google (`GET /oauth2/authorization/google`)",
@@ -84,7 +84,7 @@
             "type" : "array"
           },
           "templates" : {
-            "description" : "Plantillas, por orden alfabético.",
+            "description" : "Itinerarios, por orden alfabético.",
             "items" : {
               "$ref" : "#/components/schemas/CatalogEntry"
             },
@@ -110,7 +110,7 @@
             "type" : [ "integer", "null" ]
           },
           "coverSrc" : {
-            "description" : "Una foto del viaje; nulo si no tiene (las plantillas).",
+            "description" : "Una foto del viaje; nulo si no tiene (los itinerarios).",
             "type" : [ "string", "null" ]
           },
           "coverWidth" : {
@@ -133,7 +133,7 @@
             "type" : "string"
           },
           "startDate" : {
-            "description" : "Fecha del día 1; las plantillas no la llevan.",
+            "description" : "Fecha del día 1; los itinerarios no la llevan.",
             "format" : "date",
             "type" : [ "string", "null" ]
           },
@@ -238,7 +238,7 @@
             "type" : "string"
           },
           "startDate" : {
-            "description" : "Fecha del día 1. Una plantilla no la lleva.",
+            "description" : "Fecha del día 1. Un viaje de tipo itinerario no la lleva.",
             "format" : "date",
             "type" : "string"
           },
@@ -271,7 +271,7 @@
       "DeleteAccountRequest" : {
         "properties" : {
           "email" : {
-            "description" : "El email de la cuenta, para confirmar.",
+            "description" : "El correo de la cuenta, para confirmar.",
             "type" : "string"
           },
           "password" : {
@@ -283,7 +283,7 @@
         "type" : "object"
       },
       "DuplicateTripRequest" : {
-        "description" : "Copia una plantilla como un viaje tuyo, privado y con fechas.",
+        "description" : "Copia un viaje de tipo itinerario como un viaje tuyo, privado y con fechas.",
         "properties" : {
           "startDate" : {
             "description" : "La fecha del día 1 del viaje nuevo.",
@@ -412,7 +412,7 @@
             "type" : "string"
           },
           "emailVerificationRequired" : {
-            "description" : "Si publicar y subir fotos exigen el email verificado (403 `email-not-verified`).",
+            "description" : "Si publicar y subir fotos exigen el correo verificado (403 `email-not-verified`).",
             "type" : "boolean"
           },
           "emailVerified" : {
@@ -1140,7 +1140,7 @@
             "type" : "string"
           },
           "startDate" : {
-            "description" : "Fecha del día 1; sin ella (una plantilla) se muestra «Día N».",
+            "description" : "Fecha del día 1; sin ella (un viaje de tipo itinerario) se muestra «Día N».",
             "format" : "date",
             "type" : [ "string", "null" ]
           },
@@ -1516,7 +1516,7 @@
                 }
               }
             },
-            "description" : "Email o contraseña incorrectos, o cuenta desactivada"
+            "description" : "Correo o contraseña incorrectos, o cuenta desactivada"
           },
           "429" : {
             "content" : {
@@ -1529,7 +1529,7 @@
             "description" : "Demasiadas peticiones; `Retry-After` dice cuánto esperar"
           }
         },
-        "summary" : "Login con email y contraseña",
+        "summary" : "Login con correo y contraseña",
         "tags" : [ "auth" ]
       }
     },
@@ -1567,7 +1567,7 @@
     },
     "/api/v1/auth/password-reset" : {
       "post" : {
-        "description" : "Responde 202 exista o no la cuenta, para no revelar qué emails tienen una. Si existe y tiene contraseña, le llega un enlace (`/restablecer?token=`) que caduca en una hora. Si solo entra con Google, le llega un aviso para entrar con Google, sin enlace de restablecimiento.",
+        "description" : "Responde 202 exista o no la cuenta, para no revelar qué correos tienen una. Si existe y tiene contraseña, le llega un enlace (`/restablecer?token=`) que caduca en una hora. Si solo entra con Google, le llega un aviso para entrar con Google, sin enlace de restablecimiento.",
         "operationId" : "requestPasswordReset",
         "requestBody" : {
           "content" : {
@@ -1591,7 +1591,7 @@
                 }
               }
             },
-            "description" : "Email no válido"
+            "description" : "Correo no válido"
           },
           "429" : {
             "content" : {
@@ -1742,7 +1742,7 @@
     },
     "/api/v1/auth/register" : {
       "post" : {
-        "description" : "Responde 202 tanto si la cuenta se crea como si el email ya existía, para no revelar qué emails tienen cuenta. Después se entra con `/login`. Con el registro cerrado, 403.",
+        "description" : "Responde 202 tanto si la cuenta se crea como si el correo ya existía, para no revelar qué correos tienen cuenta. Después se entra con `/login`. Con el registro cerrado, 403.",
         "operationId" : "register",
         "requestBody" : {
           "content" : {
@@ -1766,7 +1766,7 @@
                 }
               }
             },
-            "description" : "Email o contraseña no válidos"
+            "description" : "Correo o contraseña no válidos"
           },
           "403" : {
             "content" : {
@@ -1789,7 +1789,7 @@
             "description" : "Demasiadas peticiones; `Retry-After` dice cuánto esperar"
           }
         },
-        "summary" : "Alta con email y contraseña",
+        "summary" : "Alta con correo y contraseña",
         "tags" : [ "auth" ]
       }
     },
@@ -1818,7 +1818,7 @@
         },
         "responses" : {
           "204" : {
-            "description" : "Email verificado"
+            "description" : "Correo verificado"
           },
           "400" : {
             "content" : {
@@ -1851,7 +1851,7 @@
             "description" : "Demasiadas peticiones; `Retry-After` dice cuánto esperar"
           }
         },
-        "summary" : "Confirma el email con el token del correo",
+        "summary" : "Confirma la dirección de correo con el token del correo",
         "tags" : [ "auth" ]
       }
     },
@@ -1931,7 +1931,7 @@
     },
     "/api/v1/me" : {
       "delete" : {
-        "description" : "Irreversible. Borra los viajes, los enlaces, las sesiones y las fotos. Hay que repetir el email y, si la cuenta tiene contraseña, la contraseña.",
+        "description" : "Irreversible. Borra los viajes, los enlaces, las sesiones y las fotos. Hay que repetir el correo y, si la cuenta tiene contraseña, la contraseña.",
         "operationId" : "deleteMe",
         "requestBody" : {
           "content" : {
@@ -1965,7 +1965,7 @@
                 }
               }
             },
-            "description" : "El email o la contraseña no coinciden"
+            "description" : "El correo o la contraseña no coinciden"
           }
         },
         "security" : [ {
@@ -2036,7 +2036,7 @@
     },
     "/api/v1/me/verify-email" : {
       "post" : {
-        "description" : "Con un enlace nuevo que anula los anteriores. Si el email ya está verificado no manda nada.",
+        "description" : "Con un enlace nuevo que anula los anteriores. Si la dirección de correo ya está verificada no manda nada.",
         "operationId" : "resendVerificationEmail",
         "responses" : {
           "202" : {
@@ -2072,7 +2072,7 @@
     },
     "/api/v1/public/catalog" : {
       "get" : {
-        "description" : "Los viajes públicos destacados por un administrador: los viajes hechos y las plantillas.",
+        "description" : "Los viajes públicos destacados por un administrador: los viajes hechos y los itinerarios.",
         "operationId" : "getCatalog",
         "responses" : {
           "200" : {
@@ -2339,7 +2339,7 @@
                 }
               }
             },
-            "description" : "Datos no válidos (una plantilla no lleva `startDate`)"
+            "description" : "Datos no válidos (un viaje de tipo itinerario no lleva `startDate`)"
           },
           "409" : {
             "content" : {
@@ -2558,7 +2558,7 @@
     },
     "/api/v1/trips/{id}/duplicate" : {
       "post" : {
-        "description" : "El viaje nuevo es un viaje hecho, privado, con la fecha de inicio que se pide y la plantilla de origen guardada. Cuenta para la cuota de viajes. El slug sale del título.",
+        "description" : "El viaje nuevo es un viaje hecho, privado, con la fecha de inicio que se pide, y recuerda de qué viaje se copió. Cuenta para la cuota de viajes. El slug sale del título.",
         "operationId" : "duplicateTrip",
         "parameters" : [ {
           "in" : "path",
@@ -2636,13 +2636,13 @@
                 }
               }
             },
-            "description" : "El viaje no es una plantilla (`not-a-template`)"
+            "description" : "El viaje no es de tipo itinerario (`not-a-template`)"
           }
         },
         "security" : [ {
           "bearer" : [ ]
         } ],
-        "summary" : "Duplica una plantilla como un viaje tuyo",
+        "summary" : "Duplica un viaje de tipo itinerario como un viaje tuyo",
         "tags" : [ "trips" ]
       }
     },

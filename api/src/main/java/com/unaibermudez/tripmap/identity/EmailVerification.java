@@ -46,7 +46,7 @@ public class EmailVerification {
             ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN,
                     "Confirma tu correo con el enlace que te hemos enviado para publicar viajes y subir fotos.");
             problem.setType(TYPE);
-            problem.setTitle("Email sin verificar");
+            problem.setTitle("Correo sin verificar");
             return problem;
         }
     }

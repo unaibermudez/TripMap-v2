@@ -65,7 +65,7 @@ class MeController {
     @PostMapping("/api/v1/me/verify-email")
     @ResponseStatus(HttpStatus.ACCEPTED)
     @Operation(operationId = "resendVerificationEmail", summary = "Vuelve a mandar el correo de verificación",
-            description = "Con un enlace nuevo que anula los anteriores. Si el email ya está verificado no manda nada.")
+            description = "Con un enlace nuevo que anula los anteriores. Si la dirección de correo ya está verificada no manda nada.")
     @ApiResponse(responseCode = "202", description = "Solicitud aceptada", content = @Content)
     @ApiResponse(responseCode = "401", description = "Sin token o con un token no válido",
             content = @Content(mediaType = "application/problem+json",
@@ -99,12 +99,12 @@ class MeController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Operation(operationId = "deleteMe", summary = "Borra la cuenta y todo lo suyo",
             description = "Irreversible. Borra los viajes, los enlaces, las sesiones y las fotos. Hay que repetir el "
-                    + "email y, si la cuenta tiene contraseña, la contraseña.")
+                    + "correo y, si la cuenta tiene contraseña, la contraseña.")
     @ApiResponse(responseCode = "204", description = "Cuenta borrada", content = @Content)
     @ApiResponse(responseCode = "401", description = "Sin token, con un token no válido o con la cuenta ya borrada",
             content = @Content(mediaType = "application/problem+json",
                     schema = @Schema(implementation = ProblemDetail.class)))
-    @ApiResponse(responseCode = "403", description = "El email o la contraseña no coinciden",
+    @ApiResponse(responseCode = "403", description = "El correo o la contraseña no coinciden",
             content = @Content(mediaType = "application/problem+json",
                     schema = @Schema(implementation = ProblemDetail.class)))
     void delete(@RequestBody DeleteAccountRequest request, HttpServletResponse response) {
@@ -113,7 +113,7 @@ class MeController {
     }
 
     record DeleteAccountRequest(
-            @Schema(requiredMode = RequiredMode.REQUIRED, description = "El email de la cuenta, para confirmar.")
+            @Schema(requiredMode = RequiredMode.REQUIRED, description = "El correo de la cuenta, para confirmar.")
             String email,
             @Schema(requiredMode = RequiredMode.NOT_REQUIRED, nullable = true,
                     description = "La contraseña; solo si la cuenta tiene una.") String password) {
@@ -125,7 +125,7 @@ class MeController {
             @Schema(requiredMode = RequiredMode.REQUIRED, example = "[\"USER\"]") List<String> roles,
             @Schema(requiredMode = RequiredMode.REQUIRED) boolean emailVerified,
             @Schema(requiredMode = RequiredMode.REQUIRED,
-                    description = "Si publicar y subir fotos exigen el email verificado (403 `email-not-verified`).")
+                    description = "Si publicar y subir fotos exigen el correo verificado (403 `email-not-verified`).")
             boolean emailVerificationRequired) {
     }
 }

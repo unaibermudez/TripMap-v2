@@ -59,7 +59,7 @@ class TripService {
             @Schema(requiredMode = RequiredMode.REQUIRED) @NotBlank @Size(max = MAX_TITLE) String title,
             @Size(max = MAX_DESCRIPTION) String description,
             @Schema(requiredMode = RequiredMode.REQUIRED) @NotNull Trip.Kind kind,
-            @Schema(description = "Fecha del día 1. Una plantilla no la lleva.") LocalDate startDate,
+            @Schema(description = "Fecha del día 1. Un viaje de tipo itinerario no la lleva.") LocalDate startDate,
             @Schema(requiredMode = RequiredMode.REQUIRED) @NotNull Trip.Visibility visibility) {
     }
 
@@ -68,7 +68,7 @@ class TripService {
      * ausente no cambia y {@code null} borra los que admiten vacío. El cuerpo
      * se lee como árbol para distinguir los dos casos.
      */
-    @Schema(name = "DuplicateTripRequest", description = "Copia una plantilla como un viaje tuyo, privado y con fechas.")
+    @Schema(name = "DuplicateTripRequest", description = "Copia un viaje de tipo itinerario como un viaje tuyo, privado y con fechas.")
     record DuplicateTripRequest(
             @Schema(requiredMode = RequiredMode.REQUIRED) @NotBlank @Size(max = MAX_TITLE) String title,
             @Schema(requiredMode = RequiredMode.REQUIRED, description = "La fecha del día 1 del viaje nuevo.")

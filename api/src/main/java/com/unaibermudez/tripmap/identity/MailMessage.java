@@ -16,12 +16,12 @@ record MailMessage(String subject, String html, String text, URI link) {
     }
 
     static MailMessage verifyEmail(URI link) {
-        return new MailMessage("Confirma tu email en TripMap",
-                html("Para confirmar este email en TripMap, abre el enlace en el navegador donde entraste en tu cuenta.",
-                        "Confirmar mi email",
+        return new MailMessage("Confirma tu correo en TripMap",
+                html("Para confirmar tu dirección de correo en TripMap, abre el enlace en el navegador donde entraste en tu cuenta.",
+                        "Confirmar mi correo",
                         "El enlace caduca en 48 horas y solo sirve una vez. Si no creaste una cuenta en TripMap, ignora este correo.",
                         link),
-                "Confirma tu email en TripMap\n\n"
+                "Confirma tu correo en TripMap\n\n"
                         + "Abre este enlace en el navegador donde entraste en tu cuenta:\n" + link + "\n\n"
                         + "Caduca en 48 horas. Si no creaste una cuenta, ignora este correo.\n",
                 link);
