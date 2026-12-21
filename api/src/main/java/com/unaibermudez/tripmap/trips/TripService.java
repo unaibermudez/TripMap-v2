@@ -415,7 +415,7 @@ class TripService {
     private static void checkTemplateDate(Trip.Kind kind, LocalDate startDate, List<ItineraryViolation> errors) {
         if (kind == Trip.Kind.TEMPLATE && startDate != null) {
             errors.add(new ItineraryViolation("/startDate", "template-start-date",
-                    "Una plantilla no lleva fecha de inicio."));
+                    "Un itinerario no lleva fecha de inicio."));
         }
     }
 
