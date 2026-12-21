@@ -142,6 +142,30 @@ test.describe('propuestas en el mapa del editor', () => {
     expect(body.lat).toBeLessThan(LAT - 0.01);
   });
 
+  test('soltar el ratón fuera del canvas termina el arrastre en el último punto del mapa', async ({ page }) => {
+    const server = await mockApi(page);
+    await open(page);
+    await focusByClick(page);
+    const { x, y } = await center(page);
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x + 60, y + 30, { steps: 5 });
+    // Sale al panel y suelta allí.
+    const aside = await page.getByRole('complementary', { name: 'Propuestas' }).boundingBox();
+    if (aside === null) throw new Error('el panel no tiene caja');
+    await page.mouse.move(aside.x + aside.width / 2, aside.y + 40, { steps: 5 });
+    await page.mouse.up();
+    // Al volver al mapa, el punto no debe seguir al cursor.
+    await page.mouse.move(x - 100, y - 60, { steps: 8 });
+    await page.mouse.move(x - 110, y - 70, { steps: 3 });
+
+    await page.getByRole('button', { name: 'Aceptar Lago di Misurina' }).click();
+    await expect(circles(page)).toHaveAttribute('data-proposal-circles', '0');
+    const body = server.accepts[0]?.body ?? {};
+    // Quedó a la derecha del centro (por donde salió); si siguiera al cursor, habría acabado a su izquierda.
+    expect(body.lng).toBeGreaterThan(LNG + 0.01);
+  });
+
   test('sin tocar el círculo no se envía corrección de coordenadas, y descartar lo quita', async ({ page }) => {
     const server = await mockApi(page);
     await open(page);

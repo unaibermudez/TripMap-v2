@@ -480,7 +480,7 @@ export function createEditorStore(
       },
       closeProposals: () => {
         if (get().mobileTab === 'proposals') set({ mobileTab: 'list' });
-        setProposals({ open: false });
+        setProposals({ open: false, focusedId: null, moved: {} });
       },
       focusProposal: (proposalId) => setProposals({ focusedId: proposalId }),
       moveProposal: (proposalId, coords) => {
