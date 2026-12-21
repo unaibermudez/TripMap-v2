@@ -145,8 +145,10 @@ Lo grande o de seguridad va solo.
    si sigue sin pasar, cierra el PR sin fusionar, la rama se queda subida y la tarea
    va al cierre como bloqueada, con el motivo.
 5. **Fusión sin subagente.** Con `VEREDICTO: APROBADO`, lanza en segundo plano
-   (`run_in_background`) `bash .claude/skills/cto/fusionar.sh <n>`: espera a que
-   `ci-ok` esté en verde, fusiona con rebase, espera la CI de `main` y el despliegue,
+   (`run_in_background`) `bash .claude/skills/cto/fusionar.sh <n> <commit>`, con el
+   commit que el revisor da por aprobado (segunda línea de su veredicto): se niega a
+   fusionar si la rama tiene algo posterior. Espera a que `ci-ok` esté en verde en
+   ese commit, fusiona con rebase, espera la CI de `main` y el despliegue,
    y comprueba producción. No gasta uso: te avisa al acabar con dos líneas.
    - `FALLA … CI del PR`: vuelve al `dev` (paso 4).
    - `FALLA … CONFLICTING`: un `integrator` (`sonnet`, `isolation: "worktree"`) en
