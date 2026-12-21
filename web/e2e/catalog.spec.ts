@@ -207,6 +207,23 @@ test.describe('filtros del catálogo', () => {
     expect(calls).toBe(1);
   });
 
+  test('solo cambiar de filtro se salta la relectura: el enlace a la portada la repite', async ({ page }) => {
+    let calls = 0;
+    await mockCatalog(page, todos);
+    await page.route('**/api/v1/public/catalog', (route) => {
+      calls += 1;
+      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(todos) });
+    });
+    await page.goto('/?tipo=hechos');
+    await expect.poll(() => calls).toBe(1);
+    await page.getByRole('group', { name: 'Filtrar por tipo' }).getByRole('button', { name: 'Todos' }).click();
+    await expect(page).toHaveURL(/\/$/);
+    expect(calls).toBe(1);
+    // El enlace a «/» estando ya en «/» vuelve a leer el catálogo, como antes.
+    await page.getByRole('banner').getByRole('link', { name: /TripMap/ }).first().click();
+    await expect.poll(() => calls).toBe(2);
+  });
+
   test('conserva #catalogo al filtrar', async ({ page }) => {
     await mockCatalog(page, todos);
     await page.goto('/#catalogo');

@@ -11,7 +11,7 @@ import { Skeleton } from '@/components/Skeleton';
 import { SiteHeader } from '@/components/SiteHeader';
 import { completeSignOut, endSignOut, useAuth } from '@/lib/auth';
 import type { Catalog } from '@/lib/catalog';
-import { applyFilter, emptyFilterText, FILTERS, readFilter, writeFilter } from '@/lib/catalogFilter';
+import { applyFilter, emptyFilterText, FILTERS, onlyFilterChanged, readFilter, writeFilter } from '@/lib/catalogFilter';
 import { catalogView, heroAction } from '@/lib/home';
 
 /** El catálogo, o `null` si no se ha podido leer: la portada sigue sirviendo, sin viajes. */
@@ -26,11 +26,13 @@ export async function loader({ request }: LoaderFunctionArgs): Promise<Catalog |
 }
 
 /**
- * Leer la portada otra vez solo hace falta al llegar a ella o al salir de la sesión (el loader cierra la
- * sesión pendiente): cambiar de filtro no vuelve a pedir el catálogo.
+ * El catálogo solo se salta la relectura cuando cambia únicamente el filtro `tipo`. Al salir de la
+ * sesión (el loader la cierra), al cambiar de ruta, de hash o al pulsar el enlace a `/` estando en `/`,
+ * se decide como siempre.
  */
-export function shouldRevalidate({ currentUrl, nextUrl }: ShouldRevalidateFunctionArgs): boolean {
-  return currentUrl.pathname !== nextUrl.pathname || useAuth.getState().signingOut;
+export function shouldRevalidate({ currentUrl, nextUrl, defaultShouldRevalidate }: ShouldRevalidateFunctionArgs): boolean {
+  if (useAuth.getState().signingOut || currentUrl.pathname !== nextUrl.pathname) return true;
+  return onlyFilterChanged(currentUrl, nextUrl) ? false : defaultShouldRevalidate;
 }
 
 const STEPS = [

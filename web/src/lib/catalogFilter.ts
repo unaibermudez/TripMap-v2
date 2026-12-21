@@ -42,3 +42,14 @@ export function emptyFilterText(filter: CatalogFilter): string | null {
   if (filter === 'itinerarios') return 'Todavía no hay itinerarios publicados.';
   return null;
 }
+
+/** `true` si de una URL a otra cambia únicamente el parámetro `tipo` (misma ruta, mismo hash y mismos demás parámetros). */
+export function onlyFilterChanged(current: URL, next: URL): boolean {
+  if (current.pathname !== next.pathname || current.hash !== next.hash) return false;
+  const rest = (url: URL): string => {
+    const params = new URLSearchParams(url.search);
+    params.delete(FILTER_PARAM);
+    return params.toString();
+  };
+  return rest(current) === rest(next) && current.searchParams.get(FILTER_PARAM) !== next.searchParams.get(FILTER_PARAM);
+}
