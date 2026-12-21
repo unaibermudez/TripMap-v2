@@ -7,22 +7,34 @@ import { Field, FormError } from '@/components/Field';
 import { LoadingPage } from '@/components/MessagePage';
 import { SkeletonList } from '@/components/Skeleton';
 import { Button, ButtonLink } from '@/components/Button';
+import { CatalogCard } from '@/components/CatalogCard';
 import { Dialog } from '@/components/Dialog';
+import { useDuplicate } from '@/components/DuplicateFlow';
 import { HeaderMenu, MenuAction, MenuLink, MenuSeparator } from '@/components/HeaderMenu';
 import { RadioCards } from '@/components/RadioCards';
 import { PageShell } from '@/components/SiteHeader';
 import { buttonClasses } from '@/lib/buttonClass';
 import { useAuth } from '@/lib/auth';
+import type { CatalogEntry } from '@/lib/catalog';
+import { readFilter, writeFilter } from '@/lib/catalogFilter';
 import { parseProblem, problemMessage } from '@/lib/problem';
 import {
   KIND_OPTIONS,
+  THUMB_BOX,
+  TRIP_FILTERS,
   VISIBILITY_OPTIONS,
+  countLabel,
+  filterTrips,
   kindLabel,
   rowActions,
+  starterEntries,
+  thumbOf,
+  tripFilterEmptyText,
   tripMeta,
   visibilityLabel,
   visibilityTone,
   type ChipTone,
+  type Thumb as ThumbData,
   type TripKind,
   type TripVisibility,
 } from '@/lib/tripList';
@@ -110,10 +122,30 @@ function Chip({ tone = 'neutral', children }: { tone?: ChipTone; children: strin
   );
 }
 
-/** Miniatura de la fila. La API no devuelve portada ni mapa, así que es siempre un marcador con el trazo de ruta. */
-function Thumb() {
+const THUMB_BOX_CLASS = 'h-14 w-[72px] shrink-0 overflow-hidden rounded-md border border-hairline bg-raised sm:h-[88px] sm:w-[132px]';
+
+/** Miniatura de la fila: la portada, el trazo en un mini mapa o, sin nada de eso, un marcador. Es decorativa: el título va al lado. */
+function Thumb({ thumb }: { thumb: ThumbData }) {
+  if (thumb.kind === 'cover') {
+    const { src, width, height, focus } = thumb.cover;
+    return (
+      <div aria-hidden="true" className={THUMB_BOX_CLASS}>
+        <img src={src} alt="" width={width} height={height} loading="lazy" decoding="async" className="block size-full object-cover" style={focus === null ? undefined : { objectPosition: focus }} />
+      </div>
+    );
+  }
+  if (thumb.kind === 'trace') {
+    return (
+      <div aria-hidden="true" className={THUMB_BOX_CLASS}>
+        <svg viewBox={`0 0 ${THUMB_BOX.width} ${THUMB_BOX.height}`} fill="none" className="block size-full">
+          <path d={thumb.d} className="stroke-accent" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+          <circle cx={thumb.start[0]} cy={thumb.start[1]} r="3.5" className="fill-title" />
+        </svg>
+      </div>
+    );
+  }
   return (
-    <div aria-hidden="true" className="flex h-14 w-[72px] shrink-0 items-center justify-center rounded-md border border-hairline bg-raised sm:h-[88px] sm:w-[132px]">
+    <div aria-hidden="true" className={`${THUMB_BOX_CLASS} flex items-center justify-center`}>
       <svg viewBox="0 0 60 36" fill="none" className="w-3/5">
         <path d="M6 30c10 0 8-12 18-12s8-12 18-12 6 6 12 6" className="stroke-muted" strokeWidth="1.5" strokeLinecap="round" strokeDasharray="2 4" />
         <circle cx="6" cy="30" r="3" className="fill-title" />
@@ -127,7 +159,7 @@ function TripRow({ trip, onDelete }: { trip: TripSummary; onDelete: (trip: TripS
   const actions = rowActions(trip);
   return (
     <li className="relative flex items-center gap-3 border-b border-hairline px-3 py-3 first:rounded-t-lg last:rounded-b-lg last:border-b-0 hover:bg-raised/60 sm:gap-5 sm:px-5 sm:py-4">
-      <Thumb />
+      <Thumb thumb={thumbOf(trip)} />
       <div className="min-w-0 flex-1">
         <h2 className="font-serif text-xl leading-tight text-title sm:text-2xl">
           {/* Enlace extendido: toda la fila lleva al editor; los controles de la derecha quedan por encima. */}
@@ -216,6 +248,24 @@ function EmptyTrips({ onCreate }: { onCreate: () => void }) {
   );
 }
 
+/** «Para empezar»: itinerarios del catálogo que se duplican con tu fecha. */
+function Starters({ entries, onDuplicate }: { entries: CatalogEntry[]; onDuplicate: (slug: string) => void }) {
+  if (entries.length === 0) return null;
+  return (
+    <section aria-labelledby="starters-title" className="mt-4">
+      <h2 id="starters-title" className="font-serif text-2xl font-medium text-title">
+        Para empezar
+      </h2>
+      <p className="mt-1 text-sm text-body">Itinerarios públicos: se copian enteros y son solo tuyos.</p>
+      <div className="mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        {entries.map((entry) => (
+          <CatalogCard key={entry.id} entry={entry} kind="template" onDuplicate={() => onDuplicate(entry.slug)} />
+        ))}
+      </div>
+    </section>
+  );
+}
+
 function TripsList() {
   const [trips, setTrips] = useState<TripSummary[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -229,8 +279,13 @@ function TripsList() {
   useEffect(() => {
     if (!params.has('nuevo')) return;
     setCreating(true);
-    setParams({}, { replace: true });
+    // Solo se quita `nuevo`: un filtro `tipo` en la URL se conserva.
+    const rest = new URLSearchParams(params);
+    rest.delete('nuevo');
+    setParams(rest, { replace: true });
   }, [params, setParams]);
+  const filter = readFilter(params);
+  const [catalogTemplates, setCatalogTemplates] = useState<CatalogEntry[]>([]);
 
   const load = useCallback(async () => {
     const { data, error: body } = await api.GET('/api/v1/trips', { params: { query: { size: 100 } } });
@@ -241,6 +296,24 @@ function TripsList() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  // Con pocos viajes se ofrecen itinerarios del catálogo; si no se puede leer, simplemente no salen.
+  const wantsStarters = trips !== null && starterEntries([0], trips.length).length > 0;
+  useEffect(() => {
+    if (!wantsStarters) return;
+    let cancelled = false;
+    api
+      .GET('/api/v1/public/catalog')
+      .then(({ data }) => {
+        if (!cancelled && data !== undefined) setCatalogTemplates(data.templates);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [wantsStarters]);
+
+  const duplicate = useDuplicate(() => void load());
 
   async function confirmDelete(): Promise<void> {
     if (deleting === null) return;
@@ -260,9 +333,12 @@ function TripsList() {
       <main className="mx-auto flex max-w-[960px] flex-col gap-5 px-4 pt-6 pb-16 sm:px-6 sm:pt-10">
         <VerifyStrip />
         <div className="flex items-end justify-between gap-4">
-          <h1 ref={heading} tabIndex={-1} className="font-serif text-3xl leading-tight font-medium text-title outline-none sm:text-[44px]">
-            Mis viajes
-          </h1>
+          <div className="min-w-0">
+            <h1 ref={heading} tabIndex={-1} className="font-serif text-3xl leading-tight font-medium text-title outline-none sm:text-[44px]">
+              Mis viajes
+            </h1>
+            {trips !== null && trips.length > 0 ? <p className="mt-1.5 text-sm text-body sm:text-[15px]">{countLabel(trips)}</p> : null}
+          </div>
           {trips !== null && trips.length === 0 ? null : (
             <Button variant="primary" size="lg" type="button" onClick={() => setCreating(true)}>
               Nuevo viaje
@@ -299,12 +375,36 @@ function TripsList() {
         ) : trips.length === 0 ? (
           <EmptyTrips onCreate={() => setCreating(true)} />
         ) : (
-          <ul className="rounded-lg border border-hairline bg-plate">
-            {trips.map((trip) => (
-              <TripRow key={trip.id} trip={trip} onDelete={setDeleting} />
-            ))}
-          </ul>
+          <>
+            <div role="group" aria-label="Filtrar por tipo" className="flex flex-wrap gap-2">
+              {TRIP_FILTERS.map(({ id, label }) => (
+                <button
+                  key={id}
+                  type="button"
+                  aria-pressed={filter === id}
+                  // Una entrada de historial por filtro, como en la portada.
+                  onClick={() => setParams(new URLSearchParams(writeFilter(params, id)))}
+                  className="h-9 cursor-pointer rounded-sm border border-line px-3.5 text-sm font-medium text-secondary hover:bg-white/5 hover:text-title aria-pressed:border-accent/45 aria-pressed:bg-white/7 aria-pressed:text-title"
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            {filterTrips(trips, filter).length === 0 ? (
+              <p role="status" className="text-sm text-muted">
+                {tripFilterEmptyText(filter)}
+              </p>
+            ) : (
+              <ul className="rounded-lg border border-hairline bg-plate">
+                {filterTrips(trips, filter).map((trip) => (
+                  <TripRow key={trip.id} trip={trip} onDelete={setDeleting} />
+                ))}
+              </ul>
+            )}
+          </>
         )}
+        {trips === null ? null : <Starters entries={starterEntries(catalogTemplates, trips.length)} onDuplicate={duplicate.request} />}
+        {duplicate.dialog}
       </main>
     </PageShell>
   );

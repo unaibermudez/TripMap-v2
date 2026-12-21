@@ -1,3 +1,7 @@
+import type { EntryCover } from '@/lib/catalog';
+import { coverPath } from '@/lib/catalogCover';
+import type { CatalogFilter } from '@/lib/catalogFilter';
+
 const KINDS = { JOURNEY: 'Viaje', TEMPLATE: 'Itinerario' } as const;
 const VISIBILITIES = { PRIVATE: 'Privado', LINK: 'Con enlace', PUBLIC: 'Público' } as const;
 
@@ -27,11 +31,75 @@ export type ChipTone = 'neutral' | 'accent' | 'ok';
 export const visibilityTone = (visibility: TripVisibility): ChipTone =>
   visibility === 'PUBLIC' ? 'ok' : visibility === 'LINK' ? 'accent' : 'neutral';
 
-/** Línea de datos de una fila: fecha de inicio (si hay), paradas y última edición. La API no da días ni capítulos. */
-export function tripMeta(trip: { startDate: string | null; stopCount: number; updatedAt: string }): string {
-  const parts = [stopCountLabel(trip.stopCount), `actualizado ${formatDate(trip.updatedAt)}`];
-  if (trip.startDate !== null) parts.unshift(formatDate(trip.startDate));
+const plural = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;
+
+/**
+ * Línea de datos de una fila: fecha de inicio (si hay), días, paradas y capítulos, y última edición. Sin
+ * paradas no hay días ni capítulos que contar: «Todavía sin paradas». Los campos que la API no mande se omiten.
+ */
+export function tripMeta(trip: { startDate: string | null; stopCount: number; updatedAt: string; days?: number; chapters?: number }): string {
+  const parts: string[] = [];
+  if (trip.startDate !== null) parts.push(formatDate(trip.startDate));
+  if (trip.stopCount === 0) {
+    parts.push('Todavía sin paradas');
+  } else {
+    if (trip.days !== undefined && trip.days > 0) parts.push(plural(trip.days, 'día', 'días'));
+    parts.push(stopCountLabel(trip.stopCount));
+    if (trip.chapters !== undefined && trip.chapters > 0) parts.push(plural(trip.chapters, 'capítulo', 'capítulos'));
+  }
+  parts.push(`actualizado ${formatDate(trip.updatedAt)}`);
   return parts.join(' · ');
+}
+
+/** «2 viajes · 1 itinerario»; un tipo sin entradas no se nombra y, sin viajes, queda vacío. */
+export function countLabel(trips: readonly { kind: TripKind }[]): string {
+  const templates = trips.filter((trip) => trip.kind === 'TEMPLATE').length;
+  const journeys = trips.length - templates;
+  return [journeys > 0 ? plural(journeys, 'viaje', 'viajes') : '', templates > 0 ? plural(templates, 'itinerario', 'itinerarios') : ''].filter((part) => part !== '').join(' · ');
+}
+
+/** Los filtros de la página con sus etiquetas; los valores son los de la portada (`?tipo=hechos` son los viajes). */
+export const TRIP_FILTERS: readonly { id: CatalogFilter; label: string }[] = [
+  { id: 'todos', label: 'Todos' },
+  { id: 'hechos', label: 'Viajes' },
+  { id: 'itinerarios', label: 'Itinerarios' },
+];
+
+/** Los viajes que deja pasar el filtro, en el mismo orden. */
+export function filterTrips<T extends { kind: TripKind }>(trips: readonly T[], filter: CatalogFilter): T[] {
+  if (filter === 'todos') return [...trips];
+  return trips.filter((trip) => trip.kind === (filter === 'hechos' ? 'JOURNEY' : 'TEMPLATE'));
+}
+
+/** Texto del estado vacío de un filtro sin filas (con «Todos» lo cubre la pantalla de «sin viajes»). */
+export function tripFilterEmptyText(filter: CatalogFilter): string | null {
+  if (filter === 'hechos') return 'No tienes viajes. Los itinerarios están en el otro filtro.';
+  if (filter === 'itinerarios') return 'No tienes itinerarios. Crea uno desde «Nuevo viaje» eligiendo «Itinerario».';
+  return null;
+}
+
+/** Con menos viajes que esto se ofrecen los itinerarios del catálogo para empezar. */
+export const STARTERS_BELOW = 3;
+const STARTERS_MAX = 3;
+
+/** Los itinerarios del catálogo que se ofrecen para empezar, o ninguno si ya tienes viajes de sobra. */
+export function starterEntries<T>(templates: readonly T[], tripCount: number): T[] {
+  return tripCount < STARTERS_BELOW ? templates.slice(0, STARTERS_MAX) : [];
+}
+
+export type Thumb = { kind: 'cover'; cover: EntryCover } | { kind: 'trace'; d: string; start: readonly [number, number] } | { kind: 'marker' };
+
+export const THUMB_BOX = { width: 132, height: 88 } as const;
+
+/** Qué miniatura lleva una fila: la portada, el trazo en un mini mapa o, sin nada, el marcador. */
+export function thumbOf(trip: { coverSrc?: string | null; coverWidth?: number | null; coverHeight?: number | null; coverFocus?: string | null; trace?: number[][] }): Thumb {
+  const { coverSrc, coverWidth, coverHeight } = trip;
+  if (typeof coverSrc === 'string' && typeof coverWidth === 'number' && typeof coverHeight === 'number') {
+    return { kind: 'cover', cover: { src: coverSrc, width: coverWidth, height: coverHeight, focus: trip.coverFocus ?? null } };
+  }
+  const path = coverPath(trip.trace ?? [], THUMB_BOX.width, THUMB_BOX.height, 14);
+  // Un solo punto no dibuja línea: ahí vale más el marcador de siempre.
+  return path === null || path.d === '' ? { kind: 'marker' } : { kind: 'trace', d: path.d, start: path.start };
 }
 
 export type RowActionKey = 'edit' | 'view' | 'public' | 'delete';
