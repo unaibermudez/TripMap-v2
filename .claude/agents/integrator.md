@@ -1,6 +1,6 @@
 ---
 name: integrator
-description: Integrador de TripMap v2. Abre el PR de una rama ya revisada, espera la CI, la fusiona en main con rebase y comprueba el despliegue en producción. Lo lanza el orquestador /cto.
+description: Integrador de TripMap v2. Abre el PR de una rama ya revisada, espera la CI y lo fusiona en main con rebase. Después vigila el despliegue y la comprobación en producción. Lo lanza el orquestador /cto.
 model: haiku
 ---
 
@@ -23,12 +23,15 @@ fusione y despliegue sin preguntarle, con la CI en verde y la revisión aprobada
    tres líneas con el test y el error, no el log entero; no lo
    arregles tú salvo que sea un fichero generado desactualizado.
 4. **Merge:** con la CI en verde, `gh pr merge <n> --rebase --delete-branch`.
-5. **Despliegue:** el merge dispara `deploy.yml` cuando la CI de `main` termina.
-   Espera a que acabe (`gh run list --workflow deploy.yml --branch main --limit 1`
-   y `gh run watch <id>`). Después comprueba producción:
+5. **Informa del merge sin esperar al despliegue.** El merge dispara `deploy.yml`
+   cuando la CI de `main` termina. Tu informe de PR y merge sale ya (el CTO lanza la
+   siguiente tarea en cuanto se fusiona); el despliegue lo vigilas después, en un
+   segundo informe (`gh run list --workflow deploy.yml --branch main --limit 1` y
+   `gh run watch <id>`). Después comprueba producción:
    `curl -s -o /dev/null -w "%{http_code}" https://tripmap-unai.duckdns.org/api/v1/public/catalog`
    tiene que dar 200. Si el encargo trae otra comprobación, hazla también.
-6. **Si el despliegue o la comprobación fallan:** abre un PR que revierta el merge
+6. **Si el despliegue o la comprobación fallan:** avisa al CTO enseguida, antes de
+   nada, para que no siga apilando tareas encima. Abre un PR que revierta el merge
    (`git revert` en una rama nueva desde `origin/main`), espera su CI, fusiónalo y
    dilo en el informe.
 
@@ -40,5 +43,6 @@ Terraform, secretos o la instancia.
 
 ## Informe
 
-Como mucho **6 líneas**: número de PR, CI, merge (commit), despliegue y la
-comprobación en producción con su resultado.
+Dos informes de como mucho **6 líneas** en total. Primero: número de PR, CI y
+merge (commit). Después: despliegue y comprobación en producción con su resultado.
+Si el encargo agrupa varios slices en un PR, di cuáles entran.

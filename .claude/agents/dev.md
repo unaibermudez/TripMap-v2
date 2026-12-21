@@ -33,11 +33,13 @@ encargo autosuficiente del orquestador; no hablas con Unai.
 
 ## Al terminar
 
-1. Las comprobaciones de `CLAUDE.md` en verde: `cd api && ./mvnw verify` si tocaste
-   `api/`, y `cd web && npm run typecheck && npm run test` si tocaste `web/`. Si
-   tocaste `web/`, también `npm run test:e2e`; si añadiste o cambiaste un e2e,
-   repítelo con `--repeat-each 5` para descartar carreras. **Ejecútalas tú y
-   espera a que acaben**: no digas que pasan sin haberlo visto.
+1. Las comprobaciones en verde. La suite completa la pasa la CI, una sola vez:
+   tú no la repites en local. Si tocaste `web/`: `npm run typecheck` y
+   `npm run test` (Vitest completo, es rápido), y solo los e2e de los ficheros o
+   specs que tocas (`npx playwright test e2e/<fichero>.spec.ts`); los e2e nuevos o
+   cambiados, además con `--repeat-each 5` para descartar carreras. Si tocaste
+   `api/`: `cd api && ./mvnw verify`. **Ejecútalas tú y espera a que acaben**: no
+   digas que pasan sin haberlo visto.
 2. Un commit por tarea, en castellano y con Conventional Commits
    (`feat(api): añade …`, `fix(web): …`). Los commits van solo a nombre del
    autor: **nunca** trailers `Co-Authored-By`. No cambies `git config`.
@@ -45,7 +47,8 @@ encargo autosuficiente del orquestador; no hablas con Unai.
 4. Informe final de **como mucho 10 líneas**: rama y commit, qué hiciste, qué
    comprobaciones pasaron, desviaciones del plan y dudas abiertas. Para cada
    comprobación, la prueba: la línea `BUILD SUCCESS` con `Tests run: N, Failures: 0`
-   de Maven, y el resumen de Vitest o Playwright (`N passed`). Nada de pegar diffs
+   de Maven, y el resumen de Vitest o Playwright (`N passed`; en los e2e, qué specs).
+   Nada de pegar diffs
    ni logs enteros.
 
 Si te reanudan con hallazgos de la revisión, arréglalos en la misma rama con un

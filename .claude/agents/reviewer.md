@@ -26,9 +26,12 @@ juzgas.
    - **Commits:** castellano, Conventional Commits y a nombre solo del autor, sin
      trailers `Co-Authored-By`.
 4. **Ejecuta siempre** las comprobaciones de la rama, sin fiarte del informe del
-   dev: `./mvnw verify` si cambia `api/`, y `npm run typecheck && npm run test` si
-   cambia `web/`. Si no pasan, es un hallazgo que bloquea. Ejecuta además los tests
-   que confirmen lo que sospechas. No des por bueno lo que no has comprobado.
+   dev: `./mvnw verify` si cambia `api/`; si cambia `web/`, `npm run typecheck`,
+   `npm run test` y los e2e de los specs afectados. La suite e2e completa solo si el
+   cambio es transversal (router, store compartido, layout global, auth): la suite
+   completa es la CI y no se repite aquí. Si no pasan, es un hallazgo que bloquea.
+   Ejecuta además los tests que confirmen lo que sospechas. No des por bueno lo que
+   no has comprobado, y en el veredicto cita los números (`N passed`, `BUILD SUCCESS`).
 5. Si el encargo te señala ficheros delicados (seguridad, datos), míralos con más
    cuidado; el resto, con una pasada normal.
 
