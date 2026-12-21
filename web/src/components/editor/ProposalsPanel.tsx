@@ -45,6 +45,7 @@ export function ProposalsPanel({ tripId, itinerary }: { tripId: string; itinerar
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
   const pending = useMemo(() => pendingProposals(batch), [batch]);
+  const moved = useEditorStore((s) => s.proposals.moved);
   const actions = store.getState();
   const narrow = useNarrowScreen();
   const tab = useEditorStore((s) => s.mobileTab);
@@ -150,7 +151,7 @@ export function ProposalsPanel({ tripId, itinerary }: { tripId: string; itinerar
         {pending.length > 0 ? (
           <ul className="flex flex-col gap-3" aria-label="Propuestas por revisar">
             {pending.map((proposal) => (
-              <ProposalItem key={proposal.id} card={proposalCard(proposal)} api={api} />
+              <ProposalItem key={proposal.id} card={proposalCard(proposal, moved[proposal.id])} api={api} />
             ))}
           </ul>
         ) : null}
@@ -224,10 +225,23 @@ function ProposalItem({ card, api }: { card: ProposalCard; api: ReturnType<typeo
   const [form, setForm] = useState<CorrectionForm | null>(null);
   const chapterId = useId();
   const chapterError = errors?.fields.chapterId;
+  const focused = useEditorStore((s) => s.proposals.focusedId === card.id);
+  const article = useRef<HTMLElement>(null);
+  // Un clic en su círculo del mapa la enfoca: se lleva la tarjeta a la vista si el panel la tenía fuera.
+  useEffect(() => {
+    if (focused) article.current?.scrollIntoView?.({ block: 'nearest' });
+  }, [focused]);
   const patch = (change: Partial<CorrectionForm>) => setForm((current) => (current === null ? current : { ...current, ...change }));
   return (
     <li>
-      <article aria-label={card.name} aria-busy={busy} className="flex flex-col gap-3 rounded-lg border border-line bg-raised p-3">
+      <article
+        ref={article}
+        aria-label={card.name}
+        aria-busy={busy}
+        aria-current={focused ? 'true' : undefined}
+        onClick={() => store.getState().focusProposal(card.id)}
+        className={`flex flex-col gap-3 rounded-lg border bg-raised p-3 ${focused ? 'border-[#8ecbff] shadow-[0_0_0_1px_#8ecbff]' : 'border-line'}`}
+      >
         <div className="flex gap-3">
           <div className="relative size-16 shrink-0 overflow-hidden rounded-sm border border-hairline bg-plate">
             <img src={card.thumb} alt="" loading="lazy" className="size-full object-cover" />
@@ -236,7 +250,7 @@ function ProposalItem({ card, api }: { card: ProposalCard; api: ReturnType<typeo
             <h3 className="truncate text-[15px] font-medium text-title">{card.name}</h3>
             <p className="mt-1 font-mono text-[11px] leading-relaxed text-secondary">
               {card.when === '' ? null : <>{card.when}<br /></>}
-              {card.photoCount} fotos · {card.where}
+              {card.photoCount} fotos · {card.where}{card.moved ? ' · movido en el mapa' : ''}
             </p>
           </div>
         </div>
