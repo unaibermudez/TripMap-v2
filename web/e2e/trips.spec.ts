@@ -269,6 +269,7 @@ test('«Para empezar» sale con la lista vacía o con menos de 3 viajes y abre e
   await expect(page).toHaveURL(/\/mis-viajes$/);
   // La lista se recarga sola: el viaje nuevo aparece sin recargar la página.
   await expect(row(page, 'Mi viaje a las Dolomitas')).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Mis viajes' })).toBeFocused();
   expect(calls.duplicated).toEqual([{ title: 'Dolomitas en 5 días', startDate: '2027-06-12' }]);
 });
 

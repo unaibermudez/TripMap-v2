@@ -313,7 +313,12 @@ function TripsList() {
     };
   }, [wantsStarters]);
 
-  const duplicate = useDuplicate(() => void load());
+  const duplicate = useDuplicate(() => {
+    // El botón de «Para empezar» que abrió el diálogo puede desaparecer al recargar, y el diálogo devuelve el
+    // foco al cerrarse: se pasa al título cuando la lista ya está recargada.
+    void load().then(() => heading.current?.focus());
+  });
+  const visible = trips === null ? [] : filterTrips(trips, filter);
 
   async function confirmDelete(): Promise<void> {
     if (deleting === null) return;
@@ -390,13 +395,13 @@ function TripsList() {
                 </button>
               ))}
             </div>
-            {filterTrips(trips, filter).length === 0 ? (
+            {visible.length === 0 ? (
               <p role="status" className="text-sm text-muted">
                 {tripFilterEmptyText(filter)}
               </p>
             ) : (
               <ul className="rounded-lg border border-hairline bg-plate">
-                {filterTrips(trips, filter).map((trip) => (
+                {visible.map((trip) => (
                   <TripRow key={trip.id} trip={trip} onDelete={setDeleting} />
                 ))}
               </ul>
