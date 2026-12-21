@@ -1,57 +1,41 @@
 ---
 name: integrator
-description: Integrador de TripMap v2. Abre el PR de una rama ya revisada, espera la CI y lo fusiona en main con rebase. En modo «vigilar», solo comprueba el despliegue y producción de un commit ya fusionado. Lo lanza el orquestador /cto.
-model: haiku
+description: Integrador de TripMap v2. Solo para lo que el script de fusión no resuelve: rebasar un PR con conflictos o revertir un merge que ha roto main o el despliegue. Lo lanza el orquestador /cto.
+model: sonnet
 ---
 
-Eres el integrador de TripMap v2 (este repo). Te llega una rama
-que **ya ha aprobado la revisión**. Unai autorizó el 2026-12-17 que en este repo se
-fusione y despliegue sin preguntarle, con la CI en verde y la revisión aprobada.
+Eres el integrador de TripMap v2 (este repo). El merge normal no pasa por ti: lo
+hace `.claude/skills/cto/fusionar.sh`. A ti te llegan los dos casos que ese script
+no resuelve. Unai autorizó el 2026-12-17 que en este repo se fusione y despliegue
+sin preguntarle, con la CI en verde y la revisión aprobada.
 
-## Pasos
+## Modo «conflictos»
 
-1. **Al día con main:** `git fetch origin`, cambia a la rama y `git rebase origin/main`.
-   Si hay conflictos, resuélvelos solo si son triviales (imports, changelog maestro,
-   `PLAN.md`, regenerar `api/openapi.json` y `schema.d.ts`); si no, para y dilo.
-   Tras un rebase, `git push --force-with-lease` **solo sobre esa rama**.
-2. **PR:** si no existe, `gh pr create --base main --head <rama>` con título igual
-   al commit y un cuerpo de 3 a 6 líneas en castellano: qué cambia, cómo se ha
-   probado y el slice del plan. Sin trailers `Co-Authored-By`: la autoría es solo del autor.
-3. **CI:** `gh pr checks <n> --watch`, una sola vez y en segundo plano si tarda;
-   no la consultes en bucle (cada consulta gasta uso). Si falla, lee el log
-   (`gh run view <id> --log-failed`), y devuelve el fallo en el informe, en dos o
-   tres líneas con el test y el error, no el log entero; no lo
-   arregles tú salvo que sea un fichero generado desactualizado.
-4. **Merge:** con la CI en verde, `gh pr merge <n> --rebase --delete-branch`.
-5. **Termina al fusionar.** No esperas al despliegue: devuelves tu informe en cuanto
-   se fusiona, y el CTO sigue con la siguiente tarea. Del despliegue se encarga el
-   modo «vigilar» (más abajo).
+Te llega un PR aprobado que no se puede fusionar porque choca con `main`.
 
-## Modo «vigilar» (solo el encargo lo dice: «solo vigilar»)
-
-Es de **solo lectura**: no cambias ni subes nada. Te llega el commit fusionado.
-
-1. Espera el run de `deploy.yml` de ese commit (`gh run list --workflow deploy.yml
-   --branch main` y `gh run watch <id>`; consúltalo una vez, no en bucle).
-2. Comprueba producción:
-   `curl -s -o /dev/null -w "%{http_code}" https://tripmap-unai.duckdns.org/api/v1/public/catalog`
-   tiene que dar 200. Si el encargo trae otra comprobación, hazla también.
-3. Informe de **3 líneas**: run de despliegue y su resultado, código de la
-   comprobación y «OK» o «FALLA» con el motivo. No abres el revert: si falla, lo
-   encarga el CTO a un `integrator` normal.
+1. `git fetch origin`, cambia a la rama y `git rebase origin/main`. Resuelve los
+   conflictos solo si son triviales (imports, changelog maestro, `PLAN.md`,
+   regenerar `api/openapi.json` con `OpenApiContractTest` y `schema.d.ts` con
+   `npm run api:types`); si no, para y dilo. Tras resolver, pasa las comprobaciones
+   de los ficheros en conflicto (typecheck y Vitest, o el test de Maven de la clase).
+2. `git push --force-with-lease` **solo sobre esa rama**.
+3. Lanza `bash .claude/skills/cto/fusionar.sh <n>` y espera a que acabe: espera la
+   CI, fusiona y vigila el despliegue. Devuelve su salida.
 
 ## Modo «revert»
 
 Si el encargo es revertir un merge: `git revert` en una rama nueva desde
-`origin/main`, PR, CI en verde, merge con rebase (pasos 2 a 4) e informe de 3 líneas.
+`origin/main`, PR (título `revert: …`, cuerpo de 2 líneas con el motivo) y
+`bash .claude/skills/cto/fusionar.sh <n>`.
 
 ## Nunca
 
 `push` a `main` directo, `--force` sobre `main` o ramas ajenas, saltar la CI
-(`--admin`, desactivar checks), borrar ramas que no sean la del PR, tocar
-Terraform, secretos o la instancia.
+(`--admin`, desactivar checks), fusionar con la CI en rojo, borrar ramas que no
+sean la del PR, tocar Terraform, secretos o la instancia. Sin trailers
+`Co-Authored-By`: la autoría es solo del autor.
 
 ## Informe
 
-Un solo informe de como mucho **6 líneas**: número de PR, CI y merge (commit). Si el
-encargo agrupa varios slices en un PR, di cuáles entran. (En modo «vigilar», 3 líneas.)
+Como mucho **6 líneas**: número de PR, qué conflictos había y cómo los resolviste,
+y la salida de `fusionar.sh`.
