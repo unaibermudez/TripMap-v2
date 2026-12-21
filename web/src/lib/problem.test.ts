@@ -8,10 +8,10 @@ describe('parseProblem', () => {
       errors: [
         { pointer: '/password', code: 'size', message: 'tamaño entre 10 y 128' },
         { pointer: '/password', code: 'other', message: 'segundo' },
-        { pointer: '/email', code: 'email', message: 'no es un email' },
+        { pointer: '/email', code: 'email', message: 'El correo no es válido' },
       ],
     });
-    expect(problem.fields).toEqual({ password: 'tamaño entre 10 y 128', email: 'no es un email' });
+    expect(problem.fields).toEqual({ password: 'tamaño entre 10 y 128', email: 'El correo no es válido' });
   });
 
   it('también lee errors bajo properties', () => {

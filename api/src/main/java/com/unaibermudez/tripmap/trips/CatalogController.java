@@ -25,7 +25,7 @@ class CatalogController {
 
     @GetMapping
     @Operation(operationId = "getCatalog", summary = "El catálogo de la portada",
-            description = "Los viajes públicos destacados por un administrador: los viajes hechos y las plantillas.")
+            description = "Los viajes públicos destacados por un administrador: los viajes hechos y los itinerarios.")
     @ApiResponse(responseCode = "200", description = "El catálogo", content = @Content(mediaType = "application/json",
             schema = @Schema(implementation = CatalogService.Catalog.class)))
     ResponseEntity<CatalogService.Catalog> catalog() {

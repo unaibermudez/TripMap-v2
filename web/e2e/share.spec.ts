@@ -78,7 +78,7 @@ async function mockApi(page: Page): Promise<Server> {
       return route.fulfill({ status: 202 });
     }
     if (path === '/trips/t1' && method === 'PATCH' && server.unverified) {
-      return json(route, 403, { type: 'urn:tripmap:problem:email-not-verified', status: 403, title: 'Verifica tu email' });
+      return json(route, 403, { type: 'urn:tripmap:problem:email-not-verified', status: 403, title: 'Correo sin verificar' });
     }
     if (path === '/trips/t1' && method === 'PATCH') {
       const body = request.postDataJSON() as { visibility?: string };

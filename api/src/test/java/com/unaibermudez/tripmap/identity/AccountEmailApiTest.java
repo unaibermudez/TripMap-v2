@@ -397,7 +397,7 @@ class AccountEmailApiTest {
         emails.handle("{\"userId\":\"" + id + "\",\"purpose\":\"VERIFY_EMAIL\"}");
         emails.handle("{\"userId\":\"" + id + "\",\"purpose\":\"RESET_PASSWORD\"}");
 
-        verify(mailer).send(eq(email), org.mockito.ArgumentMatchers.argThat(m -> m.subject().equals("Confirma tu email en TripMap")
+        verify(mailer).send(eq(email), org.mockito.ArgumentMatchers.argThat(m -> m.subject().equals("Confirma tu correo en TripMap")
                 && m.link().getPath().equals("/verificar-email")));
         verify(mailer).send(eq(email), org.mockito.ArgumentMatchers.argThat(m -> m.subject().equals("Cambia tu contraseña de TripMap")
                 && m.link().getPath().equals("/restablecer")));

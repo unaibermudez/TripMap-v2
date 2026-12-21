@@ -74,11 +74,11 @@ class AuthController {
 
     @PostMapping("/register")
     @ResponseStatus(HttpStatus.ACCEPTED)
-    @Operation(operationId = "register", summary = "Alta con email y contraseña",
-            description = "Responde 202 tanto si la cuenta se crea como si el email ya existía, para no revelar "
-                    + "qué emails tienen cuenta. Después se entra con `/login`. Con el registro cerrado, 403.")
+    @Operation(operationId = "register", summary = "Alta con correo y contraseña",
+            description = "Responde 202 tanto si la cuenta se crea como si el correo ya existía, para no revelar "
+                    + "qué correos tienen cuenta. Después se entra con `/login`. Con el registro cerrado, 403.")
     @ApiResponse(responseCode = "202", description = "Solicitud aceptada", content = @Content)
-    @ApiResponse(responseCode = "400", description = "Email o contraseña no válidos",
+    @ApiResponse(responseCode = "400", description = "Correo o contraseña no válidos",
             content = @Content(mediaType = "application/problem+json",
                     schema = @Schema(implementation = ProblemDetail.class)))
     @ApiResponse(responseCode = "403", description = "El registro está cerrado",
@@ -95,7 +95,7 @@ class AuthController {
     }
 
     @PostMapping("/login")
-    @Operation(operationId = "login", summary = "Login con email y contraseña",
+    @Operation(operationId = "login", summary = "Login con correo y contraseña",
             description = "Abre una sesión: devuelve el token de acceso y pone la cookie de refresh.")
     @ApiResponse(responseCode = "200", description = "Token de acceso",
             content = @Content(mediaType = "application/json",
@@ -103,7 +103,7 @@ class AuthController {
     @ApiResponse(responseCode = "400", description = "Petición mal formada",
             content = @Content(mediaType = "application/problem+json",
                     schema = @Schema(implementation = ProblemDetail.class)))
-    @ApiResponse(responseCode = "401", description = "Email o contraseña incorrectos, o cuenta desactivada",
+    @ApiResponse(responseCode = "401", description = "Correo o contraseña incorrectos, o cuenta desactivada",
             content = @Content(mediaType = "application/problem+json",
                     schema = @Schema(implementation = ProblemDetail.class)))
     @ApiResponse(responseCode = "429", description = "Demasiadas peticiones; `Retry-After` dice cuánto esperar",
@@ -131,13 +131,13 @@ class AuthController {
 
     @PostMapping("/verify-email")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    @Operation(operationId = "verifyEmail", summary = "Confirma el email con el token del correo",
+    @Operation(operationId = "verifyEmail", summary = "Confirma la dirección de correo con el token del correo",
             description = "El token llega en el enlace del correo de verificación (`/verificar-email?token=`). "
                     + "Es de un solo uso y caduca a las 48 horas. Solo verifica con la cookie `"
                     + SessionIssuer.COOKIE + "` de una sesión de esa misma cuenta y la cabecera `" + CSRF_HEADER
                     + ": " + CSRF_HEADER_VALUE + "`: si no, 403 y el token sigue "
                     + "valiendo para cuando se entre.")
-    @ApiResponse(responseCode = "204", description = "Email verificado", content = @Content)
+    @ApiResponse(responseCode = "204", description = "Correo verificado", content = @Content)
     @ApiResponse(responseCode = "400", description = "Token mal formado, desconocido, usado o caducado",
             content = @Content(mediaType = "application/problem+json",
                     schema = @Schema(implementation = ProblemDetail.class)))
@@ -158,12 +158,12 @@ class AuthController {
     @PostMapping("/password-reset")
     @ResponseStatus(HttpStatus.ACCEPTED)
     @Operation(operationId = "requestPasswordReset", summary = "Pide el correo para restablecer la contraseña",
-            description = "Responde 202 exista o no la cuenta, para no revelar qué emails tienen una. Si existe y "
+            description = "Responde 202 exista o no la cuenta, para no revelar qué correos tienen una. Si existe y "
                     + "tiene contraseña, le llega un enlace (`/restablecer?token=`) que caduca en una hora. "
                     + "Si solo entra con Google, le llega un aviso para entrar con Google, sin enlace de "
                     + "restablecimiento.")
     @ApiResponse(responseCode = "202", description = "Solicitud aceptada", content = @Content)
-    @ApiResponse(responseCode = "400", description = "Email no válido",
+    @ApiResponse(responseCode = "400", description = "Correo no válido",
             content = @Content(mediaType = "application/problem+json",
                     schema = @Schema(implementation = ProblemDetail.class)))
     @ApiResponse(responseCode = "429", description = "Demasiadas peticiones; `Retry-After` dice cuánto esperar",

@@ -14,8 +14,8 @@ class MailMessageTest {
     void verifyEmailHasTheMockupTexts() {
         MailMessage mail = MailMessage.verifyEmail(LINK);
 
-        assertThat(mail.subject()).isEqualTo("Confirma tu email en TripMap");
-        assertThat(mail.html()).contains(LINK.toString(), "Confirmar mi email", "caduca en 48 horas");
+        assertThat(mail.subject()).isEqualTo("Confirma tu correo en TripMap");
+        assertThat(mail.html()).contains(LINK.toString(), "Confirmar mi correo", "caduca en 48 horas");
         assertThat(mail.text()).contains(LINK.toString(), "Caduca en 48 horas");
     }
 
@@ -41,7 +41,7 @@ class MailMessageTest {
     void toStringDoesNotLeakTheLinkOrTheBodies() {
         MailMessage mail = MailMessage.verifyEmail(LINK);
 
-        assertThat(mail.toString()).contains("Confirma tu email en TripMap").doesNotContain("abc_DEF-123", "html");
+        assertThat(mail.toString()).contains("Confirma tu correo en TripMap").doesNotContain("abc_DEF-123", "html");
     }
 
     @Test

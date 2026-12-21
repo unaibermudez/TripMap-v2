@@ -15,7 +15,7 @@ public record TripView(
         @Schema(requiredMode = RequiredMode.REQUIRED, nullable = true) String description,
         @Schema(requiredMode = RequiredMode.REQUIRED) Trip.Kind kind,
         @Schema(requiredMode = RequiredMode.REQUIRED, nullable = true,
-                description = "Fecha del día 1; sin ella (una plantilla) se muestra «Día N».")
+                description = "Fecha del día 1; sin ella (un viaje de tipo itinerario) se muestra «Día N».")
         LocalDate startDate,
         @Schema(requiredMode = RequiredMode.REQUIRED) Trip.Visibility visibility,
         @Schema(requiredMode = RequiredMode.REQUIRED) boolean featured,

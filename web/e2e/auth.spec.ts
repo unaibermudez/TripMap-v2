@@ -64,7 +64,7 @@ async function mockApi(page: Page, options: MockOptions = {}) {
     if (path === '/auth/register') {
       if (options.registration === 'closed') return json(route, 403, problem(403, 'Registro cerrado', 'El registro está cerrado por ahora.'));
       if (options.registration === 'invalid') {
-        return json(route, 400, problem(400, 'Petición no válida', undefined, [{ pointer: '/email', code: 'email', message: 'no es un email válido' }]));
+        return json(route, 400, problem(400, 'Petición no válida', undefined, [{ pointer: '/email', code: 'email', message: 'El correo no es válido' }]));
       }
       return route.fulfill({ status: 202 });
     }
@@ -175,7 +175,7 @@ test('un error de validación se pinta en su campo', async ({ page }) => {
   await page.getByLabel('Correo').fill('ana');
   await page.getByLabel(/Contraseña/).fill(PASSWORD);
   await page.getByRole('button', { name: 'Crear cuenta' }).click();
-  await expect(page.getByLabel('Correo')).toHaveAccessibleDescription('no es un email válido');
+  await expect(page.getByLabel('Correo')).toHaveAccessibleDescription('El correo no es válido');
   await expect(page.getByLabel('Correo')).toHaveAttribute('aria-invalid', 'true');
 });
 
