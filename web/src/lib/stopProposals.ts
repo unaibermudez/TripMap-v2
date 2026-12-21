@@ -29,6 +29,7 @@ export type DiscardResult = { kind: 'discarded' } | { kind: 'stale'; message: st
 /** Lo que se corrige al aceptar; todo es opcional. */
 export interface Correction {
   name?: string;
+  country?: string;
   chapterId?: string;
   dayStart?: number;
   dayEnd?: number;
@@ -126,6 +127,8 @@ export interface ProposalCard {
   where: string;
   /** El nombre propuesto tal cual, vacío si no se encontró. */
   nameValue: string;
+  /** El país propuesto (ISO 3166-1 alfa-2), vacío si no se encontró. */
+  countryValue: string;
   /** El aviso de más de 50 fotos, o `null`. */
   limitNotice: string | null;
 }
@@ -137,6 +140,7 @@ export function proposalCard(proposal: StopProposal): ProposalCard {
     id: proposal.id,
     name: name === undefined || name === '' ? 'Lugar sin nombre' : name,
     nameValue: name ?? '',
+    countryValue: proposal.country?.trim().toUpperCase() ?? '',
     photoCount: proposal.photoIds.length,
     thumb: first === undefined ? '' : `/media/${first}/thumb`,
     when: whenLabel(proposal.firstTakenAt, proposal.lastTakenAt),
@@ -148,21 +152,25 @@ export function proposalCard(proposal: StopProposal): ProposalCard {
 /** Lo que escribe quien corrige: todo en texto, como lo da el formulario. */
 export interface CorrectionForm {
   name: string;
+  /** Vacío: el servidor usa el de la propuesta o el de la parada anterior. */
+  country: string;
   /** Vacío: el último capítulo, que es lo que hace el servidor sin indicarlo. */
   chapterId: string;
   dayStart: string;
   dayEnd: string;
 }
 
-export function emptyCorrection(nameValue: string): CorrectionForm {
-  return { name: nameValue, chapterId: '', dayStart: '', dayEnd: '' };
+export function emptyCorrection(nameValue: string, countryValue = ''): CorrectionForm {
+  return { name: nameValue, country: countryValue, chapterId: '', dayStart: '', dayEnd: '' };
 }
 
 /** Solo viaja lo que se ha cambiado o rellenado: el resto lo decide el servidor. Los días, enteros. */
-export function buildCorrection(form: CorrectionForm, nameValue: string): Correction {
+export function buildCorrection(form: CorrectionForm, nameValue: string, countryValue = ''): Correction {
   const correction: Correction = {};
   const name = form.name.trim();
   if (name !== '' && name !== nameValue) correction.name = name;
+  const country = form.country.trim().toUpperCase();
+  if (country !== '' && country !== countryValue) correction.country = country;
   if (form.chapterId !== '') correction.chapterId = form.chapterId;
   if (/^\d+$/.test(form.dayStart)) correction.dayStart = Number(form.dayStart);
   if (/^\d+$/.test(form.dayEnd)) correction.dayEnd = Number(form.dayEnd);
@@ -212,12 +220,13 @@ export function withStatus(batch: StopProposalBatch, proposalId: string, status:
 
 /** Los errores de un 422 repartidos: por campo del formulario de corrección y el resto como mensajes de la tarjeta. */
 export interface ProposalErrors {
-  fields: Partial<Record<'name' | 'chapterId' | 'dayStart' | 'dayEnd', string>>;
+  fields: Partial<Record<'name' | 'country' | 'chapterId' | 'dayStart' | 'dayEnd', string>>;
   general: string[];
 }
 
 const FIELD_POINTERS: Record<string, keyof ProposalErrors['fields']> = {
   '/name': 'name',
+  '/country': 'country',
   '/chapterId': 'chapterId',
   '/dayStart': 'dayStart',
   '/dayEnd': 'dayEnd',
@@ -232,4 +241,16 @@ export function proposalErrors(violations: readonly Violation[], fallback: strin
   }
   if (violations.length === 0) result.general.push(fallback);
   return result;
+}
+
+/** Lo que queda dicho cuando una acción en bloque se para a medias; `null` si se hizo todo. */
+export function bulkNotice(action: 'accept' | 'discard', done: number, total: number): string | null {
+  if (done >= total) return null;
+  const verb = action === 'accept' ? 'aceptado' : 'descartado';
+  const rest = total - done;
+  return `Se han ${verb} ${done} de ${total} propuestas. ${rest === 1 ? 'Queda 1 por revisar' : `Quedan ${rest} por revisar`}.`;
+}
+
+export function acceptAllLabel(count: number): string {
+  return `Aceptar las ${count}`;
 }

@@ -34,6 +34,8 @@ import { placementTarget } from '@/lib/editorMap';
 import type { EditorTab } from '@/lib/tabKeys';
 import {
   proposalErrors,
+  bulkNotice,
+  pendingProposals,
   proposalNetworkError,
   withAcceptedStop,
   withStatus,
@@ -109,6 +111,10 @@ export interface EditorState {
    */
   acceptProposal: (api: ProposalsApi, proposalId: string, correction?: Correction) => Promise<void>;
   discardProposal: (api: ProposalsApi, proposalId: string) => Promise<void>;
+  /** Acepta en secuencia todas las pendientes, cada una con el ETag que devolvió la anterior; se para en la primera que no entra. */
+  acceptAllProposals: (api: ProposalsApi) => Promise<void>;
+  /** Descarta en secuencia todas las pendientes; se para en el primer fallo. */
+  discardAllProposals: (api: ProposalsApi) => Promise<void>;
   /** Tras un 412 al aceptar: relee el itinerario guardado. */
   reloadAfterProposalConflict: (api: ItineraryApi) => Promise<void>;
   /** Modo «Mover en el mapa»: el siguiente clic recoloca la parada seleccionada. */
@@ -173,6 +179,8 @@ export interface ProposalsState {
   message: string | null;
   /** La propuesta que se está aceptando o descartando; solo hay una a la vez. */
   busyId: string | null;
+  /** Una acción en bloque en curso: bloquea las demás. */
+  bulk: 'accept' | 'discard' | null;
   /** Aviso corto sobre la lista (una propuesta ya decidida, por ejemplo). */
   notice: string | null;
   errors: Readonly<Record<string, ProposalErrors>>;
@@ -186,6 +194,7 @@ const NO_PROPOSALS: ProposalsState = {
   batch: null,
   message: null,
   busyId: null,
+  bulk: null,
   notice: null,
   errors: {},
   conflict: false,
@@ -351,6 +360,75 @@ export function createEditorStore(
       }
     };
 
+    type Outcome = AcceptResult['kind'] | 'skipped';
+
+    /** Acepta una propuesta y deja el store con el resultado; devuelve cómo ha ido para que lo encadene la acción en bloque. */
+    const acceptOne = async (api: ProposalsApi, proposalId: string, correction: Correction | undefined): Promise<Outcome> => {
+      const { dirty, saveStatus, tripStatus, version, proposals } = get();
+      if (proposals.busyId !== null || dirty || saveStatus === 'saving' || saveStatus === 'reloading' || tripStatus === 'saving') return 'skipped';
+        // Lo que se envía; si se edita mientras tanto, la respuesta no puede pisarlo.
+        const sent = get().draft;
+        const { [proposalId]: _cleared, ...errors } = proposals.errors;
+        setProposals({ busyId: proposalId, notice: null, errors });
+        let result: AcceptResult;
+        try {
+          result = await api.accept(proposalId, version, correction);
+        } catch {
+          result = { kind: 'failed', message: proposalNetworkError };
+        }
+        switch (result.kind) {
+          case 'accepted': {
+            // Misma vía que un guardado: el documento y el ETag nuevos, sin recargar.
+            get().markSaved(result.document, result.version, sent);
+            if (get().dirty) set({ draft: withAcceptedStop(get().draft, result.document, result.stopId) });
+            get().selectStop(result.stopId);
+            batchSeq += 1;
+            const { batch } = get().proposals;
+            setProposals({ busyId: null, ...(batch === null ? {} : { batch: withStatus(batch, proposalId, 'ACCEPTED') }) });
+            return 'accepted';
+          }
+          case 'conflict':
+            // Con cambios propios se usa el conflicto del guardado, que deja elegir; sin ellos, solo recargar.
+            if (get().dirty) set({ saveStatus: 'conflict' });
+            setProposals({ busyId: null, conflict: !get().dirty });
+            return 'conflict';
+          case 'stale':
+            setProposals({ busyId: null, notice: result.message });
+            await fetchBatch(api);
+            return 'stale';
+          case 'invalid':
+            failProposal(proposalId, proposalErrors(result.errors, result.message));
+            return 'invalid';
+          case 'failed':
+            failProposal(proposalId, { fields: {}, general: [result.message] });
+            return 'failed';
+        }
+      return 'failed';
+    };
+
+    const discardOne = async (api: ProposalsApi, proposalId: string): Promise<'discarded' | 'stale' | 'failed'> => {
+      setProposals({ busyId: proposalId, notice: null });
+      let result;
+      try {
+        result = await api.discard(proposalId);
+      } catch {
+        result = { kind: 'failed', message: proposalNetworkError } as const;
+      }
+      if (result.kind === 'discarded') {
+        batchSeq += 1;
+        const { batch } = get().proposals;
+        setProposals({ busyId: null, ...(batch === null ? {} : { batch: withStatus(batch, proposalId, 'DISCARDED') }) });
+        return 'discarded';
+      }
+      if (result.kind === 'stale') {
+        setProposals({ busyId: null, notice: result.message });
+        await fetchBatch(api);
+        return 'stale';
+      }
+      failProposal(proposalId, { fields: {}, general: [result.message] });
+      return 'failed';
+    };
+
     return {
       draft: fromDocument(doc),
       legs: { version, byStop: legs },
@@ -405,64 +483,41 @@ export function createEditorStore(
         }
       },
       acceptProposal: async (api, proposalId, correction) => {
-        const { dirty, saveStatus, tripStatus, version, proposals } = get();
-        if (proposals.busyId !== null || dirty || saveStatus === 'saving' || saveStatus === 'reloading' || tripStatus === 'saving') return;
-        // Lo que se envía; si se edita mientras tanto, la respuesta no puede pisarlo.
-        const sent = get().draft;
-        const { [proposalId]: _cleared, ...errors } = proposals.errors;
-        setProposals({ busyId: proposalId, notice: null, errors });
-        let result: AcceptResult;
-        try {
-          result = await api.accept(proposalId, version, correction);
-        } catch {
-          result = { kind: 'failed', message: proposalNetworkError };
+        if (get().proposals.bulk === null) await acceptOne(api, proposalId, correction);
+      },
+      acceptAllProposals: async (api) => {
+        if (get().proposals.bulk !== null) return;
+        const ids = pendingProposals(get().proposals.batch).map((proposal) => proposal.id);
+        if (ids.length === 0) return;
+        setProposals({ bulk: 'accept', notice: null });
+        let done = 0;
+        let last: Awaited<ReturnType<typeof acceptOne>> = 'accepted';
+        for (const id of ids) {
+          last = await acceptOne(api, id, undefined);
+          if (last !== 'accepted') break;
+          done += 1;
         }
-        switch (result.kind) {
-          case 'accepted': {
-            // Misma vía que un guardado: el documento y el ETag nuevos, sin recargar.
-            get().markSaved(result.document, result.version, sent);
-            if (get().dirty) set({ draft: withAcceptedStop(get().draft, result.document, result.stopId) });
-            get().selectStop(result.stopId);
-            batchSeq += 1;
-            const { batch } = get().proposals;
-            setProposals({ busyId: null, ...(batch === null ? {} : { batch: withStatus(batch, proposalId, 'ACCEPTED') }) });
-            return;
-          }
-          case 'conflict':
-            // Con cambios propios se usa el conflicto del guardado, que deja elegir; sin ellos, solo recargar.
-            if (get().dirty) set({ saveStatus: 'conflict' });
-            setProposals({ busyId: null, conflict: !get().dirty });
-            return;
-          case 'stale':
-            setProposals({ busyId: null, notice: result.message });
-            await fetchBatch(api);
-            return;
-          case 'invalid':
-            failProposal(proposalId, proposalErrors(result.errors, result.message));
-            return;
-          case 'failed':
-            failProposal(proposalId, { fields: {}, general: [result.message] });
+        // Un 409 ya deja su aviso y relee la lista; el resto de paradas lo dice el resumen.
+        const summary = last === 'stale' ? null : bulkNotice('accept', done, ids.length);
+        setProposals({ bulk: null, ...(summary === null ? {} : { notice: summary }) });
+      },
+      discardAllProposals: async (api) => {
+        if (get().proposals.bulk !== null) return;
+        const ids = pendingProposals(get().proposals.batch).map((proposal) => proposal.id);
+        if (ids.length === 0) return;
+        setProposals({ bulk: 'discard', notice: null });
+        let done = 0;
+        let last: Awaited<ReturnType<typeof discardOne>> = 'discarded';
+        for (const id of ids) {
+          last = await discardOne(api, id);
+          if (last !== 'discarded') break;
+          done += 1;
         }
+        const summary = last === 'stale' ? null : bulkNotice('discard', done, ids.length);
+        setProposals({ bulk: null, ...(summary === null ? {} : { notice: summary }) });
       },
       discardProposal: async (api, proposalId) => {
-        if (get().proposals.busyId !== null) return;
-        setProposals({ busyId: proposalId, notice: null });
-        let result;
-        try {
-          result = await api.discard(proposalId);
-        } catch {
-          result = { kind: 'failed', message: proposalNetworkError } as const;
-        }
-        if (result.kind === 'discarded') {
-          batchSeq += 1;
-          const { batch } = get().proposals;
-          setProposals({ busyId: null, ...(batch === null ? {} : { batch: withStatus(batch, proposalId, 'DISCARDED') }) });
-        } else if (result.kind === 'stale') {
-          setProposals({ busyId: null, notice: result.message });
-          await fetchBatch(api);
-        } else {
-          failProposal(proposalId, { fields: {}, general: [result.message] });
-        }
+        if (get().proposals.busyId === null && get().proposals.bulk === null) await discardOne(api, proposalId);
       },
       reloadAfterProposalConflict: async (api) => {
         setProposals({ conflict: false });

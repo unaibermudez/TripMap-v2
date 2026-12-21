@@ -16,6 +16,8 @@ import {
   withStatus,
   type StopProposal,
   type StopProposalBatch,
+  bulkNotice,
+  acceptAllLabel,
 } from '@/lib/stopProposals';
 
 const ID = '11111111-1111-4111-8111-111111111111';
@@ -115,11 +117,17 @@ describe('buildCorrection', () => {
     expect(buildCorrection(emptyCorrection('Misurina'), 'Misurina')).toEqual({});
   });
   it('envía solo lo cambiado: nombre recortado, capítulo y días enteros', () => {
-    const form = { name: '  Lago di Braies ', chapterId: 'c2', dayStart: '2', dayEnd: '3' };
+    const form = { name: '  Lago di Braies ', country: '', chapterId: 'c2', dayStart: '2', dayEnd: '3' };
     expect(buildCorrection(form, 'Misurina')).toEqual({ name: 'Lago di Braies', chapterId: 'c2', dayStart: 2, dayEnd: 3 });
   });
+  it('el país va en mayúsculas y solo si cambia o no venía en la propuesta', () => {
+    expect(buildCorrection(emptyCorrection('M', 'IT'), 'M', 'IT')).toEqual({});
+    expect(buildCorrection({ ...emptyCorrection('M', 'IT'), country: ' at ' }, 'M', 'IT')).toEqual({ country: 'AT' });
+    expect(buildCorrection({ ...emptyCorrection('M'), country: 'is' }, 'M')).toEqual({ country: 'IS' });
+    expect(buildCorrection({ ...emptyCorrection('M', 'IT'), country: ' ' }, 'M', 'IT')).toEqual({});
+  });
   it('un nombre vacío o un día ilegible se omiten', () => {
-    expect(buildCorrection({ name: ' ', chapterId: '', dayStart: '', dayEnd: 'x' }, 'Misurina')).toEqual({});
+    expect(buildCorrection({ name: ' ', country: '', chapterId: '', dayStart: '', dayEnd: 'x' }, 'Misurina')).toEqual({});
   });
 });
 
@@ -134,8 +142,8 @@ describe('proposalErrors', () => {
       ],
       'x',
     );
-    expect(errors.fields).toEqual({ name: 'Nombre no válido.', dayStart: 'Día fuera de rango.' });
-    expect(errors.general).toEqual(['Falta el país.', 'Repetido.']);
+    expect(errors.fields).toEqual({ name: 'Nombre no válido.', dayStart: 'Día fuera de rango.', country: 'Falta el país.' });
+    expect(errors.general).toEqual(['Repetido.']);
   });
   it('sin violaciones usa el mensaje general', () => {
     expect(proposalErrors([], 'Algo falló.').general).toEqual(['Algo falló.']);
@@ -164,5 +172,16 @@ describe('withAcceptedStop', () => {
   it('si la parada ya está, no hace nada', () => {
     const draft = fromDocument(saved);
     expect(withAcceptedStop(draft, saved, 'n')).toBe(draft);
+  });
+});
+
+describe('acciones en bloque', () => {
+  it('el texto del botón lleva el número de pendientes', () => {
+    expect(acceptAllLabel(3)).toBe('Aceptar las 3');
+  });
+  it('el resumen solo existe si se ha parado a medias', () => {
+    expect(bulkNotice('accept', 3, 3)).toBeNull();
+    expect(bulkNotice('accept', 1, 3)).toBe('Se han aceptado 1 de 3 propuestas. Quedan 2 por revisar.');
+    expect(bulkNotice('discard', 2, 3)).toBe('Se han descartado 2 de 3 propuestas. Queda 1 por revisar.');
   });
 });
