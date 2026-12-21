@@ -1,0 +1,44 @@
+import type { Catalog } from '@/lib/catalog';
+
+export type CatalogFilter = 'todos' | 'hechos' | 'itinerarios';
+
+/** Nombre del parámetro de la URL; sin él (o con un valor desconocido) el filtro es «Todos». */
+export const FILTER_PARAM = 'tipo';
+
+export const FILTERS: readonly { id: CatalogFilter; label: string }[] = [
+  { id: 'todos', label: 'Todos' },
+  { id: 'hechos', label: 'Viajes hechos' },
+  { id: 'itinerarios', label: 'Itinerarios' },
+];
+
+/** El filtro que dice la URL (`?tipo=hechos`); cualquier otra cosa vale «Todos». */
+export function readFilter(search: string | URLSearchParams): CatalogFilter {
+  const params = typeof search === 'string' ? new URLSearchParams(search) : search;
+  const value = params.get(FILTER_PARAM);
+  return value === 'hechos' || value === 'itinerarios' ? value : 'todos';
+}
+
+/** La query para un filtro, conservando los demás parámetros; «Todos» quita `tipo`. Devuelve '' o '?...'. */
+export function writeFilter(search: string | URLSearchParams, filter: CatalogFilter): string {
+  const params = new URLSearchParams(typeof search === 'string' ? search : search.toString());
+  if (filter === 'todos') params.delete(FILTER_PARAM);
+  else params.set(FILTER_PARAM, filter);
+  const query = params.toString();
+  return query === '' ? '' : `?${query}`;
+}
+
+/** Las entradas del catálogo que deja pasar el filtro. */
+export function applyFilter(catalog: Catalog, filter: CatalogFilter): Catalog {
+  return {
+    ...catalog,
+    journeys: filter === 'itinerarios' ? [] : catalog.journeys,
+    templates: filter === 'hechos' ? [] : catalog.templates,
+  };
+}
+
+/** Texto del estado vacío de un filtro sin entradas, o `null` si no aplica (con «Todos» lo cubre `catalogView`). */
+export function emptyFilterText(filter: CatalogFilter): string | null {
+  if (filter === 'hechos') return 'Todavía no hay viajes hechos publicados.';
+  if (filter === 'itinerarios') return 'Todavía no hay itinerarios publicados.';
+  return null;
+}
