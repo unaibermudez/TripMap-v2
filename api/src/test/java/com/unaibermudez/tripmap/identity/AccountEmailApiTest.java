@@ -140,7 +140,7 @@ class AccountEmailApiTest {
         String email = register();
         requestReset(email);
 
-        assertThat(resetPassword(token(deliver(email)), NEW_PASSWORD)).hasStatus(HttpStatus.NO_CONTENT);
+        assertThat(resetPassword(token(deliver(email)), NEW_PASSWORD)).hasStatus(HttpStatus.OK);
 
         assertThat(emailVerified(email)).isTrue();
         assertThat(login(email, PASSWORD)).hasStatus(HttpStatus.UNAUTHORIZED);
@@ -178,7 +178,7 @@ class AccountEmailApiTest {
         assertInvalidToken(verifyEmail(resetToken));
         // Ninguno se ha gastado por intentarlo en el sitio equivocado.
         assertThat(verifyEmailWithSession(email, verifyToken)).hasStatus(HttpStatus.NO_CONTENT);
-        assertThat(resetPassword(resetToken, NEW_PASSWORD)).hasStatus(HttpStatus.NO_CONTENT);
+        assertThat(resetPassword(resetToken, NEW_PASSWORD)).hasStatus(HttpStatus.OK);
     }
 
     @Test
@@ -216,26 +216,66 @@ class AccountEmailApiTest {
     }
 
     @Test
-    void resettingThePasswordChangesItAndClosesEverySession() throws Exception {
+    void resettingThePasswordClosesEverySessionAndOpensANewOne() throws Exception {
         String email = register();
-        Cookie session = login(email, PASSWORD).getResponse().getCookie("tripmap_refresh");
+        Cookie oldSession = login(email, PASSWORD).getResponse().getCookie("tripmap_refresh");
         requestReset(email);
         URI link = deliver(email);
         assertThat(link.toString()).startsWith("https://tripmap.example/restablecer?token=");
 
         MvcTestResult reset = resetPassword(token(link), NEW_PASSWORD);
 
-        assertThat(reset).hasStatus(HttpStatus.NO_CONTENT);
-        // No abre sesión por su cuenta.
-        assertThat(reset.getResponse().getHeaders(HttpHeaders.SET_COOKIE)).isEmpty();
-        assertThat(reset.getResponse().getContentAsString()).isEmpty();
-        // La sesión que había ya no se renueva.
-        assertThat(mvc.post().uri("/api/v1/auth/refresh").header("X-Requested-With", "tripmap").cookie(session))
-                .hasStatus(HttpStatus.UNAUTHORIZED);
+        // Responde como /login: token de acceso en el cuerpo y refresh en la cookie.
+        assertThat(reset).hasStatus(HttpStatus.OK).bodyJson().extractingPath("$.tokenType").isEqualTo("Bearer");
+        String accessToken = JsonPath.read(reset.getResponse().getContentAsString(), "$.accessToken");
+        assertThat(mvc.get().uri("/api/v1/me").header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken))
+                .hasStatus(HttpStatus.OK).bodyJson().extractingPath("$.email").isEqualTo(email);
+        Cookie newSession = reset.getResponse().getCookie("tripmap_refresh");
+        assertThat(newSession).isNotNull();
+        assertThat(newSession.isHttpOnly()).isTrue();
+        assertThat(newSession.getSecure()).isTrue();
+        assertThat(newSession.getPath()).isEqualTo("/api/v1/auth");
+        assertThat(newSession.getValue()).isNotEqualTo(oldSession.getValue());
+        // La sesión que había ya no se renueva; la nueva, sí.
+        assertThat(refresh(oldSession)).hasStatus(HttpStatus.UNAUTHORIZED);
+        assertThat(refresh(newSession)).hasStatus(HttpStatus.OK);
         assertThat(login(email, PASSWORD)).hasStatus(HttpStatus.UNAUTHORIZED);
         assertThat(login(email, NEW_PASSWORD)).hasStatus(HttpStatus.OK);
         assertThat(jdbc.queryForObject("SELECT password_hash FROM app_user WHERE email = ?", String.class, email))
                 .startsWith("$argon2id$");
+    }
+
+    @Test
+    void aSpentResetTokenOpensNoSecondSession() throws Exception {
+        String email = register();
+        requestReset(email);
+        String token = token(deliver(email));
+        assertThat(resetPassword(token, NEW_PASSWORD)).hasStatus(HttpStatus.OK);
+
+        MvcTestResult again = resetPassword(token, "una tercera contraseña");
+
+        assertInvalidToken(again);
+        assertThat(again.getResponse().getHeaders(HttpHeaders.SET_COOKIE)).isEmpty();
+        assertThat(login(email, NEW_PASSWORD)).hasStatus(HttpStatus.OK);
+    }
+
+    @Test
+    void aDisabledAccountGetsNoSessionNorANewPasswordFromAResetLink() throws Exception {
+        String email = register();
+        requestReset(email);
+        String token = token(deliver(email));
+        // Desactivada con el enlace ya en el buzón.
+        jdbc.update("UPDATE app_user SET disabled_at = now() WHERE email = ?", email);
+        String hashBefore = jdbc.queryForObject("SELECT password_hash FROM app_user WHERE email = ?", String.class,
+                email);
+
+        MvcTestResult reset = resetPassword(token, NEW_PASSWORD);
+
+        assertInvalidToken(reset);
+        assertThat(reset.getResponse().getHeaders(HttpHeaders.SET_COOKIE)).isEmpty();
+        assertThat(reset.getResponse().getContentAsString()).doesNotContain("accessToken");
+        assertThat(jdbc.queryForObject("SELECT password_hash FROM app_user WHERE email = ?", String.class, email))
+                .isEqualTo(hashBefore);
     }
 
     @Test
@@ -247,7 +287,7 @@ class AccountEmailApiTest {
         assertThat(resetPassword(token, "corta")).hasStatus(HttpStatus.BAD_REQUEST).bodyJson()
                 .extractingPath("$.errors[0].pointer").isEqualTo("/password");
         // El token sigue valiendo tras el 400.
-        assertThat(resetPassword(token, NEW_PASSWORD)).hasStatus(HttpStatus.NO_CONTENT);
+        assertThat(resetPassword(token, NEW_PASSWORD)).hasStatus(HttpStatus.OK);
     }
 
     @Test
@@ -462,6 +502,11 @@ class AccountEmailApiTest {
     private MvcTestResult resetPassword(String token, String password) {
         return mvc.post().uri("/api/v1/auth/password-reset/confirm").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"token\":\"" + token + "\",\"password\":\"" + password + "\"}").exchange();
+    }
+
+    private MvcTestResult refresh(Cookie session) {
+        return mvc.post().uri("/api/v1/auth/refresh").header("X-Requested-With", "tripmap").cookie(session)
+                .exchange();
     }
 
     private MvcTestResult login(String email, String password) {

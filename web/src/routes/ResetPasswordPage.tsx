@@ -1,14 +1,16 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import { useNavigate } from 'react-router';
 import { confirmPasswordReset } from '@/api/emailVerification';
-import { clearLocalSession } from '@/lib/auth';
+import { clearLocalSession, startSession } from '@/lib/auth';
 import { Notice } from '@/components/EmailVerification';
 import { Field, FormError } from '@/components/Field';
 import { Button, ButtonLink } from '@/components/Button';
 import { AuthShell } from '@/components/AuthShell';
 import { passwordProblem, resetOutcome, tokenFromSearch } from '@/lib/emailVerification';
-import { parseProblem } from '@/lib/problem';
+import { parseProblem, safeNext } from '@/lib/problem';
 
-type Phase = 'form' | 'done' | 'invalid-token';
+/** `changed`: la contraseña cambió pero no se pudo entrar (falló `/me`); el token ya está gastado. */
+type Phase = 'form' | 'changed' | 'invalid-token';
 
 export function ResetPasswordPage() {
   // El token se lee una vez, al montar, y se quita de la URL al momento (historial y logs).
@@ -18,6 +20,7 @@ export function ResetPasswordPage() {
   const [fieldError, setFieldError] = useState<string | undefined>(undefined);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const navigate = useNavigate();
 
   useEffect(() => {
     window.history.replaceState(window.history.state, '', window.location.pathname);
@@ -30,24 +33,31 @@ export function ResetPasswordPage() {
     setError(null);
     if (local !== null || token === null) return;
     setBusy(true);
-    const { status, body } = await confirmPasswordReset(token, password);
-    setBusy(false);
+    const { status, body, session } = await confirmPasswordReset(token, password);
     const outcome = resetOutcome(status, body);
-    if (outcome === 'done') {
-      // La API revoca todas las sesiones, también la de esta pestaña: sin esto «Entrar» rebotaría a /mis-viajes.
+    if (outcome === 'signed-in' && session !== undefined) {
+      // La API cierra las demás sesiones y abre esta: se entra como tras un login, sin soltar `busy`.
+      if (await startSession(session)) {
+        void navigate(safeNext(null), { replace: true });
+        return;
+      }
+      // Sin sesión local que valga, «Entrar» no rebota a /mis-viajes.
       clearLocalSession();
-      setPhase('done');
+      setBusy(false);
+      setPhase('changed');
+      return;
     }
-    else if (outcome === 'invalid-token') setPhase('invalid-token');
+    setBusy(false);
+    if (outcome === 'invalid-token') setPhase('invalid-token');
     else if (outcome === 'invalid-password') setFieldError(parseProblem(body).fields['password'] ?? 'La contraseña no es válida.');
     else setError(outcome === 'limited' ? 'Demasiados intentos. Espera un rato y vuelve a intentarlo.' : 'No se ha podido cambiar la contraseña. Inténtalo de nuevo.');
   }
 
-  if (phase === 'done') {
+  if (phase === 'changed') {
     return (
       <AuthShell title="Contraseña cambiada">
         <Notice tone="ok" title="Ya puedes entrar">
-          Usa la contraseña nueva. Hemos cerrado todas tus sesiones.
+          Usa la contraseña nueva. Hemos cerrado tus sesiones en los demás dispositivos.
         </Notice>
         <ButtonLink variant="primary" size="lg" to="/login">
           Entrar
@@ -81,10 +91,10 @@ export function ResetPasswordPage() {
         />
         <FormError message={error} />
         <Button variant="primary" size="lg" type="submit" disabled={busy}>
-          Cambiar contraseña
+          Guardar y entrar
         </Button>
       </form>
-      <p className="text-sm text-secondary">Al cambiarla se cerrará tu sesión en todos los dispositivos.</p>
+      <p className="text-sm text-secondary">Al cambiarla se cerrará tu sesión en los demás dispositivos.</p>
     </AuthShell>
   );
 }

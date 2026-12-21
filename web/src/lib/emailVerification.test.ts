@@ -45,8 +45,9 @@ describe('verifyOutcome', () => {
 });
 
 describe('resetOutcome', () => {
-  it('un 400 con el tipo del token es un enlace caducado; sin él, una contraseña no válida', () => {
-    expect(resetOutcome(204, undefined)).toBe('done');
+  it('un 200 es la sesión abierta; un 400 con el tipo del token, un enlace caducado; sin él, una contraseña no válida', () => {
+    expect(resetOutcome(200, undefined)).toBe('signed-in');
+    expect(resetOutcome(204, undefined)).toBe('error');
     expect(resetOutcome(400, { type: INVALID_EMAIL_TOKEN })).toBe('invalid-token');
     expect(resetOutcome(400, { errors: [{ pointer: '/password', message: 'corta' }] })).toBe('invalid-password');
     expect(resetOutcome(429, null)).toBe('limited');

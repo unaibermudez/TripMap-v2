@@ -21,11 +21,11 @@ export function verifyOutcome(status: number, body: unknown): VerifyOutcome {
   return status === 429 ? 'limited' : 'error';
 }
 
-export type ResetOutcome = 'done' | 'invalid-token' | 'invalid-password' | 'limited' | 'error';
+export type ResetOutcome = 'signed-in' | 'invalid-token' | 'invalid-password' | 'limited' | 'error';
 
-/** Qué hacer con la respuesta de `POST /auth/password-reset/confirm`. */
+/** Qué hacer con la respuesta de `POST /auth/password-reset/confirm`. Un 200 trae la sesión nueva, como el login. */
 export function resetOutcome(status: number, body: unknown): ResetOutcome {
-  if (status === 204) return 'done';
+  if (status === 200) return 'signed-in';
   if (status === 400) return problemType(body) === INVALID_EMAIL_TOKEN ? 'invalid-token' : 'invalid-password';
   return status === 429 ? 'limited' : 'error';
 }
