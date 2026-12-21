@@ -44,7 +44,7 @@ export function TripTitle({
         className={`${TITLE_ACTION} hidden h-9 items-center gap-2 px-3 aria-pressed:bg-white/7 aria-pressed:text-title md:flex`}
       >
         <OverviewIcon size={16} />
-        {/* Con la tarjeta cerca, solo el icono; el nombre sigue ahí. */}
+        {/* Por debajo del breakpoint `wide` la placa no tiene sitio para el texto: solo el icono, y el nombre sigue ahí. */}
         <span className="sr-only wide:not-sr-only">Vista general</span>
       </button>
       {editHref === undefined ? null : (

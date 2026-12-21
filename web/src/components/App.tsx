@@ -49,7 +49,6 @@ export function App({ geometries, editHref, onDuplicate }: AppProps) {
       if (action === null) return;
 
       state[action]();
-      if (action === 'next' || action === 'prev') state.dismissHint('keys');
       // Si no, además de navegar se desplazaría la pista o la página entera. Con
       // Esc, además, el navegador pediría cerrar el diálogo de la galería por su
       // cuenta: así lo cierra solo el store (Gallery.tsx).

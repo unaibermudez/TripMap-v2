@@ -144,6 +144,22 @@ test.describe('visor de Basalto 2', () => {
     await expect(page.getByText('para moverte')).toBeHidden();
   });
 
+  test('las miniaturas de la tarjeta miden 44×30 con ratón, son botones y muestran el foco', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'escritorio', 'Con ratón y teclado.');
+    await openStop(page);
+    const thumbs = page.getByRole('complementary', { name: 'Detalle de la parada' }).getByRole('button', { name: /^Ver foto \d+/ });
+    expect(await thumbs.count()).toBeGreaterThan(1);
+    const box = await thumbs.first().boundingBox();
+    expect([box?.width, box?.height]).toEqual([44, 30]);
+    await expect(thumbs.first()).toHaveAttribute('aria-current', 'true');
+    await expect(thumbs.first()).toHaveCSS('outline-color', 'rgb(142, 203, 255)');
+    await thumbs.nth(1).focus();
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Shift+Tab');
+    await expect(thumbs.nth(1)).toBeFocused();
+    expect(await thumbs.nth(1).evaluate((el) => getComputedStyle(el, '::after').boxShadow)).not.toBe('none');
+  });
+
   for (const width of [360, 390]) {
     test(`a ${width} px las placas y la hoja caben sin desbordar`, async ({ page }, testInfo) => {
       test.skip(testInfo.project.name !== 'movil', 'Medidas de móvil.');

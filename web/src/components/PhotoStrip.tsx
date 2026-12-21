@@ -16,7 +16,7 @@ export function PhotoStrip() {
   if (stop.photos.length < 2) return null;
 
   return (
-    <div className="thin-scroll flex shrink-0 gap-2 overflow-x-auto px-5 pt-2.5 pb-1">
+    <div className="thin-scroll flex shrink-0 gap-2 overflow-x-auto px-5 pt-2.5 pb-1 keyboard:gap-1.5">
       {stop.photos.map((photo, index) => {
         const isActive = index === photoIndex;
         return (
@@ -34,8 +34,8 @@ export function PhotoStrip() {
             // ancho: la tira no tiene más que 4 px de aire debajo. En el diseño
             // la opacidad de las inactivas es del botón entero, así que su filo
             // va tan apagado como la foto (0,12 × 0,6).
-            className={`relative h-11 w-[52px] shrink-0 cursor-pointer overflow-hidden rounded-sm outline-offset-2 focus-visible:outline-2 focus-visible:outline-title focus-visible:after:absolute focus-visible:after:inset-0 focus-visible:after:rounded-sm focus-visible:after:shadow-[inset_0_0_0_2px_var(--color-title)] ${
-              isActive ? 'outline-2 outline-title' : 'outline-1 outline-white/[0.072]'
+            className={`relative h-11 w-[52px] shrink-0 cursor-pointer overflow-hidden rounded-sm outline-offset-2 keyboard:h-[30px] keyboard:w-11 keyboard:rounded-[3px] focus-visible:outline-2 focus-visible:outline-title focus-visible:after:absolute focus-visible:after:inset-0 focus-visible:after:rounded-[inherit] focus-visible:after:shadow-[inset_0_0_0_2px_var(--color-title)] ${
+              isActive ? 'outline-2 outline-accent' : 'outline-1 outline-white/[0.072]'
             }`}
           >
             {/* La opacidad, en la foto: en el botón apagaría también el foco. */}
@@ -44,7 +44,7 @@ export function PhotoStrip() {
               alt=""
               loading="lazy"
               decoding="async"
-              className={`block size-full object-cover ${isActive ? '' : 'opacity-60'}`}
+              className={`block size-full object-cover ${isActive ? '' : 'opacity-60 keyboard:opacity-50'}`}
               style={{ objectPosition: photo.focus }}
             />
           </button>

@@ -7,12 +7,13 @@ describe('parseSeenHints', () => {
   });
 
   it('lee lo que escribe serializeSeenHints', () => {
-    expect(parseSeenHints(serializeSeenHints(['keys', 'swipe', 'keys']))).toEqual(['keys', 'swipe']);
+    expect(parseSeenHints(serializeSeenHints(['swipe', 'swipe']))).toEqual(['swipe']);
   });
 
   it('ignora lo roto y lo desconocido', () => {
     expect(parseSeenHints('no es json')).toEqual([]);
     expect(parseSeenHints('{"a":1}')).toEqual([]);
     expect(parseSeenHints('["swipe", "otra", 3]')).toEqual(['swipe']);
+    expect(parseSeenHints('["keys", "swipe"]')).toEqual(['swipe']);
   });
 });
