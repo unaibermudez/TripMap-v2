@@ -19,6 +19,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import java.util.function.Consumer;
+import java.util.stream.Collectors;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.locationtech.jts.geom.LineString;
@@ -49,6 +50,8 @@ class TripService {
     static final int MAX_SLUG_BASE = 100;
     /** Intentos de alta ante un choque del slug con otra alta simultánea. */
     static final int MAX_SLUG_ATTEMPTS = 3;
+    /** Puntos del trazo de cada viaje en la lista: una miniatura no necesita más. */
+    static final int MAX_TRACE_POINTS = 24;
     static final URI INVALID_REQUEST = URI.create("urn:tripmap:problem:invalid-request");
 
     @Schema(name = "CreateTripRequest")
@@ -132,8 +135,22 @@ class TripService {
 
     @Transactional(readOnly = true)
     TripPage listMine(int page, int size) {
-        Page<TripSummary> result = trips.findSummariesByOwner(CurrentUser.id(), PageRequest.of(page, size));
-        return new TripPage(result.getContent(), page, size, result.getTotalElements());
+        Page<TripRepository.TripRow> result = trips.findSummariesByOwner(CurrentUser.id(), PageRequest.of(page, size));
+        // Una sola consulta con las paradas de toda la página, no una por viaje.
+        Map<UUID, List<TripRepository.StopPhotos>> stops = trips.findStopPhotosByTripIds(
+                result.getContent().stream().map(TripRepository.TripRow::id).toList()).stream()
+                .collect(Collectors.groupingBy(TripRepository.StopPhotos::tripId));
+        List<TripSummary> items = result.getContent().stream().map(row -> {
+            List<TripRepository.StopPhotos> own = stops.getOrDefault(row.id(), List.of());
+            CatalogService.Cover cover = CatalogService.coverOf(own);
+            return new TripSummary(row.id(), row.slug(), row.title(), row.kind(), row.visibility(), row.startDate(),
+                    row.stopCount(), row.updatedAt(), row.version(), row.days(), (int) row.chapters(),
+                    cover == null ? null : cover.src(), cover == null ? null : cover.width(),
+                    cover == null ? null : cover.height(), cover == null ? null : cover.focus(),
+                    CatalogService.trace(own.stream().map(TripRepository.StopPhotos::point).toList(),
+                            MAX_TRACE_POINTS));
+        }).toList();
+        return new TripPage(items, page, size, result.getTotalElements());
     }
 
     /**

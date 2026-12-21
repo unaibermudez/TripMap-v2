@@ -31,14 +31,32 @@ public interface TripRepository extends JpaRepository<Trip, UUID> {
     /** Los viajes públicos destacados, con sus capítulos y paradas por carga perezosa dentro de la transacción. */
     List<Trip> findByFeaturedTrueAndVisibility(Trip.Visibility visibility);
 
+    /** Una fila de «Mis viajes» antes de añadirle portada y trazo. */
+    record TripRow(UUID id, String slug, String title, Trip.Kind kind, Trip.Visibility visibility,
+            java.time.LocalDate startDate, long stopCount, java.time.Instant updatedAt, long version, Integer days,
+            long chapters) {
+    }
+
     @Query(value = """
-            select new com.unaibermudez.tripmap.trips.TripSummary(t.id, t.slug, t.title, t.kind, t.visibility,
-                t.startDate, (select count(s) from Stop s where s.trip = t), t.updatedAt, t.version)
+            select new com.unaibermudez.tripmap.trips.TripRepository$TripRow(t.id, t.slug, t.title, t.kind,
+                t.visibility, t.startDate, (select count(s) from Stop s where s.trip = t), t.updatedAt, t.version,
+                (select coalesce(max(coalesce(s.dayEnd, s.dayStart)), 0) from Stop s where s.trip = t),
+                (select count(c) from Chapter c where c.trip = t))
             from Trip t
             where t.ownerId = :ownerId
             order by t.updatedAt desc, t.id""",
             countQuery = "select count(t) from Trip t where t.ownerId = :ownerId")
-    Page<TripSummary> findSummariesByOwner(UUID ownerId, Pageable pageable);
+    Page<TripRow> findSummariesByOwner(UUID ownerId, Pageable pageable);
+
+    /** Lo mínimo de las paradas de varios viajes para la portada y el trazo: sin relato ni el resto. */
+    record StopPhotos(UUID tripId, int position, org.locationtech.jts.geom.Point point,
+            List<ItineraryDocument.PhotoDoc> photos) {
+    }
+
+    @Query("""
+            select new com.unaibermudez.tripmap.trips.TripRepository$StopPhotos(s.trip.id, s.position, s.point, s.photos)
+            from Stop s where s.trip.id in :tripIds order by s.trip.id, s.position""")
+    List<StopPhotos> findStopPhotosByTripIds(java.util.Collection<UUID> tripIds);
 
     /**
      * Los slugs que son {@code base} o {@code base-<algo>}, para calcular el siguiente libre de una vez.

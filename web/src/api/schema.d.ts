@@ -1221,6 +1221,21 @@ export interface components {
             visibility?: "PRIVATE" | "LINK" | "PUBLIC";
         };
         TripSummary: {
+            /** Format: int32 */
+            chapters?: number;
+            /** @description Punto de interés de la foto, `x% y%`. */
+            coverFocus?: string | null;
+            /** Format: int32 */
+            coverHeight?: number | null;
+            /** @description Foto de portada, con el criterio del catálogo; nulo si el viaje no tiene fotos. */
+            coverSrc?: string | null;
+            /** Format: int32 */
+            coverWidth?: number | null;
+            /**
+             * Format: int32
+             * @description El último día del itinerario; 0 sin paradas.
+             */
+            days?: number;
             /** Format: uuid */
             id: string;
             /** @enum {string} */
@@ -1231,6 +1246,8 @@ export interface components {
             /** Format: int64 */
             stopCount: number;
             title: string;
+            /** @description Posiciones [lng, lat] de las paradas en orden, como mucho 24, para el minimapa. */
+            trace?: number[][];
             /** Format: date-time */
             updatedAt: string;
             /** Format: int64 */
