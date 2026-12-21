@@ -557,6 +557,82 @@ describe('propuestas de parada', () => {
     expect(state.proposals.batch?.proposals[0]?.status).toBe('ACCEPTED');
   });
 
+  describe('en bloque', () => {
+    const batchOf = (...ids: string[]) => ({ ...BATCH, proposals: ids.map((id) => ({ ...PROPOSAL, id })) });
+    const docWith = (version: string) => ({ kind: 'accepted', document: NEW_DOC, version, stopId: 'nueva' });
+
+    it('aceptar las N encadena el ETag de cada respuesta en la siguiente', async () => {
+      const store = makeStore();
+      const accept = vi.fn().mockResolvedValueOnce(docWith('"v2"')).mockResolvedValueOnce(docWith('"v3"')).mockResolvedValueOnce(docWith('"v4"'));
+      const api = proposalsApi({ load: vi.fn().mockResolvedValue({ kind: 'loaded', batch: batchOf('p1', 'p2', 'p3') }), accept });
+      await store.getState().openProposals(api);
+      await store.getState().acceptAllProposals(api);
+      expect(accept.mock.calls.map((call) => [call[0], call[1]])).toEqual([['p1', '"v1"'], ['p2', '"v2"'], ['p3', '"v3"']]);
+      const state = store.getState();
+      expect(state.version).toBe('"v4"');
+      expect(state.proposals.bulk).toBeNull();
+      expect(state.proposals.notice).toBeNull();
+      expect(state.proposals.batch?.proposals.map((p) => p.status)).toEqual(['ACCEPTED', 'ACCEPTED', 'ACCEPTED']);
+    });
+
+    it('se para en la primera que falla y dice cuántas entraron', async () => {
+      const store = makeStore();
+      const accept = vi
+        .fn()
+        .mockResolvedValueOnce(docWith('"v2"'))
+        .mockResolvedValueOnce({ kind: 'invalid', errors: [{ pointer: '/country', message: 'Falta el país.' }], message: 'x' });
+      const api = proposalsApi({ load: vi.fn().mockResolvedValue({ kind: 'loaded', batch: batchOf('p1', 'p2', 'p3') }), accept });
+      await store.getState().openProposals(api);
+      await store.getState().acceptAllProposals(api);
+      expect(accept).toHaveBeenCalledTimes(2);
+      const { proposals } = store.getState();
+      expect(proposals.batch?.proposals.map((p) => p.status)).toEqual(['ACCEPTED', 'PENDING', 'PENDING']);
+      expect(proposals.errors['p2']?.fields.country).toBe('Falta el país.');
+      expect(proposals.notice).toBe('Se han aceptado 1 de 3 propuestas. Quedan 2 por revisar.');
+      expect(proposals.bulk).toBeNull();
+    });
+
+    it('un 412 en mitad abre el aviso de conflicto y no sigue', async () => {
+      const store = makeStore();
+      const accept = vi.fn().mockResolvedValueOnce(docWith('"v2"')).mockResolvedValueOnce({ kind: 'conflict' });
+      const api = proposalsApi({ load: vi.fn().mockResolvedValue({ kind: 'loaded', batch: batchOf('p1', 'p2', 'p3') }), accept });
+      await store.getState().openProposals(api);
+      await store.getState().acceptAllProposals(api);
+      expect(accept).toHaveBeenCalledTimes(2);
+      expect(store.getState().proposals.conflict).toBe(true);
+    });
+
+    it('con cambios sin guardar no acepta ninguna', async () => {
+      const store = makeStore();
+      const api = proposalsApi({ load: vi.fn().mockResolvedValue({ kind: 'loaded', batch: batchOf('p1', 'p2') }) });
+      await store.getState().openProposals(api);
+      store.getState().updateStop('a', { name: 'Otro' });
+      await store.getState().acceptAllProposals(api);
+      expect(api.accept).not.toHaveBeenCalled();
+      expect(store.getState().proposals.bulk).toBeNull();
+    });
+
+    it('descartar todas llama una vez por propuesta y las deja descartadas', async () => {
+      const store = makeStore();
+      const api = proposalsApi({ load: vi.fn().mockResolvedValue({ kind: 'loaded', batch: batchOf('p1', 'p2') }) });
+      await store.getState().openProposals(api);
+      await store.getState().discardAllProposals(api);
+      expect(api.discard).toHaveBeenCalledTimes(2);
+      expect(store.getState().proposals.batch?.proposals.map((p) => p.status)).toEqual(['DISCARDED', 'DISCARDED']);
+      expect(store.getState().proposals.notice).toBeNull();
+    });
+
+    it('descartar todas se para si una falla', async () => {
+      const store = makeStore();
+      const discard = vi.fn().mockResolvedValueOnce({ kind: 'discarded' }).mockResolvedValueOnce({ kind: 'failed', message: 'Error.' });
+      const api = proposalsApi({ load: vi.fn().mockResolvedValue({ kind: 'loaded', batch: batchOf('p1', 'p2', 'p3') }), discard });
+      await store.getState().openProposals(api);
+      await store.getState().discardAllProposals(api);
+      expect(discard).toHaveBeenCalledTimes(2);
+      expect(store.getState().proposals.notice).toBe('Se han descartado 1 de 3 propuestas. Quedan 2 por revisar.');
+    });
+  });
+
   it('con cambios sin guardar no acepta', async () => {
     const store = makeStore();
     const api = proposalsApi();
@@ -589,7 +665,7 @@ describe('propuestas de parada', () => {
     const api = proposalsApi({ accept: vi.fn().mockResolvedValue({ kind: 'invalid', errors: [{ pointer: '/country', message: 'Falta el país.' }], message: 'x' }) });
     await store.getState().openProposals(api);
     await store.getState().acceptProposal(api, 'p1');
-    expect(store.getState().proposals.errors['p1']?.general).toEqual(['Falta el país.']);
+    expect(store.getState().proposals.errors['p1']?.fields.country).toBe('Falta el país.');
     await store.getState().discardProposal(api, 'p1');
     expect(store.getState().proposals.batch?.proposals[0]?.status).toBe('DISCARDED');
   });

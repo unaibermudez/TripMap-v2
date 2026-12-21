@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { proposalsApi } from '@/api/stopProposals';
 import { useEditorStore, useEditorStoreApi } from '@/components/editor/EditorStoreProvider';
 import { Button } from '@/components/Button';
@@ -11,7 +11,7 @@ import { SkeletonList } from '@/components/Skeleton';
 import { useNarrowScreen } from '@/components/editor/useNarrowScreen';
 import { inputClass } from '@/lib/fieldClass';
 import type { ItineraryApi } from '@/lib/itinerarySave';
-import { batchSummary, buildCorrection, emptyCorrection, pendingProposals, proposalCard, type CorrectionForm, type ProposalCard } from '@/lib/stopProposals';
+import { acceptAllLabel, batchSummary, buildCorrection, emptyCorrection, pendingProposals, proposalCard, type CorrectionForm, type ProposalCard } from '@/lib/stopProposals';
 
 const POLL_MS = 2000;
 
@@ -39,6 +39,11 @@ export function ProposalsPanel({ tripId, itinerary }: { tripId: string; itinerar
   const { status, batch, message, notice, conflict } = useEditorStore((s) => s.proposals);
   const dirty = useEditorStore((s) => s.dirty);
   const saving = useEditorStore((s) => s.saveStatus === 'saving' || s.proposals.busyId !== null);
+  const bulk = useEditorStore((s) => s.proposals.bulk);
+  const blocked = useEditorStore((s) => s.dirty || s.saveStatus === 'saving' || s.saveStatus === 'reloading' || s.tripStatus === 'saving');
+  const busy = useEditorStore((s) => s.proposals.busyId !== null || s.proposals.bulk !== null);
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const heading = useRef<HTMLHeadingElement>(null);
   const pending = useMemo(() => pendingProposals(batch), [batch]);
   const actions = store.getState();
   const narrow = useNarrowScreen();
@@ -71,7 +76,9 @@ export function ProposalsPanel({ tripId, itinerary }: { tripId: string; itinerar
     >
       <div className="flex flex-col gap-1.5 border-b border-hairline px-5 pt-4 pb-3">
         <div className="flex items-center justify-between gap-2">
-          <h2 className="font-serif text-2xl text-title">Propuestas</h2>
+          <h2 ref={heading} tabIndex={-1} className="font-serif text-2xl text-title outline-none">
+            Propuestas
+          </h2>
           <div className="flex items-center gap-2">
             {pending.length > 0 ? <Chip tone="accent">{`${pending.length} por revisar`}</Chip> : null}
             <Button size="sm" variant="ghost" aria-label="Cerrar propuestas" onClick={() => actions.closeProposals()}>
@@ -131,6 +138,16 @@ export function ProposalsPanel({ tripId, itinerary }: { tripId: string; itinerar
         ) : null}
 
         {pending.length > 0 ? (
+          <div className="flex flex-wrap items-center gap-2">
+            <Button variant="secondary" disabled={busy || blocked} onClick={() => void actions.acceptAllProposals(api)}>
+              {bulk === 'accept' ? 'Añadiendo…' : acceptAllLabel(pending.length)}
+            </Button>
+            <Button variant="ghost" disabled={busy} onClick={() => setConfirmDiscard(true)}>
+              {bulk === 'discard' ? 'Descartando…' : 'Descartar todas'}
+            </Button>
+          </div>
+        ) : null}
+        {pending.length > 0 ? (
           <ul className="flex flex-col gap-3" aria-label="Propuestas por revisar">
             {pending.map((proposal) => (
               <ProposalItem key={proposal.id} card={proposalCard(proposal)} api={api} />
@@ -141,6 +158,32 @@ export function ProposalsPanel({ tripId, itinerary }: { tripId: string; itinerar
           <p className="text-[13px] text-secondary">{batchSummary(batch)}</p>
         ) : null}
       </div>
+
+      <Dialog
+        open={confirmDiscard}
+        alert
+        size="sm"
+        title="¿Descartar todas las propuestas?"
+        description={`Se descartarán las ${pending.length} propuestas por revisar. Las fotos no se borran, pero tendrás que volver a analizar el viaje para que vuelvan a salir.`}
+        onClose={() => setConfirmDiscard(false)}
+        actions={
+          <>
+            <Button type="button" data-autofocus onClick={() => setConfirmDiscard(false)}>
+              Cancelar
+            </Button>
+            <Button
+              type="button"
+              variant="danger"
+              onClick={() => {
+                setConfirmDiscard(false);
+                void actions.discardAllProposals(api).then(() => heading.current?.focus());
+              }}
+            >
+              Sí, descartar todas
+            </Button>
+          </>
+        }
+      />
 
       <Dialog
         open={conflict}
@@ -172,10 +215,11 @@ function Empty({ text, children }: { text: string; children: React.ReactNode }) 
 function ProposalItem({ card, api }: { card: ProposalCard; api: ReturnType<typeof proposalsApi> }) {
   const store = useEditorStoreApi();
   const busyId = useEditorStore((s) => s.proposals.busyId);
+  const bulkRunning = useEditorStore((s) => s.proposals.bulk !== null);
   const errors = useEditorStore((s) => s.proposals.errors[card.id]);
   const blocked = useEditorStore((s) => s.dirty || s.saveStatus === 'saving' || s.saveStatus === 'reloading' || s.tripStatus === 'saving');
   const busy = busyId === card.id;
-  const disabled = busyId !== null;
+  const disabled = busyId !== null || bulkRunning;
   const chapters = useEditorStore((s) => s.draft.chapters);
   const [form, setForm] = useState<CorrectionForm | null>(null);
   const chapterId = useId();
@@ -200,6 +244,7 @@ function ProposalItem({ card, api }: { card: ProposalCard; api: ReturnType<typeo
         {form === null ? null : (
           <div className="flex flex-col gap-1">
             <Field label="Nombre" value={form.name} error={errors?.fields.name} onChange={(event) => patch({ name: event.target.value })} />
+            <Field label="País" placeholder="Código de dos letras, como IS" maxLength={2} value={form.country} error={errors?.fields.country} onChange={(event) => patch({ country: event.target.value.toUpperCase() })} />
             <div className="flex flex-col gap-1.5">
               <label htmlFor={chapterId} className="text-sm text-secondary-strong">
                 Capítulo
@@ -229,6 +274,9 @@ function ProposalItem({ card, api }: { card: ProposalCard; api: ReturnType<typeo
             </div>
           </div>
         )}
+        {form === null && errors?.fields.country !== undefined ? (
+          <Notice tone="error">{`${errors.fields.country} Pulsa «Corregir» para indicar el país.`}</Notice>
+        ) : null}
         {errors?.general.map((text) => (
           <Notice key={text} tone="error">
             {text}
@@ -240,7 +288,7 @@ function ProposalItem({ card, api }: { card: ProposalCard; api: ReturnType<typeo
             className="flex-1"
             disabled={disabled || blocked}
             aria-label={`Aceptar ${card.name}`}
-            onClick={() => void store.getState().acceptProposal(api, card.id, form === null ? undefined : buildCorrection(form, card.nameValue))}
+            onClick={() => void store.getState().acceptProposal(api, card.id, form === null ? undefined : buildCorrection(form, card.nameValue, card.countryValue))}
           >
             {busy ? 'Añadiendo…' : 'Aceptar'}
           </Button>
@@ -249,7 +297,7 @@ function ProposalItem({ card, api }: { card: ProposalCard; api: ReturnType<typeo
             aria-expanded={form !== null}
             disabled={disabled}
             aria-label={`${form === null ? 'Corregir' : 'Cancelar la corrección de'} ${card.name}`}
-            onClick={() => setForm(form === null ? emptyCorrection(card.nameValue) : null)}
+            onClick={() => setForm(form === null ? emptyCorrection(card.nameValue, card.countryValue) : null)}
           >
             {form === null ? 'Corregir' : 'Cancelar'}
           </Button>

@@ -18,7 +18,7 @@ const proposal = (id: string, name: string | null, photos: number) => ({
   photoIds: ids(id.replace(/\W/g, '').slice(0, 1) || 'a', photos), status: 'PENDING',
 });
 
-type Reply = 'ok' | 'conflict' | 'stale' | 'invalid';
+type Reply = 'ok' | 'conflict' | 'stale' | 'invalid' | 'badcountry';
 
 interface Server {
   version: number;
@@ -96,6 +96,9 @@ async function mockApi(page: Page, options: { analysed?: boolean; acceptReplies?
       if (reply === 'stale') {
         server.statuses[id] = 'DISCARDED';
         return json(route, 409, { status: 409, title: 'Conflict' });
+      }
+      if (reply === 'badcountry') {
+        return json(route, 422, { status: 422, title: 'No válido', errors: [{ pointer: '/country', message: 'El país no es un código válido.' }] });
       }
       if (reply === 'invalid') {
         return json(route, 422, { status: 422, title: 'No válido', errors: [{ pointer: '/name', message: 'Ese nombre no se admite.' }, { pointer: '/country', message: 'Falta el país.' }] });
@@ -239,13 +242,112 @@ test.describe('corregir antes de aceptar', () => {
 
     await expect(card.getByLabel('Nombre')).toHaveAccessibleDescription('Ese nombre no se admite.');
     await expect(card.getByLabel('Nombre')).toHaveAttribute('aria-invalid', 'true');
-    await expect(card.getByRole('alert').filter({ hasText: 'Falta el país.' })).toBeVisible();
+    await expect(card.getByLabel('País')).toHaveAccessibleDescription('Falta el país.');
     expect(server.accepts[0]?.body).toEqual({ name: 'Passo Giau alto', chapterId: 'c1', dayStart: 2 });
 
     await card.getByLabel('Nombre').fill('Passo Giau');
     await card.getByRole('button', { name: 'Aceptar Passo Giau' }).click();
     await expect(panel(page).getByRole('article', { name: 'Passo Giau' })).toHaveCount(0);
     expect(server.accepts[1]?.ifMatch).toBe('"1"');
+  });
+});
+
+test.describe('acciones en bloque', () => {
+  test.skip(({ isMobile }) => isMobile, 'Solo en escritorio.');
+
+  test('«Aceptar las 3» las acepta en secuencia, cada una con el ETag de la anterior', async ({ page }) => {
+    const server = await mockApi(page, { analysed: true, pendingGets: 0 });
+    await open(page);
+    await panel(page).getByRole('button', { name: 'Aceptar las 3' }).click();
+    await expect(panel(page).getByRole('article')).toHaveCount(0);
+    expect(server.accepts.map((a) => [a.id, a.ifMatch])).toEqual([['pa', '"1"'], ['pb', '"2"'], ['pc', '"3"']]);
+    await expect(page.getByRole('button', { name: /^4 / })).toBeVisible();
+    await expect(page.getByRole('banner').getByRole('button', { name: 'Guardar' })).toBeDisabled();
+    await expect(panel(page).getByRole('button', { name: /Aceptar las/ })).toHaveCount(0);
+  });
+
+  test('si una falla se para, lo dice y deja las demás por revisar', async ({ page }) => {
+    const server = await mockApi(page, { analysed: true, pendingGets: 0, acceptReplies: ['ok', 'badcountry'] });
+    await open(page);
+    await panel(page).getByRole('button', { name: 'Aceptar las 3' }).click();
+    await expect(panel(page).getByText('Se han aceptado 1 de 3 propuestas. Quedan 2 por revisar.')).toBeVisible();
+    expect(server.accepts).toHaveLength(2);
+    await expect(panel(page).getByRole('article')).toHaveCount(2);
+    await expect(panel(page).getByRole('article', { name: 'Passo Giau' }).getByText(/El país no es un código válido/)).toBeVisible();
+    await expect(panel(page).getByRole('button', { name: 'Aceptar las 2' })).toBeEnabled();
+  });
+
+  test('con cambios sin guardar «Aceptar las N» se bloquea', async ({ page }) => {
+    const server = await mockApi(page, { analysed: true, pendingGets: 0 });
+    await open(page);
+    await page.getByRole('button', { name: /Reikiavik/ }).click();
+    await page.getByRole('group', { name: /^Parada \d$/ }).getByLabel('Nombre').fill('Reykjavik');
+    await expect(panel(page).getByRole('button', { name: 'Aceptar las 3' })).toBeDisabled();
+    await panel(page).getByRole('button', { name: 'Guardar ahora' }).click();
+    await expect(panel(page).getByRole('button', { name: 'Aceptar las 3' })).toBeEnabled();
+    expect(server.accepts).toHaveLength(0);
+  });
+
+  test('«Descartar todas» pide confirmación: Cancelar y Escape no descartan, confirmar sí', async ({ page }) => {
+    const server = await mockApi(page, { analysed: true, pendingGets: 0 });
+    await open(page);
+    const dialog = page.getByRole('alertdialog', { name: '¿Descartar todas las propuestas?' });
+    const trigger = panel(page).getByRole('button', { name: 'Descartar todas' });
+
+    await trigger.click();
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByRole('button', { name: 'Cancelar' })).toBeFocused();
+    await dialog.getByRole('button', { name: 'Cancelar' }).click();
+    await expect(dialog).toBeHidden();
+
+    await trigger.click();
+    await expect(dialog).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    expect(server.discards).toEqual([]);
+    await expect(panel(page).getByRole('article')).toHaveCount(3);
+
+    await trigger.click();
+    await dialog.getByRole('button', { name: 'Sí, descartar todas' }).click();
+    await expect(panel(page).getByRole('article')).toHaveCount(0);
+    expect(server.discards).toEqual(['pa', 'pb', 'pc']);
+    expect(server.accepts).toHaveLength(0);
+    await expect(panel(page).getByRole('heading', { name: 'Propuestas', level: 2 })).toBeFocused();
+  });
+});
+
+test.describe('país al corregir', () => {
+  test.skip(({ isMobile }) => isMobile, 'Solo en escritorio.');
+
+  test('se precarga, solo viaja si cambia y un 422 en /country se pinta en su campo', async ({ page }) => {
+    const server = await mockApi(page, { analysed: true, pendingGets: 0, acceptReplies: ['badcountry'] });
+    await open(page);
+    const card = panel(page).getByRole('article', { name: 'Passo Giau' });
+    await card.getByRole('button', { name: 'Corregir Passo Giau' }).click();
+    await expect(card.getByLabel('País')).toHaveValue('IT');
+
+    await card.getByLabel('País').fill('zz');
+    await expect(card.getByLabel('País')).toHaveValue('ZZ');
+    await card.getByRole('button', { name: 'Aceptar Passo Giau' }).click();
+    await expect(card.getByLabel('País')).toHaveAttribute('aria-invalid', 'true');
+    await expect(card.getByLabel('País')).toHaveAccessibleDescription('El país no es un código válido.');
+    await expect(card.getByRole('alert')).toHaveCount(0);
+    expect(server.accepts[0]?.body).toEqual({ country: 'ZZ' });
+
+    await card.getByLabel('País').fill('AT');
+    await card.getByRole('button', { name: 'Aceptar Passo Giau' }).click();
+    await expect(panel(page).getByRole('article', { name: 'Passo Giau' })).toHaveCount(0);
+    expect(server.accepts[1]?.body).toEqual({ country: 'AT' });
+  });
+
+  test('sin tocar el país no se envía', async ({ page }) => {
+    const server = await mockApi(page, { analysed: true, pendingGets: 0 });
+    await open(page);
+    const card = panel(page).getByRole('article', { name: 'Passo Giau' });
+    await card.getByRole('button', { name: 'Corregir Passo Giau' }).click();
+    await card.getByRole('button', { name: 'Aceptar Passo Giau' }).click();
+    await expect(panel(page).getByRole('article', { name: 'Passo Giau' })).toHaveCount(0);
+    expect(server.accepts[0]?.body).toEqual({});
   });
 });
 
