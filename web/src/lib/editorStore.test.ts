@@ -557,6 +557,40 @@ describe('propuestas de parada', () => {
     expect(state.proposals.batch?.proposals[0]?.status).toBe('ACCEPTED');
   });
 
+  it('mover el punto de una propuesta lo guarda y viaja como lat/lng junto a la corrección de la tarjeta', async () => {
+    const store = makeStore();
+    const api = proposalsApi();
+    await store.getState().openProposals(api);
+    store.getState().moveProposal('p1', [-21.5, 64.25]);
+    expect(store.getState().proposals).toMatchObject({ focusedId: 'p1', moved: { p1: [-21.5, 64.25] } });
+    await store.getState().acceptProposal(api, 'p1', { name: 'Otro' });
+    expect(api.accept).toHaveBeenCalledWith('p1', '"v1"', { name: 'Otro', lng: -21.5, lat: 64.25 });
+  });
+
+  it('«Aceptar las N» también envía el punto movido de cada propuesta', async () => {
+    const store = makeStore();
+    const two = { ...BATCH, proposals: [PROPOSAL, { ...PROPOSAL, id: 'p2' }] };
+    const api = proposalsApi({ load: vi.fn().mockResolvedValue({ kind: 'loaded', batch: two }) });
+    await store.getState().openProposals(api);
+    store.getState().moveProposal('p2', [1, 2]);
+    await store.getState().acceptAllProposals(api);
+    expect(api.accept).toHaveBeenNthCalledWith(1, 'p1', '"v1"', undefined);
+    expect(api.accept).toHaveBeenNthCalledWith(2, 'p2', '"v2"', { lng: 1, lat: 2 });
+  });
+
+  it('una propuesta ya decidida no se mueve, y enfocar solo cambia el foco', async () => {
+    const store = makeStore();
+    const api = proposalsApi();
+    await store.getState().openProposals(api);
+    await store.getState().discardProposal(api, 'p1');
+    store.getState().moveProposal('p1', [1, 2]);
+    expect(store.getState().proposals.moved).toEqual({});
+    store.getState().focusProposal('p1');
+    expect(store.getState().proposals.focusedId).toBe('p1');
+    store.getState().focusProposal(null);
+    expect(store.getState().proposals.focusedId).toBeNull();
+  });
+
   describe('en bloque', () => {
     const batchOf = (...ids: string[]) => ({ ...BATCH, proposals: ids.map((id) => ({ ...PROPOSAL, id })) });
     const docWith = (version: string) => ({ kind: 'accepted', document: NEW_DOC, version, stopId: 'nueva' });

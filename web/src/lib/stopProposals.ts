@@ -33,6 +33,9 @@ export interface Correction {
   chapterId?: string;
   dayStart?: number;
   dayEnd?: number;
+  /** Van juntas: el punto movido en el mapa. */
+  lat?: number;
+  lng?: number;
 }
 
 /** El acceso a las propuestas de un viaje; el store lo recibe en cada acción para probarlo sin red. */
@@ -131,9 +134,11 @@ export interface ProposalCard {
   countryValue: string;
   /** El aviso de más de 50 fotos, o `null`. */
   limitNotice: string | null;
+  /** Se ha movido su punto en el mapa. */
+  moved: boolean;
 }
 
-export function proposalCard(proposal: StopProposal): ProposalCard {
+export function proposalCard(proposal: StopProposal, moved?: readonly [number, number]): ProposalCard {
   const first = proposal.photoIds[0];
   const name = proposal.name?.trim();
   return {
@@ -144,7 +149,8 @@ export function proposalCard(proposal: StopProposal): ProposalCard {
     photoCount: proposal.photoIds.length,
     thumb: first === undefined ? '' : `/media/${first}/thumb`,
     when: whenLabel(proposal.firstTakenAt, proposal.lastTakenAt),
-    where: formatCoords([proposal.lng, proposal.lat]),
+    where: formatCoords(moved === undefined ? [proposal.lng, proposal.lat] : [moved[0], moved[1]]),
+    moved: moved !== undefined,
     limitNotice: overLimitText(proposal.photoIds.length),
   };
 }

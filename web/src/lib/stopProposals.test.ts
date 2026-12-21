@@ -185,3 +185,13 @@ describe('acciones en bloque', () => {
     expect(bulkNotice('discard', 2, 3)).toBe('Se han descartado 2 de 3 propuestas. Queda 1 por revisar.');
   });
 });
+
+describe('proposalCard con el punto movido', () => {
+  it('enseña las coordenadas movidas y lo marca', () => {
+    const base = proposalCard(proposal());
+    const moved = proposalCard(proposal(), [10.5, 45.25]);
+    expect(base.moved).toBe(false);
+    expect(moved.moved).toBe(true);
+    expect(moved.where).not.toBe(base.where);
+  });
+});

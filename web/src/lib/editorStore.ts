@@ -101,6 +101,10 @@ export interface EditorState {
   /** Abre el panel y lee el lote de propuestas. */
   openProposals: (api: ProposalsApi) => Promise<void>;
   closeProposals: () => void;
+  /** Enfoca una propuesta (o ninguna): lo hacen el clic en su tarjeta y en su círculo del mapa. */
+  focusProposal: (proposalId: string | null) => void;
+  /** Mueve el punto de una propuesta: al aceptarla viaja como corrección de coordenadas. */
+  moveProposal: (proposalId: string, coords: readonly [number, number]) => void;
   /** Lee el lote otra vez (el sondeo mientras se genera y tras una propuesta ya decidida). */
   refreshProposals: (api: ProposalsApi) => Promise<void>;
   /** Pide el análisis de las fotos del viaje. */
@@ -186,6 +190,10 @@ export interface ProposalsState {
   errors: Readonly<Record<string, ProposalErrors>>;
   /** 412 al aceptar: el itinerario guardado cambió. */
   conflict: boolean;
+  /** La propuesta enfocada: la tarjeta resaltada en el panel y el círculo resaltado en el mapa. */
+  focusedId: string | null;
+  /** Los puntos que se han movido en el mapa; viajan como `lat`/`lng` al aceptar. */
+  moved: Readonly<Record<string, readonly [number, number]>>;
 }
 
 const NO_PROPOSALS: ProposalsState = {
@@ -198,6 +206,8 @@ const NO_PROPOSALS: ProposalsState = {
   notice: null,
   errors: {},
   conflict: false,
+  focusedId: null,
+  moved: {},
 };
 
 const EMPTY_TRIP = { title: '', description: null, kind: 'JOURNEY', visibility: 'PRIVATE', startDate: null } as const;
@@ -370,9 +380,12 @@ export function createEditorStore(
       const sent = get().draft;
       const { [proposalId]: _cleared, ...errors } = proposals.errors;
       setProposals({ busyId: proposalId, notice: null, errors });
+      // El punto movido en el mapa es una corrección más, también en «Aceptar las N».
+      const point = proposals.moved[proposalId];
+      const sentCorrection: Correction | undefined = point === undefined ? correction : { ...correction, lng: point[0], lat: point[1] };
       let result: AcceptResult;
       try {
-        result = await api.accept(proposalId, version, correction);
+        result = await api.accept(proposalId, version, sentCorrection);
       } catch {
         result = { kind: 'failed', message: proposalNetworkError };
       }
@@ -468,6 +481,12 @@ export function createEditorStore(
       closeProposals: () => {
         if (get().mobileTab === 'proposals') set({ mobileTab: 'list' });
         setProposals({ open: false });
+      },
+      focusProposal: (proposalId) => setProposals({ focusedId: proposalId }),
+      moveProposal: (proposalId, coords) => {
+        // Solo se mueven las pendientes; una decidida entre el arrastre y el soltar no se toca.
+        if (!pendingProposals(get().proposals.batch).some((proposal) => proposal.id === proposalId)) return;
+        setProposals({ focusedId: proposalId, moved: { ...get().proposals.moved, [proposalId]: coords } });
       },
       refreshProposals: (api) => fetchBatch(api),
       requestProposals: async (api) => {
