@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: ["**"]
+    branches: [main]
   pull_request:
 
 permissions:
@@ -46,7 +46,7 @@ jobs:
                 docs/*|.claude/*|*.md) ;;
                 *) api=true; web=true ;;
               esac
-            done < <(git diff --name-only "$BASE" HEAD)
+            done < <(git diff --no-renames --name-only "$BASE" HEAD)
           fi
           echo "api=$api" >> "$GITHUB_OUTPUT"
           echo "web=$web" >> "$GITHUB_OUTPUT"
