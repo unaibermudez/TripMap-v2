@@ -69,13 +69,19 @@ export function App({ geometries, editHref, onDuplicate }: AppProps) {
       className="relative h-full w-full overflow-hidden bg-basalt"
       style={layoutCssVars({ isOverview, isPanelOpen, isIntro }, sheetDragHeight) as CSSProperties}
     >
-      <MapView geometries={geometries} />
+      <MapView
+        geometries={geometries}
+        renderTitle={(onShowOverview) =>
+          isIntro ? null : (
+            <TripTitle editHref={editHref} onDuplicate={onDuplicate} onShowOverview={onShowOverview} />
+          )
+        }
+      />
       {/* La portada sustituye al título, al raíl y a la tarjeta. */}
       {isIntro ? (
         <TripIntro editHref={editHref} onDuplicate={onDuplicate} />
       ) : (
         <>
-          <TripTitle editHref={editHref} onDuplicate={onDuplicate} />
           <BottomSheet dragHeight={sheetDragHeight} onDragHeight={setSheetDragHeight}>
             <Timeline />
             <StopPanel />

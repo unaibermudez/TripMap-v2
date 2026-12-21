@@ -12,7 +12,7 @@ import {
 // mapa sale en blanco. `?worker&url` hace que Vite lo empaquete aparte y nos
 // dé su URL, en desarrollo y en producción.
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { MapControls } from '@/components/MapControls';
 import { type StopHover, StopTooltip } from '@/components/StopTooltip';
 import { basemapById } from '@/lib/basemap';
@@ -97,9 +97,11 @@ setWorkerUrl(workerUrl);
 interface MapViewProps {
   /** Rutas de carretera por parada de llegada. */
   geometries: GeometryTable;
+  /** La placa del título, que lleva «Vista general» y necesita el encuadre del mapa. */
+  renderTitle?: (onShowOverview: () => void) => ReactNode;
 }
 
-export function MapView({ geometries: roadGeometries }: MapViewProps) {
+export function MapView({ geometries: roadGeometries, renderTitle }: MapViewProps) {
   const tripStore = useTripStoreApi();
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
@@ -275,7 +277,7 @@ export function MapView({ geometries: roadGeometries }: MapViewProps) {
   };
 
   // «Parada actual» saca de la vista general; si ya se está en la parada, vuelve
-  // a ella por si el usuario ha desplazado el mapa. «Todo el viaje», igual al
+  // a ella por si el usuario ha desplazado el mapa. «Vista general», igual al
   // revés. El cambio de estado lo atiende el efecto de la cámara.
   const focusCurrentStop = () => {
     const state = tripStore.getState();
@@ -309,6 +311,7 @@ export function MapView({ geometries: roadGeometries }: MapViewProps) {
     <div className="absolute inset-0">
       <div ref={containerRef} className="h-full w-full" />
       <StopTooltip hover={hover} />
+      {renderTitle?.(showOverview)}
       <MapControls onFocusStop={focusCurrentStop} onShowOverview={showOverview} />
     </div>
   );

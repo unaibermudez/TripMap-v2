@@ -76,7 +76,7 @@ test.describe('visor de Basalto 2', () => {
     await openStop(page);
     const desktop = testInfo.project.name === 'escritorio';
     const focus = page.getByRole('button', { name: 'Centrar en la parada actual' });
-    const overview = page.getByRole('button', { name: 'Todo el viaje' });
+    const overview = page.getByRole('button', { name: 'Vista general' });
     const basemap = desktop
       ? page.getByRole('group', { name: 'Tipo de mapa' }).getByRole('button')
       : page.getByRole('button', { name: /^Cambiar a / });
@@ -91,6 +91,57 @@ test.describe('visor de Basalto 2', () => {
     await overview.last().click();
     await expect(overview.last()).toHaveAttribute('aria-pressed', 'true');
     await expect(focus.last()).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  test('«Vista general» está una sola vez, dentro de la placa del título', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'escritorio', 'En móvil va en la columna de iconos.');
+    await openStop(page);
+    const overview = page.getByRole('button', { name: 'Vista general' });
+    // La de móvil está oculta y no cuenta como rol.
+    await expect(overview).toHaveCount(1);
+    const visible = overview;
+    await expect(page.getByRole('banner').filter({ has: page.getByRole('heading', { level: 1 }) }).getByRole('button', { name: 'Vista general' })).toBeVisible();
+    await expect(page.getByRole('group', { name: 'Encuadre del mapa' }).getByRole('button', { name: 'Vista general' })).toHaveCount(0);
+
+    await visible.click();
+    await expect(visible).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByRole('button', { name: 'Centrar en la parada actual' }).last()).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  test('el raíl mide 92 px en escritorio y no se solapa con la tarjeta ni con los controles', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'escritorio', 'El raíl flotante es de escritorio.');
+    for (const width of [1280, 1440, 1920]) {
+      await page.setViewportSize({ width, height: 800 });
+      await openStop(page);
+      const rail = await page.getByRole('region', { name: 'Línea de tiempo del viaje' }).boundingBox();
+      const card = await page.getByRole('complementary', { name: 'Detalle de la parada' }).boundingBox();
+      const controls = await page.getByRole('group', { name: 'Encuadre del mapa' }).boundingBox();
+      expect(rail?.height, `raíl a ${width}`).toBeCloseTo(92, 0);
+      if (rail === null || card === null || controls === null) throw new Error('faltan placas');
+      expect(rail.x + rail.width, `raíl contra tarjeta a ${width}`).toBeLessThanOrEqual(card.x);
+      expect(controls.y + controls.height, `controles sobre el raíl a ${width}`).toBeLessThan(rail.y);
+    }
+  });
+
+  test('el pie «← → para moverte» está junto a «Anterior» y las flechas mueven de parada', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'escritorio', 'Con teclado y ratón.');
+    await openStop(page);
+    const hint = page.getByText('para moverte');
+    await expect(hint).toBeVisible();
+    const back = await page.getByRole('button', { name: /^Anterior: / }).boundingBox();
+    const box = await hint.boundingBox();
+    expect(Math.abs((back?.y ?? 0) - (box?.y ?? 99))).toBeLessThan(30);
+
+    await page.keyboard.press('ArrowRight');
+    await expect(page).toHaveURL(/\?stop=gullfoss$/);
+    await page.keyboard.press('ArrowLeft');
+    await expect(page).toHaveURL(/\?stop=thingvellir$/);
+  });
+
+  test('en táctil o móvil no hay pie de teclado', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'movil', 'Pixel 5 es táctil.');
+    await openStop(page);
+    await expect(page.getByText('para moverte')).toBeHidden();
   });
 
   for (const width of [360, 390]) {

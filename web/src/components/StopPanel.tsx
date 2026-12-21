@@ -1,5 +1,4 @@
 import { ChapterStart } from '@/components/ChapterStart';
-import { KeysHint } from '@/components/KeysHint';
 import { Markdown } from '@/components/Markdown';
 import { OverviewChip } from '@/components/OverviewChip';
 import { PhotoStrip } from '@/components/PhotoStrip';
@@ -102,7 +101,6 @@ export function StopPanel() {
         </div>
       </div>
 
-      {!isOverview && <KeysHint />}
       <StopNav className={isOverview ? 'md:hidden' : ''} />
     </aside>
   );

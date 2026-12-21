@@ -44,6 +44,9 @@ const PRIMARY_LABEL =
   'text-[11px] leading-[1.3] font-medium tracking-[0.06em] uppercase';
 const PRIMARY_NAME = 'truncate text-[15px] leading-[1.25] font-semibold md:text-base';
 
+const KBD =
+  'rounded-sm border border-line px-1.5 py-px font-mono text-xs leading-none text-secondary-strong';
+
 interface StopNavProps {
   className?: string;
 }
@@ -122,16 +125,26 @@ export function StopNav({ className = '' }: StopNavProps) {
         </button>
       )}
 
-      {back !== null && (
-        <button
-          type="button"
-          onClick={back.run}
-          className="hidden cursor-pointer self-start py-1.5 text-[13px] text-secondary hover:text-title md:flex md:items-center md:gap-1.5"
-        >
-          <Arrow direction="prev" size={14} />
-          {back.label}
-        </button>
-      )}
+      <div className="hidden items-center justify-between gap-3 md:flex">
+        {back === null ? (
+          <span />
+        ) : (
+          <button
+            type="button"
+            onClick={back.run}
+            className="flex min-w-0 cursor-pointer items-center gap-1.5 py-1.5 text-left text-[13px] text-secondary hover:text-title"
+          >
+            <Arrow direction="prev" size={14} />
+            <span className="truncate">{back.label}</span>
+          </button>
+        )}
+        {/* Solo donde hay teclado: en táctil las flechas no existen. */}
+        <p className="hidden shrink-0 items-center gap-1.5 text-[13px] text-secondary keyboard:flex">
+          <kbd className={KBD}>←</kbd>
+          <kbd className={KBD}>→</kbd>
+          para moverte
+        </p>
+      </div>
     </div>
   );
 }

@@ -32,6 +32,10 @@ const FOCUS_ICON = (
 );
 const OVERVIEW_ICON = <path d="M1.5 5.5v-4h4M10.5 1.5h4v4M14.5 10.5v4h-4M5.5 14.5h-4v-4" />;
 
+export function OverviewIcon({ size }: { size: number }) {
+  return <Icon size={size}>{OVERVIEW_ICON}</Icon>;
+}
+
 const TOOLBAR_BUTTON =
   'flex h-9 cursor-pointer items-center gap-2 rounded-sm px-3 text-[13px] font-medium hover:bg-white/5 aria-pressed:bg-white/7 aria-pressed:text-title';
 
@@ -44,7 +48,7 @@ const ICON_BUTTON =
 /**
  * Encuadres del mapa y tipo de mapa. En escritorio, barra a la izquierda de la
  * tarjeta; en móvil, columna de iconos a la derecha. Las dos están en el DOM y
- * el CSS muestra una, así que no hay media query en JS. «Todo el viaje» y
+ * el CSS muestra una, así que no hay media query en JS. «Vista general» y
  * «Parada actual» (de nombre «Centrar en la parada actual») reflejan
  * `isOverview` del store.
  */
@@ -80,17 +84,18 @@ export function MapControls({ onFocusStop, onShowOverview }: MapControlsProps) {
             <Icon size={16}>{FOCUS_ICON}</Icon>
             <span className="hidden wide:inline">Parada actual</span>
           </button>
-          <button
-            type="button"
-            aria-pressed={isOverview}
-            onClick={onShowOverview}
-            // En la vista general se marca como en el diseño; «Parada actual» no
-            // lleva marca: es el estado normal.
-            className={TOOLBAR_BUTTON}
-          >
-            <Icon size={16}>{OVERVIEW_ICON}</Icon>
-            <span className="sr-only wide:not-sr-only">Todo el viaje</span>
-          </button>
+          {/* Fuera de la portada, «Vista general» está en la placa del título. */}
+          {isIntro && (
+            <button
+              type="button"
+              aria-pressed={isOverview}
+              onClick={onShowOverview}
+              className={TOOLBAR_BUTTON}
+            >
+              <Icon size={16}>{OVERVIEW_ICON}</Icon>
+              <span className="sr-only wide:not-sr-only">Vista general</span>
+            </button>
+          )}
         </div>
         <BasemapSwitcher />
       </div>
@@ -112,7 +117,7 @@ export function MapControls({ onFocusStop, onShowOverview }: MapControlsProps) {
           </button>
           <button
             type="button"
-            aria-label="Todo el viaje"
+            aria-label="Vista general"
             aria-pressed={isOverview}
             onClick={onShowOverview}
             className={ICON_BUTTON}

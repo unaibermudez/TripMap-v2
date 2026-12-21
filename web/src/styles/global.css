@@ -35,6 +35,9 @@
 /* La disposición de escritorio de la galería (Galeria) solo cabe con alto: un
    móvil apaisado (844×390) se quedaba con una foto de 160×90. Por debajo, la de
    móvil. La misma condición está en `isGalleryWide` (src/lib/layout.ts). */
+/* Ratón y teclado: ahí tienen sentido las pistas de teclas. */
+@custom-variant keyboard (@media (hover: hover) and (pointer: fine));
+
 @custom-variant gallery-wide {
   @media (width >= 48rem) and (height >= 600px) {
     @slot;
