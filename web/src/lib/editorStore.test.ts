@@ -591,6 +591,14 @@ describe('propuestas de parada', () => {
     expect(store.getState().proposals.focusedId).toBeNull();
   });
 
+  it('cerrar el panel olvida el foco y los puntos movidos', async () => {
+    const store = makeStore();
+    await store.getState().openProposals(proposalsApi());
+    store.getState().moveProposal('p1', [1, 2]);
+    store.getState().closeProposals();
+    expect(store.getState().proposals).toMatchObject({ open: false, focusedId: null, moved: {} });
+  });
+
   describe('en bloque', () => {
     const batchOf = (...ids: string[]) => ({ ...BATCH, proposals: ids.map((id) => ({ ...PROPOSAL, id })) });
     const docWith = (version: string) => ({ kind: 'accepted', document: NEW_DOC, version, stopId: 'nueva' });

@@ -149,14 +149,25 @@ export function EditorMap() {
       if (id === null) return;
       event.preventDefault();
       dragging = id;
+      window.addEventListener('mouseup', endDrag);
+      window.addEventListener('touchend', endDrag);
+      window.addEventListener('touchcancel', endDrag);
       store.getState().focusProposal(id);
       applyCursor();
     };
     const moveDrag = (event: MapMouseEvent | MapTouchEvent) => {
       if (dragging === null) return;
+      // Soltado fuera del canvas: MapLibre no ve ese `mouseup`; al volver, sin botón pulsado, se acaba el arrastre.
+      if (event.originalEvent instanceof MouseEvent && event.originalEvent.buttons === 0) {
+        endDrag();
+        return;
+      }
       store.getState().moveProposal(dragging, roundCoords(event.lngLat.lng, event.lngLat.lat));
     };
     const endDrag = () => {
+      window.removeEventListener('mouseup', endDrag);
+      window.removeEventListener('touchend', endDrag);
+      window.removeEventListener('touchcancel', endDrag);
       if (dragging === null) return;
       dragging = null;
       applyCursor();
@@ -224,6 +235,7 @@ export function EditorMap() {
 
     return () => {
       document.removeEventListener('keydown', onKeyDown);
+      endDrag();
       unsubscribe();
       map.remove();
     };
