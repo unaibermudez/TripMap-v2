@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Catalog, CatalogEntry } from '@/lib/catalog';
-import { applyFilter, emptyFilterText, readFilter, writeFilter } from '@/lib/catalogFilter';
+import { applyFilter, emptyFilterText, onlyFilterChanged, readFilter, writeFilter } from '@/lib/catalogFilter';
 
 const journey = { id: 'j' } as CatalogEntry;
 const template = { id: 't' } as CatalogEntry;
@@ -42,5 +42,19 @@ describe('emptyFilterText', () => {
       expect(emptyFilterText(f)).toMatch(/^Todavía no hay/);
       expect(emptyFilterText(f)).not.toContain('—');
     }
+  });
+});
+
+describe('onlyFilterChanged', () => {
+  const u = (path: string): URL => new URL(path, 'http://localhost');
+  it('es true solo si cambia únicamente tipo', () => {
+    expect(onlyFilterChanged(u('/'), u('/?tipo=hechos'))).toBe(true);
+    expect(onlyFilterChanged(u('/?tipo=hechos'), u('/?tipo=itinerarios#catalogo'))).toBe(false);
+    expect(onlyFilterChanged(u('/?tipo=hechos#catalogo'), u('/#catalogo'))).toBe(true);
+    expect(onlyFilterChanged(u('/?a=1'), u('/?tipo=hechos'))).toBe(false);
+    expect(onlyFilterChanged(u('/'), u('/'))).toBe(false);
+    expect(onlyFilterChanged(u('/'), u('/#catalogo'))).toBe(false);
+    expect(onlyFilterChanged(u('/?tipo=hechos'), u('/?tipo=hechos'))).toBe(false);
+    expect(onlyFilterChanged(u('/'), u('/mis-viajes?tipo=hechos'))).toBe(false);
   });
 });
