@@ -1610,7 +1610,7 @@
     },
     "/api/v1/auth/password-reset/confirm" : {
       "post" : {
-        "description" : "Cierra todas las sesiones de la cuenta y no abre ninguna: después se entra con `/login`.",
+        "description" : "Cierra todas las sesiones de la cuenta y abre una nueva, como `/login`: devuelve el token de acceso y pone la cookie de refresh.",
         "operationId" : "resetPassword",
         "requestBody" : {
           "content" : {
@@ -1623,8 +1623,15 @@
           "required" : true
         },
         "responses" : {
-          "204" : {
-            "description" : "Contraseña cambiada"
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AccessTokenResponse"
+                }
+              }
+            },
+            "description" : "Contraseña cambiada y sesión abierta"
           },
           "400" : {
             "content" : {

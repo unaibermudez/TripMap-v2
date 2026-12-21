@@ -177,18 +177,22 @@ class AuthController {
     }
 
     @PostMapping("/password-reset/confirm")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
     @Operation(operationId = "resetPassword", summary = "Pone la contraseña nueva con el token del correo",
-            description = "Cierra todas las sesiones de la cuenta y no abre ninguna: después se entra con `/login`.")
-    @ApiResponse(responseCode = "204", description = "Contraseña cambiada", content = @Content)
+            description = "Cierra todas las sesiones de la cuenta y abre una nueva, como `/login`: devuelve el token "
+                    + "de acceso y pone la cookie de refresh.")
+    @ApiResponse(responseCode = "200", description = "Contraseña cambiada y sesión abierta",
+            content = @Content(mediaType = "application/json",
+                    schema = @Schema(implementation = AccessTokenResponse.class)))
     @ApiResponse(responseCode = "400", description = "Contraseña no válida, o token mal formado, desconocido, usado "
             + "o caducado", content = @Content(mediaType = "application/problem+json",
                     schema = @Schema(implementation = ProblemDetail.class)))
     @ApiResponse(responseCode = "429", description = "Demasiadas peticiones; `Retry-After` dice cuánto esperar",
             content = @Content(mediaType = "application/problem+json",
                     schema = @Schema(implementation = ProblemDetail.class)))
-    void resetPassword(@Valid @RequestBody Credentials.NewPasswordRequest request) {
-        auth.resetPassword(request);
+    AccessTokenResponse resetPassword(@Valid @RequestBody Credentials.NewPasswordRequest request,
+            HttpServletResponse response) {
+        // La sesión se abre cuando la revocación de las anteriores ya está confirmada.
+        return sessions.issue(auth.resetPassword(request), response);
     }
 
     @PostMapping("/refresh")

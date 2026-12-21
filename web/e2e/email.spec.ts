@@ -8,21 +8,26 @@ interface MockOptions {
   /** La cookie de refresh ya está puesta. */
   signedIn?: boolean;
   verified?: boolean;
+  /** `/me` responde 503: la API ha restablecido la contraseña, pero la web no puede cargar el usuario. */
+  meDown?: boolean;
 }
 
 /** La API simulada del correo: el token bueno es `good`; verificar exige la cookie y la cabecera anti-CSRF. */
 async function mockApi(page: Page, options: MockOptions = {}) {
   let cookie = options.signedIn ?? false;
   let verified = options.verified ?? false;
-  const calls = { refresh: 0, verify: 0, resend: 0, reset: [] as string[], refreshBeforeVerify: false };
+  const calls = { refresh: 0, verify: 0, resend: 0, reset: [] as string[], refreshBeforeVerify: false, me: [] as string[] };
   const token = { accessToken: 'tok', expiresIn: 900, tokenType: 'Bearer' };
+  // Restablecer abre una sesión nueva: un token distinto del que da el login o el refresh.
+  const resetToken = { accessToken: 'tok-reset', expiresIn: 900, tokenType: 'Bearer' };
   const json = (route: Route, status: number, body: string, type = 'application/problem+json') =>
     route.fulfill({ status, contentType: type, body });
 
   await page.route('**/api/v1/**', async (route) => {
     const request = route.request();
     const path = new URL(request.url()).pathname.replace('/api/v1', '');
-    const authorized = request.headers()['authorization'] === 'Bearer tok';
+    const authorization = request.headers()['authorization'];
+    const authorized = authorization === 'Bearer tok' || authorization === 'Bearer tok-reset';
 
     if (path === '/auth/providers') return json(route, 200, JSON.stringify({ google: false }), 'application/json');
     if (path === '/auth/refresh') {
@@ -57,10 +62,14 @@ async function mockApi(page: Page, options: MockOptions = {}) {
     if (path === '/auth/password-reset/confirm') {
       const body = request.postDataJSON() as { token: string; password: string };
       if (body.token !== 'good') return json(route, 400, problem(400, 'invalid-email-token', 'Enlace no válido'));
-      return route.fulfill({ status: 204 });
+      cookie = true;
+      verified = true;
+      return json(route, 200, JSON.stringify(resetToken), 'application/json');
     }
     if (!authorized) return json(route, 401, JSON.stringify({ status: 401, title: 'Unauthorized' }));
     if (path === '/me') {
+      calls.me.push(authorization ?? '');
+      if (options.meDown) return json(route, 503, JSON.stringify({ status: 503, title: 'Service Unavailable' }));
       return json(route, 200, JSON.stringify({ id: 'u1', email: 'ana@example.com', emailVerified: verified, emailVerificationRequired: true, roles: ['USER'] }), 'application/json');
     }
     if (path === '/me/verify-email') {
@@ -121,37 +130,44 @@ test('pedir demasiados enlaces avisa y bloquea el botón', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Enviar enlace' })).toBeDisabled();
 });
 
-test('restablecer: el token sale de la URL, una contraseña corta se corrige y la buena lleva a entrar', async ({ page }) => {
+test('restablecer: el token sale de la URL, una contraseña corta se corrige y la buena entra en Mis viajes', async ({ page }) => {
   await mockApi(page);
   await page.goto('/restablecer?token=good');
   await expect(page.getByRole('heading', { name: 'Nueva contraseña' })).toBeVisible();
   await expect(page).not.toHaveURL(/token=/);
   await page.getByLabel(/Contraseña nueva/).fill('corta');
-  await page.getByRole('button', { name: 'Cambiar contraseña' }).click();
+  await page.getByRole('button', { name: 'Guardar y entrar' }).click();
   await expect(page.getByLabel(/Contraseña nueva/)).toHaveAccessibleDescription('La contraseña tiene que tener al menos 10 caracteres.');
   await page.getByLabel(/Contraseña nueva/).fill('una-contraseña-nueva');
-  await page.getByRole('button', { name: 'Cambiar contraseña' }).click();
+  await page.getByRole('button', { name: 'Guardar y entrar' }).click();
+  await expect(page).toHaveURL(/\/mis-viajes$/);
+  await expect(page.getByRole('heading', { name: 'Entrar' })).toHaveCount(0);
+});
+
+test('restablecer con una sesión abierta entra con la sesión nueva', async ({ page }) => {
+  const { calls } = await mockApi(page, { signedIn: true });
+  await page.goto('/restablecer?token=good');
+  await page.getByLabel(/Contraseña nueva/).fill('una-contraseña-nueva');
+  await page.getByRole('button', { name: 'Guardar y entrar' }).click();
+  await expect(page).toHaveURL(/\/mis-viajes$/);
+  await expect.poll(() => calls.me.at(-1)).toBe('Bearer tok-reset');
+});
+
+test('si la contraseña cambia pero no se puede cargar la cuenta, ofrece entrar sin rebotar', async ({ page }) => {
+  await mockApi(page, { meDown: true });
+  await page.goto('/restablecer?token=good');
+  await page.getByLabel(/Contraseña nueva/).fill('una-contraseña-nueva');
+  await page.getByRole('button', { name: 'Guardar y entrar' }).click();
   await expect(page.getByRole('heading', { name: 'Contraseña cambiada' })).toBeVisible();
   await page.getByRole('link', { name: 'Entrar', exact: true }).last().click();
   await expect(page).toHaveURL(/\/login$/);
-});
-
-test('restablecer con una sesión abierta la cierra aquí: «Entrar» no rebota a Mis viajes', async ({ page }) => {
-  await mockApi(page, { signedIn: true });
-  await page.goto('/restablecer?token=good');
-  await page.getByLabel(/Contraseña nueva/).fill('una-contraseña-nueva');
-  await page.getByRole('button', { name: 'Cambiar contraseña' }).click();
-  await expect(page.getByText('Hemos cerrado todas tus sesiones.')).toBeVisible();
-  await page.getByRole('link', { name: 'Entrar', exact: true }).last().click();
-  await expect(page).toHaveURL(/\/login$/);
-  await expect(page.getByRole('heading', { name: 'Entrar' })).toBeVisible();
 });
 
 test('restablecer con un enlace caducado ofrece pedir otro', async ({ page }) => {
   await mockApi(page);
   await page.goto('/restablecer?token=mal');
   await page.getByLabel(/Contraseña nueva/).fill('una-contraseña-nueva');
-  await page.getByRole('button', { name: 'Cambiar contraseña' }).click();
+  await page.getByRole('button', { name: 'Guardar y entrar' }).click();
   await expect(page.getByRole('heading', { name: 'Este enlace ya no vale' })).toBeVisible();
   await page.getByRole('link', { name: 'Pedir un enlace nuevo' }).click();
   await expect(page).toHaveURL(/\/recuperar-contrasena$/);

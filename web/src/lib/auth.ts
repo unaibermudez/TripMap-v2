@@ -143,9 +143,19 @@ export type AuthResult = { ok: true } | { ok: false; status: number; body: unkno
 export async function login(email: string, password: string): Promise<AuthResult> {
   const { data, response, error } = await api.POST('/api/v1/auth/login', { body: { email, password }, credentials: 'same-origin' });
   if (data === undefined) return { ok: false, status: response.status, body: error };
-  session.setToken(data.accessToken, data.expiresIn);
+  return (await startSession(data)) ? { ok: true } : { ok: false, status: 0, body: null };
+}
+
+/**
+ * Instala la sesión que acaba de abrir la API (login o restablecer la contraseña) y carga el usuario.
+ * El `clear` descarta una renovación en curso con la cookie anterior: si el servidor ya la revocó,
+ * su 401 cerraría la sesión nueva. `false` si `/me` falla.
+ */
+export async function startSession(token: { accessToken: string; expiresIn: number }): Promise<boolean> {
+  session.clear();
+  session.setToken(token.accessToken, token.expiresIn);
   setSessionHint(true);
-  return (await loadUser()) === 'loaded' ? { ok: true } : { ok: false, status: 0, body: null };
+  return (await loadUser()) === 'loaded';
 }
 
 export async function register(email: string, password: string): Promise<AuthResult> {

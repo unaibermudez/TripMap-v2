@@ -169,7 +169,7 @@ export interface paths {
         put?: never;
         /**
          * Pone la contraseña nueva con el token del correo
-         * @description Cierra todas las sesiones de la cuenta y no abre ninguna: después se entra con `/login`.
+         * @description Cierra todas las sesiones de la cuenta y abre una nueva, como `/login`: devuelve el token de acceso y pone la cookie de refresh.
          */
         post: operations["resetPassword"];
         delete?: never;
@@ -1626,12 +1626,14 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Contraseña cambiada */
-            204: {
+            /** @description Contraseña cambiada y sesión abierta */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["AccessTokenResponse"];
+                };
             };
             /** @description Contraseña no válida, o token mal formado, desconocido, usado o caducado */
             400: {

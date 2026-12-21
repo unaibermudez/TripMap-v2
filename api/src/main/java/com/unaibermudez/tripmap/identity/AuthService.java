@@ -123,13 +123,15 @@ class AuthService {
 
     /**
      * Pone la contraseña nueva y cierra todas las sesiones de la cuenta: si
-     * alguien había entrado con la vieja, deja de poder renovar. No abre sesión;
-     * después se entra con {@code /login}.
+     * alguien había entrado con la vieja, deja de poder renovar. Devuelve el
+     * usuario para que quien llama le abra una sesión nueva, después de que
+     * esta transacción (y con ella la revocación) se haya confirmado. Una
+     * cuenta desactivada no pasa de aquí, igual que en {@link #login}.
      */
-    void resetPassword(Credentials.NewPasswordRequest request) {
+    AppUser resetPassword(Credentials.NewPasswordRequest request) {
         // Argon2 fuera de la transacción: tarda y no necesita la base.
         String hash = encoder.encode(request.password());
-        tx.executeWithoutResult(status -> {
+        return tx.execute(status -> {
             UUID userId = tokens.consume(request.token(), EmailTokens.Purpose.RESET_PASSWORD)
                     .orElseThrow(InvalidEmailTokenException::new);
             AppUser user = users.findById(userId).filter(u -> !u.isDisabled())
@@ -138,6 +140,7 @@ class AuthService {
             // El enlace demuestra que el email es suyo, y la contraseña la acaba de poner esa persona.
             user.markEmailVerified(Instant.now());
             refreshTokens.revokeAllForUser(userId, Instant.now());
+            return user;
         });
     }
 

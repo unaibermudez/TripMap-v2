@@ -108,3 +108,19 @@ describe('settleSignOut', () => {
     expect(useAuth.getState().signingOut).toBe(true);
   });
 });
+
+describe('startSession', () => {
+  it('instala la sesión que abre la API y carga el usuario, como el login', async () => {
+    get.mockResolvedValue(me);
+    const { startSession, useAuth } = await load();
+    await expect(startSession({ accessToken: 'nuevo', expiresIn: 900 })).resolves.toBe(true);
+    expect(useAuth.getState().status).toBe('authenticated');
+    expect(localStorage.getItem('tripmap_had_session')).toBe('1');
+  });
+
+  it('false si /me falla', async () => {
+    get.mockResolvedValue(status(503));
+    const { startSession } = await load();
+    await expect(startSession({ accessToken: 'nuevo', expiresIn: 900 })).resolves.toBe(false);
+  });
+});
