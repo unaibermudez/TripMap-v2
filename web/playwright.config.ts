@@ -7,7 +7,8 @@ const PORT = 4322;
 export default defineConfig({
   testDir: './e2e',
   outputDir: './e2e/.output',
-  reporter: [['list']],
+  // En la CI, anotaciones en el PR además de la lista; en local, solo la lista.
+  reporter: process.env.CI ? [['list'], ['github']] : [['list']],
   timeout: 60_000,
   use: {
     baseURL: `http://localhost:${PORT}`,
