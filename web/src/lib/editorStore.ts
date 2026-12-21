@@ -366,43 +366,43 @@ export function createEditorStore(
     const acceptOne = async (api: ProposalsApi, proposalId: string, correction: Correction | undefined): Promise<Outcome> => {
       const { dirty, saveStatus, tripStatus, version, proposals } = get();
       if (proposals.busyId !== null || dirty || saveStatus === 'saving' || saveStatus === 'reloading' || tripStatus === 'saving') return 'skipped';
-        // Lo que se envía; si se edita mientras tanto, la respuesta no puede pisarlo.
-        const sent = get().draft;
-        const { [proposalId]: _cleared, ...errors } = proposals.errors;
-        setProposals({ busyId: proposalId, notice: null, errors });
-        let result: AcceptResult;
-        try {
-          result = await api.accept(proposalId, version, correction);
-        } catch {
-          result = { kind: 'failed', message: proposalNetworkError };
+      // Lo que se envía; si se edita mientras tanto, la respuesta no puede pisarlo.
+      const sent = get().draft;
+      const { [proposalId]: _cleared, ...errors } = proposals.errors;
+      setProposals({ busyId: proposalId, notice: null, errors });
+      let result: AcceptResult;
+      try {
+        result = await api.accept(proposalId, version, correction);
+      } catch {
+        result = { kind: 'failed', message: proposalNetworkError };
+      }
+      switch (result.kind) {
+        case 'accepted': {
+          // Misma vía que un guardado: el documento y el ETag nuevos, sin recargar.
+          get().markSaved(result.document, result.version, sent);
+          if (get().dirty) set({ draft: withAcceptedStop(get().draft, result.document, result.stopId) });
+          get().selectStop(result.stopId);
+          batchSeq += 1;
+          const { batch } = get().proposals;
+          setProposals({ busyId: null, ...(batch === null ? {} : { batch: withStatus(batch, proposalId, 'ACCEPTED') }) });
+          return 'accepted';
         }
-        switch (result.kind) {
-          case 'accepted': {
-            // Misma vía que un guardado: el documento y el ETag nuevos, sin recargar.
-            get().markSaved(result.document, result.version, sent);
-            if (get().dirty) set({ draft: withAcceptedStop(get().draft, result.document, result.stopId) });
-            get().selectStop(result.stopId);
-            batchSeq += 1;
-            const { batch } = get().proposals;
-            setProposals({ busyId: null, ...(batch === null ? {} : { batch: withStatus(batch, proposalId, 'ACCEPTED') }) });
-            return 'accepted';
-          }
-          case 'conflict':
-            // Con cambios propios se usa el conflicto del guardado, que deja elegir; sin ellos, solo recargar.
-            if (get().dirty) set({ saveStatus: 'conflict' });
-            setProposals({ busyId: null, conflict: !get().dirty });
-            return 'conflict';
-          case 'stale':
-            setProposals({ busyId: null, notice: result.message });
-            await fetchBatch(api);
-            return 'stale';
-          case 'invalid':
-            failProposal(proposalId, proposalErrors(result.errors, result.message));
-            return 'invalid';
-          case 'failed':
-            failProposal(proposalId, { fields: {}, general: [result.message] });
-            return 'failed';
-        }
+        case 'conflict':
+          // Con cambios propios se usa el conflicto del guardado, que deja elegir; sin ellos, solo recargar.
+          if (get().dirty) set({ saveStatus: 'conflict' });
+          setProposals({ busyId: null, conflict: !get().dirty });
+          return 'conflict';
+        case 'stale':
+          setProposals({ busyId: null, notice: result.message });
+          await fetchBatch(api);
+          return 'stale';
+        case 'invalid':
+          failProposal(proposalId, proposalErrors(result.errors, result.message));
+          return 'invalid';
+        case 'failed':
+          failProposal(proposalId, { fields: {}, general: [result.message] });
+          return 'failed';
+      }
       return 'failed';
     };
 
@@ -592,7 +592,7 @@ export function createEditorStore(
 
       saveTripDetails: async (api, patch) => {
         const { saveStatus, tripStatus, proposals } = get();
-        if (tripStatus === 'saving' || saveStatus === 'saving' || saveStatus === 'reloading' || proposals.busyId !== null) return null;
+        if (tripStatus === 'saving' || saveStatus === 'saving' || saveStatus === 'reloading' || proposals.busyId !== null || proposals.bulk !== null) return null;
         return patchTrip(api, patch);
       },
 
@@ -605,7 +605,7 @@ export function createEditorStore(
 
       saveAll: async (api, tripApi) => {
         const { saveStatus, tripStatus, proposals, tripBase, tripValues, dirty, draft } = get();
-        if (tripStatus === 'saving' || saveStatus === 'saving' || saveStatus === 'reloading' || proposals.busyId !== null) return;
+        if (tripStatus === 'saving' || saveStatus === 'saving' || saveStatus === 'reloading' || proposals.busyId !== null || proposals.bulk !== null) return;
         const tripPatch = tripBase === null ? {} : tripFormPatch(tripBase, tripValues);
         const plan = planSave({
           tripPatch,
@@ -667,7 +667,7 @@ export function createEditorStore(
       save: async (api) => {
         const { dirty, saveStatus, draft, version } = get();
         // Aceptar una propuesta cambia la versión: no corren a la vez.
-        if (!dirty || saveStatus === 'saving' || saveStatus === 'reloading' || get().tripStatus === 'saving' || get().proposals.busyId !== null) return;
+        if (!dirty || saveStatus === 'saving' || saveStatus === 'reloading' || get().tripStatus === 'saving' || get().proposals.busyId !== null || get().proposals.bulk !== null) return;
         if (validateDraft(draft).length > 0) {
           set({ saveStatus: 'invalid', saveMessage: null, revealErrors: true });
           return;
@@ -687,7 +687,7 @@ export function createEditorStore(
       },
 
       overwrite: async (api) => {
-        if (get().proposals.busyId !== null) return;
+        if (get().proposals.busyId !== null || get().proposals.bulk !== null) return;
         set({ saveStatus: 'saving', saveMessage: null });
         const loaded = await load(api);
         if (loaded.kind === 'failed') {
