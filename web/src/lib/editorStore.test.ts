@@ -612,6 +612,28 @@ describe('propuestas de parada', () => {
       expect(store.getState().proposals.bulk).toBeNull();
     });
 
+    it('mientras dura una acción en bloque ningún guardado corre', async () => {
+      const store = makeStore();
+      let release: (value: unknown) => void = () => undefined;
+      const gate = new Promise((resolve) => (release = resolve));
+      const accept = vi.fn().mockReturnValueOnce(gate).mockResolvedValue(docWith('"v3"'));
+      const api = proposalsApi({ load: vi.fn().mockResolvedValue({ kind: 'loaded', batch: batchOf('p1', 'p2') }), accept });
+      await store.getState().openProposals(api);
+      const running = store.getState().acceptAllProposals(api);
+      store.getState().updateStop('a', { name: 'Otro' });
+      const itinerary = spyApi();
+      const tripApi = { patch: vi.fn(), load: vi.fn() } as never;
+      await store.getState().save(itinerary);
+      await store.getState().saveAll(itinerary, tripApi);
+      await store.getState().overwrite(itinerary);
+      expect(await store.getState().saveTripDetails(tripApi, { title: 'X' } as never)).toBeNull();
+      expect(itinerary.put).not.toHaveBeenCalled();
+      expect(itinerary.load).not.toHaveBeenCalled();
+      expect(store.getState().saveStatus).toBe('idle');
+      release(docWith('"v2"'));
+      await running;
+    });
+
     it('descartar todas llama una vez por propuesta y las deja descartadas', async () => {
       const store = makeStore();
       const api = proposalsApi({ load: vi.fn().mockResolvedValue({ kind: 'loaded', batch: batchOf('p1', 'p2') }) });
