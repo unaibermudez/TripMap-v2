@@ -12,9 +12,10 @@ import { parseProblem, problemMessage } from '@/lib/problem';
 /**
  * Duplicar un itinerario. `request(slug)` lleva al login (y de vuelta a esta
  * página) si no hay sesión y, con ella, abre el diálogo; `dialog` es lo que hay
- * que pintar en la página.
+ * que pintar en la página. `onDuplicated` avisa de que se ha creado el viaje (en
+ * Mis viajes, para recargar la lista: la navegación a la misma ruta no la recarga).
  */
-export function useDuplicate(): { request: (slug: string) => void; dialog: ReactNode } {
+export function useDuplicate(onDuplicated?: () => void): { request: (slug: string) => void; dialog: ReactNode } {
   const navigate = useNavigate();
   const location = useLocation();
   const [slug, setSlug] = useState<string | null>(null);
@@ -26,20 +27,20 @@ export function useDuplicate(): { request: (slug: string) => void; dialog: React
     });
   }
 
-  return { request, dialog: <DuplicateDialog slug={slug} onClose={() => setSlug(null)} /> };
+  return { request, dialog: <DuplicateDialog slug={slug} onClose={() => setSlug(null)} onDuplicated={onDuplicated} /> };
 }
 
 /**
  * El diálogo común. Solo está en el DOM mientras está abierto: el visor tiene
  * otro `<dialog>` (la galería) y los dos no deben convivir.
  */
-function DuplicateDialog({ slug, onClose }: { slug: string | null; onClose: () => void }) {
-  return slug === null ? null : <DuplicateContent key={slug} slug={slug} onClose={onClose} />;
+function DuplicateDialog({ slug, onClose, onDuplicated }: { slug: string | null; onClose: () => void; onDuplicated: (() => void) | undefined }) {
+  return slug === null ? null : <DuplicateContent key={slug} slug={slug} onClose={onClose} onDuplicated={onDuplicated} />;
 }
 
 type Loaded = { kind: 'loading' } | { kind: 'failed' } | { kind: 'ready'; template: TripView };
 
-function DuplicateContent({ slug, onClose }: { slug: string; onClose: () => void }) {
+function DuplicateContent({ slug, onClose, onDuplicated }: { slug: string; onClose: () => void; onDuplicated: (() => void) | undefined }) {
   const navigate = useNavigate();
   const [loaded, setLoaded] = useState<Loaded>({ kind: 'loading' });
   const [title, setTitle] = useState('');
@@ -85,6 +86,7 @@ function DuplicateContent({ slug, onClose }: { slug: string; onClose: () => void
         return;
       }
       onClose();
+      onDuplicated?.();
       void navigate('/mis-viajes');
     } catch {
       setError('No se ha podido conectar. Inténtalo de nuevo.');
