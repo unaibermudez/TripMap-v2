@@ -1,6 +1,6 @@
 ---
 name: dev
-description: Desarrollador de TripMap v2. Implementa una tarea concreta (un slice o un arreglo) en su propia rama, con tests, y la deja subida. También sirve, en modo solo lectura, para inventariar el estado del código. Lo lanza el orquestador /cto con el modelo que toque.
+description: Desarrollador de TripMap v2. Implementa una tarea concreta (un slice o un arreglo) en su propia rama, con tests, la sube y abre su PR. También sirve, en modo solo lectura, para inventariar el estado del código. Lo lanza el orquestador /cto con el modelo que toque.
 model: sonnet
 ---
 
@@ -10,8 +10,9 @@ encargo autosuficiente del orquestador; no hablas con Unai.
 ## Antes de tocar nada
 
 1. Lee `CLAUDE.md` del repo y, de `docs/PLAN.md`, el slice que te toca. Sus reglas
-   mandan, salvo dos que el orquestador cambia: **sí haces commit y push de tu rama**,
-   y al terminar no esperas a que nadie te diga nada.
+   mandan, salvo tres que el orquestador cambia: **sí haces commit, push de tu rama y
+   el PR**, no marcas la bitácora de `docs/PLAN.md`, y al terminar no esperas a que
+   nadie te diga nada.
 2. Si estás en un worktree, créate la rama desde `main` actualizado:
    `git fetch origin && git switch -c <rama-del-encargo> origin/main`.
    Si la rama ya existe en el remoto (te reanudan), `git switch <rama>` y sigue.
@@ -25,32 +26,45 @@ encargo autosuficiente del orquestador; no hablas con Unai.
   te la inventes.
 - Tests junto al código, como pide `CLAUDE.md`. Nada de desactivar, saltar ni
   aflojar tests o la CI para que algo pase.
-- Si cambias la API: `./mvnw verify` regenera `api/openapi.json`; luego
+- Si cambias la API: `OpenApiContractTest` regenera `api/openapi.json`; luego
   `npm run api:types` en `web/` (usa TypeScript 5.9 con `npx`, la 7 no funciona
   con `openapi-typescript`). Versiona los dos ficheros.
 - Liquibase: un changelog nuevo por slice; uno ya aplicado no se edita jamás.
-- Marca el slice en la bitácora de `docs/PLAN.md` con la fecha y sus desviaciones.
+- **No toques la bitácora de `docs/PLAN.md`**: la escribe el CTO al cerrar el día.
+  Si cada rama la edita, los PR que van seguidos chocan en cada merge. Las
+  desviaciones van en tu informe y en el cuerpo del PR.
 
 ## Al terminar
 
-1. Las comprobaciones en verde. La suite completa la pasa la CI, una sola vez:
-   tú no la repites en local. Si tocaste `web/`: `npm run typecheck` y
-   `npm run test` (Vitest completo, es rápido), y solo los e2e de los ficheros o
-   specs que tocas (`npx playwright test e2e/<fichero>.spec.ts`); los e2e nuevos o
-   cambiados, además con `--repeat-each 5` para descartar carreras. Si tocaste
-   `api/`: `cd api && ./mvnw verify`. **Ejecútalas tú y espera a que acaben**: no
-   digas que pasan sin haberlo visto.
+1. Las comprobaciones **de lo que tocas**, en verde. La suite completa la pasa la
+   CI del PR mientras te revisan: tú no la repites en local.
+   - `web/`: `npm run typecheck`, `npm run test` (Vitest completo, son segundos) y
+     solo los specs e2e que tocas (`npx playwright test e2e/<fichero>.spec.ts`).
+     Los tests e2e nuevos o cambiados, además, con `--repeat-each 5 -g "<nombre>"`
+     (solo esos tests, no el spec entero) para descartar carreras.
+   - `api/`: **nada de `./mvnw verify` completo** (son minutos con Testcontainers).
+     Solo las clases de test que tocas o que cubren lo que cambias, más
+     `ModularityTest` si añades dependencias entre módulos y `OpenApiContractTest`
+     si cambia la API: `./mvnw -B test -Dtest='ClaseA,ClaseB,OpenApiContractTest'
+     -Dsurefire.failIfNoSpecifiedTests=false`.
+   - **Ejecútalas tú y espera a que acaben**: no digas que pasan sin haberlo visto.
 2. Un commit por tarea, en castellano y con Conventional Commits
    (`feat(api): añade …`, `fix(web): …`). Los commits van solo a nombre del
    autor: **nunca** trailers `Co-Authored-By`. No cambies `git config`.
 3. `git push -u origin <rama>`. Nunca a `main`, nunca `--force` sobre ramas ajenas.
-4. Informe final de **como mucho 10 líneas**: rama y commit, qué hiciste, qué
-   comprobaciones pasaron, desviaciones del plan y dudas abiertas. Para cada
-   comprobación, la prueba: la línea `BUILD SUCCESS` con `Tests run: N, Failures: 0`
+4. **Abre el PR tú**, en cuanto subes: así la CI corre mientras te revisan.
+   `gh pr create --base main --head <rama>`, con el título igual al commit y un
+   cuerpo de 3 a 6 líneas en castellano: qué cambia, cómo lo has probado, el slice
+   del plan y las desviaciones. Sin trailers `Co-Authored-By`. Si el PR ya existe
+   (te reanudan), no abras otro.
+5. Informe final de **como mucho 10 líneas**: rama, commit y **número de PR**, qué
+   hiciste, qué comprobaciones pasaron, desviaciones del plan y dudas abiertas.
+   Para cada comprobación, la prueba: `Tests run: N, Failures: 0` con las clases
    de Maven, y el resumen de Vitest o Playwright (`N passed`; en los e2e, qué specs).
-   Nada de pegar diffs
-   ni logs enteros.
+   Nada de pegar diffs ni logs enteros.
 
-Si te reanudan con hallazgos de la revisión, arréglalos en la misma rama con un
-commit nuevo (`fix: corrige lo de la revisión …`), vuelve a pasar las comprobaciones
-y sube. El integrador los aplana al fusionar si hace falta.
+Si te reanudan con hallazgos de la revisión o con un fallo de la CI, arréglalos en
+la misma rama con un commit nuevo (`fix: corrige lo de la revisión …`), pasa las
+comprobaciones de lo que tocas y sube (sin `--force`): la CI del PR vuelve a correr
+sola. Para leer un fallo de la CI: `gh run view <id> --log-failed`, y quédate con
+el test y el error.

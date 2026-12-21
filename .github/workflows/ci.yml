@@ -117,7 +117,8 @@ jobs:
           if-no-files-found: ignore
       - run: npm run build
 
-  # Dos shards en paralelo: el e2e era el job más lento (~4,8 min).
+  # Cuatro shards en paralelo y repartidos por test (fullyParallel): el e2e es el
+  # job más lento (con dos shards por fichero, 2,5 y 3,3 min).
   e2e:
     needs: cambios
     if: needs.cambios.outputs.web == 'true'
@@ -125,7 +126,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2]
+        shard: [1, 2, 3, 4]
     defaults:
       run:
         working-directory: web
@@ -149,7 +150,7 @@ jobs:
         run: npx playwright install --with-deps chromium
       - if: steps.playwright-cache.outputs.cache-hit == 'true'
         run: npx playwright install-deps chromium
-      - run: npm run test:e2e -- --shard=${{ matrix.shard }}/2
+      - run: npm run test:e2e -- --shard=${{ matrix.shard }}/4
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

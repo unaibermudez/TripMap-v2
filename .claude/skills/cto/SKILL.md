@@ -38,11 +38,10 @@ Unai está en el plan **Pro**: el uso es escaso. Lee los límites así:
 | 5 h 60–75 % o semana 75–90 % | Justo: solo tareas pequeñas, nada de Opus en subagentes, revisión con Sonnet |
 | 5 h ≥ 75 % o semana ≥ 90 % | No lanzas nada nuevo. Terminas e integras lo que esté en curso, si cabe, y cierras el día (paso 6) |
 
-- **Como mucho un `dev` y una integración a la vez**, nunca dos `dev` ni dos
-  integraciones. Con Pro, el paralelismo solo adelanta el corte; esta única
-  excepción (un `dev` mientras el `integrator` de la tarea anterior espera la CI)
-  solo vale en el tramo «normal». El `integrator` en modo «vigilar» (de solo lectura,
-  con `haiku`) no cuenta.
+- **Como mucho un `dev` con tarea nueva y un `reviewer` a la vez.** La ronda de
+  arreglos de un `dev` anterior (`SendMessage`) no cuenta, ni los `fusionar.sh` en
+  segundo plano, que no gastan uso. Encadenar tareas (apartado 4, paso 6) solo vale
+  en el tramo «normal».
 - Si un límite corta un subagente a mitad, su trabajo queda en su rama: apúntalo
   como «en curso» en el cierre y retómalo mañana.
 - **Las ventanas se reinician a mitad del día.** Apunta el `resetsAt` de cada una
@@ -122,37 +121,46 @@ Lo grande o de seguridad va solo.
    El encargo es autosuficiente (el subagente no ve esta conversación): objetivo,
    slice del plan, criterios de aceptación, ficheros de partida, rama
    (`feat/…`, `fix/…`, `chore/…`) y qué NO tocar. Pide un informe final de como
-   mucho 10 líneas. Recuérdale qué comprobaciones le tocan: la suite completa es la
-   CI, él pasa typecheck, Vitest y los e2e de lo que toca (`api/`: `./mvnw verify`).
+   mucho 10 líneas. Dale las rutas exactas de los ficheros de partida (cada búsqueda
+   que se ahorra son minutos) y, si toca `api/`, qué clases de test cubren el cambio.
+   Las comprobaciones que le tocan están en su definición: solo lo que toca, la
+   suite completa es la CI. Él mismo abre el PR al subir.
 
    **Lánzalo siempre con `isolation: "worktree"`**, para que trabaje en su propia
    copia y no en el checkout de Unai. Solo el inventario de solo lectura puede ir
    sin worktree.
-3. **Revisión con `reviewer`**, también con `isolation: "worktree"` (así puede
-   ejecutar los tests de la rama sin tocar nada más): `sonnet` por defecto, `opus`
-   si la tarea tocó seguridad, datos de producción o infraestructura. Ejecuta
-   typecheck, Vitest y los e2e afectados; la suite e2e completa solo si el cambio es
-   transversal (router, store compartido, layout global, auth), y avísale cuando lo sea. Le das la
-   rama y los criterios de aceptación. Si solo una parte es delicada, dile a qué
+3. **Revisión con `reviewer`, sin worktree** (solo lee con `git diff` y `git show`
+   desde la rama remota), en cuanto el `dev` informa. La CI del PR ya está
+   corriendo: revisión y CI van a la vez. `sonnet` por defecto, `opus` si la tarea
+   tocó seguridad, datos de producción o infraestructura. Le das la rama, el número
+   de PR y los criterios de aceptación. Si solo una parte es delicada, dile a qué
    ficheros mirar con más cuidado y no subas toda la revisión a Opus. **No des por
-   bueno el informe del `dev`** sin las pruebas que pide su definición (la línea
-   `BUILD SUCCESS` y los números de tests): el 2026-12-18 uno dijo «verify pasa» con
-   un test roto.
-4. **Si hay hallazgos bloqueantes**, vuelve al mismo `dev` con `SendMessage` (conserva
-   su contexto) y otra revisión. Como mucho **dos rondas**; si sigue sin pasar, la
-   rama se queda subida sin PR y la tarea va al cierre como bloqueada, con el motivo.
-5. **Integración con `integrator`** (`haiku`; `sonnet` si hay conflictos), también
-   con `isolation: "worktree"` porque cambia de rama y hace rebase: PR, CI en
-   verde y merge con rebase; **termina al fusionar** y no espera al despliegue (un
-   subagente devuelve un solo informe, al terminar). Al recibirlo, lanza la siguiente
-   tarea y, aparte y en segundo plano, un `integrator` con `haiku` y el encargo
-   «solo vigilar» el commit fusionado: espera el run de `deploy.yml`, comprueba
-   `/api/v1/public/catalog` en producción e informa en 3 líneas. Si el despliegue
-   falla, no lanzas más integraciones y encargas a un `integrator` el PR de revert.
-   Mientras el `integrator` espera la CI de una tarea, puedes lanzar el `dev` de la
-   siguiente (tramo «normal»): como mucho un `dev` y una integración a la vez; el
-   vigilante no cuenta.
-6. **Anota** en tu cabeza el resultado (una línea): qué, PR, desplegado o no.
+   bueno el informe del `dev`** sin las pruebas que pide su definición (los números
+   de tests): el 2026-12-18 uno dijo «verify pasa» con un test roto. La CI del PR,
+   que el script de fusión exige en verde, es la prueba definitiva.
+4. **Si hay hallazgos bloqueantes** (o falla la CI del PR), vuelve al mismo `dev` con
+   `SendMessage` (conserva su contexto). La segunda revisión va con `haiku` y solo
+   mira los commits nuevos contra los hallazgos (díselo: «segunda ronda», con el
+   commit revisado), salvo que el arreglo toque seguridad. Como mucho **dos rondas**;
+   si sigue sin pasar, cierra el PR sin fusionar, la rama se queda subida y la tarea
+   va al cierre como bloqueada, con el motivo.
+5. **Fusión sin subagente.** Con `VEREDICTO: APROBADO`, lanza en segundo plano
+   (`run_in_background`) `bash .claude/skills/cto/fusionar.sh <n>`: espera a que
+   `ci-ok` esté en verde, fusiona con rebase, espera la CI de `main` y el despliegue,
+   y comprueba producción. No gasta uso: te avisa al acabar con dos líneas.
+   - `FALLA … CI del PR`: vuelve al `dev` (paso 4).
+   - `FALLA … CONFLICTING`: un `integrator` (`sonnet`, `isolation: "worktree"`) en
+     modo «conflictos».
+   - `FALLA` en la CI de `main`, el despliegue o producción: no fusionas nada más y
+     encargas a un `integrator` el modo «revert».
+6. **Encadena.** Lanza el `dev` de la siguiente tarea en cuanto el `dev` de la
+   actual informa, sin esperar a la revisión ni a la fusión (tramo «normal»; en
+   «justo», de una en una). Así lo que tarda la revisión y la CI queda tapado por
+   el siguiente desarrollo. Dos excepciones: no encadenes dos tareas que cambien
+   la API (`openapi.json` y `schema.d.ts` chocan) ni dos que toquen los mismos
+   ficheros; la segunda espera a que la primera se fusione.
+7. **Anota** en tu cabeza el resultado (una línea): qué, PR, desplegado o no, y
+   las desviaciones que diga el `dev` (son para la bitácora del cierre).
 
 No le cuentes a Unai cada paso: él no quiere ver el código ni el proceso. Solo le
 escribes en la reunión del principio, si surge una decisión de negocio urgente
@@ -181,11 +189,15 @@ bloqueadas seguidas:
    `../brain/REGISTRO.md`. Las decisiones de Unai del día, a `../brain/DECISIONES.md`.
    Commit y push del brain, un commit por tema (es su regla). Antes del push,
    `git pull --rebase`: el remoto del brain suele ir por delante.
+   **Bitácora de `docs/PLAN.md`**: los `dev` ya no la tocan. Encarga a un `dev` con
+   `haiku` (con worktree) que marque los slices fusionados del día con su fecha, PR
+   y desviaciones (se las pasas tú) en un solo commit `docs: …` directo a `main`
+   (solo documentación, regla del brain), con `git pull --rebase` antes del push.
 2. Si queda trabajo a medias, deja un handoff en `../brain/handoffs/AAAA-MM-DD-tripmap-v2.md`
    (menos de una página).
 3. **Lecciones del día:** si algo falló o costó más de la cuenta por una causa que
    se repetirá, añádelo en una línea a «Lecciones» al final de este fichero, en una
-   rama `chore/…` con su PR (pasa por el `integrator` como cualquier tarea). Si una
+   rama `chore/…` con su PR (revisión y `fusionar.sh`, como cualquier tarea). Si una
    lección ya está, no la repitas.
 4. A Unai, como mucho **cinco líneas**: lo que está en producción hoy, lo que queda
    bloqueado y por qué, lo que necesitas de él (separando lo que bloquea trabajo de
@@ -220,3 +232,8 @@ bloqueadas seguidas:
   tests tres veces, y el `integrator` esperaba al despliegue. Ahora la suite
   completa es la CI, dev y reviewer pasan solo lo que toca el cambio, el despliegue
   se vigila sin bloquear la siguiente tarea y lo pequeño de una misma zona se agrupa.
+- Seguía tardando 25 min por tarea: la CI esperaba a la revisión, el `integrator` y
+  el vigilante eran agentes que solo esperaban, y cada rama editaba la bitácora.
+  Ahora el `dev` abre el PR (CI y revisión a la vez), el revisor no repite tests ni
+  usa worktree, fusiona y vigila `fusionar.sh` sin gastar uso, el `dev` siguiente
+  arranca sin esperar y la bitácora la escribe el CTO al cierre.

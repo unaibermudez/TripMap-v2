@@ -7,6 +7,9 @@ const PORT = 4322;
 export default defineConfig({
   testDir: './e2e',
   outputDir: './e2e/.output',
+  // Cada test monta su propia página con la API simulada: se reparten por test,
+  // no por fichero, y los shards de la CI quedan equilibrados.
+  fullyParallel: true,
   // En la CI, anotaciones en el PR además de la lista; en local, solo la lista.
   reporter: process.env.CI ? [['list'], ['github']] : [['list']],
   timeout: 60_000,
