@@ -1041,6 +1041,31 @@
       },
       "TripSummary" : {
         "properties" : {
+          "chapters" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "coverFocus" : {
+            "description" : "Punto de interés de la foto, `x% y%`.",
+            "type" : [ "string", "null" ]
+          },
+          "coverHeight" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "coverSrc" : {
+            "description" : "Foto de portada, con el criterio del catálogo; nulo si el viaje no tiene fotos.",
+            "type" : [ "string", "null" ]
+          },
+          "coverWidth" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "days" : {
+            "description" : "El último día del itinerario; 0 sin paradas.",
+            "format" : "int32",
+            "type" : "integer"
+          },
           "id" : {
             "format" : "uuid",
             "type" : "string"
@@ -1062,6 +1087,17 @@
           },
           "title" : {
             "type" : "string"
+          },
+          "trace" : {
+            "description" : "Posiciones [lng, lat] de las paradas en orden, como mucho 24, para el minimapa.",
+            "items" : {
+              "items" : {
+                "format" : "double",
+                "type" : "number"
+              },
+              "type" : "array"
+            },
+            "type" : "array"
           },
           "updatedAt" : {
             "format" : "date-time",

@@ -96,11 +96,16 @@ class CatalogService {
      * fotografiado y no un aeropuerto; si no hay ninguna apaisada, la primera que haya. Sin fotos, nulo.
      */
     static Cover cover(List<Stop> stops) {
-        List<Stop> withPhotos = stops.stream().filter(stop -> !stop.getPhotos().isEmpty())
-                .sorted(Comparator.comparingInt((Stop stop) -> -stop.getPhotos().size())
-                        .thenComparingInt(Stop::getPosition)).toList();
-        return withPhotos.stream().flatMap(stop -> stop.getPhotos().stream()).filter(p -> p.width() > p.height())
-                .findFirst().or(() -> withPhotos.stream().flatMap(stop -> stop.getPhotos().stream()).findFirst())
+        return coverOf(stops.stream().map(stop -> new TripRepository.StopPhotos(null, stop.getPosition(),
+                stop.getPoint(), stop.getPhotos())).toList());
+    }
+
+    static Cover coverOf(List<TripRepository.StopPhotos> stops) {
+        List<TripRepository.StopPhotos> withPhotos = stops.stream().filter(stop -> !stop.photos().isEmpty())
+                .sorted(Comparator.comparingInt((TripRepository.StopPhotos stop) -> -stop.photos().size())
+                        .thenComparingInt(TripRepository.StopPhotos::position)).toList();
+        return withPhotos.stream().flatMap(stop -> stop.photos().stream()).filter(p -> p.width() > p.height())
+                .findFirst().or(() -> withPhotos.stream().flatMap(stop -> stop.photos().stream()).findFirst())
                 .map(p -> new Cover(p.src(), p.width(), p.height(), p.focus())).orElse(null);
     }
 
