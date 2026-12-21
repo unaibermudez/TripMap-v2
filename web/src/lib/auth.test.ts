@@ -109,6 +109,24 @@ describe('settleSignOut', () => {
   });
 });
 
+describe('login con el refresh del arranque pendiente', () => {
+  it.each([
+    ['200', tokenResponse],
+    ['401', status(401)],
+  ])('un %s que llega tarde no saca de la sesión nueva', async (_code, late) => {
+    let answerRefresh: (value: unknown) => void = () => undefined;
+    post.mockReturnValueOnce(new Promise((resolve) => (answerRefresh = resolve))).mockResolvedValueOnce(tokenResponse);
+    get.mockResolvedValue(me);
+    const { initAuth, login, useAuth } = await load();
+    const starting = initAuth();
+    await expect(login('e@example.com', 'x')).resolves.toEqual({ ok: true });
+    answerRefresh(late);
+    await starting;
+    expect(useAuth.getState().status).toBe('authenticated');
+    expect(localStorage.getItem('tripmap_had_session')).not.toBeNull();
+  });
+});
+
 describe('startSession', () => {
   it('instala la sesión que abre la API y carga el usuario, como el login', async () => {
     get.mockResolvedValue(me);

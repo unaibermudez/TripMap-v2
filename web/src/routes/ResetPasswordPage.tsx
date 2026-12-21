@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router';
 import { confirmPasswordReset } from '@/api/emailVerification';
-import { clearLocalSession, startSession } from '@/lib/auth';
+import { clearLocalSession, initAuth, startSession } from '@/lib/auth';
 import { Notice } from '@/components/EmailVerification';
 import { Field, FormError } from '@/components/Field';
 import { Button, ButtonLink } from '@/components/Button';
@@ -33,6 +33,8 @@ export function ResetPasswordPage() {
     setError(null);
     if (local !== null || token === null) return;
     setBusy(true);
+    // Con el refresh del arranque ya terminado: su 401 tardío borraría la cookie de la sesión nueva.
+    await initAuth();
     const { status, body, session } = await confirmPasswordReset(token, password);
     const outcome = resetOutcome(status, body);
     if (outcome === 'signed-in' && session !== undefined) {
