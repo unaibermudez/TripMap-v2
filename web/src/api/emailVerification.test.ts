@@ -5,7 +5,10 @@ vi.mock('@/api/client', () => ({ api: { POST: post } }));
 
 const { confirmPasswordReset } = await import('@/api/emailVerification');
 
-beforeEach(() => post.mockReset());
+// Con llaves: Vitest ejecuta como limpieza la función que devuelva `beforeEach`, y `mockReset` devuelve el mock.
+beforeEach(() => {
+  post.mockReset();
+});
 
 describe('confirmPasswordReset', () => {
   it('manda la petición same-origin, para que el navegador guarde la cookie de refresh, y devuelve la sesión', async () => {
@@ -16,5 +19,10 @@ describe('confirmPasswordReset', () => {
       body: { token: 't', password: 'p' },
       credentials: 'same-origin',
     });
+  });
+
+  it('un fallo de red es status 0, no una excepción', async () => {
+    post.mockRejectedValue(new TypeError('fetch failed'));
+    await expect(confirmPasswordReset('t', 'p')).resolves.toEqual({ status: 0, body: null });
   });
 });

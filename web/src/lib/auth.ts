@@ -122,6 +122,11 @@ export async function refreshUser(): Promise<void> {
   await loadUser();
 }
 
+/** El arranque solo decide si nadie lo ha hecho antes: un login puede haber entrado mientras el refresh seguía en curso. */
+function settleAnonymous(): void {
+  if (useAuth.getState().status === 'unknown') setAnonymous();
+}
+
 let starting: Promise<void> | null = null;
 
 /** Recupera la sesión desde la cookie de refresh. Se llama una vez al cargar; las siguientes devuelven la misma promesa. */
@@ -130,11 +135,11 @@ export function initAuth(): Promise<void> {
   starting ??= (async () => {
     const token = await session.renew({ retry: hasSessionHint() });
     if (token === null) {
-      setAnonymous();
+      settleAnonymous();
       return;
     }
     // Si /me no está disponible ahora (429, 5xx, red) la sesión sigue: solo se pinta anónimo.
-    if ((await loadUser()) === 'unavailable') setAnonymous();
+    if ((await loadUser()) === 'unavailable') settleAnonymous();
   })();
   return starting;
 }

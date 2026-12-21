@@ -10,13 +10,15 @@ interface MockOptions {
   verified?: boolean;
   /** `/me` responde 503: la API ha restablecido la contraseña, pero la web no puede cargar el usuario. */
   meDown?: boolean;
+  /** El primer refresh espera a esta promesa y responde 401 borrando la cookie, como con una cookie revocada. */
+  staleRefresh?: Promise<void>;
 }
 
 /** La API simulada del correo: el token bueno es `good`; verificar exige la cookie y la cabecera anti-CSRF. */
 async function mockApi(page: Page, options: MockOptions = {}) {
   let cookie = options.signedIn ?? false;
   let verified = options.verified ?? false;
-  const calls = { refresh: 0, verify: 0, resend: 0, reset: [] as string[], refreshBeforeVerify: false, me: [] as string[] };
+  const calls = { refresh: 0, verify: 0, resend: 0, reset: [] as string[], refreshBeforeVerify: false, me: [] as string[], order: [] as string[] };
   const token = { accessToken: 'tok', expiresIn: 900, tokenType: 'Bearer' };
   // Restablecer abre una sesión nueva: un token distinto del que da el login o el refresh.
   const resetToken = { accessToken: 'tok-reset', expiresIn: 900, tokenType: 'Bearer' };
@@ -32,6 +34,13 @@ async function mockApi(page: Page, options: MockOptions = {}) {
     if (path === '/auth/providers') return json(route, 200, JSON.stringify({ google: false }), 'application/json');
     if (path === '/auth/refresh') {
       calls.refresh += 1;
+      if (options.staleRefresh !== undefined && calls.refresh === 1) {
+        calls.order.push('refresh pedido');
+        await options.staleRefresh;
+        cookie = false;
+        calls.order.push('refresh 401');
+        return json(route, 401, problem(401, 'invalid-refresh-token', 'Sesión no válida'));
+      }
       return cookie ? json(route, 200, JSON.stringify(token), 'application/json') : route.fulfill({ status: 204 });
     }
     if (path === '/auth/login') {
@@ -62,6 +71,7 @@ async function mockApi(page: Page, options: MockOptions = {}) {
     if (path === '/auth/password-reset/confirm') {
       const body = request.postDataJSON() as { token: string; password: string };
       if (body.token !== 'good') return json(route, 400, problem(400, 'invalid-email-token', 'Enlace no válido'));
+      calls.order.push('confirm');
       cookie = true;
       verified = true;
       return json(route, 200, JSON.stringify(resetToken), 'application/json');
@@ -151,6 +161,22 @@ test('restablecer con una sesión abierta entra con la sesión nueva', async ({ 
   await page.getByRole('button', { name: 'Guardar y entrar' }).click();
   await expect(page).toHaveURL(/\/mis-viajes$/);
   await expect.poll(() => calls.me.at(-1)).toBe('Bearer tok-reset');
+});
+
+test('restablecer con el refresh del arranque pendiente espera a que acabe y conserva la sesión nueva', async ({ page }) => {
+  let release: () => void = () => undefined;
+  const { calls } = await mockApi(page, { staleRefresh: new Promise((resolve) => (release = resolve)) });
+  await page.goto('/restablecer?token=good');
+  await page.getByLabel(/Contraseña nueva/).fill('una-contraseña-nueva');
+  await page.getByRole('button', { name: 'Guardar y entrar' }).click();
+  await expect(page.getByRole('button', { name: 'Guardar y entrar' })).toBeDisabled();
+  release();
+  await expect(page).toHaveURL(/\/mis-viajes$/);
+  expect(calls.order).toEqual(['refresh pedido', 'refresh 401', 'confirm']);
+  // La cookie que queda es la nueva: al recargar se sigue dentro.
+  await page.reload();
+  await expect.poll(() => calls.me.length).toBeGreaterThan(1);
+  await expect(page).toHaveURL(/\/mis-viajes$/);
 });
 
 test('si la contraseña cambia pero no se puede cargar la cuenta, ofrece entrar sin rebotar', async ({ page }) => {
