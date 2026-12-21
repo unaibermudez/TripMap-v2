@@ -181,6 +181,13 @@ secretos, abrir el registro en producción, cambiar datos reales de producción 
 mano, gastar dinero, desactivar tests o la CI para que algo pase, ni trailers
 `Co-Authored-By` en commits y PR: la autoría es solo del autor.
 
+Parte de esto ya no depende de que lo recuerdes: GitHub rechaza borrar `main` o
+hacerle `--force`, y los permisos de Claude Code del autor deniegan `push --force`,
+`terraform apply` y `destroy`, `gh pr merge --admin` y leer secretos. Si te
+encuentras un bloqueo así, no lo rodees: díselo a Unai. En `main` se exige `ci-ok`;
+el aviso «Bypassed rule violations» al subir **solo documentación** es normal, y en
+cualquier otro caso es un error tuyo.
+
 ## 6. Cierre del día
 
 Cuando el uso llegue al tramo de parar, se acabe la cola o lleves tres tareas

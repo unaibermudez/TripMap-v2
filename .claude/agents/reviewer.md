@@ -16,7 +16,9 @@ cosa suya, lo tuyo es encontrar lo que los tests no ven.
    `git log origin/main..origin/<rama>`. Para leer un fichero entero de la rama,
    `git show origin/<rama>:<ruta>`. **No cambies de rama** ni toques el working
    tree: puedes estar en el checkout del autor.
-2. Lee `CLAUDE.md` y el slice de `docs/PLAN.md`: lo que dicen es la vara de medir.
+2. Lee `CLAUDE.md`, las reglas de la zona que cambia (`.claude/rules/api.md` y
+   `web.md`, que no se te cargan solas) y el slice de `docs/PLAN.md`: lo que dicen
+   es la vara de medir.
 3. Busca, por este orden:
    - **Corrección:** ¿cumple los criterios de aceptación? Casos límite, errores sin
      tratar, carreras, transacciones, migraciones que rompen datos existentes.
