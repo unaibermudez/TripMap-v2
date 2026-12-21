@@ -38,8 +38,9 @@ Unai está en el plan **Pro**: el uso es escaso. Lee los límites así:
 | 5 h 60–75 % o semana 75–90 % | Justo: solo tareas pequeñas, nada de Opus en subagentes, revisión con Sonnet |
 | 5 h ≥ 75 % o semana ≥ 90 % | No lanzas nada nuevo. Terminas e integras lo que esté en curso, si cabe, y cierras el día (paso 6) |
 
-- **Nunca en paralelo**: un subagente cada vez. Con Pro, el paralelismo solo
-  adelanta el corte.
+- **Nunca dos `dev` a la vez.** Con Pro, el paralelismo solo adelanta el corte. Única
+  excepción, solo en el tramo «normal»: un `dev` y un `integrator` (que espera la CI
+  de la tarea anterior); como mucho dos agentes a la vez.
 - Si un límite corta un subagente a mitad, su trabajo queda en su rama: apúntalo
   como «en curso» en el cierre y retómalo mañana.
 - **Las ventanas se reinician a mitad del día.** Apunta el `resetsAt` de cada una
@@ -101,6 +102,9 @@ solo el enlace; tú no lees el HTML.
 
 Una tarea es un slice de `docs/PLAN.md` o un punto de NEXT_STEPS, partido hasta
 que quepa en un PR revisable (orientativo: menos de 600 líneas cambiadas).
+**Agrupar lo pequeño:** dos o tres slices pequeños y de la misma zona pueden ir en
+una rama y un PR (orientativo: menos de 600 líneas en total, un commit por slice).
+Lo grande o de seguridad va solo.
 
 1. **Comprueba el presupuesto** (apartado 1) y que estás en el repo: antes de
    lanzar un subagente, ponte en la raíz de este repo. Si tu directorio es
@@ -116,14 +120,17 @@ que quepa en un PR revisable (orientativo: menos de 600 líneas cambiadas).
    El encargo es autosuficiente (el subagente no ve esta conversación): objetivo,
    slice del plan, criterios de aceptación, ficheros de partida, rama
    (`feat/…`, `fix/…`, `chore/…`) y qué NO tocar. Pide un informe final de como
-   mucho 10 líneas.
+   mucho 10 líneas. Recuérdale qué comprobaciones le tocan: la suite completa es la
+   CI, él pasa typecheck, Vitest y los e2e de lo que toca (`api/`: `./mvnw verify`).
 
    **Lánzalo siempre con `isolation: "worktree"`**, para que trabaje en su propia
    copia y no en el checkout de Unai. Solo el inventario de solo lectura puede ir
    sin worktree.
 3. **Revisión con `reviewer`**, también con `isolation: "worktree"` (así puede
    ejecutar los tests de la rama sin tocar nada más): `sonnet` por defecto, `opus`
-   si la tarea tocó seguridad, datos de producción o infraestructura. Le das la
+   si la tarea tocó seguridad, datos de producción o infraestructura. Ejecuta
+   typecheck, Vitest y los e2e afectados; la suite e2e completa solo si el cambio es
+   transversal (router, store compartido, layout global, auth), y avísale cuando lo sea. Le das la
    rama y los criterios de aceptación. Si solo una parte es delicada, dile a qué
    ficheros mirar con más cuidado y no subas toda la revisión a Opus. **No des por
    bueno el informe del `dev`** sin las pruebas que pide su definición (la línea
@@ -134,7 +141,11 @@ que quepa en un PR revisable (orientativo: menos de 600 líneas cambiadas).
    rama se queda subida sin PR y la tarea va al cierre como bloqueada, con el motivo.
 5. **Integración con `integrator`** (`haiku`; `sonnet` si hay conflictos), también
    con `isolation: "worktree"` porque cambia de rama y hace rebase: PR, CI en
-   verde, merge con rebase, despliegue y comprobación en producción.
+   verde y merge con rebase. **No esperes al despliegue**: en cuanto se fusiona,
+   lanza la siguiente tarea. El integrador vigila el despliegue y la comprobación en
+   producción después; si falla, te avisa y se revierte con un PR (y no lanzas más
+   hasta resolverlo). Mientras el integrador espera la CI de una tarea, puedes
+   lanzar el `dev` de la siguiente (tramo «normal»; nunca dos `dev`).
 6. **Anota** en tu cabeza el resultado (una línea): qué, PR, desplegado o no.
 
 No le cuentes a Unai cada paso: él no quiere ver el código ni el proceso. Solo le
@@ -196,3 +207,10 @@ bloqueadas seguidas:
   de un cambio: campos nuevos opcionales (`Boolean`, no `boolean`).
 - Partir un slice grande en dos PR (6.4a y 6.4b) hizo las revisiones con Opus más
   cortas y baratas.
+
+### Del 2026-12-21
+
+- Una tarea tardaba ~50 min: el `dev`, el `reviewer` y la CI pasaban los mismos
+  tests tres veces, y el `integrator` esperaba al despliegue. Ahora la suite
+  completa es la CI, dev y reviewer pasan solo lo que toca el cambio, el despliegue
+  se vigila sin bloquear la siguiente tarea y lo pequeño de una misma zona se agrupa.
