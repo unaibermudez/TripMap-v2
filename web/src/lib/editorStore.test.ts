@@ -3,7 +3,8 @@ import type { DraftStop, IdGenerator, ItineraryDocument, ItineraryInput } from '
 import type { ItineraryApi, LoadResult, PutResult } from '@/lib/itinerarySave';
 import type { TripDetails, TripPatch } from '@/lib/tripPatch';
 import type { TripApi, TripPatchResult } from '@/lib/tripSave';
-import { createEditorStore, type EditorStore } from '@/lib/editorStore';
+import { createEditorStore, hasUnsaved, type EditorStore } from '@/lib/editorStore';
+import { isTripDirty } from '@/lib/saveAll';
 import type { AcceptResult, BatchResult, ProposalsApi } from '@/lib/stopProposals';
 
 function stop(id: string, extra: Partial<DraftStop> = {}): DraftStop {
@@ -681,5 +682,122 @@ describe('propuestas de parada', () => {
     first.resolve({ kind: 'loaded', batch: stale });
     await slow;
     expect(store.getState().proposals.status).toBe('ready');
+  });
+});
+
+describe('saveAll', () => {
+  const TRIP = { id: 't', title: 'Islandia', description: null, kind: 'JOURNEY', visibility: 'PRIVATE', startDate: null } as TripDetails;
+
+  function setup() {
+    const store = createEditorStore(DOC, '"v1"', undefined, {}, TRIP);
+    const patches: { patch: TripPatch; version: string }[] = [];
+    let reply: TripPatchResult = { kind: 'saved', trip: { ...TRIP, title: 'Nuevo' }, version: '"v2"' };
+    const trips: TripApi = {
+      patch: (patch, version) => {
+        patches.push({ patch, version });
+        return Promise.resolve(reply);
+      },
+      load: () => Promise.resolve({ kind: 'loaded', trip: { ...TRIP, title: 'Del servidor' }, version: '"v7"' }),
+    };
+    const itinerary = fakeApi();
+    return { store, patches, trips, itinerary, reply: (r: TripPatchResult) => (reply = r) };
+  }
+
+  it('solo datos: solo el PATCH, y el estado queda limpio', async () => {
+    const { store, patches, trips, itinerary } = setup();
+    store.getState().setTripValue('title', 'Nuevo');
+    expect(hasUnsaved(store.getState())).toBe(true);
+    await store.getState().saveAll(itinerary.api, trips);
+    expect(patches).toEqual([{ patch: { title: 'Nuevo' }, version: '"v1"' }]);
+    expect(itinerary.puts).toHaveLength(0);
+    expect(store.getState()).toMatchObject({ version: '"v2"', saveStatus: 'saved' });
+    expect(hasUnsaved(store.getState())).toBe(false);
+  });
+
+  it('solo itinerario: solo el PUT', async () => {
+    const { store, patches, trips, itinerary } = setup();
+    store.getState().updateStop('a', { name: 'X' });
+    const saving = store.getState().saveAll(itinerary.api, trips);
+    const put = await vi.waitFor(() => nextPut(itinerary.puts));
+    expect(put.version).toBe('"v1"');
+    put.resolve({ kind: 'saved', document: savedFrom(put.input), version: '"v2"' });
+    await saving;
+    expect(patches).toHaveLength(0);
+    expect(hasUnsaved(store.getState())).toBe(false);
+  });
+
+  it('con los dos: PATCH y luego PUT con la versión que devolvió el PATCH', async () => {
+    const { store, patches, trips, itinerary } = setup();
+    store.getState().setTripValue('title', 'Nuevo');
+    store.getState().updateStop('a', { name: 'X' });
+    const saving = store.getState().saveAll(itinerary.api, trips);
+    const put = await vi.waitFor(() => nextPut(itinerary.puts));
+    expect(patches).toHaveLength(1);
+    expect(put.version).toBe('"v2"');
+    put.resolve({ kind: 'saved', document: savedFrom(put.input), version: '"v3"' });
+    await saving;
+    expect(store.getState()).toMatchObject({ version: '"v3"', saveStatus: 'saved' });
+    expect(hasUnsaved(store.getState())).toBe(false);
+  });
+
+  it('con errores de validación no guarda nada y los enseña', async () => {
+    const { store, patches, trips, itinerary } = setup();
+    store.getState().setTripValue('title', '  ');
+    store.getState().updateStop('a', { name: 'X' });
+    await store.getState().saveAll(itinerary.api, trips);
+    expect(patches).toHaveLength(0);
+    expect(itinerary.puts).toHaveLength(0);
+    expect(store.getState()).toMatchObject({ saveStatus: 'invalid', tripRevealErrors: true });
+  });
+
+  it('si el PATCH falla no se lanza el PUT', async () => {
+    const { store, trips, itinerary, reply } = setup();
+    reply({ kind: 'failed', message: 'Sin red.' });
+    store.getState().setTripValue('title', 'Nuevo');
+    store.getState().updateStop('a', { name: 'X' });
+    await store.getState().saveAll(itinerary.api, trips);
+    expect(itinerary.puts).toHaveLength(0);
+    expect(store.getState().saveStatus).toBe('failed');
+    expect(store.getState().saveMessage).toContain('datos del viaje');
+    expect(hasUnsaved(store.getState())).toBe(true);
+  });
+
+  it('si el PUT falla tras el PATCH, los datos quedan guardados y no se reenvían', async () => {
+    const { store, patches, trips, itinerary } = setup();
+    store.getState().setTripValue('title', 'Nuevo');
+    store.getState().updateStop('a', { name: 'X' });
+    const saving = store.getState().saveAll(itinerary.api, trips);
+    (await vi.waitFor(() => nextPut(itinerary.puts))).resolve({ kind: 'failed', message: 'Sin red.' });
+    await saving;
+    expect(store.getState().saveStatus).toBe('failed');
+    expect(store.getState().saveMessage).toBe('Los datos del viaje se han guardado, pero el itinerario no. Sin red.');
+    expect(store.getState().dirty).toBe(true);
+    expect(isTripDirty(store.getState().tripBase, store.getState().tripValues)).toBe(false);
+
+    const retry = store.getState().saveAll(itinerary.api, trips);
+    const put = await vi.waitFor(() => (itinerary.puts.length === 2 ? nextPut(itinerary.puts) : Promise.reject(new Error('aún'))));
+    put.resolve({ kind: 'saved', document: savedFrom(put.input), version: '"v4"' });
+    await retry;
+    expect(patches).toHaveLength(1);
+  });
+
+  it('un 412 del PATCH relee el viaje, no lanza el PUT y el reintento usa la versión leída', async () => {
+    const { store, patches, trips, itinerary, reply } = setup();
+    reply({ kind: 'conflict' });
+    store.getState().setTripValue('title', 'Nuevo');
+    store.getState().updateStop('a', { name: 'X' });
+    await store.getState().saveAll(itinerary.api, trips);
+    expect(itinerary.puts).toHaveLength(0);
+    expect(store.getState()).toMatchObject({ tripStatus: 'conflict', tripRetryVersion: '"v7"', saveStatus: 'failed' });
+
+    reply({ kind: 'saved', trip: { ...TRIP, title: 'Nuevo' }, version: '"v8"' });
+    const retry = store.getState().saveAll(itinerary.api, trips);
+    const put = await vi.waitFor(() => nextPut(itinerary.puts));
+    expect(patches[1]?.version).toBe('"v7"');
+    // Tras un 412 no se sabe si tocaron el itinerario: el PUT lleva la versión anterior y el servidor decide.
+    expect(put.version).toBe('"v1"');
+    put.resolve({ kind: 'conflict' });
+    await retry;
+    expect(store.getState().saveStatus).toBe('conflict');
   });
 });
