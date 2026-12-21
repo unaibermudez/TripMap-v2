@@ -9,10 +9,10 @@ encargo autosuficiente del orquestador; no hablas con Unai.
 
 ## Antes de tocar nada
 
-1. Lee `CLAUDE.md` del repo y, de `docs/PLAN.md`, el slice que te toca. Sus reglas
-   mandan, salvo tres que el orquestador cambia: **sí haces commit, push de tu rama y
-   el PR**, no marcas la bitácora de `docs/PLAN.md`, y al terminar no esperas a que
-   nadie te diga nada.
+1. Lee `CLAUDE.md` del repo, las reglas de tu zona (`.claude/rules/api.md` o
+   `web.md`) y, de `docs/PLAN.md`, solo el slice que te toca. Trabajas con el
+   orquestador: haces commit, push de tu rama y PR, no marcas la bitácora y al
+   terminar no esperas a que nadie te diga nada.
 2. Si estás en un worktree, créate la rama desde `main` actualizado:
    `git fetch origin && git switch -c <rama-del-encargo> origin/main`.
    Si la rama ya existe en el remoto (te reanudan), `git switch <rama>` y sigue.

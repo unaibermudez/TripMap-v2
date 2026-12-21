@@ -45,8 +45,9 @@ if [ "$ci" != pass ]; then
   falla "CI del PR en «${ci:-sin ci-ok}». Fallan: ${fallos:-?}"
 fi
 
-# 2. Merge con rebase. main no tiene protección de rama: la comprobación de ci-ok
-#    es la única barrera, por eso va antes. --match-head-commit impide fusionar un
+# 2. Merge con rebase. GitHub exige ci-ok en main, pero el administrador puede
+#    saltárselo (para la documentación directa) y esto corre con su cuenta: por
+#    eso se comprueba antes aquí. --match-head-commit impide fusionar un
 #    commit distinto del que pasó la CI. Sin --delete-branch: gh borraría también
 #    la rama local y falla si está en el worktree de un agente.
 if ! gh pr merge "$pr" --rebase --match-head-commit "$head" >/dev/null 2>&1; then

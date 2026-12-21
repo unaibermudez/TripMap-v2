@@ -12,21 +12,18 @@ siguiente slice. Las decisiones de arquitectura escritas, en
 
 ## Al terminar cada slice
 
-```
-cd api && ./mvnw verify
-cd web && npm run typecheck && npm run test
-```
+Hay dos formas de trabajar, y cada una tiene sus pasos:
 
-Las dos tienen que pasar (la de `web/`, cuando exista). Después: marcar el
-slice en la bitácora de `docs/PLAN.md` con su fecha y sus desviaciones,
-resumir brevemente y **parar**. No se empieza el siguiente slice hasta que el
-autor lo pida. **No hacer commits salvo petición expresa.**
-
-**Excepción: el orquestador `/cto`** (decidido por el autor el 2026-12-17). Cuando
-la sesión la dirige la skill `.claude/skills/cto`, sus subagentes
-(`.claude/agents/`: `dev`, `reviewer` e `integrator`) hacen commit, suben su rama,
-abren el PR y lo fusionan con rebase con la CI en verde y la revisión aprobada, y
-siguen con la siguiente tarea sin esperar. Lo demás de este fichero vale igual.
+- **Sesión normal, con el autor delante.** Tienen que pasar
+  `cd api && ./mvnw verify` y `cd web && npm run typecheck && npm run test`.
+  Después, marca el slice en la bitácora de `docs/PLAN.md` con su fecha y sus
+  desviaciones, resume brevemente y **para**: el siguiente slice no se empieza
+  hasta que el autor lo pida. **No hagas commits salvo petición expresa.**
+- **Con el orquestador `/cto`** (decidido por el autor el 2026-12-17). Mandan
+  `.claude/skills/cto` y `.claude/agents/`: cada `dev` pasa solo los tests de lo
+  que toca, hace commit, sube su rama y abre el PR, sin tocar la bitácora; la
+  suite completa la pasa la CI; el PR se fusiona con rebase, con la CI en verde y
+  la revisión aprobada, y la bitácora la escribe el CTO al cierre.
 
 ## Estructura
 
@@ -51,7 +48,8 @@ siguen con la siguiente tarea sin esperar. Lo demás de este fichero vale igual.
 | `npm run test:e2e` | `web/` | Playwright contra el build, con la API simulada |
 | `docker build -t tripmap-app:local .` | raíz | Imagen de producción (SPA dentro del jar); se prueba con deploy/compose.local.yml |
 
-`api/openapi.json` lo regenera `./mvnw verify`; se versiona y la CI falla si
+`api/openapi.json` lo regenera `OpenApiContractTest` (también dentro de
+`./mvnw verify`); se versiona y la CI falla si
 difiere. Si cambia, `npm run api:types` y se versiona también el `schema.d.ts`.
 
 Para ver el visor con la API real: `npm run build` en `web/` y, en `api/`,
@@ -83,44 +81,15 @@ la sección 2 de [docs/PLAN.md](docs/PLAN.md).
   ECR y SSM; fotos en S3; copias en Backblaze B2. Toda imagen tiene que
   publicar arm64.
 
-## Backend
+## Reglas por zona
 
-- **Monolito modular por funcionalidad** bajo `com.unaibermudez.tripmap`:
-  `identity`, `trips`, `sharing`, `catalog`, `media`, `ingest`, `routing`,
-  `geocoding`, `jobs` y `platform`. Un paquete se crea en el slice que lo
-  necesita, no antes. `platform` es infraestructura común y el único módulo
-  abierto.
-- **`ModularityTest` verifica las fronteras.** Un módulo solo usa de otro lo
-  que está en su paquete raíz; lo de los subpaquetes es interno. Si el test
-  falla, se arregla la dependencia, no el test.
-- **Liquibase:** un changelog por slice en su propio fichero, incluido desde
-  el maestro. Un changelog ya aplicado no se edita nunca: se añade otro.
-- **Errores con ProblemDetail** (RFC 9457). Los de validación llevan un JSON
-  Pointer por regla incumplida.
-- **Tests de integración con Testcontainers** contra la imagen PostGIS
-  propia, nunca contra H2 ni una base en memoria.
-- **Un commit por slice**, en castellano y con Conventional Commits
-  (`feat(api): añade …`, `chore(deploy): …`).
+Se cargan solas al trabajar en cada carpeta. Si revisas sin abrir los ficheros
+(con `git diff` o `git show`), léelas a mano:
 
-## Frontend (reglas que vienen de la v1)
-
-Existe **un único estado central** en el visor (Zustand, un store por viaje
-en un contexto). El mapa, la timeline y el panel leen de él y escriben en él;
-**nunca se comunican entre sí directamente ni se sincronizan con efectos
-cruzados**. Si te encuentras escribiendo un `useEffect` que sincroniza dos
-componentes, para: la respuesta está en el store.
-
-- TypeScript estricto. **Prohibido `any`.** `noUncheckedIndexedAccess`
-  activado: trátalo, no lo silencies con `!`.
-- Toda la lógica pura vive en `src/lib`, se testea sin DOM y tiene tests con
-  Vitest, junto al fichero que prueban (`route.ts` → `route.test.ts`).
-- Los componentes React **solo** renderizan y disparan acciones del store.
-- La ruta no se dibuja a mano: spline por tramo, arco de gran círculo para
-  avión, tren y barco, y carretera real cuando existe. Los extremos se fuerzan
-  a la coordenada exacta de la parada.
-- Marcadores como GeoJSON source; **nunca** `maplibregl.Marker` de DOM.
-- La timeline usa escala uniforme por índice, no proporcional al tiempo.
-- `?stop=<id>` en la URL, con el id y nunca el índice.
+- [.claude/rules/api.md](.claude/rules/api.md): módulos, Liquibase, errores y
+  tests de integración.
+- [.claude/rules/web.md](.claude/rules/web.md): estado central, TypeScript
+  estricto y mapa.
 
 ## Reglas comunes
 
@@ -129,3 +98,5 @@ componentes, para: la respuesta está en el store.
 - Comentarios solo donde el porqué no sea evidente.
 - Código e identificadores en inglés; comentarios, docs, ADR y commits en
   castellano.
+- **Un commit por slice**, en castellano y con Conventional Commits
+  (`feat(api): añade …`, `chore(deploy): …`).
