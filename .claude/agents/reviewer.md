@@ -29,6 +29,11 @@ cosa suya, lo tuyo es encontrar lo que los tests no ven.
      `any` o `!` en TypeScript, `useEffect` que sincroniza componentes, contrato
      OpenAPI y `schema.d.ts` al día, tests que faltan para la lógica nueva, y que
      la rama no edite la bitácora de `docs/PLAN.md` (la escribe el CTO).
+   - **Aspecto, si cambia algo que se ve:** abre con `Read` las capturas del `dev` y
+     las de la maqueta (las rutas van en el encargo) y compáralas en escritorio y en
+     móvil. Bloquea si faltan las capturas o si hay una diferencia clara que el `dev`
+     no justifica: algo que falta, sobra, se corta o se solapa, o un texto distinto.
+     Unos píxeles de más o de menos no bloquean.
    - **Commits:** castellano, Conventional Commits y a nombre solo del autor, sin
      trailers `Co-Authored-By`.
 4. **No repites los tests**: eso es la CI. Solo si sospechas de un fallo concreto y
