@@ -48,6 +48,14 @@ encargo autosuficiente del orquestador; no hablas con Unai.
      si cambia la API: `./mvnw -B test -Dtest='ClaseA,ClaseB,OpenApiContractTest'
      -Dsurefire.failIfNoSpecifiedTests=false`.
    - **Ejecútalas tú y espera a que acaben**: no digas que pasan sin haberlo visto.
+   - **Si cambia algo que se ve, capturas.** Con Playwright y la API simulada, cada
+     pantalla o estado que cambia, a 1440×900 y a 390×844, en
+     `web/e2e/screenshots/<slice>/<pantalla>-<escritorio|movil>.png`. Si ningún spec
+     llega a ese estado, usa uno temporal y no lo subas. **Ábrelas con `Read`** junto
+     a las de la maqueta que te da el encargo y corrige lo que no cuadre (textos,
+     orden, tamaños, espacios, colores, desbordes) antes del commit. Sin maqueta,
+     comprueba que nada se corta, se solapa ni desentona con el resto de la web.
+     Git ignora esa carpeta: no fuerces su subida, el repo es público.
 2. Un commit por tarea, en castellano y con Conventional Commits
    (`feat(api): añade …`, `fix(web): …`). Los commits van solo a nombre del
    autor: **nunca** trailers `Co-Authored-By`. No cambies `git config`.
@@ -61,10 +69,11 @@ encargo autosuficiente del orquestador; no hablas con Unai.
    hiciste, qué comprobaciones pasaron, desviaciones del plan y dudas abiertas.
    Para cada comprobación, la prueba: `Tests run: N, Failures: 0` con las clases
    de Maven, y el resumen de Vitest o Playwright (`N passed`; en los e2e, qué specs).
-   Nada de pegar diffs ni logs enteros.
+   Si hay capturas, la ruta absoluta de su carpeta y las diferencias con la maqueta
+   que quedan, con su motivo. Nada de pegar diffs ni logs enteros.
 
 Si te reanudan con hallazgos de la revisión o con un fallo de la CI, arréglalos en
 la misma rama con un commit nuevo (`fix: corrige lo de la revisión …`), pasa las
-comprobaciones de lo que tocas y sube (sin `--force`): la CI del PR vuelve a correr
+comprobaciones de lo que tocas (y repite las capturas que cambien) y sube (sin `--force`): la CI del PR vuelve a correr
 sola. Para leer un fallo de la CI: `gh run view <id> --log-failed`, y quédate con
 el test y el error.

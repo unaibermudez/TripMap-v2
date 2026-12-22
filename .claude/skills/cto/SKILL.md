@@ -97,7 +97,9 @@ Si una pregunta no está contestada, la tarea que depende de ella espera y sigue
 con otra. Las pantallas nuevas se enseñan antes en una maqueta (artefacto) que
 parta de capturas de producción, no de memoria (`../brain/DECISIONES.md`, 2026-12-15).
 La maqueta la hace y la publica un subagente (`dev` con `sonnet`), que te devuelve
-solo el enlace; tú no lees el HTML.
+solo el enlace; tú no lees el HTML. Pídele también una captura PNG de cada pantalla,
+a 1440×900 y a 390×844, en `build/maquetas/<slice>/` del checkout principal (ruta
+absoluta; git la ignora): son la referencia del `dev` y del `reviewer`.
 
 ## 4. El ciclo de cada tarea
 
@@ -126,6 +128,11 @@ Lo grande o de seguridad va solo.
    Las comprobaciones que le tocan están en su definición: solo lo que toca, la
    suite completa es la CI. Él mismo abre el PR al subir.
 
+   **Si cambia algo que se ve**, dile qué pantallas y estados tiene que capturar y
+   dale la ruta absoluta de las capturas de la maqueta. Si no están en este ordenador
+   (no se sincronizan), dale el enlace al artefacto y pídele que las saque antes de
+   empezar. Si no hay maqueta, díselo.
+
    **Lánzalo siempre con `isolation: "worktree"`**, para que trabaje en su propia
    copia y no en el checkout de Unai. Solo el inventario de solo lectura puede ir
    sin worktree.
@@ -133,7 +140,8 @@ Lo grande o de seguridad va solo.
    desde la rama remota), en cuanto el `dev` informa. La CI del PR ya está
    corriendo: revisión y CI van a la vez. `sonnet` por defecto, `opus` si la tarea
    tocó seguridad, datos de producción o infraestructura. Le das la rama, el número
-   de PR y los criterios de aceptación. Si solo una parte es delicada, dile a qué
+   de PR y los criterios de aceptación y, si cambia algo que se ve, las rutas
+   absolutas de las capturas del `dev` y de la maqueta. Si solo una parte es delicada, dile a qué
    ficheros mirar con más cuidado y no subas toda la revisión a Opus. **No des por
    bueno el informe del `dev`** sin las pruebas que pide su definición (los números
    de tests): el 2026-12-18 uno dijo «verify pasa» con un test roto. La CI del PR,
