@@ -9,7 +9,7 @@
 set -u
 pr=${1:?Uso: fusionar.sh <pr> [<commit-aprobado>]}
 aprobado=${2:-}
-prod=https://tripmap-unai.duckdns.org/api/v1/public/catalog
+prod=https://tripmap.unaibermudez.dev/api/v1/public/catalog
 
 falla() { echo "FALLA PR #$pr: $*"; exit 1; }
 

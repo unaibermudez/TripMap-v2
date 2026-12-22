@@ -2,7 +2,7 @@
 
 Viajes contados en un mapa con su línea de tiempo. Es la continuación de [TripMap](https://github.com/unaibermudez/TripMap), un sitio estático: esta versión añade cuentas, un editor para crear los viajes desde la interfaz, enlaces para compartirlos y un catálogo de viajes hechos e itinerarios plantilla, con un backend en Spring Boot, PostgreSQL y PostGIS.
 
-En producción: https://tripmap-unai.duckdns.org (el viaje de ejemplo es [Islandia 2026](https://tripmap-unai.duckdns.org/t/islandia-2026)).
+En producción: https://tripmap.unaibermudez.dev (el viaje de ejemplo es [Islandia 2026](https://tripmap.unaibermudez.dev/t/islandia-2026)).
 
 ![Visor de TripMap con el viaje a Islandia: mapa de satélite, ruta, línea de tiempo y ficha de la parada](docs/img/visor.jpg)
 
