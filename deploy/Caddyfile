@@ -17,3 +17,10 @@
 
 	reverse_proxy app:8080
 }
+
+# Dominio anterior (TRIPMAP_LEGACY_DOMAIN): redirige al actual conservando la ruta,
+# para que no se rompan los enlaces ya compartidos. Sin definir vale
+# http://localhost:8081, que no publica ningún puerto y no hace nada.
+{$TRIPMAP_LEGACY_DOMAIN} {
+	redir https://{$TRIPMAP_DOMAIN}{uri} permanent
+}
