@@ -45,6 +45,11 @@ services:
       # Acceso con Google; sin client-id queda desactivado.
       TRIPMAP_GOOGLE_CLIENT_ID: ${TRIPMAP_GOOGLE_CLIENT_ID:-}
       TRIPMAP_GOOGLE_CLIENT_SECRET: ${TRIPMAP_GOOGLE_CLIENT_SECRET:-}
+      # Correo por SMTP; sin host ni remitente el envío es simulado.
+      TRIPMAP_SMTP_HOST: ${TRIPMAP_SMTP_HOST:-}
+      TRIPMAP_SMTP_USERNAME: ${TRIPMAP_SMTP_USERNAME:-}
+      TRIPMAP_SMTP_PASSWORD: ${TRIPMAP_SMTP_PASSWORD:-}
+      TRIPMAP_MAIL_FROM: ${TRIPMAP_MAIL_FROM:-}
     healthcheck:
       # La imagen de la app tiene que incluir curl.
       test: ["CMD", "curl", "-fsS", "http://localhost:8080/actuator/health"]

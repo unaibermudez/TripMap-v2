@@ -93,6 +93,27 @@ Opcional: sin `TRIPMAP_GOOGLE_CLIENT_ID` la app arranca igual y la web no pinta 
 
 Con el registro cerrado (`TRIPMAP_REGISTRATION_ENABLED=false`), Google no crea cuentas nuevas: solo entran, o se vinculan por email verificado, las que ya existen.
 
+## Correo
+
+Verificación de la dirección y recuperación de contraseña, por SMTP con Brevo (plan gratuito). Opcional: sin configurar, el envío es simulado y solo queda en el log.
+
+1. En Brevo, añade el dominio en *Senders, Domains & Dedicated IPs* y crea en el DNS los registros que pide (código de Brevo, dos CNAME de DKIM y DMARC; en Cloudflare, sin proxy).
+2. Crea el remitente con una dirección de ese dominio.
+3. Desactiva el seguimiento de clics en los correos transaccionales: reescribe los enlaces y los que llevan token pasarían por los servidores de Brevo.
+4. En *SMTP & API*, genera una clave SMTP. En `/opt/tripmap/.env`:
+
+   ```
+   TRIPMAP_SMTP_HOST=smtp-relay.brevo.com
+   TRIPMAP_SMTP_USERNAME=<login SMTP que muestra Brevo>
+   TRIPMAP_SMTP_PASSWORD=<clave SMTP>
+   TRIPMAP_MAIL_FROM=<remitente>
+   ```
+
+   La clave no se sube a git. Reinicia la app con `docker compose up -d app`.
+5. Pide restablecer la contraseña de una cuenta propia y comprueba que el correo llega. Los envíos fallidos se reintentan y quedan en el log como «Trabajo … (identity.email) fallido».
+
+La exigencia de correo verificado (`tripmap.mail.require-verified-email`) sigue apagada en `application-prod.yaml` hasta comprobarlo.
+
 ## IP del cliente y límite de peticiones
 
 El límite de peticiones de la API (`RateLimitFilter`) distingue clientes por IP. Con `server.forward-headers-strategy: framework`, la app toma esa IP de la **primera entrada** de `X-Forwarded-For`. Solo es fiable si Caddy **sobrescribe** la cabecera con la IP real del cliente en vez de añadirla a la que mande el navegador, y si Caddy es lo único que alcanza a la app (solo él publica puertos).
