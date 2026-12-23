@@ -5,6 +5,22 @@ spring:
       max-request-size: 16MB
   application:
     name: tripmap
+  mail:
+    # SMTP del proveedor (Brevo, deploy/README.md). Sin host el envío es simulado.
+    host: ${TRIPMAP_SMTP_HOST:}
+    port: 587
+    username: ${TRIPMAP_SMTP_USERNAME:}
+    password: ${TRIPMAP_SMTP_PASSWORD:}
+    default-encoding: UTF-8
+    properties:
+      mail.smtp.auth: true
+      mail.smtp.starttls.enable: true
+      # Sin TLS no se manda nada: ni la clave ni los enlaces van en claro.
+      mail.smtp.starttls.required: true
+      # Por defecto son infinitos, y un envío colgado pararía la cola entera.
+      mail.smtp.connectiontimeout: 10000
+      mail.smtp.timeout: 10000
+      mail.smtp.writetimeout: 10000
   mvc:
     problemdetails:
       enabled: true
@@ -71,8 +87,10 @@ tripmap:
     client-id: ${TRIPMAP_GOOGLE_CLIENT_ID:}
     client-secret: ${TRIPMAP_GOOGLE_CLIENT_SECRET:}
   mail:
-    # Slice 4.2: el envío es simulado (solo se escribe en el log a quién y con qué
-    # asunto) hasta que haya proveedor y dominio con SPF y DKIM.
+    # Dirección del remitente, de un dominio autenticado en el proveedor. Va con
+    # `spring.mail.host`: sin los dos, el envío es simulado (solo se escribe en el
+    # log a quién y con qué asunto); con uno solo, la API no arranca.
+    from: ${TRIPMAP_MAIL_FROM:}
     # Exigir el email verificado para publicar un viaje y subir fotos. En `prod`
     # está apagado: sin correo real nadie con contraseña podría verificarlo.
     require-verified-email: true
@@ -149,6 +167,10 @@ tripmap:
     cache-ttl: 90d
 
 management:
+  health:
+    mail:
+      # Un proveedor de correo caído no puede dar por muerto el contenedor.
+      enabled: false
   endpoints:
     web:
       exposure:

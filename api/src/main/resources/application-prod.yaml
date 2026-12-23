@@ -4,8 +4,8 @@ tripmap:
     # TRIPMAP_REGISTRATION_ENABLED=true.
     enabled: false
   mail:
-    # Sin correo real (slice 4.2) ninguna cuenta con contraseña podría verificar
-    # su email: no se exige hasta que haya proveedor.
+    # Apagado hasta comprobar en producción que los correos llegan: sin ellos
+    # ninguna cuenta con contraseña podría verificar su email.
     require-verified-email: false
     # Nunca en producción: la API no arranca si se activa.
     log-links: false
