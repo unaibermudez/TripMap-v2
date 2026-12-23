@@ -99,7 +99,7 @@ Verificación de la dirección y recuperación de contraseña, por SMTP con Brev
 
 1. En Brevo, añade el dominio en *Senders, Domains & Dedicated IPs* y crea en el DNS los registros que pide (código de Brevo, dos CNAME de DKIM y DMARC; en Cloudflare, sin proxy).
 2. Crea el remitente con una dirección de ese dominio.
-3. Desactiva el seguimiento de clics en los correos transaccionales: reescribe los enlaces y los que llevan token pasarían por los servidores de Brevo.
+3. En *Seguridad*, *IP autorizadas*, añade la IP elástica de la instancia: desde otra, el acceso SMTP responde `525 Unauthorized IP address`.
 4. En *SMTP & API*, genera una clave SMTP. En `/opt/tripmap/.env`:
 
    ```
@@ -111,6 +111,8 @@ Verificación de la dirección y recuperación de contraseña, por SMTP con Brev
 
    La clave no se sube a git. Reinicia la app con `docker compose up -d app`.
 5. Pide restablecer la contraseña de una cuenta propia y comprueba que el correo llega. Los envíos fallidos se reintentan y quedan en el log como «Trabajo … (identity.email) fallido».
+
+**Pega conocida:** Brevo reescribe los enlaces de los correos, también los que llevan token, y no hemos encontrado cómo desactivarlo en su plan gratuito. Antes de abrir el registro hay que cambiar a un proveedor que no lo haga; basta con cambiar las cuatro variables, el DNS y la política de privacidad (`web/src/routes/PrivacyPage.tsx`).
 
 La exigencia de correo verificado (`tripmap.mail.require-verified-email`) sigue apagada en `application-prod.yaml` hasta comprobarlo.
 

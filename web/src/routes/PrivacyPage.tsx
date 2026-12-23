@@ -1,0 +1,148 @@
+import type { ReactNode } from 'react';
+import { Link } from 'react-router';
+import { PageShell } from '@/components/SiteHeader';
+
+const CONTACT = 'privacidad@unaibermudez.dev';
+const UPDATED = '23 de diciembre de 2026';
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="flex flex-col gap-3">
+      <h2 className="font-serif text-2xl font-medium text-title">{title}</h2>
+      {children}
+    </section>
+  );
+}
+
+function List({ children }: { children: ReactNode }) {
+  return <ul className="flex list-disc flex-col gap-2 pl-5">{children}</ul>;
+}
+
+function ExternalLink({ href, children }: { href: string; children: ReactNode }) {
+  return (
+    <a href={href} className="text-accent underline">
+      {children}
+    </a>
+  );
+}
+
+/** Si cambia lo que se guarda, un proveedor o un plazo, se cambia aquí, y también la fecha. */
+export function PrivacyPage() {
+  return (
+    <PageShell>
+      <main className="mx-auto flex w-full max-w-[42rem] flex-col gap-9 px-5 pt-10 pb-20 leading-relaxed text-body sm:px-6">
+        <header className="flex flex-col gap-3">
+          <h1 className="font-serif text-4xl leading-tight font-medium text-title">Política de privacidad</h1>
+          <p className="text-sm text-muted">Última actualización: {UPDATED}</p>
+          <p>
+            TripMap guarda lo necesario para que tengas una cuenta y publiques tus viajes. No lleva publicidad ni analítica, y tus datos no se venden.
+          </p>
+        </header>
+
+        <Section title="Quién es el responsable">
+          <p>
+            Unai Bermúdez, de Bilbao (España). TripMap es un proyecto personal. Para cualquier duda sobre tus datos, escribe a{' '}
+            <ExternalLink href={`mailto:${CONTACT}`}>{CONTACT}</ExternalLink>.
+          </p>
+        </Section>
+
+        <Section title="Qué datos se guardan">
+          <List>
+            <li>
+              <strong className="text-title">Tu cuenta:</strong> la dirección de correo, la fecha de alta y, si usas contraseña, un resumen
+              cifrado del que no se puede recuperar. Si entras con Google, también el identificador de tu cuenta de Google. Google envía
+              además los datos básicos de tu perfil, como el nombre, que no se guardan.
+            </li>
+            <li>
+              <strong className="text-title">Tus viajes:</strong> los textos, las fechas, los lugares y los enlaces para compartir que crees.
+            </li>
+            <li>
+              <strong className="text-title">Tus fotos:</strong> una copia reducida, sin los metadatos del original. La fecha y las coordenadas
+              que traiga la foto se guardan aparte, para proponerte paradas.
+            </li>
+            <li>
+              <strong className="text-title">Datos técnicos:</strong> las sesiones abiertas y los registros del servidor, que incluyen la
+              dirección a la que se envía cada correo. La dirección IP se usa en memoria para frenar abusos.
+            </li>
+          </List>
+        </Section>
+
+        <Section title="Para qué se usan">
+          <List>
+            <li>Para darte el servicio que pides al crear la cuenta: guardar y mostrar tus viajes, y enviarte los correos de la cuenta. La base legal es la ejecución de ese acuerdo.</li>
+            <li>Para proteger el servicio de abusos y resolver fallos. La base legal es el interés legítimo en que funcione de forma segura.</li>
+          </List>
+        </Section>
+
+        <Section title="Quién puede ver tus viajes">
+          <p>
+            Tú eliges si cada viaje es privado, si se abre con un enlace o si es público. Un viaje público lo puede ver cualquiera, con sus fotos y
+            sus lugares. Tenlo en cuenta antes de publicar dónde estás o fotos de otras personas.
+          </p>
+        </Section>
+
+        <Section title="Con quién se comparten">
+          <p>Con los proveedores que hacen falta para que TripMap funcione:</p>
+          <List>
+            <li>
+              <strong className="text-title">Amazon Web Services:</strong> el servidor, la base de datos y las fotos, en París.
+            </li>
+            <li>
+              <strong className="text-title">Brevo:</strong> envía los correos de la cuenta. Recibe tu dirección y el contenido del mensaje, y
+              registra si se abre y si se pulsa el enlace.
+            </li>
+            <li>
+              <strong className="text-title">Google:</strong> solo si eliges entrar con tu cuenta de Google.
+            </li>
+            <li>
+              <strong className="text-title">Carto y Esri:</strong> sirven las imágenes del mapa. Tu navegador se las pide directamente, así que
+              ven tu dirección IP y la zona que miras.
+            </li>
+            <li>
+              <strong className="text-title">OpenStreetMap (Nominatim) y OSRM:</strong> buscan lugares y calculan rutas. Reciben el texto que
+              buscas o las coordenadas, pero la petición la hace el servidor, sin tu IP ni tu cuenta.
+            </li>
+          </List>
+          <p>
+            Alguno de estos proveedores puede tratar datos fuera de la Unión Europea. En ese caso se aplican las garantías que recogen sus propias
+            condiciones.
+          </p>
+        </Section>
+
+        <Section title="Cuánto tiempo se guardan">
+          <List>
+            <li>La cuenta, los viajes y las fotos, hasta que los borres.</li>
+            <li>Las copias de seguridad de la base de datos, unos 7 días. Lo que borres desaparece de ellas al pasar ese plazo.</li>
+            <li>Las sesiones caducan a los 30 días sin usarse, o a los 90 como máximo, y se eliminan una semana después.</li>
+            <li>Los registros del servidor se sobrescriben al llegar a un tamaño máximo.</li>
+          </List>
+        </Section>
+
+        <Section title="Cookies y almacenamiento del navegador">
+          <p>Solo se usa lo imprescindible, por eso no hay aviso de cookies:</p>
+          <List>
+            <li>Una cookie que mantiene tu sesión abierta y otra temporal mientras entras con Google.</li>
+            <li>Un par de marcas en tu navegador: si has tenido sesión y qué ayudas del mapa has visto ya.</li>
+            <li>Mientras confirmas tu correo, el código de verificación, en esa pestaña.</li>
+          </List>
+        </Section>
+
+        <Section title="Tus derechos">
+          <p>
+            En{' '}
+            <Link to="/mi-cuenta" className="text-accent underline">
+              Mi cuenta
+            </Link>{' '}
+            puedes descargar tus datos y borrar la cuenta con todo su contenido. También puedes pedir acceder a tus datos, corregirlos, borrarlos,
+            limitar su uso, oponerte a él o llevártelos, escribiendo a{' '}
+            <ExternalLink href={`mailto:${CONTACT}`}>{CONTACT}</ExternalLink>.
+          </p>
+          <p>
+            Si crees que no se han respetado, puedes reclamar ante la{' '}
+            <ExternalLink href="https://www.aepd.es">Agencia Española de Protección de Datos</ExternalLink>.
+          </p>
+        </Section>
+      </main>
+    </PageShell>
+  );
+}

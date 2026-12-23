@@ -76,6 +76,13 @@ export function RegisterPage() {
             onChange={(e) => setPassword(e.target.value)}
             error={fields['password']}
           />
+          <p className="text-sm text-muted">
+            Al crear la cuenta, tus datos se tratan como explica la{' '}
+            <Link to="/privacidad" className="text-accent underline">
+              política de privacidad
+            </Link>
+            .
+          </p>
           <FormError message={error} />
           <Button variant="primary" size="lg" type="submit" disabled={busy}>
             Crear cuenta

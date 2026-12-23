@@ -17,6 +17,7 @@ import { AccountPage } from '@/routes/AccountPage';
 import { AdminPage } from '@/routes/AdminPage';
 import { ForgotPasswordPage } from '@/routes/ForgotPasswordPage';
 import { LoginPage } from '@/routes/LoginPage';
+import { PrivacyPage } from '@/routes/PrivacyPage';
 import { ResetPasswordPage } from '@/routes/ResetPasswordPage';
 import { VerifyEmailPage } from '@/routes/VerifyEmailPage';
 import { RegisterPage } from '@/routes/RegisterPage';
@@ -29,6 +30,7 @@ const router = createBrowserRouter([
   { path: '/restablecer', element: <ResetPasswordPage />, HydrateFallback: () => null },
   { path: '/verificar-email', element: <VerifyEmailPage />, HydrateFallback: () => null },
   { path: '/registro', element: <RegisterPage />, HydrateFallback: () => null },
+  { path: '/privacidad', element: <PrivacyPage />, HydrateFallback: () => null },
   { path: '/auth/callback', element: <AuthCallbackPage />, HydrateFallback: () => null },
   { path: '/mis-viajes', element: <TripsPage />, HydrateFallback: () => null },
   { path: '/mi-cuenta', element: <AccountPage />, HydrateFallback: () => null },
