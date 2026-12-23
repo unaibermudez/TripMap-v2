@@ -62,6 +62,9 @@ function Footer() {
   return (
     <footer className="mt-14 flex flex-wrap justify-between gap-x-6 gap-y-1 border-t border-hairline px-5 py-5 text-xs text-muted sm:px-14 sm:text-[13px]">
       <span>TripMap</span>
+      <Link to="/privacidad" className="underline hover:text-title">
+        Política de privacidad
+      </Link>
       <span>Imágenes del mapa: Esri, Maxar, Earthstar Geographics y la comunidad de usuarios SIG</span>
     </footer>
   );
