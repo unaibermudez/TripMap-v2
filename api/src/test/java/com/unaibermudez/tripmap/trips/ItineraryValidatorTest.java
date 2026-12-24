@@ -6,6 +6,8 @@ import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -39,24 +41,37 @@ class ItineraryValidatorTest {
         assertThat(ids).doesNotHaveDuplicates();
     }
 
-    @Test
-    void theDolomitesTemplateIsAFeaturedPublicTemplateWithoutDatesOrPhotos() throws Exception {
-        try (InputStream in = getClass().getResourceAsStream("/seed/dolomitas-5-dias.json")) {
+    @ParameterizedTest
+    @CsvSource({ "dolomitas-5-dias, 5, 14", "patagonia-14-dias, 14, 19", "oeste-eeuu-15-dias, 15, 18",
+            "noruega-14-dias, 14, 19", "australia-16-dias, 16, 16", "namibia-12-dias, 12, 14" })
+    void theInspirationItinerariesAreFeaturedPublicTemplatesWithPhotosAndRoutes(String slug, int days, int stopCount)
+            throws Exception {
+        assertThat(TripSeeder.SEEDS).contains("seed/" + slug + ".json");
+        try (InputStream in = getClass().getResourceAsStream("/seed/" + slug + ".json")) {
             JsonNode seed = json.readTree(in);
             JsonNode trip = seed.get("trip");
+            assertThat(trip.get("slug").asString()).isEqualTo(slug);
+            assertThat(trip.get("title").asString()).endsWith("en " + days + " días");
             assertThat(trip.get("kind").asString()).isEqualTo("TEMPLATE");
             assertThat(trip.get("visibility").asString()).isEqualTo("PUBLIC");
             assertThat(trip.get("featured").asBoolean()).isTrue();
             assertThat(trip.get("startDate").isNull()).isTrue();
             assertThat(trip.get("description").asString()).isNotBlank();
-            // Un tramo de carretera por parada, menos la primera.
-            assertThat(seed.get("geometries")).hasSize(8);
 
             ItineraryDocument document = json.treeToValue(seed.get("itinerary"), ItineraryDocument.class);
             assertThat(document.chapters()).hasSize(3);
             var stops = document.chapters().stream().flatMap(chapter -> chapter.stops().stream()).toList();
-            assertThat(stops).hasSize(9).allSatisfy(stop -> assertThat(stop.photos()).isEmpty());
-            assertThat(stops.stream().mapToInt(ItineraryDocument.StopDoc::dayStart).max().orElse(0)).isEqualTo(5);
+            assertThat(stops).hasSize(stopCount).allSatisfy(stop -> assertThat(stop.photos()).as(stop.slug())
+                    .hasSizeBetween(2, 4)
+                    .allSatisfy(photo -> assertThat(photo.src()).matches("/media/[0-9a-f-]{36}/large")));
+            assertThat(stops.stream().mapToInt(stop -> stop.dayEnd() == null ? stop.dayStart() : stop.dayEnd()).max().orElse(0)).isEqualTo(days);
+            // Un tramo de carretera por cada llegada en coche o autobús, y ninguno más.
+            List<String> byRoad = stops.stream()
+                    .filter(stop -> List.of("car", "bus").contains(String.valueOf(stop.arrivalMode()).toLowerCase()))
+                    .map(stop -> stop.id().toString()).toList();
+            List<String> withRoute = new ArrayList<>();
+            seed.get("geometries").forEach(geometry -> withRoute.add(geometry.get("stopId").asString()));
+            assertThat(withRoute).containsExactlyInAnyOrderElementsOf(byRoad);
         }
     }
 

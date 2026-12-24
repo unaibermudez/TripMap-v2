@@ -26,12 +26,14 @@ import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * Carga los viajes de {@link #SEEDS} al arrancar: Islandia y la primera
- * plantilla del catálogo. Los genera {@code web/scripts/export-islandia.ts} y
- * {@code web/scripts/export-dolomitas.ts}. Es idempotente por slug: si ya
- * existe no toca el viaje, salvo para añadirle los tramos de carretera de la
- * semilla que le falten (así Dolomitas, sembrada sin ellos, los recibe sin
- * borrar nada). Sirve en cada arranque. Se desactiva con
+ * Carga los viajes de {@link #SEEDS} al arrancar: Islandia y los itinerarios
+ * de inspiración del catálogo. Cada uno lo genera su
+ * {@code web/scripts/export-*.ts}. Es idempotente por slug: si ya existe no
+ * toca el viaje, salvo para añadirle los tramos de carretera de la semilla que
+ * le falten. Para recargar una semilla cambiada hay que borrar antes el viaje
+ * con un changelog, como hace 11.1 con Dolomitas. Sirve en cada arranque. Las
+ * fotos no van en la semilla, solo su {@code src}: los ficheros se suben
+ * aparte al almacén de fotos. Se desactiva con
  * {@code tripmap.seed.islandia=false} (el nombre es de cuando solo estaba
  * Islandia).
  */
@@ -41,7 +43,9 @@ import tools.jackson.databind.json.JsonMapper;
 class TripSeeder implements ApplicationRunner {
 
     /** En orden: lo que se carga antes sale antes en las listas con empate. */
-    static final List<String> SEEDS = List.of("seed/islandia-2026.json", "seed/dolomitas-5-dias.json");
+    static final List<String> SEEDS = List.of("seed/islandia-2026.json", "seed/dolomitas-5-dias.json",
+            "seed/patagonia-14-dias.json", "seed/oeste-eeuu-15-dias.json", "seed/noruega-14-dias.json",
+            "seed/australia-16-dias.json", "seed/namibia-12-dias.json");
 
     static final UUID AUTHOR_ID = UUID.fromString("00000000-0000-0000-0000-000000000001");
     private static final Logger log = LoggerFactory.getLogger(TripSeeder.class);
