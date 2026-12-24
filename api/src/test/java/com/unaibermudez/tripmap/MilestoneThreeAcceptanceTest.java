@@ -108,10 +108,10 @@ class MilestoneThreeAcceptanceTest {
         assertThat(read(copy, "$.visibility")).isEqualTo("PRIVATE");
         assertThat(read(copy, "$.startDate")).isEqualTo("2027-06-12");
 
-        // Está en Mis viajes, con las 9 paradas de la plantilla, y solo lo ve su dueño.
+        // Está en Mis viajes, con las 14 paradas de la plantilla, y solo lo ve su dueño.
         MvcTestResult mine = mvc.get().uri("/api/v1/trips").header(HttpHeaders.AUTHORIZATION, "Bearer " + user).exchange();
         assertThat(JsonPath.<List<String>>read(mine.getResponse().getContentAsString(), "$.items[*].id")).containsExactly(id);
-        assertThat(JsonPath.<Integer>read(mine.getResponse().getContentAsString(), "$.items[0].stopCount")).isEqualTo(9);
+        assertThat(JsonPath.<Integer>read(mine.getResponse().getContentAsString(), "$.items[0].stopCount")).isEqualTo(14);
         MvcTestResult itinerary = mvc.get().uri("/api/v1/trips/" + id + "/itinerary")
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + user).exchange();
         assertThat(JsonPath.<List<String>>read(itinerary.getResponse().getContentAsString(), "$.chapters[*].title"))

@@ -77,7 +77,7 @@ class RoadRoutesTest {
         backfill.run(null);
         List<String> jobs = jdbc.queryForList(
                 "SELECT payload::text FROM job WHERE payload->>'tripId' = ?", String.class, tripId.toString());
-        assertThat(jobs).hasSize(8).doesNotHaveDuplicates();
+        assertThat(jobs).hasSize(12).doesNotHaveDuplicates();
 
         jobs.forEach(roads::handle);
         jobs.forEach(roads::handle);
@@ -85,6 +85,6 @@ class RoadRoutesTest {
         assertThat(jdbc.queryForObject("""
                 SELECT count(*) FROM route_segment r JOIN stop s ON s.id = r.stop_id
                 WHERE s.trip_id = ? AND r.source = 'OSRM' AND r.distance_m = 1000""", Integer.class, tripId))
-                .isEqualTo(8);
+                .isEqualTo(12);
     }
 }

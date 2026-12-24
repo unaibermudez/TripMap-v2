@@ -38,3 +38,5 @@ databaseChangeLog:
       file: db/changelog/6.4-stop-proposal.sql
   - include:
       file: db/changelog/6.4b-stop-proposal-stop.sql
+  - include:
+      file: db/changelog/11.1-recarga-dolomitas.sql
