@@ -58,6 +58,22 @@ class CatalogApiTest {
     }
 
     @Test
+    void theSixInspirationItinerariesAreInTheCatalogWithALandscapeCover() throws Exception {
+        DocumentContext body = JsonPath.parse(
+                mvc.get().uri("/api/v1/public/catalog").exchange().getResponse().getContentAsString());
+        List<String> slugs = body.read("$.templates[*].slug");
+        assertThat(slugs).contains("dolomitas-5-dias", "patagonia-14-dias", "oeste-eeuu-15-dias", "noruega-14-dias",
+                "australia-16-dias", "namibia-12-dias");
+        for (String slug : List.of("dolomitas-5-dias", "patagonia-14-dias", "oeste-eeuu-15-dias", "noruega-14-dias",
+                "australia-16-dias", "namibia-12-dias")) {
+            String entry = "$.templates[" + slugs.indexOf(slug) + "]";
+            assertThat(body.<String>read(entry + ".coverSrc")).as(slug).startsWith("/media/");
+            assertThat(body.<Integer>read(entry + ".coverWidth")).as(slug)
+                    .isGreaterThan(body.<Integer>read(entry + ".coverHeight"));
+        }
+    }
+
+    @Test
     void theCoverIsALandscapePhotoFromTheStopWithMostPhotos() throws Exception {
         String tag = UUID.randomUUID().toString().substring(0, 8);
         Trip trip = new Trip(AUTHOR_ID, "portada-" + tag, "Portada " + tag, Trip.Kind.JOURNEY, Trip.Visibility.PUBLIC);
