@@ -41,6 +41,9 @@ class ItineraryValidatorTest {
         assertThat(ids).doesNotHaveDuplicates();
     }
 
+    /** El parque de Uluru y Kata Tjuta pide un permiso para publicar fotos hechas dentro, así que no las hay. */
+    private static final List<String> PARK_WITH_PHOTO_PERMIT = List.of("uluru", "kata-tjuta");
+
     @ParameterizedTest
     @CsvSource({ "dolomitas-5-dias, 5, 14", "patagonia-14-dias, 14, 19", "oeste-eeuu-15-dias, 15, 18",
             "noruega-14-dias, 14, 19", "australia-16-dias, 16, 16", "namibia-12-dias, 12, 14" })
@@ -62,7 +65,7 @@ class ItineraryValidatorTest {
             assertThat(document.chapters()).hasSize(3);
             var stops = document.chapters().stream().flatMap(chapter -> chapter.stops().stream()).toList();
             assertThat(stops).hasSize(stopCount).allSatisfy(stop -> assertThat(stop.photos()).as(stop.slug())
-                    .hasSizeBetween(2, 4)
+                    .hasSizeBetween(PARK_WITH_PHOTO_PERMIT.contains(stop.slug()) ? 0 : 2, 4)
                     .allSatisfy(photo -> assertThat(photo.src()).matches("/media/[0-9a-f-]{36}/large")));
             assertThat(stops.stream().mapToInt(stop -> stop.dayEnd() == null ? stop.dayStart() : stop.dayEnd()).max().orElse(0)).isEqualTo(days);
             // Un tramo de carretera por cada llegada en coche o autobús, y ninguno más.
