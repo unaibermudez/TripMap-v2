@@ -2753,19 +2753,6 @@
         "height": 1365
       },
       {
-        "id": "f767a328-522a-5034-8dea-75d1d30d4b9d",
-        "stop": "uluru",
-        "place": "Uluru",
-        "description": "Uluru al ponerse el sol",
-        "title": "Golden Uluru Sunset.jpg",
-        "author": "Matheus Hobold Sovernigo",
-        "license": "CC BY-SA 4.0",
-        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-        "source": "https://commons.wikimedia.org/wiki/File:Golden_Uluru_Sunset.jpg",
-        "width": 2048,
-        "height": 1365
-      },
-      {
         "id": "341e0bf0-6b1b-5b4b-b126-f5083b20cf29",
         "stop": "uluru",
         "place": "Uluru",
@@ -2777,45 +2764,6 @@
         "source": "https://commons.wikimedia.org/wiki/File:Springtime_in_the_Desert_-_panoramio.jpg",
         "width": 2048,
         "height": 1370
-      },
-      {
-        "id": "1a566fd3-8963-5014-be76-472ea2852132",
-        "stop": "kata-tjuta",
-        "place": "Kata Tjuta",
-        "description": "Kata Tjuta al amanecer",
-        "title": "Dawn (14990417150).jpg",
-        "author": "Ed Dunens",
-        "license": "CC BY 2.0",
-        "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
-        "source": "https://commons.wikimedia.org/wiki/File:Dawn_(14990417150).jpg",
-        "width": 2048,
-        "height": 1365
-      },
-      {
-        "id": "0b6efbef-d5b5-545b-bbc7-d4008e2d2503",
-        "stop": "kata-tjuta",
-        "place": "Kata Tjuta",
-        "description": "Las cúpulas con la luz del atardecer",
-        "title": "Kata Tjuta in evening light.jpg",
-        "author": "Alexandra",
-        "license": "CC BY-SA 3.0",
-        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
-        "source": "https://commons.wikimedia.org/wiki/File:Kata_Tjuta_in_evening_light.jpg",
-        "width": 1920,
-        "height": 1440
-      },
-      {
-        "id": "0627e3d1-b84d-53ca-b668-16c23b9775a1",
-        "stop": "kata-tjuta",
-        "place": "Kata Tjuta",
-        "description": "Una de las cúpulas, junto al camino de Walpa Gorge",
-        "title": "Autumn at Kata Tjuta.jpg",
-        "author": "Billiesthings",
-        "license": "CC BY-SA 4.0",
-        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-        "source": "https://commons.wikimedia.org/wiki/File:Autumn_at_Kata_Tjuta.jpg",
-        "width": 2048,
-        "height": 1536
       }
     ]
   },

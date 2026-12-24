@@ -635,14 +635,6 @@
             "arrivalVia": [],
             "photos": [
               {
-                "src": "/media/f767a328-522a-5034-8dea-75d1d30d4b9d/large",
-                "caption": "Uluru al ponerse el sol. Foto: Matheus Hobold Sovernigo, CC BY-SA 4.0",
-                "date": null,
-                "width": 2048,
-                "height": 1365,
-                "focus": null
-              },
-              {
                 "src": "/media/341e0bf0-6b1b-5b4b-b126-f5083b20cf29/large",
                 "caption": "El desierto en flor, en primavera. Foto: Annette Teng, CC BY 3.0",
                 "date": null,
@@ -667,32 +659,7 @@
             "body": "El nombre significa muchas cabezas. Son 36 cúpulas de conglomerado, a medio centenar de kilómetros de Uluru, y la mayor le saca casi doscientos metros. El desierto aquí tiene menos visitantes y más rincones, con valles donde el viento es lo único que se oye.\n\nEl paseo de Walpa Gorge entra entre dos paredes hasta un pequeño bosque de lanzas, en poco más de una hora. El Valle de los Vientos es el gran recorrido del parque: 7,4 kilómetros con subidas y bajadas de piedra. Tiene un gran valor para los hombres anangu, que piden no fotografiar su interior.\n\nCon calor extremo, el Valle de los Vientos se corta en el primer mirador a partir de las once de la mañana. Empieza al amanecer y lleva tres litros de agua por persona. El último día se vuela desde el aeropuerto de Ayers Rock, a diez minutos de Yulara, sin volver a Alice Springs.",
             "arrivalMode": "car",
             "arrivalVia": [],
-            "photos": [
-              {
-                "src": "/media/1a566fd3-8963-5014-be76-472ea2852132/large",
-                "caption": "Kata Tjuta al amanecer. Foto: Ed Dunens, CC BY 2.0",
-                "date": null,
-                "width": 2048,
-                "height": 1365,
-                "focus": null
-              },
-              {
-                "src": "/media/0b6efbef-d5b5-545b-bbc7-d4008e2d2503/large",
-                "caption": "Las cúpulas con la luz del atardecer. Foto: Alexandra, CC BY-SA 3.0",
-                "date": null,
-                "width": 1920,
-                "height": 1440,
-                "focus": null
-              },
-              {
-                "src": "/media/0627e3d1-b84d-53ca-b668-16c23b9775a1/large",
-                "caption": "Una de las cúpulas, junto al camino de Walpa Gorge. Foto: Billiesthings, CC BY-SA 4.0",
-                "date": null,
-                "width": 2048,
-                "height": 1536,
-                "focus": null
-              }
-            ]
+            "photos": []
           }
         ]
       }
