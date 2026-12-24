@@ -1,0 +1,860 @@
+{
+  "trip": {
+    "slug": "noruega-14-dias",
+    "title": "Noruega en 14 días",
+    "description": "De Bergen a Trondheim por los fiordos y las carreteras de montaña, y un vuelo a las islas Lofoten para terminar. La mejor época va de mediados de junio a principios de septiembre, con los puertos abiertos.",
+    "kind": "TEMPLATE",
+    "startDate": null,
+    "visibility": "PUBLIC",
+    "featured": true
+  },
+  "itinerary": {
+    "chapters": [
+      {
+        "title": "Los fiordos del oeste",
+        "subtitle": "De Bergen al Sognefjord",
+        "color": "#7CC6B8",
+        "stops": [
+          {
+            "id": "ab176107-ba2d-56f4-a127-5a1e90acc591",
+            "slug": "bergen",
+            "name": "Bergen",
+            "title": "Casas de madera junto al muelle",
+            "country": "NO",
+            "coords": [
+              5.3245,
+              60.3975
+            ],
+            "dayStart": 1,
+            "dayEnd": null,
+            "body": "Las fachadas de colores de Bryggen fueron el barrio de los mercaderes de la Liga Hanseática, que desde aquí movían el bacalao seco del norte. Lo que se ve se reconstruyó tras el incendio de 1702 con el mismo trazado medieval, y es Patrimonio Mundial desde 1979. Detrás de la primera fila quedan callejones de tablones torcidos, talleres y escaleras exteriores.\n\nEl funicular Fløibanen sube en unos minutos al monte Fløyen, a 320 metros, con la ciudad repartida entre siete montañas y el mar. Bajar a pie por el bosque es fácil y deja en el centro.\n\nLlueve a menudo, también en verano, así que el impermeable va en la mochila aunque amanezca despejado. No recojas el coche hasta la mañana siguiente: el casco antiguo se recorre andando y aparcar es caro y complicado.",
+            "arrivalMode": null,
+            "arrivalVia": [],
+            "photos": [
+              {
+                "src": "/media/058888e3-220f-5341-a267-f2e0a77085f6/large",
+                "caption": "Las casas de Bryggen al anochecer. Foto: Svein Magne Tunli, CC BY-SA 4.0",
+                "date": null,
+                "width": 2048,
+                "height": 1152,
+                "focus": null
+              },
+              {
+                "src": "/media/8ee4d9ce-3cff-51f5-b588-856604e71d26/large",
+                "caption": "El funicular Fløibanen sobre la ciudad. Foto: JoachimKohler-HB, CC BY-SA 4.0",
+                "date": null,
+                "width": 1920,
+                "height": 1280,
+                "focus": null
+              },
+              {
+                "src": "/media/afeb41bc-5dad-5fe7-a69f-da6b48f21474/large",
+                "caption": "Las fachadas de madera de Bryggen. Foto: Bene Riobó, CC BY-SA 4.0",
+                "date": null,
+                "width": 2048,
+                "height": 1365,
+                "focus": null
+              }
+            ]
+          },
+          {
+            "id": "07fd2fa4-9c94-5034-8a38-0449cfcb1bd2",
+            "slug": "voringsfossen",
+            "name": "Vøringsfossen",
+            "title": "Un puente sobre la cascada",
+            "country": "NO",
+            "coords": [
+              7.2495,
+              60.4262
+            ],
+            "dayStart": 2,
+            "dayEnd": null,
+            "body": "El agua de la meseta de Hardangervidda llega al borde y cae 182 metros al valle de Måbødalen. Desde 2020 un puente escalera de 99 peldaños cruza por encima del río, justo donde empieza el salto, y une los miradores de las dos orillas.\n\nEl viaje desde Bergen ya cuenta como visita. La carretera sigue el Hardangerfjord, famoso por sus manzanos, y pasa por el puente colgante de Hardanger, que en cada extremo entra directamente en un túnel con una rotonda iluminada de azul.\n\nEl puente de la cascada cierra en invierno, pero los demás miradores siguen accesibles. No te salgas de los senderos vallados, porque la roca mojada resbala y el cortado no avisa. Eidfjord, abajo en el fiordo, es buen sitio para dormir y ahorra kilómetros al día siguiente.",
+            "arrivalMode": "car",
+            "arrivalVia": [],
+            "photos": [
+              {
+                "src": "/media/fcfbdac6-a654-543b-a64a-7f0f439a33d2/large",
+                "caption": "El cañón de Måbødalen y la caída de Vøringsfossen. Foto: Kenny Louie, CC BY 2.0",
+                "date": null,
+                "width": 1920,
+                "height": 1547,
+                "focus": null
+              },
+              {
+                "src": "/media/a1c4b19e-5037-5e2e-96ac-d2318d9af502/large",
+                "caption": "Vøringsfossen desde Fossli. Foto: Srvban, Dominio público",
+                "date": null,
+                "width": 1920,
+                "height": 1440,
+                "focus": null
+              },
+              {
+                "src": "/media/f5f6923b-e6c4-5e0c-92b3-dd5270923277/large",
+                "caption": "El puente de Hardanger. Foto: kronja, CC0",
+                "date": null,
+                "width": 2048,
+                "height": 1152,
+                "focus": null
+              }
+            ]
+          },
+          {
+            "id": "e56209d7-65ee-5392-ba0f-acbce0cfb10a",
+            "slug": "stegastein",
+            "name": "Mirador de Stegastein",
+            "title": "Una rampa colgada a 650 metros",
+            "country": "NO",
+            "coords": [
+              7.2126,
+              60.9084
+            ],
+            "dayStart": 3,
+            "dayEnd": null,
+            "body": "Una pasarela de madera y acero sale de la ladera, avanza treinta metros en el vacío y se dobla hacia abajo. En la punta solo hay un cristal inclinado, y el Aurlandsfjord queda 650 metros más abajo. La diseñaron los arquitectos Todd Saunders y Tommie Wilhelmsen, y se abrió en 2006.\n\nSe llega desde Aurland por la antigua carretera de montaña hacia Lærdal, estrecha y con curvas de herradura. Los autobuses también suben, de modo que toca cruzarse con ellos: hazlo despacio y usa los apartaderos.\n\nEl aparcamiento es pequeño y en verano limita la estancia a media hora. A primera hora o al final de la tarde se está casi a solas. En junio y julio hay luz de sobra para dejarlo para después de cenar.",
+            "arrivalMode": "car",
+            "arrivalVia": [],
+            "photos": [
+              {
+                "src": "/media/bd8bc710-ca6b-5c3c-aaa9-47e378984ed7/large",
+                "caption": "El fiordo de Aurland. Foto: Markus Trienke, CC BY-SA 2.0",
+                "date": null,
+                "width": 2048,
+                "height": 1365,
+                "focus": null
+              },
+              {
+                "src": "/media/88d6555e-5ab6-5595-8d11-c20460a29771/large",
+                "caption": "La plataforma de Stegastein. Foto: Kenny Louie, CC BY 2.0",
+                "date": null,
+                "width": 1920,
+                "height": 1280,
+                "focus": null
+              },
+              {
+                "src": "/media/86c8fa0b-6422-50f8-a4e1-83dd7be5892d/large",
+                "caption": "Aurlandsvangen desde las alturas. Foto: Selmer van Alten, CC BY 2.0",
+                "date": null,
+                "width": 2048,
+                "height": 1371,
+                "focus": null
+              }
+            ]
+          },
+          {
+            "id": "c01dce62-7524-523f-b70b-7fbad765806c",
+            "slug": "naeroyfjord",
+            "name": "Nærøyfjord",
+            "title": "En barco por un fiordo estrecho",
+            "country": "NO",
+            "coords": [
+              6.8416,
+              60.8806
+            ],
+            "dayStart": 3,
+            "dayEnd": null,
+            "body": "El Nærøyfjord es un brazo del Sognefjord tan angosto que desde cubierta hay que levantar la cabeza para encontrar el cielo. Las paredes suben más de mil metros, con cascadas finas y alguna granja solitaria en la única repisa llana. Es Patrimonio Mundial, junto con el Geirangerfjord, desde 2005.\n\nLos barcos entre Flåm y Gudvangen tardan unas dos horas y en este fiordo navegan con baterías, casi en silencio. El primer tramo, por el Aurlandsfjord, es ancho y luminoso; lo mejor llega al girar hacia el sur.\n\nEl coche se queda en Flåm y se vuelve en el autobús lanzadera, que tarda unos veinte minutos por los túneles. Compra ida en barco y vuelta en autobús en la misma reserva. Aunque haga sol en el muelle, arriba sopla: ropa de abrigo y sitio en la proa.",
+            "arrivalMode": "boat",
+            "arrivalVia": [],
+            "photos": [
+              {
+                "src": "/media/4f7aac67-ece5-5816-b582-22a7adb022bb/large",
+                "caption": "El Nærøyfjord en calma. Foto: Karamell, CC BY-SA 3.0",
+                "date": null,
+                "width": 1920,
+                "height": 1440,
+                "focus": null
+              },
+              {
+                "src": "/media/2e7e6d3d-c11e-5c1a-9094-641707eb537f/large",
+                "caption": "Un barco en Gudvangen. Foto: G.Lanting, CC BY 3.0",
+                "date": null,
+                "width": 1920,
+                "height": 1440,
+                "focus": null
+              },
+              {
+                "src": "/media/88511dbd-889f-52a6-b50e-a402c7e49c06/large",
+                "caption": "La carretera de Bakka, a la orilla del fiordo. Foto: Ximonic (Simo Räsänen), CC BY-SA 4.0",
+                "date": null,
+                "width": 2048,
+                "height": 1379,
+                "focus": null
+              }
+            ]
+          },
+          {
+            "id": "5e15358b-e1c3-5d13-8f7e-453d6c74a324",
+            "slug": "borgund",
+            "name": "Iglesia de Borgund",
+            "title": "Madera del siglo XII",
+            "country": "NO",
+            "coords": [
+              7.8125,
+              61.0473
+            ],
+            "dayStart": 4,
+            "dayEnd": null,
+            "body": "Los tejados se apilan en seis alturas, cubiertos de tejas de madera, con cabezas de dragón en los remates. La iglesia de Borgund se levantó hacia 1180 y es una de las mejor conservadas de las 28 iglesias medievales de este tipo que siguen en pie en Noruega.\n\nPor dentro es pequeña y muy oscura. Cuando los ojos se acostumbran aparecen los postes que sostienen toda la estructura, los arcos en cruz y unas inscripciones rúnicas en las paredes. Del portal oeste merece atención la talla de animales entrelazados.\n\nAbre de mediados de abril a mediados de octubre, y la entrada incluye el centro de interpretación. Se llega desde Aurland por el túnel de Lærdal, de 24,5 kilómetros, el de carretera más largo del mundo. Al lado de la iglesia arranca un tramo del antiguo camino real, con curvas sostenidas por muros de piedra.",
+            "arrivalMode": "car",
+            "arrivalVia": [],
+            "photos": [
+              {
+                "src": "/media/8a2152cb-1d2a-5d8f-9e32-d638d9f0281f/large",
+                "caption": "La iglesia de madera de Borgund. Foto: zoetnet, CC BY 2.0",
+                "date": null,
+                "width": 1920,
+                "height": 1440,
+                "focus": null
+              },
+              {
+                "src": "/media/5e2bcbea-ec69-5e7c-88eb-ccac982e08de/large",
+                "caption": "La iglesia nueva y la medieval. Foto: W. Bulach, CC BY-SA 4.0",
+                "date": null,
+                "width": 1920,
+                "height": 1280,
+                "focus": null
+              },
+              {
+                "src": "/media/6625ff06-cba4-5d5d-bde4-77b2c11a1719/large",
+                "caption": "El herraje de la puerta. Foto: Bjørn Erik Pedersen, CC BY-SA 4.0",
+                "date": null,
+                "width": 2048,
+                "height": 1280,
+                "focus": null
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "title": "Carreteras de montaña",
+        "subtitle": "Del Sognefjellet al Atlántico",
+        "color": "#E6A15C",
+        "stops": [
+          {
+            "id": "7009b2c5-d940-5ea6-9f94-0c1688027d1b",
+            "slug": "sognefjellet",
+            "name": "Sognefjellet",
+            "title": "Nieve en julio a 1.400 metros",
+            "country": "NO",
+            "coords": [
+              7.9969,
+              61.565
+            ],
+            "dayStart": 4,
+            "dayEnd": null,
+            "body": "La carretera 55 deja el fiordo en Skjolden y en pocos kilómetros sube a un altiplano de lagos y neveros. Alcanza los 1.434 metros, el punto más alto al que llega una carretera principal en el norte de Europa, con las cumbres de Jotunheimen a un lado y el glaciar Fannaråkbreen al otro.\n\nEn los miradores hay obras de arquitectura discretas y mojones de piedra que marcaban el paso a los viajeros. A comienzos del verano la calzada va entre muros de nieve; en agosto quedan manchas blancas y el agua corre por todas partes.\n\nSuele abrir en mayo y cerrar entre octubre y noviembre. Antes de llegar se cruza el Sognefjord en el ferry de Fodnes a Mannheller, que sale con frecuencia y no necesita reserva. Lom, al otro lado del puerto, tiene otra iglesia medieval, una panadería muy conocida y sitio para dormir.",
+            "arrivalMode": "car",
+            "arrivalVia": [],
+            "photos": [
+              {
+                "src": "/media/9c07b43b-a7a1-56cc-8c38-46a96a42afbd/large",
+                "caption": "La carretera de Sognefjellet entre muros de nieve en junio. Foto: Ximonic (Simo Räsänen), CC BY-SA 3.0",
+                "date": null,
+                "width": 1920,
+                "height": 1272,
+                "focus": null
+              },
+              {
+                "src": "/media/f1c05758-ccfe-5c7c-bb51-ddf76f24e03c/large",
+                "caption": "Un lago de Sognefjellet con hielo. Foto: Arend Veenhuizen, CC BY 3.0",
+                "date": null,
+                "width": 2048,
+                "height": 1365,
+                "focus": null
+              },
+              {
+                "src": "/media/54b55ca6-7499-5bc0-af36-e4a0f114769a/large",
+                "caption": "Una cabaña junto a la carretera de montaña. Foto: Palickap, CC BY-SA 4.0",
+                "date": null,
+                "width": 2048,
+                "height": 1536,
+                "focus": null
+              }
+            ]
+          },
+          {
+            "id": "c9a948b3-0027-5e4f-86e3-7b518f8b7310",
+            "slug": "dalsnibba",
+            "name": "Dalsnibba",
+            "title": "Geiranger desde 1.500 metros",
+            "country": "NO",
+            "coords": [
+              7.2709,
+              62.0482
+            ],
+            "dayStart": 5,
+            "dayEnd": null,
+            "body": "El fiordo de Geiranger, que desde abajo parece enorme, se ve aquí como una mancha azul al fondo de un valle en zigzag. El mirador está a unos 1.500 metros, con una plataforma que sobresale del borde y montañas nevadas en todas direcciones.\n\nSe sube por Nibbevegen, una carretera de peaje que sale junto al lago Djupvatnet, a menudo con placas de hielo hasta entrado el verano. Son curvas cerradas pero anchas, y se conduce sin problema con cualquier coche.\n\nEstá abierta más o menos de mediados de mayo a octubre, según la nieve. Mira la cámara web antes de pagar: es frecuente que la cima esté dentro de una nube mientras en el pueblo hace sol. Arriba puede hacer cerca de cero grados en julio.",
+            "arrivalMode": "car",
+            "arrivalVia": [],
+            "photos": [
+              {
+                "src": "/media/8413b20c-408e-545d-9450-d36e181bd8a1/large",
+                "caption": "El valle de Geiranger desde Dalsnibba. Foto: Stefan Krause, Germany, CC BY-SA 3.0",
+                "date": null,
+                "width": 1920,
+                "height": 1280,
+                "focus": null
+              },
+              {
+                "src": "/media/57667aa5-d1fb-56c7-8c56-70088c974b27/large",
+                "caption": "La carretera 63 junto al lago Djupvatnet. Foto: Diego Delso, CC BY-SA 4.0",
+                "date": null,
+                "width": 2048,
+                "height": 1365,
+                "focus": null
+              },
+              {
+                "src": "/media/53aaf430-6aac-53be-879c-e2fbde1198ff/large",
+                "caption": "El lago Djupvatnet desde la subida a Dalsnibba. Foto: Ximonic (Simo Räsänen), CC BY 2.5",
+                "date": null,
+                "width": 1920,
+                "height": 1082,
+                "focus": null
+              }
+            ]
+          },
+          {
+            "id": "d4a21c85-43f8-5948-94a5-59ae1d5d3a8e",
+            "slug": "geiranger",
+            "name": "Geirangerfjord",
+            "title": "Siete hermanas y once curvas",
+            "country": "NO",
+            "coords": [
+              7.206,
+              62.101
+            ],
+            "dayStart": 5,
+            "dayEnd": null,
+            "body": "Quince kilómetros de agua verde entre paredes casi verticales, con cascadas que caen directas al fiordo. La más conocida se llama las Siete Hermanas; enfrente está el Pretendiente, y la leyenda cuenta que lleva siglos pidiéndoles matrimonio sin éxito.\n\nA media ladera se distinguen granjas abandonadas, algunas en repisas a las que solo se llega por sendero. Varias se visitan a pie desde el barco. El mirador de Flydalsjuvet da la vista clásica del pueblo, y la subida de las Águilas, once curvas hacia Eidsdal, ofrece la contraria.\n\nLos cruceros llenan el pueblo a mediodía. Si duermes aquí tienes el fiordo casi vacío al anochecer y a primera hora, que es cuando conviene salir en barco o en kayak. Las cascadas llevan más agua en junio que en septiembre.",
+            "arrivalMode": "car",
+            "arrivalVia": [],
+            "photos": [
+              {
+                "src": "/media/c094020e-b279-5d20-b9cf-56aea22d7a11/large",
+                "caption": "El fiordo de Geiranger desde Ørnesvingen. Foto: Ximonic (Simo Räsänen), CC BY-SA 3.0",
+                "date": null,
+                "width": 1920,
+                "height": 1263,
+                "focus": null
+              },
+              {
+                "src": "/media/4252f55a-e1c4-5fc7-8fac-dafbed209bd2/large",
+                "caption": "Las Siete Hermanas y el Pretendiente. Foto: Michael David Hill, CC BY 2.5",
+                "date": null,
+                "width": 1920,
+                "height": 1440,
+                "focus": null
+              },
+              {
+                "src": "/media/5fb962ef-bdbf-5d96-bb87-f0698a2b069a/large",
+                "caption": "La cascada de las Siete Hermanas. Foto: Virtual-Pano, CC BY-SA 4.0",
+                "date": null,
+                "width": 1365,
+                "height": 2048,
+                "focus": null
+              }
+            ]
+          },
+          {
+            "id": "ffa2ce14-c01f-5617-8f55-606fce245df9",
+            "slug": "trollstigen",
+            "name": "Trollstigen",
+            "title": "La escalera de los troles",
+            "country": "NO",
+            "coords": [
+              7.664,
+              62.453
+            ],
+            "dayStart": 6,
+            "dayEnd": null,
+            "body": "Once curvas de herradura bajan por una pared que parece impracticable, y a mitad de camino un puente de piedra cruza la cascada Stigfossen. La carretera se inauguró en 1936, después de ocho años de obra hecha en buena parte a mano.\n\nDesde el centro de visitantes, en lo alto, unas pasarelas llevan a varios balcones de acero y hormigón. El último cuelga sobre el vacío y deja ver el trazado entero, con el valle de Isterdalen al fondo. En el camino desde Geiranger se cruza además un fiordo en el ferry de Eidsdal a Linge.\n\nAbre por lo general de mayo a octubre o noviembre, pero cierra cuando hay riesgo de desprendimientos, a veces sin apenas aviso; en 2024 lo estuvo casi todo el verano. Consulta el estado en vegvesen.no la misma mañana. La alternativa rodea por Ålesund y la carretera E136.",
+            "arrivalMode": "car",
+            "arrivalVia": [],
+            "photos": [
+              {
+                "src": "/media/778ca448-718c-533e-8e3f-7a715c1a0607/large",
+                "caption": "Stigfossen y las curvas de Trollstigen. Foto: Ximonic (Simo Räsänen), CC BY-SA 4.0",
+                "date": null,
+                "width": 2048,
+                "height": 1470,
+                "focus": null
+              },
+              {
+                "src": "/media/4ff2818d-08da-564c-912d-7baec32cdcd2/large",
+                "caption": "La carretera de Trollstigen hacia Isterdalen. Foto: Edoderoo, CC BY-SA 4.0",
+                "date": null,
+                "width": 2048,
+                "height": 1536,
+                "focus": null
+              },
+              {
+                "src": "/media/44f0eb49-752f-5df3-84d1-a189ea2861a9/large",
+                "caption": "Stigfossen desde abajo. Foto: Per Mork, CC BY 2.0",
+                "date": null,
+                "width": 1367,
+                "height": 2048,
+                "focus": null
+              }
+            ]
+          },
+          {
+            "id": "cecec7e5-7eda-57fb-8955-4d5ec69a4cf1",
+            "slug": "andalsnes",
+            "name": "Åndalsnes",
+            "title": "Paredes y crestas de Romsdal",
+            "country": "NO",
+            "coords": [
+              7.687,
+              62.5673
+            ],
+            "dayStart": 6,
+            "dayEnd": null,
+            "body": "Åndalsnes es un pueblo pequeño con montañas desproporcionadas. En el valle del río Rauma, a pocos minutos en coche, está Trollveggen, la pared vertical más alta de Europa, con unos mil metros de caída y un tramo en el que la roca se inclina hacia fuera.\n\nRomsdalseggen es la gran caminata de la zona: diez kilómetros por una cresta, con 970 metros de subida y entre cinco y ocho horas de marcha. Un autobús deja en el inicio y se vuelve andando hasta el centro. Para menos esfuerzo está el mirador de Rampestreken, sobre el pueblo, o el teleférico a Nesaksla.\n\nLa temporada de la cresta va de junio a septiembre u octubre, y con viento o niebla no se debe hacer. Si te interesa, reserva aquí una noche más y quítasela a Ålesund. Con mal tiempo, el tren de Rauma recorre el valle hacia Dombås.",
+            "arrivalMode": "car",
+            "arrivalVia": [],
+            "photos": [
+              {
+                "src": "/media/cc677dce-ea5b-5f81-b1c5-2e88386f4921/large",
+                "caption": "El valle de Romsdal y la pared de Trollveggen. Foto: Ximonic (Simo Räsänen), CC BY-SA 3.0",
+                "date": null,
+                "width": 1920,
+                "height": 1262,
+                "focus": null
+              },
+              {
+                "src": "/media/279e9871-4dc1-5878-9286-ac7bbc30e889/large",
+                "caption": "El río Rauma en el valle de Romsdal, desde lo alto. Foto: Ximonic (Simo Räsänen), recortada por Erik den yngre, CC BY-SA 4.0",
+                "date": null,
+                "width": 2048,
+                "height": 996,
+                "focus": null
+              },
+              {
+                "src": "/media/92be3ffd-993f-5883-9635-00230ccda475/large",
+                "caption": "Trollveggen, la pared de los troles. Foto: per, CC BY 2.0",
+                "date": null,
+                "width": 1920,
+                "height": 1280,
+                "focus": null
+              }
+            ]
+          },
+          {
+            "id": "e8a3b663-4592-5f1d-b78e-71e5340c240c",
+            "slug": "alesund",
+            "name": "Ålesund",
+            "title": "Una ciudad entera de 1904",
+            "country": "NO",
+            "coords": [
+              6.1549,
+              62.4722
+            ],
+            "dayStart": 7,
+            "dayEnd": null,
+            "body": "En la noche del 23 de enero de 1904 ardieron unas 850 casas y diez mil personas se quedaron sin techo. La reconstrucción se hizo en apenas tres años y en el estilo de moda, el modernismo, así que el centro es un conjunto muy raro de torres, dragones y flores de piedra repartido entre canales.\n\nLa vista que sale en las postales es la del monte Aksla. Una escalera de 418 peldaños sube desde el parque municipal en unos veinte minutos, y desde arriba la ciudad aparece como una península de tejados metida en el mar.\n\nLo mejor es subir cerca del atardecer, que en junio llega después de las once de la noche. Abajo, el barrio del canal Brosundet se recorre en un par de horas, y el Centro del Art Nouveau, en una antigua farmacia, explica bien la reconstrucción.",
+            "arrivalMode": "car",
+            "arrivalVia": [],
+            "photos": [
+              {
+                "src": "/media/25de3c41-85b9-540e-b8f7-76b865fbaeb9/large",
+                "caption": "Ålesund desde el mirador de Fjellstua. Foto: Eplemoser, CC BY-SA 4.0",
+                "date": null,
+                "width": 1920,
+                "height": 1081,
+                "focus": null
+              },
+              {
+                "src": "/media/e9f18d78-4b87-5ad8-a395-458555954490/large",
+                "caption": "Las casas modernistas del canal. Foto: JøMa, CC BY-SA 4.0",
+                "date": null,
+                "width": 1920,
+                "height": 1440,
+                "focus": null
+              },
+              {
+                "src": "/media/b2c435ce-a04d-5864-b562-c7e886599a44/large",
+                "caption": "Los tejados de pizarra del centro. Foto: GuoJunjun, CC BY-SA 3.0 no",
+                "date": null,
+                "width": 1920,
+                "height": 1284,
+                "focus": null
+              }
+            ]
+          },
+          {
+            "id": "915b799d-047a-5ad3-abcb-adbba5e7fe32",
+            "slug": "carretera-atlantico",
+            "name": "Carretera del Atlántico",
+            "title": "Ocho puentes entre islotes",
+            "country": "NO",
+            "coords": [
+              7.3548,
+              63.0167
+            ],
+            "dayStart": 8,
+            "dayEnd": null,
+            "body": "La carretera salta de islote en islote durante algo más de ocho kilómetros, con ocho puentes y el océano abierto a un lado. El más famoso, Storseisundet, se curva y sube tanto que, según el ángulo, parece acabar en el aire. Durante la construcción pasaron por aquí doce huracanes; se abrió en 1989.\n\nSe cruza en diez minutos, así que la gracia está en parar. En Eldhusøya hay un aparcamiento y una pasarela que da la vuelta a la isla, con el puente de fondo. En calma se buscan focas y águilas marinas; con temporal, las olas pasan por encima de la barandilla.\n\nCamino de Molde se toma un ferry corto entre Furneset y Vestnes. No se puede parar en la calzada ni en los puentes: usa las áreas señalizadas. Kristiansund, unida por un túnel submarino, queda bien para pasar la noche.",
+            "arrivalMode": "car",
+            "arrivalVia": [],
+            "photos": [
+              {
+                "src": "/media/318c9644-e3a0-5d7d-8a98-7d0a61426c9c/large",
+                "caption": "La carretera del Atlántico entre islotes. Foto: CucombreLibre, CC BY 2.0",
+                "date": null,
+                "width": 2048,
+                "height": 1535,
+                "focus": null
+              },
+              {
+                "src": "/media/f8622f40-d41c-548d-9fa8-8c35cf82f0da/large",
+                "caption": "Uno de los puentes con pasarela para pescar. Foto: Fabio Liggeri, CC BY 2.0",
+                "date": null,
+                "width": 2048,
+                "height": 1365,
+                "focus": null
+              },
+              {
+                "src": "/media/3fb0e9e2-9349-5a80-bcbd-d05e035a4db9/large",
+                "caption": "El puente de Storseisundet. Foto: Andrei R, CC BY 3.0",
+                "date": null,
+                "width": 1920,
+                "height": 1280,
+                "focus": null
+              }
+            ]
+          },
+          {
+            "id": "512f3a7b-3422-52b9-b53d-d30520e8632f",
+            "slug": "trondheim",
+            "name": "Trondheim",
+            "title": "Almacenes de colores sobre el Nidelva",
+            "country": "NO",
+            "coords": [
+              10.3951,
+              63.4305
+            ],
+            "dayStart": 9,
+            "dayEnd": null,
+            "body": "Trondheim fue la capital de los reyes vikingos y sigue siendo el final de los caminos de peregrinación del país. La catedral de Nidaros, gótica y de piedra gris verdosa, se empezó hacia 1070 sobre la tumba de san Olav, y su fachada oeste es una pared llena de estatuas.\n\nA cinco minutos andando, el puente viejo cruza el río entre almacenes de madera apoyados en pilotes. Al otro lado está Bakklandet, el antiguo barrio obrero, con casas bajas, cafés y un curioso ascensor para bicicletas que empuja a los ciclistas cuesta arriba.\n\nEs una ciudad universitaria, llana y cómoda para descansar del coche, que se devuelve en el aeropuerto a la mañana siguiente. Para la foto de los almacenes ve pronto, con el río quieto, y colócate en el propio puente mirando hacia el norte.",
+            "arrivalMode": "car",
+            "arrivalVia": [],
+            "photos": [
+              {
+                "src": "/media/34af5f86-33d7-5d40-8bd8-b2ed4a869c41/large",
+                "caption": "Los almacenes de madera sobre el Nidelva. Foto: DXR, CC BY-SA 4.0",
+                "date": null,
+                "width": 2048,
+                "height": 1374,
+                "focus": null
+              },
+              {
+                "src": "/media/7c06265a-090a-5c30-8d25-7db6013e8213/large",
+                "caption": "El puente viejo, Gamle Bybro. Foto: DXR, CC BY-SA 4.0",
+                "date": null,
+                "width": 2048,
+                "height": 1463,
+                "focus": null
+              },
+              {
+                "src": "/media/00119501-aabc-5914-b063-8077aa5111ac/large",
+                "caption": "La fachada de la catedral de Nidaros. Foto: Aleksvet, CC BY-SA 4.0",
+                "date": null,
+                "width": 2048,
+                "height": 1536,
+                "focus": null
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "title": "Islas Lofoten",
+        "subtitle": "Pueblos de pescadores al norte del Círculo Polar",
+        "color": "#A99BE0",
+        "stops": [
+          {
+            "id": "42d83aa2-3441-5b75-9254-78e16d984f4a",
+            "slug": "svolvaer",
+            "name": "Svolvær",
+            "title": "La entrada a las Lofoten",
+            "country": "NO",
+            "coords": [
+              14.5689,
+              68.2342
+            ],
+            "dayStart": 10,
+            "dayEnd": null,
+            "body": "Se llega en avión de hélice con escala, normalmente en Bodø, y el aterrizaje ya enseña lo que viene: montañas afiladas que salen del mar y casas en las pocas franjas llanas. Svolvær es la población más grande del archipiélago y donde conviene recoger el segundo coche de alquiler.\n\nEncima del puerto se recorta la Svolværgeita, la cabra, un pináculo de 150 metros con dos cuernos entre los que saltan los escaladores. Quien no escala puede subir por las escaleras de piedra hacia Djevelporten, un bloque encajado entre dos paredes. Es un sendero empinado y con pasos expuestos.\n\nReserva coche y alojamiento con meses de antelación si vas en julio, porque la oferta es limitada. Entre finales de mayo y mediados de julio el sol no se pone: un antifaz ayuda más de lo que parece. Haz aquí la compra grande.",
+            "arrivalMode": "plane",
+            "arrivalVia": [],
+            "photos": [
+              {
+                "src": "/media/a05ceaf2-a2aa-5584-947d-5b4a7e7625c1/large",
+                "caption": "El puerto de Svolvær. Foto: Christoph Strässler, CC BY-SA 2.0",
+                "date": null,
+                "width": 2048,
+                "height": 1152,
+                "focus": null
+              },
+              {
+                "src": "/media/37e7f49a-fd1c-572d-a3fc-025992bf3914/large",
+                "caption": "Svolvær desde la cumbre de Svolværgeita. Foto: Tarjei Mo, CC BY-SA 4.0",
+                "date": null,
+                "width": 1920,
+                "height": 1080,
+                "focus": null
+              },
+              {
+                "src": "/media/a0fd8888-1d4b-5fc0-aa61-86cb2e918e1a/large",
+                "caption": "Secaderos de bacalao en Svolvær. Foto: 2Tales, CC BY-SA 2.0",
+                "date": null,
+                "width": 1920,
+                "height": 1440,
+                "focus": null
+              }
+            ]
+          },
+          {
+            "id": "926f1926-32e2-57c7-b4e2-abd9e9afbfe6",
+            "slug": "henningsvaer",
+            "name": "Henningsvær",
+            "title": "Un campo de fútbol en mitad del mar",
+            "country": "NO",
+            "coords": [
+              14.2018,
+              68.1535
+            ],
+            "dayStart": 10,
+            "dayEnd": 11,
+            "body": "El pueblo ocupa varios islotes unidos por puentes, con el puerto en medio y la pared del Vågakallen detrás. En la última isla está su campo de fútbol, rodeado de roca, mar y secaderos de bacalao, que se hizo famoso con las fotos de dron.\n\nFuera del partido, Henningsvær vive de la pesca, de la escalada y de unas cuantas galerías instaladas en antiguos almacenes. La carretera de acceso, pegada al agua, tiene playas de arena clara y paredes con escaladores.\n\nCon dos noches queda un día entero para una salida en kayak o para subir a Festvågtind, una caminata corta y muy empinada con vistas sobre los islotes. Aparca en la entrada del pueblo: las calles son estrechas y no hay sitio dentro. Si vuelas un dron, mira antes las zonas restringidas.",
+            "arrivalMode": "car",
+            "arrivalVia": [],
+            "photos": [
+              {
+                "src": "/media/d0be7ebf-f4a7-56ff-aa07-40c99217f522/large",
+                "caption": "Henningsvær y sus puentes desde el Festvågtind. Foto: M M, CC BY-SA 2.0",
+                "date": null,
+                "width": 2048,
+                "height": 1538,
+                "focus": null
+              },
+              {
+                "src": "/media/b9dd00da-2c03-5e77-b587-fdbefb68f5c8/large",
+                "caption": "El puerto de Henningsvær en verano. Foto: Sara Elise Sandnes Augland, CC BY-SA 4.0",
+                "date": null,
+                "width": 2048,
+                "height": 1334,
+                "focus": null
+              },
+              {
+                "src": "/media/95b5d959-eec1-55de-8972-4ae3d9c16be4/large",
+                "caption": "Los secaderos de pescado a la entrada del pueblo. Foto: Christoph Strässler, CC BY-SA 2.0",
+                "date": null,
+                "width": 2048,
+                "height": 1152,
+                "focus": null
+              }
+            ]
+          },
+          {
+            "id": "15883cf0-ea5f-5104-bdc2-2798ed22fd77",
+            "slug": "haukland",
+            "name": "Playa de Haukland",
+            "title": "Arena blanca y agua a doce grados",
+            "country": "NO",
+            "coords": [
+              13.5276,
+              68.1993
+            ],
+            "dayStart": 12,
+            "dayEnd": null,
+            "body": "El agua es turquesa y la arena blanca, y solo la temperatura recuerda que esto está por encima del Círculo Polar. Haukland queda en una bahía resguardada de Vestvågøya, con montañas verdes que bajan hasta la playa.\n\nUn camino costero de unos cuatro kilómetros la une con Uttakleiv, más abierta y con grandes cantos redondos. Es casi llano y mira al norte, así que en junio sirve para ver el sol de medianoche sobre el mar. Quien quiera altura puede subir al Mannen, de 400 metros, por un sendero que sale al lado.\n\nEl aparcamiento es de pago y se llena por la tarde en verano. De camino desde Henningsvær, en Borg, el museo vikingo Lofotr reconstruye la casa de un jefe de 83 metros de largo, y es un buen refugio si llueve.",
+            "arrivalMode": "car",
+            "arrivalVia": [],
+            "photos": [
+              {
+                "src": "/media/6ebd98e3-9ed1-5ef7-a4a4-f37e9d633b90/large",
+                "caption": "La playa de Haukland desde lo alto. Foto: Paal Svendsen, CC BY-SA 3.0",
+                "date": null,
+                "width": 2048,
+                "height": 1360,
+                "focus": null
+              },
+              {
+                "src": "/media/0a38a4a1-7fde-559c-a8b1-0dc26ff12514/large",
+                "caption": "La arena blanca de Haukland. Foto: Sberla_, CC BY 2.0",
+                "date": null,
+                "width": 1920,
+                "height": 1440,
+                "focus": null
+              },
+              {
+                "src": "/media/01750b36-a718-5f02-96a8-133436137ee8/large",
+                "caption": "La bahía de Vik, junto a Haukland. Foto: Patrice78500, CC BY-SA 4.0",
+                "date": null,
+                "width": 2048,
+                "height": 1536,
+                "focus": null
+              }
+            ]
+          },
+          {
+            "id": "f377770e-c8d8-5f7c-b563-0c1529922191",
+            "slug": "nusfjord",
+            "name": "Nusfjord",
+            "title": "Cabañas rojas alrededor del puerto",
+            "country": "NO",
+            "coords": [
+              13.349,
+              68.0349
+            ],
+            "dayStart": 12,
+            "dayEnd": null,
+            "body": "Nusfjord cabe en una mirada: un puerto diminuto encajado en la roca y, alrededor, unas cincuenta cabañas rojas y ocres sobre pilotes. Eran los rorbuer, donde dormían los pescadores que venían en invierno a por el bacalao. Hoy la mayoría son alojamiento.\n\nEn 1975 se eligió como uno de los tres lugares piloto para conservar la arquitectura tradicional noruega. Quedan la tienda antigua, la herrería y el edificio donde se hervía el aceite de hígado de bacalao. Las gaviotas tridáctilas anidan en las fachadas y no guardan silencio.\n\nEn temporada se paga una entrada para acceder al pueblo si no te alojas en él. La carretera de desvío desde la E10, de seis kilómetros, va entre lagos y paredes de roca. A última hora, cuando se van los autobuses, se escucha el agua bajo las tablas.",
+            "arrivalMode": "car",
+            "arrivalVia": [],
+            "photos": [
+              {
+                "src": "/media/57039ad7-3da2-5171-a9cd-4aee02f5facb/large",
+                "caption": "El puerto de Nusfjord. Foto: m.prinke, CC BY-SA 2.0",
+                "date": null,
+                "width": 1920,
+                "height": 1231,
+                "focus": null
+              },
+              {
+                "src": "/media/4467887a-ea2c-5bc6-9885-44a150917518/large",
+                "caption": "Nusfjord y la entrada del fiordo. Foto: Markus Trienke, CC BY-SA 2.0",
+                "date": null,
+                "width": 2048,
+                "height": 1152,
+                "focus": null
+              },
+              {
+                "src": "/media/925cdd1d-d334-5b00-ae52-39061debaa3e/large",
+                "caption": "Bacalao secándose en el muelle. Foto: Chmee2, CC BY-SA 3.0",
+                "date": null,
+                "width": 1920,
+                "height": 1440,
+                "focus": null
+              }
+            ]
+          },
+          {
+            "id": "70d6c2f1-33b6-59e8-8241-0d11f305592b",
+            "slug": "reine",
+            "name": "Reine",
+            "title": "Picos sobre el Reinefjord",
+            "country": "NO",
+            "coords": [
+              13.089,
+              67.9324
+            ],
+            "dayStart": 13,
+            "dayEnd": null,
+            "body": "La E10 va saltando por puentes entre Hamnøy, Sakrisøy y Reine, tres pueblos en islotes con montañas de granito cayendo a plomo sobre el fiordo. La foto de las cabañas rojas de Hamnøy se hace desde el puente, donde hay acera para peatones.\n\nEl mirador más buscado es Reinebringen, a unos 450 metros, al que se sube por una escalera de piedra interminable colocada por sherpas nepalíes. En los últimos años se ha cerrado a ratos por caída de rocas, así que pregunta en la oficina de turismo si está abierto. No es buena idea con la piedra mojada.\n\nOtra opción es tomar el barco de línea que cruza el Reinefjord hasta Vindstad y caminar a la playa de Bunes. En Reine se aparca mal: usa los estacionamientos señalizados y nunca el arcén de la E10. Dormir dos noches en la zona quita prisa si entra la niebla.",
+            "arrivalMode": "car",
+            "arrivalVia": [],
+            "photos": [
+              {
+                "src": "/media/2be5bf7a-d355-5fb2-b72d-7e6ae030c08c/large",
+                "caption": "Las cabañas amarillas de Sakrisøy en una noche de junio. Foto: Ximonic (Simo Räsänen), CC BY-SA 4.0",
+                "date": null,
+                "width": 2048,
+                "height": 1365,
+                "focus": null
+              },
+              {
+                "src": "/media/31c9c6c3-7bb3-5150-91bd-190a1e6833a1/large",
+                "caption": "Las cabañas rojas de Hamnøy. Foto: Wikibphil, CC BY-SA 4.0",
+                "date": null,
+                "width": 2048,
+                "height": 996,
+                "focus": null
+              },
+              {
+                "src": "/media/63d822d2-6723-5142-9a0e-078b87c7ef19/large",
+                "caption": "Reine y el Reinefjord. Foto: Grant, CC BY-SA 2.0",
+                "date": null,
+                "width": 1920,
+                "height": 1440,
+                "focus": null
+              },
+              {
+                "src": "/media/d84b6c4b-ef90-5d71-afc5-61ada82b8462/large",
+                "caption": "Los islotes de Reine desde el Reinebringen. Foto: Lukas Beck, CC BY 4.0",
+                "date": null,
+                "width": 2048,
+                "height": 1366,
+                "focus": null
+              }
+            ]
+          },
+          {
+            "id": "f3565676-d111-5f60-9d63-b9bdf30da508",
+            "slug": "a-i-lofoten",
+            "name": "Å",
+            "title": "El pueblo de una sola letra",
+            "country": "NO",
+            "coords": [
+              12.978,
+              67.8795
+            ],
+            "dayStart": 14,
+            "dayEnd": null,
+            "body": "La carretera E10 se acaba en Å, cuyo nombre significa arroyo. Es un antiguo pueblo pesquero conservado casi entero, con el embarcadero, la panadería y las casas de los pescadores convertidos en museo.\n\nEn los secaderos de madera se cuelga el bacalao sin sal al final del invierno y se deja al viento durante meses. De ahí sale el stockfish que se exporta sobre todo a Italia desde la Edad Media. En verano los armazones están vacíos, pero el olor sigue.\n\nSe aparca antes del túnel y se entra andando. Un sendero corto pasa junto a los acantilados del extremo sur, con vistas a Mosken y Værøy. Para volver al continente, el ferry de Moskenes a Bodø sale a cinco kilómetros y ahorra desandar las islas; con coche conviene reservarlo.",
+            "arrivalMode": "car",
+            "arrivalVia": [],
+            "photos": [
+              {
+                "src": "/media/1bbff8f9-2d6b-54f9-8e92-436c0759061c/large",
+                "caption": "Las cabañas de pescadores de Å. Foto: Tournasol7, CC BY-SA 4.0",
+                "date": null,
+                "width": 2048,
+                "height": 1489,
+                "focus": null
+              },
+              {
+                "src": "/media/9684f9cf-1a86-5a6b-b9a5-0e6047ccaf37/large",
+                "caption": "El muelle de Å. Foto: Kateryna Baiduzha, CC BY-SA 4.0",
+                "date": null,
+                "width": 2048,
+                "height": 1357,
+                "focus": null
+              },
+              {
+                "src": "/media/c5139748-567f-54cc-ae44-3dd842fce928/large",
+                "caption": "Å y el lago Ågvatnet desde la montaña. Foto: Petr Šmerkl, Wikipedia, CC BY-SA 3.0",
+                "date": null,
+                "width": 1920,
+                "height": 1277,
+                "focus": null
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "geometries": [
+    {"stopId":"07fd2fa4-9c94-5034-8a38-0449cfcb1bd2","source":"OSRM","coordinates":[[5.3245,60.3975],[5.32397,60.39661],[5.31966,60.39867],[5.31782,60.39892],[5.31518,60.40113],[5.32042,60.40213],[5.32136,60.40305],[5.32095,60.40436],[5.32365,60.40559],[5.32216,60.40736],[5.32324,60.4116],[5.32104,60.41549],[5.3187,60.41709],[5.31377,60.41795],[5.31185,60.4188],[5.30539,60.4232],[5.30402,60.42633],[5.31422,60.43423],[5.32263,60.43703],[5.32562,60.44],[5.32656,60.44435],[5.32394,60.45153],[5.3195,60.45696],[5.31924,60.45961],[5.32463,60.46433],[5.32709,60.46914],[5.33425,60.47571],[5.33886,60.47749],[5.34244,60.47762],[5.35184,60.4765],[5.35778,60.47402],[5.36484,60.47197],[5.37456,60.46703],[5.38366,60.46042],[5.38689,60.45918],[5.39284,60.45883],[5.4062,60.46031],[5.42744,60.45984],[5.43107,60.45905],[5.43545,60.45682],[5.44157,60.45545],[5.44347,60.45404],[5.45065,60.44294],[5.45247,60.43152],[5.45569,60.42627],[5.46441,60.41687],[5.46787,60.41772],[5.47373,60.41716],[5.47682,60.4174],[5.50188,60.42374],[5.51338,60.42261],[5.52338,60.4199],[5.53747,60.42208],[5.55673,60.42216],[5.56128,60.42288],[5.56888,60.42512],[5.57392,60.42732],[5.58201,60.42829],[5.58631,60.42804],[5.59782,60.42591],[5.60762,60.42665],[5.62191,60.42663],[5.62377,60.42601],[5.62589,60.42417],[5.63188,60.42377],[5.6355,60.42488],[5.63752,60.42732],[5.6373,60.4319],[5.6344,60.43883],[5.63644,60.44283],[5.6752,60.45606],[5.67971,60.45643],[5.6892,60.45323],[5.69601,60.4524],[5.70503,60.45275],[5.70996,60.45407],[5.71619,60.45373],[5.72119,60.45272],[5.73501,60.45624],[5.73786,60.45773],[5.74543,60.46429],[5.74707,60.46666],[5.74754,60.46951],[5.74436,60.47687],[5.74483,60.48074],[5.73447,60.48681],[5.73402,60.48957],[5.73487,60.49171],[5.7327,60.49542],[5.73203,60.50031],[5.72835,60.5028],[5.72504,60.50894],[5.72668,60.51281],[5.72696,60.51732],[5.72531,60.52211],[5.72577,60.52428],[5.7241,60.53278],[5.72066,60.53799],[5.72275,60.5428],[5.7266,60.54425],[5.73417,60.54886],[5.74996,60.55698],[5.75552,60.55906],[5.76003,60.56188],[5.76488,60.56578],[5.77263,60.57395],[5.77431,60.5777],[5.77632,60.57924],[5.79491,60.58279],[5.80621,60.58409],[5.81688,60.58737],[5.81822,60.5892],[5.81699,60.59316],[5.82459,60.60044],[5.82853,60.60594],[5.8286,60.60877],[5.83261,60.61203],[5.83556,60.6127],[5.84235,60.61285],[5.84742,60.61368],[5.86432,60.62005],[5.87104,60.62158],[5.8773,60.62194],[5.88125,60.62492],[5.89223,60.62702],[5.8948,60.62718],[5.89921,60.62638],[5.90815,60.62747],[5.91519,60.62703],[5.91718,60.62788],[5.91994,60.6304],[5.92986,60.63404],[5.93651,60.63448],[5.95179,60.6377],[5.9606,60.63757],[5.96485,60.63644],[5.9677,60.63661],[5.97246,60.63877],[5.97453,60.64356],[5.97737,60.64529],[5.99029,60.64441],[5.99505,60.64591],[6.01063,60.64719],[6.01424,60.64651],[6.01751,60.64377],[6.02173,60.6432],[6.02661,60.64141],[6.02903,60.64131],[6.03477,60.64241],[6.0399,60.6412],[6.0485,60.64039],[6.05159,60.64115],[6.05633,60.64471],[6.06797,60.6473],[6.07784,60.64622],[6.08797,60.64608],[6.0999,60.6464],[6.10774,60.64788],[6.11723,60.64678],[6.12501,60.6476],[6.13453,60.64616],[6.13961,60.64731],[6.14592,60.64722],[6.15979,60.64226],[6.16221,60.64039],[6.17212,60.63757],[6.18039,60.63864],[6.18494,60.63776],[6.19136,60.63739],[6.19496,60.63873],[6.19695,60.63886],[6.20547,60.63757],[6.20964,60.63404],[6.21967,60.63289],[6.22709,60.63376],[6.23569,60.63675],[6.23939,60.63682],[6.24513,60.63554],[6.24883,60.63251],[6.25053,60.63194],[6.26158,60.63255],[6.27494,60.63118],[6.28003,60.63121],[6.29139,60.6292],[6.2962,60.6272],[6.31537,60.62664],[6.33834,60.61906],[6.346,60.61565],[6.35509,60.61338],[6.36272,60.61477],[6.37227,60.61791],[6.38306,60.62254],[6.40073,60.62706],[6.40276,60.6298],[6.40573,60.63172],[6.42579,60.64061],[6.43216,60.64209],[6.43612,60.6418],[6.4363,60.63967],[6.43791,60.63794],[6.44013,60.63606],[6.44305,60.63514],[6.44623,60.6351],[6.44986,60.63591],[6.4521,60.63549],[6.45554,60.63627],[6.46195,60.63626],[6.486,60.63036],[6.50366,60.62766],[6.51364,60.62865],[6.52564,60.62852],[6.52876,60.62698],[6.52975,60.62469],[6.53373,60.62019],[6.53656,60.61258],[6.5424,60.60575],[6.5522,60.59972],[6.55958,60.59793],[6.56959,60.59429],[6.58096,60.59325],[6.5908,60.59377],[6.5972,60.59257],[6.60478,60.58812],[6.61639,60.58411],[6.64783,60.57695],[6.67952,60.57074],[6.68529,60.5707],[6.69395,60.57286],[6.71102,60.57494],[6.71591,60.5748],[6.7199,60.57361],[6.72262,60.57114],[6.72292,60.56572],[6.72647,60.56289],[6.728,60.55927],[6.73181,60.55611],[6.73035,60.55521],[6.73056,60.55369],[6.7267,60.54756],[6.72163,60.54314],[6.7211,60.54128],[6.72498,60.53999],[6.73275,60.53594],[6.73616,60.53236],[6.74516,60.53135],[6.75542,60.52681],[6.76408,60.52199],[6.79008,60.50523],[6.80404,60.4982],[6.82337,60.49016],[6.82154,60.48744],[6.8221,60.48532],[6.83744,60.47266],[6.83869,60.4708],[6.83829,60.46915],[6.83622,60.46751],[6.82868,60.46596],[6.82887,60.46819],[6.83213,60.46962],[6.8444,60.46925],[6.86152,60.47031],[6.86881,60.46943],[6.87227,60.46799],[6.87793,60.46862],[6.88602,60.46752],[6.89344,60.46782],[6.89826,60.46945],[6.90658,60.47042],[6.91096,60.47146],[6.9314,60.47124],[6.94322,60.47172],[6.94655,60.4723],[6.97479,60.48148],[6.97972,60.48179],[6.98436,60.48133],[6.99489,60.48256],[7.01671,60.48004],[7.02589,60.47834],[7.03109,60.47632],[7.04286,60.47318],[7.04917,60.46822],[7.0536,60.46669],[7.05891,60.46348],[7.06911,60.46653],[7.07394,60.46408],[7.07715,60.46332],[7.08167,60.45856],[7.08385,60.45744],[7.09241,60.45678],[7.09214,60.45272],[7.09982,60.44702],[7.10482,60.44511],[7.10657,60.44382],[7.10685,60.44261],[7.10396,60.4389],[7.10328,60.43642],[7.10887,60.42626],[7.11301,60.42498],[7.1269,60.42372],[7.13399,60.42359],[7.13791,60.42294],[7.14098,60.42179],[7.1437,60.41816],[7.15094,60.41609],[7.16614,60.41745],[7.17197,60.41869],[7.17741,60.42108],[7.18122,60.42188],[7.18713,60.42167],[7.19188,60.41882],[7.1936,60.41699],[7.19687,60.4184],[7.20525,60.418],[7.21176,60.42059],[7.21108,60.42143],[7.20648,60.42197],[7.20632,60.4227],[7.2075,60.42312],[7.21123,60.42131],[7.21725,60.42145],[7.22241,60.41962],[7.2252,60.41947],[7.22857,60.42043],[7.22991,60.4237],[7.23443,60.42587],[7.23615,60.42565],[7.23632,60.42357],[7.23807,60.42296],[7.24007,60.4236],[7.23955,60.42475],[7.23778,60.425],[7.23487,60.42437],[7.23496,60.42393],[7.23997,60.42428],[7.24137,60.42587],[7.2436,60.42674],[7.2495,60.4262]]},
+    {"stopId":"e56209d7-65ee-5392-ba0f-acbce0cfb10a","source":"OSRM","coordinates":[[7.2495,60.4262],[7.2436,60.42674],[7.24137,60.42587],[7.23997,60.42428],[7.23496,60.42393],[7.23487,60.42437],[7.23778,60.425],[7.23955,60.42475],[7.24007,60.4236],[7.23807,60.42296],[7.23632,60.42357],[7.23615,60.42565],[7.23443,60.42587],[7.22991,60.4237],[7.22857,60.42043],[7.2252,60.41947],[7.22241,60.41962],[7.21725,60.42145],[7.21123,60.42131],[7.2075,60.42312],[7.20632,60.4227],[7.20648,60.42197],[7.21108,60.42143],[7.21176,60.42059],[7.20525,60.418],[7.19687,60.4184],[7.1936,60.41699],[7.19188,60.41882],[7.18713,60.42167],[7.18122,60.42188],[7.17741,60.42108],[7.17197,60.41869],[7.16614,60.41745],[7.15094,60.41609],[7.1437,60.41816],[7.14098,60.42179],[7.13791,60.42294],[7.13315,60.42373],[7.12715,60.42371],[7.11301,60.42498],[7.10887,60.42626],[7.10328,60.43642],[7.10396,60.4389],[7.10685,60.44261],[7.10657,60.44382],[7.10482,60.44511],[7.09982,60.44702],[7.09214,60.45272],[7.09241,60.45678],[7.08385,60.45744],[7.08167,60.45856],[7.07715,60.46332],[7.07394,60.46408],[7.06907,60.46661],[7.05891,60.46348],[7.0536,60.46669],[7.04917,60.46822],[7.04286,60.47318],[7.03109,60.47632],[7.02589,60.47834],[7.01671,60.48004],[6.99489,60.48256],[6.98436,60.48133],[6.97972,60.48179],[6.97479,60.48148],[6.94655,60.4723],[6.94322,60.47172],[6.9314,60.47124],[6.91096,60.47146],[6.90658,60.47042],[6.89826,60.46945],[6.89344,60.46782],[6.88602,60.46752],[6.87793,60.46862],[6.87227,60.46799],[6.86881,60.46943],[6.86152,60.47031],[6.8444,60.46925],[6.83213,60.46962],[6.82887,60.46819],[6.82849,60.4657],[6.83622,60.46751],[6.83829,60.46915],[6.83869,60.4708],[6.83744,60.47266],[6.82198,60.48547],[6.82172,60.48792],[6.82413,60.49],[6.80915,60.49591],[6.79008,60.50523],[6.76408,60.52199],[6.75439,60.52732],[6.74516,60.53135],[6.73616,60.53236],[6.73275,60.53594],[6.72498,60.53999],[6.7211,60.54128],[6.72163,60.54314],[6.7267,60.54756],[6.73056,60.55369],[6.73035,60.55521],[6.73181,60.55611],[6.728,60.55927],[6.72647,60.56289],[6.72312,60.56546],[6.72262,60.57114],[6.71924,60.57391],[6.71501,60.57491],[6.71102,60.57494],[6.69312,60.57276],[6.68529,60.5707],[6.67952,60.57074],[6.64783,60.57695],[6.61639,60.58411],[6.60478,60.58812],[6.5972,60.59257],[6.5908,60.59377],[6.58096,60.59325],[6.56959,60.59429],[6.55958,60.59793],[6.5522,60.59972],[6.5424,60.60575],[6.53656,60.61258],[6.53209,60.62265],[6.52698,60.62823],[6.52384,60.6288],[6.51364,60.62865],[6.50366,60.62766],[6.48532,60.63051],[6.46282,60.63623],[6.45554,60.63627],[6.45214,60.63559],[6.44963,60.63589],[6.44623,60.6351],[6.44305,60.63514],[6.44011,60.63618],[6.43726,60.63859],[6.43569,60.64255],[6.43529,60.6484],[6.43646,60.65197],[6.43531,60.65658],[6.43667,60.66234],[6.44473,60.66737],[6.44948,60.66937],[6.45329,60.67331],[6.45219,60.67497],[6.45291,60.67625],[6.46119,60.68323],[6.46201,60.68687],[6.47342,60.69553],[6.47435,60.69796],[6.48032,60.70535],[6.48546,60.70918],[6.4864,60.71573],[6.49184,60.72287],[6.49006,60.7266],[6.49081,60.73378],[6.48936,60.73662],[6.49003,60.74253],[6.49439,60.74607],[6.50002,60.74904],[6.50083,60.75033],[6.50017,60.75394],[6.49598,60.75729],[6.49087,60.7598],[6.49322,60.7663],[6.48875,60.76949],[6.48525,60.77453],[6.48432,60.77754],[6.48882,60.7836],[6.49833,60.78462],[6.50152,60.78799],[6.50735,60.79151],[6.51316,60.79241],[6.51713,60.79225],[6.52147,60.79282],[6.53388,60.79208],[6.54169,60.79267],[6.54773,60.79042],[6.55321,60.78445],[6.55616,60.78272],[6.56052,60.78244],[6.56265,60.78114],[6.56483,60.78068],[6.57052,60.78094],[6.57571,60.78233],[6.58118,60.78211],[6.58654,60.78446],[6.594,60.78577],[6.6086,60.79228],[6.61048,60.79262],[6.61424,60.79203],[6.62144,60.79321],[6.63197,60.79725],[6.63435,60.79746],[6.63914,60.79929],[6.64048,60.80104],[6.64427,60.80325],[6.65266,60.80399],[6.66616,60.80756],[6.67351,60.80844],[6.68623,60.81416],[6.68928,60.81839],[6.68777,60.82536],[6.68585,60.82747],[6.67965,60.82933],[6.67823,60.83112],[6.67931,60.83261],[6.68351,60.83456],[6.68487,60.83788],[6.68458,60.84047],[6.68656,60.84193],[6.69077,60.84221],[6.6956,60.84007],[6.69808,60.83982],[6.70252,60.84143],[6.71057,60.84277],[6.71699,60.84452],[6.72554,60.84425],[6.73205,60.84555],[6.74694,60.85083],[6.75837,60.85621],[6.7626,60.85743],[6.77819,60.85632],[6.80584,60.8605],[6.81909,60.864],[6.8218,60.8673],[6.82671,60.86946],[6.83392,60.87584],[6.83881,60.87774],[6.84949,60.8802],[6.87477,60.88114],[6.91925,60.88463],[6.97273,60.88712],[7.02356,60.8912],[7.05147,60.89212],[7.0554,60.89357],[7.05851,60.89911],[7.06067,60.89997],[7.06357,60.90011],[7.06877,60.89828],[7.09364,60.88585],[7.10433,60.8793],[7.11142,60.87297],[7.11484,60.86806],[7.11322,60.86621],[7.10581,60.86341],[7.10483,60.86209],[7.1052,60.86088],[7.1074,60.8596],[7.11423,60.858],[7.12046,60.85811],[7.12448,60.85966],[7.12872,60.86394],[7.13853,60.86559],[7.14179,60.86709],[7.14468,60.87564],[7.15099,60.87789],[7.15498,60.88177],[7.155,60.88527],[7.15652,60.88739],[7.1566,60.89015],[7.1641,60.89395],[7.16948,60.89911],[7.17168,60.9],[7.17339,60.90271],[7.17527,60.90271],[7.17831,60.90364],[7.18146,60.90301],[7.18658,60.9043],[7.18716,60.90627],[7.1912,60.90956],[7.19128,60.91179],[7.19462,60.91251],[7.19646,60.91554],[7.19848,60.91633],[7.19918,60.91818],[7.20376,60.92119],[7.20437,60.92329],[7.20523,60.91877],[7.20278,60.91595],[7.2073,60.9178],[7.20909,60.92087],[7.20888,60.9183],[7.21195,60.92234],[7.21059,60.92349],[7.21128,60.92564],[7.21383,60.92249],[7.21299,60.91805],[7.21036,60.9141],[7.21618,60.9181],[7.21204,60.91291],[7.21145,60.91089],[7.21291,60.90931],[7.2126,60.9084]]},
+    {"stopId":"5e15358b-e1c3-5d13-8f7e-453d6c74a324","source":"OSRM","coordinates":[[6.8416,60.8806],[6.84123,60.88121],[6.83805,60.87751],[6.85086,60.88032],[6.87055,60.8809],[6.91925,60.88463],[6.97273,60.88712],[7.02356,60.8912],[7.05147,60.89212],[7.0554,60.89357],[7.05851,60.89911],[7.06067,60.89997],[7.06357,60.90011],[7.06877,60.89828],[7.09364,60.88585],[7.10433,60.8793],[7.11142,60.87297],[7.11484,60.86806],[7.11322,60.86621],[7.10581,60.86341],[7.10483,60.86209],[7.1052,60.86088],[7.1074,60.8596],[7.11423,60.858],[7.12046,60.85811],[7.12448,60.85966],[7.12872,60.86394],[7.13853,60.86559],[7.14192,60.86719],[7.14468,60.87564],[7.15099,60.87789],[7.15498,60.88177],[7.1565,60.89003],[7.16397,60.89386],[7.17044,60.89935],[7.17301,60.90002],[7.17959,60.90004],[7.1862,60.90109],[7.20089,60.89961],[7.21037,60.89794],[7.21452,60.89887],[7.23672,60.90975],[7.2842,60.9298],[7.33778,60.95638],[7.38801,60.97662],[7.40587,60.98468],[7.42047,60.99223],[7.44311,61.00619],[7.46401,61.02264],[7.47223,61.03057],[7.48177,61.04148],[7.49449,61.06082],[7.49923,61.06339],[7.5059,61.06456],[7.51398,61.06141],[7.51797,61.0581],[7.52937,61.05452],[7.5339,61.05351],[7.5375,61.05352],[7.5415,61.05223],[7.54904,61.05288],[7.55335,61.05384],[7.55942,61.05324],[7.56898,61.05352],[7.57938,61.05206],[7.58905,61.05005],[7.59266,61.04981],[7.60346,61.04726],[7.60784,61.04761],[7.61504,61.04642],[7.62375,61.04609],[7.63033,61.04749],[7.63935,61.05239],[7.64551,61.05461],[7.65824,61.05807],[7.6609,61.05835],[7.67058,61.05731],[7.68061,61.05551],[7.68398,61.05433],[7.68752,61.05199],[7.69039,61.05127],[7.6951,61.0511],[7.70191,61.05245],[7.70822,61.05168],[7.71557,61.05161],[7.72609,61.05258],[7.74716,61.05081],[7.75068,61.04984],[7.75543,61.04757],[7.76045,61.04709],[7.76406,61.04787],[7.77073,61.05046],[7.77957,61.05258],[7.81121,61.05824],[7.81504,61.05971],[7.81829,61.06198],[7.81552,61.06061],[7.81227,61.05288],[7.8125,61.0473]]},
+    {"stopId":"7009b2c5-d940-5ea6-9f94-0c1688027d1b","source":"OSRM","coordinates":[[7.8125,61.0473],[7.8135,61.04888],[7.81215,61.05239],[7.8158,61.06095],[7.81851,61.06184],[7.8206,61.06549],[7.82845,61.07156],[7.83383,61.07349],[7.83732,61.07645],[7.84392,61.07886],[7.84773,61.07953],[7.85081,61.07945],[7.876,61.07568],[7.89557,61.0739],[7.91143,61.06934],[7.91567,61.06879],[7.92038,61.06883],[7.92882,61.07039],[7.93512,61.07281],[7.93923,61.07365],[7.94743,61.07408],[7.9541,61.07361],[7.95755,61.07417],[7.96378,61.07421],[7.96867,61.07612],[7.98407,61.09265],[7.99075,61.0979],[7.99916,61.10057],[8.02008,61.10275],[8.02475,61.10474],[8.03091,61.10634],[8.03396,61.1109],[8.03384,61.11216],[8.02194,61.12143],[8.01537,61.12404],[8.0148,61.12548],[8.01658,61.1306],[8.00855,61.13583],[8.00648,61.13923],[8.00978,61.1479],[8.02185,61.15735],[8.02197,61.15971],[8.01951,61.16286],[8.02165,61.16497],[8.03551,61.16638],[8.05301,61.16962],[8.05544,61.17074],[8.05838,61.17431],[8.06071,61.17579],[8.07335,61.1791],[8.08512,61.17905],[8.09797,61.18032],[8.11698,61.17909],[8.13468,61.17872],[8.13836,61.17905],[8.17888,61.1916],[8.22182,61.20325],[8.2274,61.20404],[8.23749,61.20366],[8.23462,61.20334],[8.23409,61.20161],[8.23149,61.20347],[8.22867,61.20755],[8.22984,61.20825],[8.23351,61.20837],[8.23722,61.21054],[8.23503,61.2133],[8.23528,61.21806],[8.23657,61.21977],[8.23455,61.22176],[8.23752,61.22729],[8.23421,61.23103],[8.22466,61.23367],[8.21912,61.23596],[8.2151,61.23918],[8.21436,61.24251],[8.20627,61.24766],[8.20263,61.25135],[8.2023,61.25301],[8.20461,61.25654],[8.20439,61.25909],[8.20248,61.26219],[8.20352,61.27063],[8.19834,61.2781],[8.19154,61.28128],[8.18171,61.281],[8.17476,61.2814],[8.16024,61.27766],[8.15072,61.27664],[8.14451,61.27417],[8.13449,61.27488],[8.12837,61.27463],[8.10095,61.26957],[8.04953,61.27162],[8.03638,61.27336],[8.03191,61.27468],[8.02173,61.27475],[8.0073,61.2726],[7.99315,61.27457],[7.98687,61.27307],[7.96689,61.27512],[7.96391,61.27503],[7.9596,61.27397],[7.95368,61.27436],[7.94672,61.27678],[7.94471,61.27908],[7.94085,61.28086],[7.9403,61.28257],[7.93593,61.28421],[7.93305,61.28659],[7.92682,61.28802],[7.91888,61.29242],[7.9142,61.29626],[7.90105,61.30119],[7.88414,61.30405],[7.87743,61.307],[7.86898,61.30844],[7.86426,61.30866],[7.8582,61.30816],[7.85283,61.30634],[7.84756,61.30581],[7.83725,61.30751],[7.83265,61.30603],[7.83126,61.30485],[7.83079,61.30516],[7.8332,61.30708],[7.83689,61.3084],[7.84608,61.30898],[7.83929,61.30931],[7.83058,61.30843],[7.82669,61.30577],[7.82638,61.30641],[7.82915,61.30952],[7.83315,61.30973],[7.83637,61.31091],[7.83629,61.31145],[7.82737,61.31034],[7.82353,61.3089],[7.82105,61.30862],[7.80999,61.31047],[7.78676,61.31126],[7.78895,61.31244],[7.78598,61.31241],[7.78736,61.31263],[7.78572,61.31277],[7.78744,61.31283],[7.78591,61.31321],[7.78935,61.31335],[7.78695,61.31389],[7.78955,61.31382],[7.78588,61.31515],[7.78814,61.31531],[7.79029,61.31473],[7.79021,61.31522],[7.78482,61.31741],[7.78623,61.31746],[7.78274,61.31809],[7.78532,61.31838],[7.78145,61.32144],[7.77831,61.32223],[7.7777,61.32445],[7.77485,61.32676],[7.76968,61.33529],[7.76305,61.33923],[7.76202,61.34117],[7.75992,61.34242],[7.75555,61.34852],[7.75636,61.35021],[7.75518,61.35296],[7.75034,61.35831],[7.74007,61.36331],[7.73266,61.36514],[7.72721,61.36782],[7.72247,61.37115],[7.72136,61.373],[7.71861,61.37435],[7.7188,61.38246],[7.72234,61.38509],[7.72365,61.3884],[7.72193,61.38945],[7.71932,61.38856],[7.71954,61.3904],[7.72035,61.39107],[7.72426,61.39174],[7.72036,61.39228],[7.71876,61.39203],[7.72088,61.39306],[7.72067,61.39577],[7.71665,61.3997],[7.72065,61.40114],[7.72304,61.40129],[7.7162,61.40425],[7.71378,61.40693],[7.71667,61.40977],[7.71758,61.41968],[7.72139,61.42404],[7.72178,61.43054],[7.72534,61.43209],[7.72842,61.43229],[7.73408,61.43491],[7.7351,61.4365],[7.73344,61.43908],[7.73631,61.43924],[7.73699,61.44017],[7.73639,61.44108],[7.73418,61.4418],[7.73133,61.44123],[7.73346,61.44453],[7.73122,61.44975],[7.73461,61.45111],[7.73171,61.45961],[7.73275,61.46153],[7.72772,61.46463],[7.72605,61.46713],[7.72628,61.47136],[7.73045,61.47971],[7.73594,61.48203],[7.73903,61.48238],[7.7426,61.48504],[7.74517,61.48394],[7.75284,61.48224],[7.75919,61.48331],[7.76232,61.48486],[7.76671,61.48483],[7.77025,61.4857],[7.77667,61.48633],[7.78032,61.48793],[7.77951,61.4885],[7.77571,61.48782],[7.77846,61.48947],[7.78381,61.49029],[7.78901,61.49251],[7.79336,61.49345],[7.79418,61.49546],[7.79739,61.49869],[7.79735,61.50011],[7.80067,61.50347],[7.80385,61.50429],[7.80581,61.50156],[7.8072,61.50125],[7.81219,61.50287],[7.81439,61.50452],[7.81598,61.5047],[7.81053,61.50416],[7.8072,61.50575],[7.81127,61.50529],[7.80981,61.5058],[7.80902,61.5074],[7.81064,61.50963],[7.81178,61.50938],[7.81143,61.50819],[7.81413,61.50995],[7.81455,61.50855],[7.81665,61.50793],[7.82136,61.50975],[7.82287,61.51428],[7.82861,61.52191],[7.83602,61.5254],[7.84171,61.5238],[7.84327,61.52388],[7.8494,61.52743],[7.84697,61.53205],[7.85022,61.53475],[7.85048,61.53697],[7.85453,61.539],[7.85539,61.54122],[7.86091,61.54283],[7.86846,61.54664],[7.87124,61.54909],[7.87651,61.54861],[7.88314,61.54937],[7.89001,61.5489],[7.91825,61.55015],[7.9228,61.55048],[7.92987,61.55225],[7.93691,61.55224],[7.94672,61.5564],[7.95064,61.55703],[7.95642,61.55918],[7.96166,61.56002],[7.96823,61.55987],[7.97486,61.56115],[7.98769,61.56144],[7.99221,61.56327],[7.99427,61.5648],[7.9969,61.565]]},
+    {"stopId":"c9a948b3-0027-5e4f-86e3-7b518f8b7310","source":"OSRM","coordinates":[[7.9969,61.565],[8.01152,61.56669],[8.01892,61.56669],[8.0262,61.5701],[8.02891,61.57282],[8.03053,61.57096],[8.03142,61.57362],[8.03058,61.5748],[8.03176,61.5744],[8.0337,61.57462],[8.03634,61.57641],[8.03465,61.58433],[8.03926,61.59517],[8.03886,61.59891],[8.04209,61.60311],[8.04041,61.60803],[8.04106,61.61161],[8.04346,61.61489],[8.04413,61.61848],[8.04319,61.62074],[8.04968,61.62945],[8.05066,61.63187],[8.04953,61.63432],[8.05251,61.63971],[8.05659,61.64077],[8.06114,61.64121],[8.07595,61.64506],[8.08088,61.64528],[8.08658,61.64468],[8.09593,61.64594],[8.10106,61.6452],[8.10666,61.6452],[8.12354,61.65028],[8.13711,61.65767],[8.14553,61.66039],[8.15494,61.65896],[8.15945,61.65703],[8.16739,61.65818],[8.17987,61.66264],[8.18868,61.66781],[8.19664,61.66935],[8.20345,61.67266],[8.21007,61.67453],[8.21772,61.67826],[8.22893,61.6806],[8.24427,61.68571],[8.24843,61.68558],[8.25159,61.68721],[8.26254,61.68887],[8.26601,61.68989],[8.27172,61.69324],[8.27697,61.69437],[8.27961,61.69579],[8.28049,61.69664],[8.28016,61.69823],[8.28348,61.70187],[8.29479,61.70622],[8.30254,61.70707],[8.31086,61.71025],[8.31412,61.71258],[8.32185,61.71485],[8.3259,61.71489],[8.32871,61.71309],[8.33328,61.71322],[8.33654,61.71475],[8.34117,61.71891],[8.35159,61.7217],[8.35634,61.72377],[8.35897,61.72633],[8.37003,61.72953],[8.37423,61.73148],[8.37674,61.73362],[8.37815,61.73903],[8.37778,61.74406],[8.3797,61.74655],[8.38923,61.75205],[8.39796,61.75931],[8.4095,61.76269],[8.41482,61.76514],[8.41855,61.77006],[8.42626,61.77468],[8.43091,61.78111],[8.43679,61.78249],[8.44085,61.78458],[8.44953,61.78742],[8.45134,61.79009],[8.44701,61.79445],[8.44782,61.79886],[8.45216,61.80302],[8.45895,61.80774],[8.46308,61.80894],[8.47034,61.80854],[8.47634,61.80947],[8.4817,61.8089],[8.48848,61.81135],[8.49487,61.81169],[8.50129,61.81294],[8.5107,61.81704],[8.51532,61.81824],[8.52162,61.81929],[8.52556,61.81875],[8.52815,61.81898],[8.53695,61.82155],[8.55254,61.83042],[8.56098,61.83445],[8.56649,61.83636],[8.56853,61.83777],[8.56236,61.83877],[8.55995,61.84111],[8.52661,61.84918],[8.51536,61.85392],[8.51007,61.8568],[8.49856,61.8588],[8.46133,61.86823],[8.43038,61.87479],[8.40765,61.87537],[8.39256,61.87508],[8.38197,61.87583],[8.37308,61.87743],[8.34521,61.87835],[8.33972,61.87933],[8.33054,61.87933],[8.32654,61.88022],[8.32257,61.8828],[8.31867,61.88361],[8.30093,61.88212],[8.28663,61.88271],[8.2819,61.88183],[8.2696,61.88303],[8.25783,61.888],[8.25432,61.89054],[8.24989,61.89097],[8.24199,61.89464],[8.23746,61.8947],[8.21904,61.89711],[8.21176,61.89749],[8.20464,61.89957],[8.19501,61.89951],[8.16947,61.90339],[8.16002,61.90581],[8.14855,61.90745],[8.13694,61.91039],[8.11724,61.91234],[8.10848,61.91255],[8.09712,61.91395],[8.09335,61.91483],[8.09178,61.91682],[8.08052,61.91894],[8.06806,61.91991],[8.04217,61.92298],[8.03404,61.92592],[8.03147,61.92831],[8.03251,61.93136],[8.03124,61.93812],[8.02944,61.93891],[8.02511,61.9396],[8.01799,61.94243],[8.00732,61.94221],[8.00053,61.94298],[7.99511,61.94302],[7.98797,61.94534],[7.9769,61.9474],[7.96561,61.94717],[7.94678,61.94771],[7.941,61.94888],[7.93292,61.94931],[7.92954,61.95075],[7.92075,61.95263],[7.91242,61.95548],[7.90263,61.958],[7.89654,61.9609],[7.89647,61.96368],[7.89213,61.96774],[7.89289,61.97205],[7.886,61.98514],[7.88321,61.993],[7.87603,62.00156],[7.8664,62.00805],[7.86006,62.00995],[7.84114,62.01232],[7.83093,62.01187],[7.81478,62.0137],[7.8028,62.01449],[7.77779,62.01452],[7.77127,62.01375],[7.75485,62.00984],[7.74545,62.00835],[7.73917,62.00522],[7.73277,62.00448],[7.72754,62.0028],[7.70359,62.0024],[7.69871,62.00345],[7.69333,62.0068],[7.68241,62.01057],[7.67772,62.01306],[7.6743,62.0141],[7.65239,62.01538],[7.63452,62.01351],[7.62981,62.01364],[7.61567,62.01574],[7.59474,62.02076],[7.58131,62.02137],[7.57387,62.02472],[7.56482,62.02694],[7.55834,62.03057],[7.55373,62.0313],[7.55017,62.03089],[7.54419,62.02852],[7.54073,62.02783],[7.52537,62.02677],[7.50793,62.0265],[7.49633,62.02693],[7.48074,62.02605],[7.4563,62.02145],[7.43903,62.01924],[7.42188,62.01614],[7.39815,62.01344],[7.3941,62.01423],[7.38756,62.01329],[7.37596,62.0133],[7.36964,62.01406],[7.35212,62.0175],[7.34007,62.02419],[7.33124,62.02775],[7.32847,62.02793],[7.32424,62.02713],[7.32278,62.02745],[7.32032,62.03025],[7.31727,62.03189],[7.31016,62.03156],[7.29875,62.03303],[7.28759,62.03124],[7.27523,62.03088],[7.27449,62.03182],[7.28205,62.03205],[7.29353,62.03604],[7.28799,62.03565],[7.2879,62.03625],[7.28349,62.03495],[7.28376,62.03564],[7.27813,62.03534],[7.27982,62.036],[7.27737,62.03594],[7.27777,62.03645],[7.27569,62.03614],[7.2762,62.03644],[7.27249,62.0369],[7.26872,62.04045],[7.26823,62.04278],[7.26828,62.04525],[7.2709,62.0482]]},
+    {"stopId":"d4a21c85-43f8-5948-94a5-59ae1d5d3a8e","source":"OSRM","coordinates":[[7.2709,62.0482],[7.27023,62.04802],[7.26984,62.04768],[7.26909,62.04605],[7.26828,62.04525],[7.26823,62.04278],[7.26905,62.04104],[7.26872,62.04045],[7.27122,62.03776],[7.27249,62.0369],[7.2749,62.03639],[7.2762,62.03644],[7.27621,62.03632],[7.27559,62.03624],[7.27569,62.03614],[7.27652,62.03615],[7.27777,62.03645],[7.27791,62.03635],[7.27732,62.03605],[7.27737,62.03594],[7.27982,62.036],[7.27974,62.03585],[7.27812,62.03551],[7.27813,62.03534],[7.28273,62.03527],[7.28376,62.03564],[7.28386,62.03548],[7.28331,62.03503],[7.28349,62.03495],[7.28572,62.03548],[7.28689,62.03601],[7.2879,62.03625],[7.28837,62.03618],[7.28784,62.03582],[7.28799,62.03565],[7.29034,62.03586],[7.29165,62.03614],[7.29353,62.03604],[7.29224,62.03582],[7.28912,62.03479],[7.28588,62.03319],[7.28392,62.03278],[7.28301,62.03232],[7.28205,62.03205],[7.28129,62.03195],[7.27566,62.03192],[7.27449,62.03182],[7.27434,62.03163],[7.27523,62.03088],[7.27609,62.03093],[7.27618,62.03074],[7.27451,62.02956],[7.27353,62.02931],[7.27253,62.02942],[7.27159,62.03002],[7.26817,62.0312],[7.26739,62.03253],[7.26499,62.03321],[7.26387,62.03425],[7.26175,62.03451],[7.26057,62.03478],[7.25956,62.0352],[7.25879,62.03585],[7.25823,62.03726],[7.25838,62.03792],[7.25779,62.03843],[7.25769,62.0391],[7.25523,62.04045],[7.2549,62.04078],[7.2546,62.04149],[7.25485,62.04324],[7.25371,62.04419],[7.25351,62.04483],[7.25298,62.04546],[7.25374,62.04653],[7.25293,62.04786],[7.25237,62.0483],[7.25256,62.04893],[7.25169,62.04962],[7.25145,62.05051],[7.25056,62.05115],[7.25051,62.05191],[7.24977,62.0533],[7.24864,62.05364],[7.24895,62.05375],[7.25001,62.05381],[7.25132,62.05364],[7.25159,62.0534],[7.25172,62.05268],[7.25252,62.05215],[7.253,62.05217],[7.25345,62.05266],[7.25383,62.05279],[7.25525,62.05213],[7.25578,62.05217],[7.25612,62.05281],[7.25725,62.05383],[7.25784,62.05511],[7.2603,62.05703],[7.26064,62.05759],[7.26262,62.05816],[7.26243,62.05824],[7.2609,62.05811],[7.25952,62.0575],[7.25833,62.05727],[7.25798,62.05735],[7.25794,62.05772],[7.25873,62.05812],[7.25827,62.0589],[7.25882,62.05966],[7.2594,62.06002],[7.25898,62.06001],[7.25786,62.0595],[7.2576,62.05958],[7.25899,62.06037],[7.2605,62.06037],[7.26184,62.06055],[7.26263,62.06049],[7.26512,62.05937],[7.26756,62.05901],[7.26975,62.0585],[7.2713,62.05834],[7.27151,62.05843],[7.26995,62.05874],[7.26735,62.05967],[7.26518,62.06075],[7.2633,62.06194],[7.26252,62.06214],[7.26164,62.06218],[7.26184,62.06233],[7.26261,62.06239],[7.26383,62.06215],[7.26431,62.06192],[7.26446,62.06198],[7.2637,62.06256],[7.26317,62.06332],[7.26232,62.06358],[7.26122,62.06336],[7.261,62.06343],[7.26222,62.06392],[7.26264,62.06434],[7.26202,62.065],[7.26211,62.06689],[7.26177,62.06692],[7.26141,62.06527],[7.26108,62.0658],[7.26096,62.0681],[7.2597,62.06931],[7.25954,62.07017],[7.2564,62.07216],[7.25383,62.07319],[7.25189,62.07345],[7.25114,62.07368],[7.25064,62.07357],[7.25057,62.07253],[7.24987,62.07225],[7.24924,62.07228],[7.24609,62.07297],[7.2441,62.07396],[7.24142,62.07566],[7.2402,62.07664],[7.23861,62.07703],[7.23596,62.07706],[7.23492,62.07726],[7.23185,62.0801],[7.23071,62.08069],[7.22874,62.08119],[7.22846,62.08137],[7.22789,62.08227],[7.22834,62.08306],[7.22811,62.08383],[7.22699,62.08436],[7.22582,62.08537],[7.22603,62.08626],[7.22439,62.088],[7.22424,62.08888],[7.22332,62.08967],[7.22319,62.09129],[7.22441,62.09206],[7.22364,62.09224],[7.22365,62.09254],[7.22424,62.09271],[7.22501,62.09244],[7.22552,62.0925],[7.22616,62.09312],[7.2267,62.09427],[7.22643,62.09517],[7.22439,62.09683],[7.22371,62.09712],[7.22257,62.09732],[7.22321,62.09692],[7.22413,62.09578],[7.22403,62.09564],[7.22311,62.09624],[7.22224,62.09652],[7.22181,62.09684],[7.22152,62.09683],[7.22263,62.09573],[7.22214,62.09462],[7.22032,62.09326],[7.22004,62.09332],[7.22079,62.09376],[7.22111,62.09419],[7.22005,62.09355],[7.21898,62.09329],[7.21904,62.09376],[7.21831,62.0943],[7.21825,62.09482],[7.21659,62.09516],[7.21555,62.09645],[7.21486,62.09652],[7.21363,62.09625],[7.21275,62.09619],[7.2113,62.09626],[7.20995,62.09649],[7.20963,62.09703],[7.20784,62.09852],[7.20765,62.09857],[7.20752,62.09844],[7.20832,62.09782],[7.20825,62.09769],[7.20636,62.09885],[7.20751,62.10106],[7.20734,62.1018],[7.20705,62.10169],[7.20674,62.10113],[7.20613,62.10094],[7.206,62.101]]},
+    {"stopId":"ffa2ce14-c01f-5617-8f55-606fce245df9","source":"OSRM","coordinates":[[7.206,62.101],[7.20734,62.1018],[7.19505,62.10826],[7.19009,62.11404],[7.17995,62.11816],[7.18489,62.11755],[7.17943,62.11888],[7.18458,62.11872],[7.17814,62.11987],[7.18262,62.11998],[7.18428,62.12051],[7.18257,62.12029],[7.17819,62.1209],[7.18205,62.12118],[7.18391,62.12478],[7.18242,62.12357],[7.17899,62.12235],[7.17404,62.12268],[7.17154,62.12323],[7.17166,62.12377],[7.17561,62.12344],[7.17994,62.12445],[7.1754,62.12436],[7.16721,62.12622],[7.17237,62.12607],[7.17822,62.1273],[7.18144,62.13245],[7.18469,62.1354],[7.18362,62.13958],[7.18416,62.14253],[7.18223,62.14703],[7.18366,62.15177],[7.18056,62.15492],[7.18019,62.15843],[7.17214,62.16972],[7.17037,62.17481],[7.16561,62.17996],[7.16086,62.19009],[7.15561,62.19316],[7.14278,62.1948],[7.13829,62.19783],[7.13633,62.20023],[7.13836,62.20485],[7.14053,62.20713],[7.14404,62.21648],[7.14348,62.21911],[7.14173,62.22042],[7.14377,62.2199],[7.1407,62.22204],[7.14052,62.2266],[7.14685,62.2325],[7.14885,62.2355],[7.14885,62.23294],[7.14994,62.23344],[7.15042,62.23702],[7.15528,62.24101],[7.15714,62.24889],[7.16159,62.25284],[7.16631,62.25883],[7.16884,62.25989],[7.1709,62.26215],[7.17285,62.26241],[7.1699,62.26386],[7.16969,62.26503],[7.18016,62.27996],[7.18316,62.28277],[7.18487,62.28379],[7.18785,62.28439],[7.19804,62.28417],[7.20609,62.28623],[7.21206,62.287],[7.21737,62.28665],[7.22347,62.28809],[7.23054,62.29188],[7.23809,62.29371],[7.24679,62.29723],[7.26258,62.29796],[7.26152,62.30029],[7.25853,62.30101],[7.25476,62.30372],[7.25363,62.30655],[7.27025,62.31072],[7.27304,62.31266],[7.27681,62.31365],[7.28097,62.31376],[7.28811,62.31225],[7.2944,62.31466],[7.30017,62.3144],[7.3029,62.31367],[7.31395,62.31414],[7.31757,62.31529],[7.3288,62.32229],[7.33237,62.32537],[7.3365,62.32711],[7.35454,62.33042],[7.36068,62.3303],[7.37338,62.33109],[7.38319,62.33027],[7.38691,62.33111],[7.38948,62.33255],[7.38868,62.33516],[7.39026,62.33591],[7.38914,62.33719],[7.39468,62.34001],[7.40712,62.34251],[7.40833,62.34314],[7.40855,62.3448],[7.41253,62.34642],[7.41617,62.34596],[7.43061,62.33965],[7.45012,62.33581],[7.46238,62.33246],[7.46559,62.33102],[7.46888,62.33055],[7.47353,62.33079],[7.47993,62.32867],[7.4861,62.32966],[7.48927,62.32868],[7.4914,62.32911],[7.50002,62.3284],[7.50932,62.32991],[7.5135,62.3315],[7.52337,62.33173],[7.5306,62.33288],[7.53242,62.33507],[7.54056,62.33846],[7.55729,62.35271],[7.55982,62.35712],[7.56043,62.36741],[7.56353,62.37396],[7.57004,62.38018],[7.57827,62.38476],[7.58153,62.3882],[7.59281,62.39103],[7.60179,62.39628],[7.6125,62.39914],[7.61818,62.402],[7.61942,62.40338],[7.62652,62.40666],[7.63114,62.40788],[7.63558,62.41125],[7.63653,62.41398],[7.64112,62.41726],[7.64958,62.42169],[7.65683,62.4244],[7.65728,62.42559],[7.65509,62.42665],[7.657,62.42795],[7.65635,62.42885],[7.65733,62.43025],[7.65623,62.43141],[7.65834,62.43403],[7.6601,62.43491],[7.66076,62.43719],[7.65975,62.43884],[7.66077,62.44199],[7.66023,62.44523],[7.66146,62.44729],[7.65896,62.44981],[7.66151,62.45097],[7.664,62.453]]},
+    {"stopId":"cecec7e5-7eda-57fb-8955-4d5ec69a4cf1","source":"OSRM","coordinates":[[7.664,62.453],[7.66317,62.45266],[7.66288,62.45263],[7.66286,62.453],[7.66355,62.45378],[7.66482,62.45455],[7.66667,62.45523],[7.66736,62.45606],[7.66692,62.45802],[7.66626,62.45904],[7.66632,62.46017],[7.66594,62.46153],[7.66518,62.4625],[7.66663,62.46165],[7.66847,62.46005],[7.66937,62.45807],[7.67007,62.45723],[7.67029,62.45624],[7.67054,62.45631],[7.67062,62.45713],[7.67038,62.46004],[7.67061,62.45998],[7.67216,62.45765],[7.67234,62.45682],[7.67253,62.45691],[7.67266,62.45828],[7.67283,62.45817],[7.67281,62.45734],[7.67321,62.45697],[7.67383,62.45686],[7.677,62.45733],[7.6793,62.45805],[7.67911,62.45812],[7.67728,62.45766],[7.6748,62.45751],[7.67716,62.45796],[7.67901,62.45862],[7.67918,62.45895],[7.67848,62.45987],[7.67859,62.46077],[7.67839,62.46086],[7.67783,62.46007],[7.67752,62.45912],[7.67603,62.4587],[7.67575,62.45875],[7.67673,62.45927],[7.67684,62.45968],[7.67599,62.46124],[7.67601,62.46253],[7.67448,62.46481],[7.67513,62.46748],[7.67442,62.46881],[7.67417,62.47025],[7.67384,62.4702],[7.6725,62.46805],[7.67223,62.46813],[7.67151,62.46976],[7.67128,62.47091],[7.67151,62.47225],[7.67067,62.47349],[7.6706,62.47397],[7.67014,62.47443],[7.67009,62.47629],[7.66953,62.47842],[7.66971,62.48048],[7.66847,62.48348],[7.6689,62.48409],[7.67002,62.48475],[7.67023,62.48593],[7.67336,62.49247],[7.67333,62.49321],[7.67212,62.49641],[7.6717,62.49903],[7.67519,62.50565],[7.67609,62.50651],[7.68228,62.50942],[7.684,62.5112],[7.68646,62.51201],[7.68733,62.51245],[7.69072,62.51736],[7.69137,62.51762],[7.69299,62.51783],[7.6936,62.51805],[7.70569,62.52443],[7.708,62.52588],[7.70668,62.52643],[7.70423,62.52668],[7.70309,62.52692],[7.69771,62.52918],[7.69702,62.52982],[7.69798,62.53115],[7.69752,62.5335],[7.69763,62.53477],[7.69817,62.53611],[7.69889,62.53678],[7.69864,62.53706],[7.69701,62.53749],[7.69654,62.53782],[7.69707,62.53977],[7.6961,62.54115],[7.69609,62.5417],[7.69867,62.54516],[7.70067,62.54613],[7.70238,62.54756],[7.70372,62.54897],[7.70434,62.5504],[7.70432,62.5519],[7.70393,62.55211],[7.6957,62.55402],[7.69415,62.5549],[7.69351,62.55508],[7.68813,62.55536],[7.68423,62.55594],[7.681,62.55611],[7.68492,62.56112],[7.68601,62.56161],[7.68863,62.562],[7.69049,62.56262],[7.69105,62.56417],[7.69055,62.56557],[7.69001,62.56595],[7.68747,62.56697],[7.687,62.5673]]},
+    {"stopId":"e8a3b663-4592-5f1d-b78e-71e5340c240c","source":"OSRM","coordinates":[[7.687,62.5673],[7.69051,62.56562],[7.69084,62.56328],[7.689,62.56217],[7.68492,62.56112],[7.67882,62.55429],[7.67276,62.55221],[7.6647,62.55122],[7.65788,62.54767],[7.64705,62.5458],[7.64302,62.54455],[7.60682,62.52715],[7.56942,62.5082],[7.56779,62.50653],[7.56787,62.50297],[7.56581,62.49983],[7.5659,62.49793],[7.55781,62.49681],[7.55161,62.49691],[7.54424,62.49868],[7.54021,62.50208],[7.5389,62.50457],[7.53927,62.50775],[7.53309,62.51664],[7.52987,62.52464],[7.52424,62.53187],[7.52124,62.53231],[7.50946,62.53072],[7.49578,62.53099],[7.47986,62.53017],[7.46039,62.53238],[7.45152,62.53138],[7.44805,62.53186],[7.43587,62.53732],[7.43754,62.54092],[7.43605,62.54516],[7.42097,62.55404],[7.41413,62.56216],[7.40666,62.56442],[7.39484,62.56492],[7.3878,62.56608],[7.36634,62.57451],[7.35983,62.57816],[7.35078,62.58588],[7.34039,62.59095],[7.32366,62.60181],[7.31544,62.60408],[7.30466,62.60421],[7.29471,62.60574],[7.27876,62.60995],[7.27204,62.61342],[7.26345,62.61453],[7.2582,62.61598],[7.25467,62.61558],[7.24223,62.60958],[7.23654,62.60845],[7.23332,62.60849],[7.21674,62.61258],[7.20531,62.61741],[7.19653,62.62224],[7.18779,62.62253],[7.17874,62.62106],[7.15942,62.61933],[7.15041,62.61613],[7.14445,62.61212],[7.14088,62.61097],[7.12964,62.61057],[7.10818,62.61139],[7.09726,62.60902],[7.09795,62.59888],[7.10076,62.58936],[7.10072,62.58016],[7.09929,62.57576],[7.09641,62.57321],[7.08752,62.57078],[7.06491,62.56927],[7.04792,62.56622],[7.04066,62.56549],[7.03158,62.56355],[6.99268,62.55997],[6.98379,62.5585],[6.97685,62.55604],[6.96845,62.55099],[6.96295,62.54555],[6.95985,62.54396],[6.95873,62.54038],[6.95235,62.53425],[6.93983,62.52884],[6.93124,62.52595],[6.92058,62.52329],[6.91519,62.51845],[6.90299,62.51469],[6.89746,62.51047],[6.89734,62.5072],[6.89607,62.50525],[6.88809,62.49892],[6.88466,62.49728],[6.87759,62.49621],[6.87511,62.49506],[6.87352,62.49107],[6.87105,62.48805],[6.87026,62.48338],[6.86782,62.48187],[6.86351,62.48093],[6.85665,62.48063],[6.84455,62.48286],[6.82903,62.4817],[6.8177,62.48257],[6.80854,62.4826],[6.78789,62.48077],[6.77992,62.48132],[6.77423,62.48087],[6.7626,62.47795],[6.75835,62.4775],[6.71786,62.4776],[6.71038,62.4786],[6.70861,62.48005],[6.71158,62.48226],[6.71742,62.48312],[6.72078,62.48541],[6.72529,62.48653],[6.72687,62.48754],[6.72662,62.49098],[6.7189,62.49159],[6.71343,62.49086],[6.70868,62.49089],[6.70292,62.48945],[6.693,62.48902],[6.68596,62.48449],[6.67606,62.48341],[6.66842,62.48041],[6.6636,62.47971],[6.65714,62.4802],[6.64741,62.48215],[6.63509,62.48669],[6.62501,62.48744],[6.61552,62.48966],[6.60439,62.49002],[6.59217,62.48909],[6.57731,62.48668],[6.56725,62.48564],[6.55675,62.48676],[6.54868,62.48508],[6.53037,62.48293],[6.51613,62.48396],[6.5096,62.48628],[6.50608,62.4869],[6.50204,62.48678],[6.49407,62.48536],[6.48428,62.48592],[6.4609,62.48216],[6.44723,62.47827],[6.43345,62.47855],[6.41847,62.47812],[6.39614,62.47266],[6.35187,62.46977],[6.34917,62.47018],[6.34896,62.47089],[6.34177,62.47052],[6.33097,62.47124],[6.31757,62.46971],[6.30692,62.46974],[6.29462,62.46901],[6.28999,62.47005],[6.28835,62.46925],[6.27897,62.468],[6.26986,62.46747],[6.25483,62.46834],[6.24062,62.4705],[6.23177,62.47022],[6.22358,62.47135],[6.20685,62.47023],[6.18496,62.47077],[6.17402,62.47044],[6.16269,62.47084],[6.16198,62.47208],[6.15994,62.47198],[6.15813,62.47292],[6.1549,62.4722]]},
+    {"stopId":"915b799d-047a-5ad3-abcb-adbba5e7fe32","source":"OSRM","coordinates":[[6.1549,62.4722],[6.1568,62.47288],[6.16362,62.47263],[6.16397,62.47127],[6.17049,62.47102],[6.17062,62.47044],[6.18496,62.47077],[6.20685,62.47023],[6.2232,62.47135],[6.23154,62.4702],[6.24062,62.4705],[6.25483,62.46834],[6.26985,62.46742],[6.27899,62.46795],[6.28802,62.46914],[6.28999,62.47005],[6.29196,62.4692],[6.29572,62.469],[6.30692,62.46974],[6.31757,62.46971],[6.33146,62.47125],[6.34177,62.47052],[6.34876,62.47072],[6.34917,62.47018],[6.35094,62.47003],[6.35142,62.46926],[6.35417,62.47013],[6.39614,62.47266],[6.41847,62.47812],[6.43345,62.47855],[6.44723,62.47827],[6.4609,62.48216],[6.48428,62.48592],[6.49407,62.48536],[6.50204,62.48678],[6.50608,62.4869],[6.5096,62.48628],[6.51613,62.48396],[6.53037,62.48293],[6.54868,62.48508],[6.55675,62.48676],[6.56725,62.48564],[6.57731,62.48668],[6.59217,62.48909],[6.60439,62.49002],[6.61552,62.48966],[6.62501,62.48744],[6.63509,62.48669],[6.64764,62.48209],[6.65758,62.48014],[6.66446,62.4797],[6.66892,62.48049],[6.67606,62.48341],[6.68637,62.48462],[6.693,62.48902],[6.70292,62.48945],[6.70868,62.49089],[6.71343,62.49086],[6.7189,62.49159],[6.72662,62.49098],[6.72687,62.48754],[6.72529,62.48653],[6.72078,62.48541],[6.71742,62.48312],[6.71158,62.48226],[6.70861,62.48005],[6.71038,62.4786],[6.71786,62.4776],[6.75835,62.4775],[6.7626,62.47795],[6.77423,62.48087],[6.77992,62.48132],[6.78789,62.48077],[6.80854,62.4826],[6.8177,62.48257],[6.82903,62.4817],[6.84455,62.48286],[6.85665,62.48063],[6.86351,62.48093],[6.86782,62.48187],[6.87026,62.48338],[6.87105,62.48805],[6.87352,62.49107],[6.87511,62.49506],[6.87759,62.49621],[6.88466,62.49728],[6.88809,62.49892],[6.89607,62.50525],[6.89734,62.5072],[6.89746,62.51047],[6.90299,62.51469],[6.91519,62.51845],[6.92058,62.52329],[6.93124,62.52595],[6.93983,62.52884],[6.95235,62.53425],[6.95873,62.54038],[6.95985,62.54396],[6.96295,62.54555],[6.96845,62.55099],[6.97685,62.55604],[6.98379,62.5585],[6.99268,62.55997],[7.03158,62.56355],[7.04066,62.56549],[7.04792,62.56622],[7.06491,62.56927],[7.08752,62.57078],[7.09641,62.57321],[7.09929,62.57576],[7.10072,62.58016],[7.10088,62.58874],[7.09795,62.59888],[7.0977,62.60885],[7.10818,62.61139],[7.12762,62.6106],[7.14092,62.61093],[7.14453,62.6121],[7.15041,62.61613],[7.15942,62.61933],[7.17874,62.62106],[7.18779,62.62253],[7.19653,62.62224],[7.20531,62.61741],[7.21674,62.61258],[7.23332,62.60849],[7.23654,62.60845],[7.24223,62.60958],[7.25467,62.61558],[7.2582,62.61598],[7.26345,62.61453],[7.27204,62.61342],[7.27876,62.60995],[7.29471,62.60574],[7.30466,62.60421],[7.31544,62.60408],[7.32366,62.60181],[7.34039,62.59095],[7.35078,62.58588],[7.35983,62.57816],[7.36634,62.57451],[7.3878,62.56608],[7.39484,62.56492],[7.40666,62.56442],[7.41413,62.56216],[7.42097,62.55404],[7.43605,62.54516],[7.43754,62.54092],[7.43587,62.53732],[7.44805,62.53186],[7.45152,62.53138],[7.46039,62.53238],[7.47986,62.53017],[7.49578,62.53099],[7.50946,62.53072],[7.52124,62.53231],[7.52424,62.53187],[7.52987,62.52464],[7.53309,62.51664],[7.53927,62.50775],[7.5389,62.50457],[7.54021,62.50208],[7.54424,62.49868],[7.55226,62.49685],[7.55781,62.49681],[7.56579,62.49788],[7.56651,62.49854],[7.56581,62.49983],[7.56787,62.50297],[7.56788,62.50677],[7.56994,62.50847],[7.5849,62.51557],[7.60682,62.52715],[7.64302,62.54455],[7.64705,62.5458],[7.65813,62.54775],[7.66505,62.55132],[7.67221,62.55211],[7.67638,62.55322],[7.68037,62.55532],[7.6851,62.56125],[7.69267,62.56302],[7.69857,62.56578],[7.70282,62.56656],[7.72484,62.56804],[7.74565,62.56695],[7.7535,62.56811],[7.76587,62.5688],[7.77776,62.57023],[7.7869,62.5724],[7.78898,62.57486],[7.78791,62.57617],[7.78551,62.57709],[7.78233,62.57733],[7.76109,62.5764],[7.75626,62.5767],[7.75288,62.57751],[7.74756,62.58031],[7.74153,62.58193],[7.73707,62.58382],[7.73027,62.58467],[7.6882,62.58038],[7.67281,62.57729],[7.65952,62.57541],[7.65467,62.57244],[7.64478,62.56934],[7.63812,62.56972],[7.63207,62.56841],[7.62817,62.56907],[7.62613,62.56848],[7.61861,62.56798],[7.60684,62.56539],[7.60531,62.56561],[7.59952,62.56858],[7.58831,62.56695],[7.5823,62.56869],[7.57486,62.56927],[7.5704,62.57032],[7.56826,62.57205],[7.56927,62.57657],[7.56658,62.57822],[7.56066,62.58035],[7.55579,62.58056],[7.55148,62.57998],[7.54421,62.57649],[7.53862,62.57641],[7.5376,62.5774],[7.54191,62.57913],[7.54443,62.58125],[7.5438,62.58193],[7.53905,62.58345],[7.53868,62.58439],[7.54068,62.58568],[7.53738,62.58648],[7.53697,62.58721],[7.54071,62.58881],[7.54443,62.58956],[7.54576,62.59102],[7.54632,62.59648],[7.54444,62.5996],[7.54546,62.60493],[7.54319,62.6178],[7.53714,62.62317],[7.52121,62.63094],[7.5104,62.63728],[7.51054,62.64377],[7.50098,62.65254],[7.50056,62.65671],[7.4989,62.65881],[7.50118,62.66184],[7.50506,62.66389],[7.50506,62.66626],[7.468,62.68441],[7.45807,62.68482],[7.45514,62.68538],[7.45483,62.68606],[7.4574,62.68828],[7.45742,62.68923],[7.45614,62.69017],[7.44912,62.69229],[7.4501,62.69602],[7.44876,62.6973],[7.42996,62.69869],[7.42622,62.70003],[7.42463,62.70542],[7.4322,62.7123],[7.42791,62.71577],[7.42802,62.71849],[7.43049,62.7226],[7.42118,62.7328],[7.4177,62.73358],[7.40602,62.73303],[7.39251,62.73472],[7.38649,62.73488],[7.35731,62.73051],[7.34489,62.73183],[7.33296,62.7323],[7.32635,62.73465],[7.32204,62.7353],[7.3049,62.73483],[7.29797,62.73559],[7.28508,62.73362],[7.28143,62.73353],[7.27524,62.73504],[7.26453,62.7429],[7.26047,62.74459],[7.25328,62.74534],[7.243,62.74414],[7.24845,62.74575],[7.25908,62.74773],[7.25865,62.74845],[7.26208,62.75116],[7.26424,62.75417],[7.2743,62.76125],[7.27633,62.76502],[7.27243,62.76828],[7.24013,62.78518],[7.23319,62.79043],[7.23003,62.79491],[7.23116,62.79635],[7.23583,62.79722],[7.2387,62.79844],[7.24457,62.80211],[7.2467,62.80499],[7.24488,62.81256],[7.23875,62.81709],[7.23714,62.81948],[7.23779,62.82231],[7.23466,62.83217],[7.23486,62.83435],[7.23735,62.83724],[7.23718,62.83949],[7.24156,62.84075],[7.24384,62.84207],[7.26053,62.85426],[7.27361,62.86594],[7.27721,62.86793],[7.29494,62.87229],[7.31094,62.8751],[7.31744,62.87778],[7.37369,62.89234],[7.38643,62.89427],[7.3997,62.89464],[7.40677,62.89554],[7.41915,62.89987],[7.4229,62.90434],[7.42742,62.90795],[7.44053,62.91241],[7.44748,62.91585],[7.45066,62.92074],[7.44756,62.92353],[7.44692,62.92737],[7.44266,62.93285],[7.43511,62.9362],[7.42909,62.94055],[7.4161,62.94718],[7.41356,62.95073],[7.41117,62.95214],[7.39859,62.95459],[7.38197,62.95645],[7.37642,62.95626],[7.37139,62.95716],[7.3636,62.9577],[7.36006,62.95912],[7.35973,62.96263],[7.35414,62.96624],[7.34534,62.96739],[7.32473,62.96677],[7.31681,62.96752],[7.31293,62.96854],[7.30672,62.97204],[7.30379,62.97786],[7.30516,62.97972],[7.30915,62.98198],[7.3093,62.98395],[7.29849,62.993],[7.28834,62.99734],[7.28611,62.99995],[7.29398,63.0019],[7.29464,63.00304],[7.29355,63.00564],[7.29573,63.00703],[7.3051,63.00852],[7.31055,63.01043],[7.31652,63.01069],[7.32247,63.01217],[7.32998,63.0132],[7.33593,63.01489],[7.3411,63.01535],[7.34581,63.01674],[7.3548,63.0167]]},
+    {"stopId":"512f3a7b-3422-52b9-b53d-d30520e8632f","source":"OSRM","coordinates":[[7.3548,63.0167],[7.34581,63.01674],[7.3411,63.01535],[7.33593,63.01489],[7.32998,63.0132],[7.32247,63.01217],[7.31652,63.01069],[7.31055,63.01043],[7.3051,63.00852],[7.29573,63.00703],[7.29355,63.00564],[7.29464,63.00304],[7.29398,63.0019],[7.28592,62.99992],[7.28834,62.99734],[7.29849,62.993],[7.3093,62.98395],[7.30915,62.98198],[7.30516,62.97972],[7.30379,62.97786],[7.30672,62.97204],[7.31293,62.96854],[7.31681,62.96752],[7.32473,62.96677],[7.34534,62.96739],[7.35414,62.96624],[7.35973,62.96263],[7.36006,62.95912],[7.3636,62.9577],[7.37139,62.95716],[7.37642,62.95626],[7.38197,62.95645],[7.39859,62.95459],[7.41162,62.95196],[7.41356,62.95073],[7.4161,62.94718],[7.42909,62.94055],[7.43482,62.93636],[7.44125,62.93377],[7.44375,62.93178],[7.44697,62.92727],[7.44756,62.92353],[7.4507,62.92093],[7.44815,62.91631],[7.44009,62.91225],[7.44307,62.9093],[7.45199,62.90169],[7.45487,62.9001],[7.46079,62.89871],[7.47091,62.89847],[7.47642,62.90015],[7.48596,62.90448],[7.49306,62.90602],[7.49721,62.9064],[7.50985,62.90566],[7.52305,62.90613],[7.52639,62.9069],[7.52958,62.90871],[7.53478,62.90839],[7.53963,62.90996],[7.54133,62.91213],[7.54911,62.91615],[7.55049,62.91824],[7.55633,62.92043],[7.56473,62.92202],[7.57001,62.92429],[7.57548,62.92475],[7.59,62.92441],[7.59365,62.92483],[7.59738,62.92698],[7.59703,62.92925],[7.60546,62.9296],[7.60466,62.93331],[7.60223,62.93547],[7.60657,62.93919],[7.64787,62.95212],[7.66415,62.95572],[7.66845,62.95855],[7.67753,62.96269],[7.6899,62.96647],[7.69548,62.96717],[7.72452,62.96804],[7.73859,62.9674],[7.74211,62.96541],[7.74794,62.96389],[7.75718,62.96496],[7.76852,62.9636],[7.77001,62.9652],[7.78453,62.97457],[7.78754,62.97573],[7.78952,62.97412],[7.79692,62.97128],[7.80617,62.97169],[7.81384,62.96988],[7.82194,62.97023],[7.83328,62.97281],[7.86163,62.97697],[7.86925,62.98029],[7.86934,62.98323],[7.87237,62.98592],[7.88224,62.98995],[7.88609,62.99244],[7.89417,62.9933],[7.90672,62.99205],[7.93821,62.99822],[7.94558,63.00008],[7.95275,63.00395],[7.96033,63.00649],[7.96515,63.00966],[7.96943,63.01083],[7.98243,63.01276],[7.98997,63.01208],[7.99686,63.01228],[8.001,63.01164],[8.00377,63.01616],[8.01243,63.01979],[8.01593,63.02345],[8.02277,63.02664],[8.024,63.0293],[8.03149,63.03273],[8.03306,63.03469],[8.04077,63.03558],[8.0467,63.04004],[8.04667,63.04174],[8.04819,63.04264],[8.05855,63.04356],[8.06148,63.04467],[8.069,63.04535],[8.07834,63.04841],[8.08933,63.04979],[8.09292,63.05076],[8.09947,63.05102],[8.10291,63.05042],[8.11334,63.05199],[8.12198,63.05189],[8.12468,63.05314],[8.12811,63.05385],[8.22562,63.06815],[8.23288,63.06815],[8.25072,63.07178],[8.26722,63.07251],[8.28361,63.07171],[8.29841,63.07323],[8.30147,63.07408],[8.30511,63.07373],[8.30982,63.075],[8.3208,63.07636],[8.32723,63.07864],[8.33805,63.08122],[8.34267,63.08345],[8.34794,63.08422],[8.34984,63.08689],[8.35423,63.08817],[8.34903,63.09416],[8.34725,63.10689],[8.35651,63.1165],[8.36848,63.12306],[8.37345,63.12502],[8.38414,63.12687],[8.39834,63.12662],[8.40504,63.12713],[8.42729,63.13288],[8.43384,63.13369],[8.44595,63.13272],[8.45549,63.13296],[8.47305,63.13105],[8.47842,63.13193],[8.48356,63.13426],[8.48839,63.13464],[8.4993,63.13285],[8.50398,63.1305],[8.50938,63.12903],[8.51576,63.12897],[8.52269,63.1318],[8.52326,63.13562],[8.53097,63.13935],[8.53507,63.14254],[8.5481,63.14422],[8.55266,63.14556],[8.56117,63.14422],[8.5708,63.14521],[8.57396,63.1462],[8.57535,63.14751],[8.57523,63.149],[8.57143,63.15324],[8.56695,63.15599],[8.56605,63.15838],[8.56862,63.16122],[8.57725,63.1648],[8.59266,63.16736],[8.61178,63.1688],[8.62818,63.17113],[8.6349,63.17283],[8.64687,63.17367],[8.65422,63.17551],[8.65783,63.17704],[8.66467,63.17817],[8.66995,63.18003],[8.67625,63.18014],[8.69572,63.18207],[8.70123,63.18328],[8.71993,63.18548],[8.73248,63.18481],[8.74005,63.1821],[8.74429,63.18179],[8.7567,63.18413],[8.7647,63.18419],[8.77959,63.18555],[8.7875,63.18754],[8.80127,63.18716],[8.81062,63.18918],[8.81805,63.18854],[8.82918,63.19133],[8.83398,63.19118],[8.84127,63.18954],[8.8495,63.19124],[8.8614,63.19135],[8.88385,63.195],[8.89779,63.19667],[8.91799,63.19639],[8.92674,63.1969],[8.93729,63.19603],[8.94803,63.19914],[8.95972,63.19963],[8.96879,63.20148],[8.97605,63.20078],[8.98129,63.20139],[8.98875,63.20612],[8.9968,63.20553],[8.99985,63.20709],[9.01342,63.20853],[9.01646,63.20949],[9.01887,63.21179],[9.04415,63.20931],[9.07705,63.20896],[9.0849,63.21079],[9.10208,63.21231],[9.11729,63.21653],[9.12223,63.21459],[9.1276,63.21473],[9.13444,63.21265],[9.1403,63.21287],[9.14663,63.2108],[9.15439,63.21051],[9.16368,63.20853],[9.17057,63.20823],[9.1789,63.20965],[9.18428,63.21234],[9.19678,63.21628],[9.2051,63.21772],[9.22265,63.21999],[9.24137,63.22164],[9.25089,63.2236],[9.25565,63.22337],[9.26268,63.22121],[9.27612,63.2219],[9.28216,63.22166],[9.31027,63.2267],[9.3145,63.22812],[9.32453,63.22949],[9.33661,63.22938],[9.3433,63.22998],[9.35425,63.23004],[9.36205,63.22913],[9.37322,63.22899],[9.38431,63.22797],[9.39224,63.22989],[9.43825,63.23083],[9.44621,63.23167],[9.45092,63.23275],[9.45755,63.23211],[9.46364,63.23331],[9.47983,63.23377],[9.49215,63.23619],[9.50058,63.23904],[9.50487,63.23954],[9.50958,63.23913],[9.51554,63.23778],[9.52114,63.23577],[9.5356,63.23318],[9.54559,63.23352],[9.55218,63.23493],[9.55776,63.23745],[9.56217,63.24116],[9.56868,63.24911],[9.57656,63.25255],[9.58069,63.25595],[9.59108,63.25898],[9.59419,63.26053],[9.59612,63.2634],[9.5941,63.26746],[9.5948,63.26943],[9.60372,63.27492],[9.60884,63.28123],[9.61375,63.28379],[9.61955,63.28577],[9.62575,63.28654],[9.63734,63.2855],[9.65503,63.28228],[9.66091,63.28201],[9.667,63.28243],[9.68204,63.28484],[9.68614,63.28596],[9.70379,63.28824],[9.71062,63.29033],[9.71964,63.2943],[9.73459,63.29749],[9.7536,63.30372],[9.7629,63.30419],[9.7703,63.30665],[9.77804,63.30615],[9.79253,63.30782],[9.80589,63.31009],[9.81232,63.31014],[9.81713,63.30474],[9.8237,63.30126],[9.82485,63.29949],[9.82791,63.29782],[9.85421,63.29637],[9.85232,63.30193],[9.85367,63.30536],[9.85684,63.3079],[9.87063,63.31544],[9.90102,63.32697],[9.9161,63.33089],[9.9213,63.33164],[9.97675,63.33336],[9.98354,63.33318],[9.99416,63.33099],[10.01168,63.32512],[10.03189,63.32155],[10.03804,63.3209],[10.0443,63.32105],[10.05476,63.32241],[10.06824,63.32205],[10.08293,63.32448],[10.09505,63.32575],[10.10549,63.32583],[10.12039,63.32304],[10.14739,63.31244],[10.15887,63.31068],[10.16782,63.30794],[10.1754,63.30726],[10.18492,63.30815],[10.19635,63.31166],[10.2004,63.31404],[10.20287,63.31836],[10.20578,63.32065],[10.2109,63.32253],[10.2194,63.32427],[10.22929,63.32468],[10.26334,63.3221],[10.27815,63.32426],[10.28856,63.32464],[10.29969,63.32359],[10.30639,63.32148],[10.30869,63.32127],[10.32679,63.32582],[10.3454,63.32642],[10.34886,63.32738],[10.35183,63.32909],[10.3678,63.34334],[10.36971,63.34597],[10.37175,63.3583],[10.37965,63.36962],[10.3793,63.37234],[10.37508,63.37838],[10.37527,63.38208],[10.38134,63.38949],[10.3938,63.39829],[10.39893,63.40903],[10.39906,63.4133],[10.39468,63.42204],[10.39185,63.43197],[10.39428,63.43196],[10.3951,63.4305]]},
+    {"stopId":"926f1926-32e2-57c7-b4e2-abd9e9afbfe6","source":"OSRM","coordinates":[[14.5689,68.2342],[14.56734,68.23441],[14.56811,68.23497],[14.5669,68.23522],[14.56621,68.23471],[14.5618,68.23579],[14.55854,68.2362],[14.55664,68.23631],[14.54438,68.23618],[14.54243,68.23589],[14.53852,68.235],[14.53581,68.23412],[14.53186,68.2316],[14.5314,68.23066],[14.53196,68.22851],[14.53135,68.22765],[14.53023,68.22705],[14.52573,68.22534],[14.52327,68.22479],[14.51785,68.2247],[14.51624,68.22451],[14.51481,68.22406],[14.51209,68.22248],[14.51015,68.22199],[14.50861,68.22185],[14.50396,68.22177],[14.50143,68.22132],[14.49282,68.21856],[14.49016,68.21741],[14.4826,68.21613],[14.48165,68.21541],[14.48243,68.21419],[14.48208,68.21355],[14.48132,68.21317],[14.47798,68.21214],[14.47674,68.21192],[14.46735,68.21228],[14.46346,68.21299],[14.46152,68.21321],[14.45365,68.2134],[14.43777,68.21517],[14.4361,68.21526],[14.43401,68.21509],[14.41699,68.21293],[14.4147,68.21301],[14.41019,68.21355],[14.40893,68.21377],[14.40562,68.21469],[14.40394,68.21486],[14.40232,68.21487],[14.40037,68.21463],[14.39542,68.2135],[14.39271,68.21317],[14.35482,68.21131],[14.32313,68.21489],[14.32064,68.2151],[14.31828,68.21513],[14.31464,68.21488],[14.31072,68.21418],[14.28486,68.20718],[14.28286,68.20674],[14.28155,68.20665],[14.28011,68.20671],[14.26785,68.20831],[14.26437,68.20845],[14.25433,68.2079],[14.2458,68.20667],[14.23979,68.20617],[14.24062,68.20459],[14.24,68.204],[14.23816,68.20359],[14.22356,68.20122],[14.2205,68.20011],[14.21761,68.1975],[14.21678,68.19368],[14.21684,68.19077],[14.21713,68.19024],[14.2175,68.18987],[14.2192,68.18906],[14.22405,68.18799],[14.22516,68.18701],[14.22604,68.18583],[14.2183,68.18325],[14.21531,68.18185],[14.21373,68.18041],[14.21222,68.17858],[14.21099,68.1779],[14.21063,68.17701],[14.20821,68.17583],[14.20819,68.17436],[14.20855,68.17385],[14.21223,68.17145],[14.21305,68.17117],[14.21421,68.17111],[14.21663,68.17153],[14.21868,68.17174],[14.21993,68.17177],[14.22059,68.17163],[14.22106,68.1713],[14.22097,68.17016],[14.22323,68.16933],[14.22347,68.16888],[14.22264,68.16838],[14.21611,68.16659],[14.21509,68.16613],[14.2149,68.16582],[14.21534,68.16466],[14.21418,68.1634],[14.21393,68.1626],[14.21431,68.1618],[14.21552,68.16066],[14.21528,68.16],[14.21082,68.15801],[14.20812,68.15757],[14.2067,68.15681],[14.20191,68.15524],[14.20187,68.15502],[14.20263,68.15459],[14.20194,68.15427],[14.2018,68.1535]]},
+    {"stopId":"15883cf0-ea5f-5104-bdc2-2798ed22fd77","source":"OSRM","coordinates":[[14.2018,68.1535],[14.20263,68.15459],[14.20191,68.15524],[14.21528,68.16],[14.21393,68.1626],[14.21509,68.16613],[14.22347,68.16888],[14.22097,68.17016],[14.22059,68.17163],[14.21305,68.17117],[14.20819,68.17436],[14.20821,68.17583],[14.21063,68.17701],[14.21531,68.18185],[14.22604,68.18583],[14.22405,68.18799],[14.2192,68.18906],[14.21713,68.19024],[14.21767,68.19757],[14.2205,68.20011],[14.22356,68.20122],[14.23904,68.20374],[14.24062,68.2045],[14.23979,68.20617],[14.22523,68.20599],[14.22234,68.20651],[14.2212,68.20873],[14.2222,68.21119],[14.21639,68.21401],[14.21451,68.21571],[14.21546,68.22025],[14.22473,68.2293],[14.25167,68.23884],[14.26391,68.24046],[14.27847,68.24015],[14.28109,68.24072],[14.28062,68.24887],[14.27541,68.25285],[14.27528,68.25934],[14.27237,68.26054],[14.24358,68.26324],[14.22993,68.25964],[14.20492,68.25724],[14.20049,68.25739],[14.19771,68.25816],[14.1912,68.26165],[14.17611,68.2656],[14.16539,68.26777],[14.1514,68.26865],[14.14758,68.27122],[14.12412,68.28163],[14.11999,68.28267],[14.10288,68.28479],[14.09816,68.28597],[14.09324,68.2855],[14.07001,68.27906],[14.05897,68.27471],[14.04321,68.25916],[14.03538,68.25713],[14.02157,68.25711],[14.00878,68.25922],[13.98531,68.26126],[13.98015,68.2639],[13.97758,68.2669],[13.96679,68.27432],[13.95562,68.27299],[13.94628,68.27273],[13.94128,68.2719],[13.93475,68.27271],[13.93023,68.27383],[13.92805,68.27587],[13.91675,68.28117],[13.90524,68.283],[13.89961,68.28451],[13.89011,68.28539],[13.88154,68.28871],[13.86617,68.29115],[13.86414,68.29309],[13.8571,68.28382],[13.85389,68.28174],[13.84819,68.28178],[13.83965,68.28008],[13.83674,68.27791],[13.83186,68.27629],[13.8346,68.26718],[13.8305,68.2634],[13.82581,68.26168],[13.82531,68.25855],[13.82355,68.25819],[13.81974,68.2585],[13.81,68.25741],[13.80197,68.25776],[13.76719,68.25068],[13.75775,68.24612],[13.73688,68.22948],[13.73183,68.22469],[13.73101,68.22141],[13.72551,68.21958],[13.71556,68.21481],[13.70905,68.21332],[13.68601,68.2059],[13.67496,68.19997],[13.66464,68.19163],[13.65348,68.1876],[13.62871,68.18247],[13.62662,68.1816],[13.61912,68.18154],[13.61732,68.18361],[13.60896,68.18599],[13.6038,68.18679],[13.59858,68.18669],[13.59417,68.18863],[13.57627,68.19175],[13.56913,68.19461],[13.55897,68.19515],[13.5387,68.19426],[13.53193,68.19636],[13.53395,68.19865],[13.53258,68.1996],[13.5276,68.1993]]},
+    {"stopId":"f377770e-c8d8-5f7c-b563-0c1529922191","source":"OSRM","coordinates":[[13.5276,68.1993],[13.53258,68.1996],[13.53366,68.19906],[13.53395,68.19865],[13.53338,68.19788],[13.53175,68.19713],[13.53193,68.19636],[13.53325,68.19577],[13.53694,68.19487],[13.53866,68.19428],[13.54003,68.19326],[13.54026,68.19234],[13.53945,68.19012],[13.53876,68.18955],[13.53739,68.18928],[13.5341,68.18932],[13.5319,68.18909],[13.5302,68.18852],[13.52824,68.18744],[13.5281,68.18668],[13.52974,68.18497],[13.5298,68.18428],[13.52555,68.18056],[13.5234,68.17919],[13.52304,68.17859],[13.52375,68.17688],[13.52574,68.17465],[13.52692,68.1743],[13.53225,68.17415],[13.53542,68.17313],[13.53911,68.17302],[13.54109,68.17354],[13.54237,68.17435],[13.54414,68.17496],[13.54822,68.17567],[13.55107,68.17631],[13.55771,68.17702],[13.55826,68.17696],[13.55867,68.17676],[13.55928,68.1754],[13.56091,68.17395],[13.56163,68.17357],[13.56275,68.17337],[13.56086,68.17236],[13.55977,68.17108],[13.55722,68.17025],[13.55216,68.16893],[13.55114,68.16851],[13.54691,68.16443],[13.54598,68.16386],[13.52928,68.157],[13.52746,68.15684],[13.52713,68.15661],[13.52433,68.15676],[13.52111,68.15648],[13.51899,68.15596],[13.51375,68.1543],[13.51179,68.15341],[13.51017,68.15156],[13.50861,68.15051],[13.50527,68.14929],[13.50156,68.14827],[13.49897,68.14795],[13.48822,68.14747],[13.48668,68.14762],[13.48506,68.148],[13.48171,68.14931],[13.48016,68.1497],[13.47785,68.14996],[13.47551,68.14994],[13.4728,68.1495],[13.45837,68.14532],[13.45605,68.14438],[13.45491,68.14337],[13.45476,68.14248],[13.4557,68.14003],[13.45458,68.13846],[13.45331,68.13737],[13.45197,68.13656],[13.45012,68.13584],[13.44774,68.13519],[13.44257,68.13422],[13.4392,68.13338],[13.43202,68.13311],[13.42855,68.13227],[13.42646,68.13193],[13.41276,68.13087],[13.41029,68.13051],[13.40727,68.12981],[13.40175,68.12909],[13.40029,68.12901],[13.39685,68.12924],[13.39441,68.12916],[13.38913,68.12936],[13.38719,68.12922],[13.38539,68.12869],[13.38286,68.12672],[13.3804,68.12535],[13.37809,68.1245],[13.36826,68.12247],[13.36387,68.12092],[13.36209,68.12047],[13.36047,68.12025],[13.354,68.11977],[13.34693,68.11839],[13.34376,68.11277],[13.34144,68.10998],[13.34151,68.10938],[13.34388,68.10493],[13.34439,68.10273],[13.34376,68.10188],[13.34049,68.09901],[13.33886,68.0979],[13.33746,68.0954],[13.33694,68.09273],[13.33805,68.08952],[13.34676,68.0764],[13.34667,68.07423],[13.34608,68.07358],[13.34494,68.07297],[13.34383,68.0726],[13.34205,68.07224],[13.33877,68.07208],[13.33382,68.07245],[13.33243,68.06882],[13.32754,68.06336],[13.3264,68.06286],[13.31968,68.06109],[13.31589,68.06052],[13.31273,68.05974],[13.312,68.05948],[13.31174,68.0591],[13.3121,68.05866],[13.31311,68.05837],[13.32151,68.05758],[13.32454,68.05718],[13.32594,68.05719],[13.32817,68.05757],[13.3328,68.0579],[13.3359,68.05759],[13.34074,68.05742],[13.34394,68.05653],[13.3473,68.05499],[13.35025,68.0541],[13.35347,68.05258],[13.35508,68.05063],[13.35475,68.05013],[13.3534,68.04935],[13.35288,68.04832],[13.35297,68.048],[13.35423,68.04711],[13.35318,68.04592],[13.35332,68.04477],[13.35279,68.04428],[13.3521,68.04408],[13.35135,68.04403],[13.34942,68.0443],[13.3486,68.04414],[13.34837,68.04391],[13.34918,68.0413],[13.34849,68.04006],[13.34743,68.03922],[13.34733,68.03888],[13.34844,68.03779],[13.34754,68.0363],[13.34788,68.0353],[13.34879,68.03507],[13.34868,68.03495],[13.349,68.0349]]},
+    {"stopId":"70d6c2f1-33b6-59e8-8241-0d11f305592b","source":"OSRM","coordinates":[[13.349,68.0349],[13.34868,68.03495],[13.34879,68.03507],[13.34788,68.0353],[13.34754,68.0363],[13.34844,68.03779],[13.34733,68.03888],[13.34743,68.03922],[13.34849,68.04006],[13.34918,68.0413],[13.34837,68.04391],[13.3486,68.04414],[13.34942,68.0443],[13.35135,68.04403],[13.3521,68.04408],[13.35279,68.04428],[13.35332,68.04477],[13.35318,68.04592],[13.35423,68.04711],[13.35297,68.048],[13.35288,68.04832],[13.3534,68.04935],[13.35475,68.05013],[13.35508,68.05063],[13.35347,68.05258],[13.35025,68.0541],[13.3473,68.05499],[13.34394,68.05653],[13.34074,68.05742],[13.3359,68.05759],[13.3328,68.0579],[13.32856,68.05761],[13.32594,68.05719],[13.32495,68.05715],[13.32104,68.05763],[13.31341,68.05833],[13.31229,68.05857],[13.31175,68.05896],[13.31186,68.05937],[13.31273,68.05974],[13.31589,68.06052],[13.31968,68.06109],[13.3264,68.06286],[13.32754,68.06336],[13.33243,68.06882],[13.33382,68.07245],[13.33029,68.07302],[13.30981,68.07763],[13.30828,68.07774],[13.30432,68.07758],[13.29977,68.078],[13.297,68.0785],[13.29497,68.07913],[13.29411,68.07963],[13.29223,68.08281],[13.29248,68.0837],[13.29453,68.08479],[13.29566,68.08498],[13.29921,68.08513],[13.30381,68.08582],[13.30647,68.08639],[13.3078,68.08688],[13.3099,68.08874],[13.31148,68.08972],[13.31355,68.09199],[13.31689,68.09452],[13.31895,68.09652],[13.31952,68.09738],[13.32111,68.09851],[13.32265,68.1003],[13.3225,68.10083],[13.32145,68.10119],[13.30459,68.10273],[13.28968,68.10264],[13.28341,68.1035],[13.27668,68.10423],[13.27265,68.10409],[13.2698,68.10373],[13.26708,68.10358],[13.26237,68.10375],[13.25496,68.10298],[13.24751,68.10072],[13.24679,68.10002],[13.24568,68.09713],[13.24387,68.09551],[13.241,68.0939],[13.23845,68.09282],[13.2312,68.09089],[13.22905,68.08906],[13.22859,68.08749],[13.22978,68.08597],[13.23113,68.08503],[13.2322,68.08396],[13.23344,68.08162],[13.23714,68.07941],[13.23822,68.07842],[13.23903,68.07725],[13.23971,68.07558],[13.23971,68.07442],[13.23928,68.07383],[13.23775,68.07327],[13.23545,68.07312],[13.21853,68.07408],[13.21324,68.07462],[13.2115,68.0747],[13.20297,68.07423],[13.19975,68.07353],[13.19923,68.07308],[13.19883,68.0713],[13.19814,68.06983],[13.19596,68.06695],[13.19518,68.0647],[13.19138,68.0622],[13.19091,68.06074],[13.18914,68.06002],[13.18615,68.05842],[13.18537,68.05732],[13.18389,68.05622],[13.18361,68.05507],[13.18271,68.05413],[13.18019,68.05259],[13.17486,68.04774],[13.17237,68.04606],[13.17139,68.04509],[13.17065,68.04156],[13.17071,68.04048],[13.17146,68.03848],[13.17351,68.03636],[13.17568,68.0353],[13.17747,68.03357],[13.17953,68.03206],[13.17948,68.03128],[13.17747,68.02966],[13.17727,68.02855],[13.17836,68.02772],[13.17854,68.02671],[13.17891,68.02634],[13.18181,68.02559],[13.18251,68.02527],[13.18278,68.02481],[13.18208,68.02371],[13.18469,68.02253],[13.18495,68.02109],[13.18454,68.02018],[13.18334,68.01943],[13.17652,68.01736],[13.17541,68.01687],[13.17277,68.01506],[13.17051,68.01386],[13.16967,68.01284],[13.16779,68.0115],[13.16703,68.01062],[13.16692,68.00982],[13.16781,68.00894],[13.16874,68.00742],[13.16945,68.00683],[13.17088,68.00617],[13.17362,68.00622],[13.17475,68.00602],[13.1761,68.00529],[13.17628,68.00471],[13.17564,68.00071],[13.17508,67.99942],[13.17414,67.99869],[13.172,67.99755],[13.16977,67.99568],[13.16603,67.99122],[13.16565,67.98969],[13.16614,67.98872],[13.16754,67.98724],[13.17097,67.98443],[13.17518,67.98183],[13.18488,67.97688],[13.18558,67.97631],[13.18547,67.97569],[13.18471,67.97524],[13.18167,67.97423],[13.17962,67.97313],[13.17572,67.97144],[13.17514,67.97095],[13.17408,67.96921],[13.17314,67.96849],[13.17078,67.96747],[13.16916,67.96568],[13.16811,67.96509],[13.1667,67.96476],[13.16257,67.96434],[13.15786,67.96328],[13.15233,67.96231],[13.14657,67.96197],[13.14393,67.96162],[13.14118,67.96093],[13.13892,67.95989],[13.13762,67.95875],[13.13465,67.95512],[13.13416,67.95406],[13.13425,67.9532],[13.13479,67.95234],[13.13714,67.95066],[13.13752,67.95009],[13.13701,67.94855],[13.13758,67.94665],[13.1371,67.94612],[13.13633,67.94572],[13.13542,67.94547],[13.13403,67.9453],[13.1283,67.94535],[13.1253,67.94524],[13.12363,67.94497],[13.12281,67.94475],[13.12163,67.94412],[13.11918,67.94165],[13.11852,67.94136],[13.11776,67.94124],[13.11642,67.94124],[13.11444,67.94151],[13.1124,67.94158],[13.11011,67.94184],[13.10575,67.94199],[13.10339,67.94227],[13.10185,67.9426],[13.10109,67.94263],[13.09986,67.94237],[13.09852,67.94143],[13.09583,67.94099],[13.09358,67.93984],[13.09121,67.93916],[13.08898,67.93901],[13.08729,67.93931],[13.08554,67.93941],[13.08339,67.93894],[13.08241,67.93886],[13.08116,67.93908],[13.0798,67.93915],[13.07808,67.93955],[13.07687,67.93965],[13.07598,67.93952],[13.07418,67.93885],[13.07232,67.93753],[13.07203,67.93699],[13.07427,67.93565],[13.07383,67.93454],[13.07461,67.93364],[13.07446,67.93264],[13.07469,67.93221],[13.07597,67.9315],[13.08123,67.93019],[13.0834,67.92817],[13.08575,67.9283],[13.08718,67.92853],[13.0891,67.92952],[13.08933,67.92997],[13.0884,67.93194],[13.089,67.9324]]},
+    {"stopId":"f3565676-d111-5f60-9d63-b9bdf30da508","source":"OSRM","coordinates":[[13.089,67.9324],[13.0884,67.93194],[13.08931,67.93004],[13.08923,67.92963],[13.08718,67.92853],[13.08575,67.9283],[13.0834,67.92817],[13.08352,67.92759],[13.08271,67.92551],[13.0786,67.92367],[13.07795,67.92314],[13.0779,67.92255],[13.07846,67.92173],[13.07841,67.9206],[13.08134,67.91842],[13.08179,67.91775],[13.08044,67.91501],[13.07982,67.91448],[13.07036,67.91044],[13.06858,67.91034],[13.06557,67.9108],[13.06363,67.91081],[13.0507,67.90852],[13.04913,67.9078],[13.04777,67.90595],[13.04379,67.90352],[13.04135,67.90224],[13.04036,67.90198],[13.0392,67.90185],[13.03541,67.90196],[13.03363,67.90185],[13.03171,67.9015],[13.03025,67.90099],[13.02804,67.89985],[13.02786,67.89951],[13.02894,67.8987],[13.0304,67.89807],[13.03069,67.89731],[13.03229,67.89717],[13.03261,67.89704],[13.03293,67.89608],[13.03228,67.89501],[13.02962,67.89343],[13.02822,67.8922],[13.0269,67.89176],[13.02579,67.8909],[13.02174,67.88979],[13.01393,67.8896],[13.00851,67.88838],[13.00787,67.88844],[13.00689,67.88889],[13.00593,67.88899],[13.00515,67.88889],[13.00408,67.88833],[13.00239,67.88852],[13.00201,67.88829],[13.00194,67.88748],[13.00162,67.88723],[13.0007,67.88695],[12.99904,67.8868],[12.99795,67.88616],[12.99786,67.88495],[12.99649,67.884],[12.99541,67.8838],[12.99313,67.88362],[12.99165,67.88403],[12.99006,67.88421],[12.98858,67.88425],[12.98501,67.88411],[12.98292,67.88288],[12.9811,67.8826],[12.9804,67.88238],[12.97911,67.88097],[12.97743,67.88001],[12.9771,67.87922],[12.97758,67.87925],[12.978,67.8795]]}
+  ]
+}
