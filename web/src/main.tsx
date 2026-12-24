@@ -31,6 +31,15 @@ const router = createBrowserRouter([
   { path: '/verificar-email', element: <VerifyEmailPage />, HydrateFallback: () => null },
   { path: '/registro', element: <RegisterPage />, HydrateFallback: () => null },
   { path: '/privacidad', element: <PrivacyPage />, HydrateFallback: () => null },
+  {
+    path: '/creditos',
+    HydrateFallback: () => <LoadingPage label="Cargando los créditos…" />,
+    // Lleva dentro la lista completa de fotos, que nadie más necesita.
+    lazy: async () => {
+      const page = await import('@/routes/CreditsPage');
+      return { Component: page.CreditsPage };
+    },
+  },
   { path: '/auth/callback', element: <AuthCallbackPage />, HydrateFallback: () => null },
   { path: '/mis-viajes', element: <TripsPage />, HydrateFallback: () => null },
   { path: '/mi-cuenta', element: <AccountPage />, HydrateFallback: () => null },

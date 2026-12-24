@@ -65,6 +65,9 @@ function Footer() {
       <Link to="/privacidad" className="underline hover:text-title">
         Política de privacidad
       </Link>
+      <Link to="/creditos" className="underline hover:text-title">
+        Créditos de las fotos
+      </Link>
       <span>Imágenes del mapa: Esri, Maxar, Earthstar Geographics y la comunidad de usuarios SIG</span>
     </footer>
   );
