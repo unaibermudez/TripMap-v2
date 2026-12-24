@@ -14,6 +14,11 @@
     "typecheck": "tsc --noEmit",
     "export:islandia": "tsx scripts/export-islandia.ts",
     "export:dolomitas": "tsx scripts/export-dolomitas.ts",
+    "export:patagonia": "tsx scripts/export-patagonia.ts",
+    "export:oeste-eeuu": "tsx scripts/export-oeste-eeuu.ts",
+    "export:noruega": "tsx scripts/export-noruega.ts",
+    "export:australia": "tsx scripts/export-australia.ts",
+    "export:namibia": "tsx scripts/export-namibia.ts",
     "api:types": "npx --yes -p typescript@5.9 -p openapi-typescript@7.13 openapi-typescript ../api/openapi.json -o src/api/schema.d.ts"
   },
   "dependencies": {
