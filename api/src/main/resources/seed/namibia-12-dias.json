@@ -1,0 +1,652 @@
+{
+  "trip": {
+    "slug": "namibia-12-dias",
+    "title": "Namibia en 12 días",
+    "description": "Vuelta en coche desde Windhoek por las dunas de Sossusvlei, la costa atlántica, los grabados de Twyfelfontein y los animales de Etosha. La mejor época va de mayo a octubre, en la estación seca.",
+    "kind": "TEMPLATE",
+    "startDate": null,
+    "visibility": "PUBLIC",
+    "featured": true
+  },
+  "itinerary": {
+    "chapters": [
+      {
+        "title": "El desierto del Namib",
+        "subtitle": "De Windhoek a las dunas rojas",
+        "color": "#EA8A5B",
+        "stops": [
+          {
+            "id": "f6bf2887-2a80-5142-b334-a55a5bdce25b",
+            "slug": "windhoek",
+            "name": "Windhoek",
+            "title": "Una capital tranquila en la meseta",
+            "country": "NA",
+            "coords": [
+              17.089,
+              -22.5678
+            ],
+            "dayStart": 1,
+            "dayEnd": null,
+            "body": "Windhoek está a 1.700 metros, rodeada de lomas secas, y es más pequeña de lo que se espera de una capital. En el centro se levanta la Christuskirche, una iglesia luterana de arenisca de 1910, resto de los años de dominio alemán. Al lado, el Museo de la Independencia cuenta la parte que durante mucho tiempo no se contaba.\n\nLa primera tarde se va en lo práctico: recoger el coche, comprar agua y comida y cambiar algo de dinero. Un 4x4 con dos ruedas de repuesto da margen en las pistas de grava, donde los pinchazos son habituales.\n\nSe conduce por la izquierda. Comprueba en la entrega el gato, las ruedas y la presión recomendada para la grava, y no pases de 80 fuera del asfalto: la mayoría de los accidentes de turistas son vuelcos sin otro coche implicado. Mira también con antelación si necesitas visado.",
+            "arrivalMode": null,
+            "arrivalVia": [],
+            "photos": [
+              {
+                "src": "/media/9655df67-555e-50b5-9576-812dd8645c08/large",
+                "caption": "La Christuskirche y el centro de Windhoek. Foto: Zairon, CC BY-SA 4.0",
+                "date": null,
+                "width": 2048,
+                "height": 1313,
+                "focus": null
+              },
+              {
+                "src": "/media/73791292-fd1f-5579-86e3-bdb917ff788a/large",
+                "caption": "Los jardines del Tintenpalast, sede del Parlamento. Foto: Diego Delso, CC BY-SA 4.0",
+                "date": null,
+                "width": 2048,
+                "height": 1278,
+                "focus": null
+              },
+              {
+                "src": "/media/7b1cba32-1fa5-50b6-9110-320ca470d755/large",
+                "caption": "Los edificios del centro, con las montañas detrás. Foto: Ji-Elle, CC BY-SA 4.0",
+                "date": null,
+                "width": 2048,
+                "height": 1365,
+                "focus": null
+              }
+            ]
+          },
+          {
+            "id": "f2e33938-aeb3-508d-afe6-f4e1b056aded",
+            "slug": "solitaire",
+            "name": "Solitaire",
+            "title": "Gasolina, tarta y coches oxidados",
+            "country": "NA",
+            "coords": [
+              16.006,
+              -23.894
+            ],
+            "dayStart": 2,
+            "dayEnd": null,
+            "body": "En el mapa parece un pueblo y es un cruce de pistas con gasolinera, taller, tienda y una panadería conocida en todo el país por su tarta de manzana. Alrededor, varios coches de los años cuarenta y cincuenta se oxidan medio enterrados en la arena, con cactus creciendo en el motor.\n\nPara llegar se baja de la meseta central al desierto por alguno de los puertos del Gran Escarpe. El paisaje cambia en media hora: se acaban los arbustos, la vista se abre decenas de kilómetros y aparecen los primeros órices.\n\nLlena el depósito aunque quede más de la mitad, y hazlo en cada gasolinera del viaje, porque la siguiente puede estar sin combustible. Dentro de dos días la ruta vuelve a pasar por aquí camino de Walvis Bay, y un poco más al norte cruza el trópico de Capricornio, señalado con un cartel.",
+            "arrivalMode": "car",
+            "arrivalVia": [],
+            "photos": [
+              {
+                "src": "/media/c77caf85-636a-5352-8e7a-7ce97617b49e/large",
+                "caption": "La gasolinera de Solitaire. Foto: Ji-Elle, CC BY-SA 4.0",
+                "date": null,
+                "width": 2048,
+                "height": 1365,
+                "focus": null
+              },
+              {
+                "src": "/media/3779b392-01f8-5877-960d-a6637bb77aaf/large",
+                "caption": "La pista de camino a Solitaire. Foto: Olivier Flambeau, CC BY-SA 4.0",
+                "date": null,
+                "width": 1920,
+                "height": 1280,
+                "focus": null
+              },
+              {
+                "src": "/media/24980305-df1f-5385-8f90-615bca5e62ce/large",
+                "caption": "El desierto en verde desde el puerto de Spreetshoogte, tras las lluvias. Foto: Pgallert, CC BY-SA 3.0",
+                "date": null,
+                "width": 1920,
+                "height": 1440,
+                "focus": null
+              }
+            ]
+          },
+          {
+            "id": "78703004-f44b-5325-b541-bc786e1566a7",
+            "slug": "sesriem",
+            "name": "Duna 45",
+            "title": "Sesriem y la carretera de las dunas",
+            "country": "NA",
+            "coords": [
+              15.472,
+              -24.729
+            ],
+            "dayStart": 2,
+            "dayEnd": null,
+            "body": "Desde la puerta de Sesriem, 60 kilómetros de asfalto entran en línea recta en el mar de arena del Namib, con dunas a los dos lados. La número 45 está en el kilómetro que le da nombre, a pocos pasos de la carretera, y tiene una cresta limpia y curva que se fotografía sola.\n\nLa luz lo es todo. Con el sol bajo, una cara queda naranja y la otra negra; a mediodía el relieve desaparece. Muy cerca de la entrada, el cañón de Sesriem es una hendidura de treinta metros de fondo que guarda algo de agua y sombra para las horas de calor.\n\nLa puerta exterior abre a la salida del sol y cierra al ponerse. Quien duerme dentro del recinto pasa antes y llega a las dunas con la primera luz, así que ese alojamiento se agota con mucha antelación. Si subes a una duna, hazlo por la cresta y descalzo solo a primera hora.",
+            "arrivalMode": "car",
+            "arrivalVia": [],
+            "photos": [
+              {
+                "src": "/media/c24beb52-502d-5e50-b54c-fa6624e7d381/large",
+                "caption": "La Duna 45 al amanecer. Foto: Giles Laurent, CC BY-SA 4.0",
+                "date": null,
+                "width": 2048,
+                "height": 1365,
+                "focus": null
+              },
+              {
+                "src": "/media/9faa4249-dfc7-530a-856d-2b413efb9359/large",
+                "caption": "El cañón de Sesriem visto desde arriba. Foto: Olga Ernst & Hp.Baumeler, CC BY-SA 4.0",
+                "date": null,
+                "width": 1356,
+                "height": 2048,
+                "focus": null
+              },
+              {
+                "src": "/media/a2a38490-f3f1-501b-80c3-a517e8b3cfbc/large",
+                "caption": "Acacias al pie de la Duna 45. Foto: Axel Tschentscher, CC BY-SA 4.0",
+                "date": null,
+                "width": 2048,
+                "height": 1365,
+                "focus": null
+              }
+            ]
+          },
+          {
+            "id": "2f407fd8-f7ee-5c6a-a503-a6a726b0c745",
+            "slug": "sossusvlei",
+            "name": "Sossusvlei y Deadvlei",
+            "title": "Acacias muertas sobre arcilla blanca",
+            "country": "NA",
+            "coords": [
+              15.345,
+              -24.727
+            ],
+            "dayStart": 3,
+            "dayEnd": null,
+            "body": "Hace siglos el río Tsauchab llegaba hasta aquí y crecían acacias. Las dunas le cortaron el paso, los árboles se secaron y el aire es tan árido que no se han descompuesto. Siguen en pie, negros, sobre un suelo blanco y agrietado, con una pared de arena roja detrás. Eso es Deadvlei.\n\nLa duna que lo domina, Big Daddy, supera los trescientos metros y se sube en algo más de una hora por la arista. Sossusvlei, la cuenca vecina, casi siempre está seca; solo se llena algunos años, tras lluvias muy fuertes en las montañas.\n\nEl asfalto termina cinco kilómetros antes, y el resto es arena profunda. En 2026 las normas para hacer ese tramo con coche propio cambiaron varias veces: pregunta en Sesriem y cuenta con el servicio de lanzadera. Desde donde deja hay un kilómetro andando. Lleva mucha agua y vuelve antes del mediodía.",
+            "arrivalMode": "car",
+            "arrivalVia": [],
+            "photos": [
+              {
+                "src": "/media/8230f9a4-e8b9-50a0-b64b-cd274bc9f25b/large",
+                "caption": "Acacias muertas en Deadvlei. Foto: Giles Laurent, CC BY-SA 4.0",
+                "date": null,
+                "width": 2048,
+                "height": 1366,
+                "focus": null
+              },
+              {
+                "src": "/media/84985e6b-c1d8-5624-975b-63d7847b4668/large",
+                "caption": "Las lagunas secas de Deadvlei y Sossusvlei desde el aire. Foto: Olga Ernst & Hp.Baumeler, CC BY-SA 4.0",
+                "date": null,
+                "width": 2048,
+                "height": 1356,
+                "focus": null
+              },
+              {
+                "src": "/media/bcf26f38-2e67-5e2c-b57b-45e516d7121f/large",
+                "caption": "El suelo de arcilla cuarteada de Deadvlei. Foto: Daniel Kraft, CC BY-SA 3.0",
+                "date": null,
+                "width": 2048,
+                "height": 1539,
+                "focus": null
+              },
+              {
+                "src": "/media/e75eeedd-f2e4-54ab-9619-6223febe5843/large",
+                "caption": "Escarabajos del desierto en la arena de Deadvlei. Foto: Thomas Schoch, CC BY-SA 3.0",
+                "date": null,
+                "width": 1920,
+                "height": 1407,
+                "focus": null
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "title": "La costa y Damaraland",
+        "subtitle": "Niebla, focas, naufragios y grabados",
+        "color": "#74B8D8",
+        "stops": [
+          {
+            "id": "3cfb607f-2a35-5519-b288-9fc9952d73cc",
+            "slug": "walvis-bay",
+            "name": "Walvis Bay",
+            "title": "Miles de flamencos en la laguna",
+            "country": "NA",
+            "coords": [
+              14.495,
+              -22.975
+            ],
+            "dayStart": 4,
+            "dayEnd": null,
+            "body": "Después de cinco horas de pista y dos cañones, el termómetro baja de golpe y aparece la niebla del Atlántico. Walvis Bay es un puerto de trabajo, sin mucho que ver en las calles, pero su laguna es uno de los humedales más importantes del sur de África, protegido por el convenio Ramsar desde 1995.\n\nLos flamencos comen a pocos metros del paseo marítimo, junto con avocetas, pelícanos y decenas de miles de limícolas que llegan desde el Ártico entre septiembre y abril. Más al sur, las salinas de agua rosada ofrecen otro punto de observación desde el coche.\n\nLa marea manda: con la bajamar las aves se alejan hacia el centro y con la pleamar se acercan a la orilla. Por la mañana suele haber niebla y a mediodía despeja. Trae un forro polar, porque aquí puede hacer quince grados el mismo día que en Sesriem había treinta y cinco.",
+            "arrivalMode": "car",
+            "arrivalVia": [],
+            "photos": [
+              {
+                "src": "/media/b4f68ec5-13b2-51e1-b19b-dac33d24719b/large",
+                "caption": "Flamencos comunes en las salinas de Walvis Bay. Foto: Hans Hillewaert, CC BY-SA 3.0",
+                "date": null,
+                "width": 1920,
+                "height": 1441,
+                "focus": null
+              },
+              {
+                "src": "/media/4ca61a2c-f426-5e1f-8477-4b4d1d602afa/large",
+                "caption": "Un pelícano blanco en vuelo rasante sobre la bahía. Foto: Rui Ornelas, CC BY 2.0",
+                "date": null,
+                "width": 1920,
+                "height": 1440,
+                "focus": null
+              },
+              {
+                "src": "/media/1723a403-f141-5c23-9a7d-79514294847c/large",
+                "caption": "Agua rosa y sal en una balsa de evaporación. Foto: Olga Ernst, CC BY-SA 4.0",
+                "date": null,
+                "width": 2048,
+                "height": 1328,
+                "focus": null
+              }
+            ]
+          },
+          {
+            "id": "b158645e-d659-5365-a7a7-27c1fb3e29a2",
+            "slug": "sandwich-harbour",
+            "name": "Sandwich Harbour",
+            "title": "Donde las dunas caen al mar",
+            "country": "NA",
+            "coords": [
+              14.493,
+              -23.35
+            ],
+            "dayStart": 5,
+            "dayEnd": null,
+            "body": "Al sur de Walvis Bay el desierto se acaba en el agua, sin transición: dunas de decenas de metros con la base mojada por las olas. En medio queda una laguna salobre separada del mar por una barra de arena, con chacales que patrullan la orilla y focas tumbadas.\n\nSe va en excursión de medio día con un conductor local, en 4x4. La ruta sigue la playa mientras la marea lo permite y vuelve por encima de las dunas, con bajadas muy inclinadas. Está dentro del parque Namib-Naukluft y hace falta un permiso, que suele tramitar la agencia.\n\nNo lo intentes con el coche de alquiler: el seguro no cubre la playa y cada año la marea se queda con algún vehículo. Los días de mar fuerte no se llega hasta la laguna y se ve desde un alto. Pregunta por la hora de la marea al reservar y elige la salida que mejor encaje.",
+            "arrivalMode": "car",
+            "arrivalVia": [],
+            "photos": [
+              {
+                "src": "/media/a52ab566-f848-50c5-b22c-6dfa02471a6d/large",
+                "caption": "Las dunas del Namib caen al Atlántico. Foto: Lidine Mia, CC BY-SA 4.0",
+                "date": null,
+                "width": 2048,
+                "height": 1371,
+                "focus": null
+              },
+              {
+                "src": "/media/bc07274a-c886-506c-90ca-26e77ccdde2e/large",
+                "caption": "La laguna de Sandwich Harbour desde una duna. Foto: Red Dune Safaris, CC BY-SA 4.0",
+                "date": null,
+                "width": 1920,
+                "height": 1279,
+                "focus": null
+              },
+              {
+                "src": "/media/c41a3978-5cba-5b45-9c69-3c5cfa6e3ecc/large",
+                "caption": "Los canales de la laguna desde el aire. Foto: Rüdiger Wenzel, CC BY-SA 3.0 de",
+                "date": null,
+                "width": 1920,
+                "height": 1386,
+                "focus": null
+              }
+            ]
+          },
+          {
+            "id": "ac6b8de3-2caa-56ce-9168-9f52cd6bcbf0",
+            "slug": "swakopmund",
+            "name": "Swakopmund",
+            "title": "Fachadas alemanas entre el mar y la arena",
+            "country": "NA",
+            "coords": [
+              14.523,
+              -22.677
+            ],
+            "dayStart": 5,
+            "dayEnd": 6,
+            "body": "Un faro a rayas, casas con entramado de madera y panaderías con nombre alemán, y al final de cada calle el desierto. Swakopmund fue el puerto de la colonia, y conserva edificios como la Woermannhaus o la antigua estación. Entre 1904 y 1908 hubo aquí campos de concentración para los herero y los nama; un memorial junto al cementerio los recuerda.\n\nEl antiguo muelle, hoy un paseo de madera y hierro sobre el Atlántico, es el lugar para ver romper las olas y ponerse el sol. En la ciudad hay buenos restaurantes de pescado y se organizan excursiones para ver los animales pequeños de las dunas: geckos, camaleones y víboras.\n\nEs la última ciudad grande antes de Etosha, así que toca revisar las ruedas, hacer la compra y llenar los bidones. No dejes nada dentro del coche aparcado. Hacia el norte, la carretera de la costa es de sal compactada: buena en seco y resbaladiza con la niebla.",
+            "arrivalMode": "car",
+            "arrivalVia": [],
+            "photos": [
+              {
+                "src": "/media/918eac12-5fe7-5a07-9baf-db5de2801d7d/large",
+                "caption": "El muelle de Swakopmund al atardecer. Foto: Diego Delso, CC BY-SA 4.0",
+                "date": null,
+                "width": 2048,
+                "height": 1365,
+                "focus": null
+              },
+              {
+                "src": "/media/08d66c01-74ad-5542-a05a-7d0645fd00d8/large",
+                "caption": "El faro de Swakopmund detrás de la Staatshaus. Foto: Harald Süpfle, CC BY-SA 2.5",
+                "date": null,
+                "width": 1920,
+                "height": 1440,
+                "focus": null
+              },
+              {
+                "src": "/media/e74d3f68-8dec-5e40-bac4-f3a212a57748/large",
+                "caption": "La ciudad entre el Atlántico y el desierto. Foto: Olga Ernst & Hp.Baumeler, CC BY-SA 4.0",
+                "date": null,
+                "width": 2048,
+                "height": 1356,
+                "focus": null
+              }
+            ]
+          },
+          {
+            "id": "4fdd5094-4ed1-577e-8f65-f142f93e45af",
+            "slug": "cape-cross",
+            "name": "Cape Cross",
+            "title": "Una colonia de cien mil focas",
+            "country": "NA",
+            "coords": [
+              13.953,
+              -21.772
+            ],
+            "dayStart": 6,
+            "dayEnd": null,
+            "body": "Primero llega el olor, después el ruido, parecido al de un rebaño, y por último la imagen: una playa cubierta de leones marinos de El Cabo hasta donde alcanza la vista. Es la mayor colonia de cría de la especie, con hasta 210.000 animales entre noviembre y diciembre, cuando nacen las crías.\n\nEl portugués Diogo Cão desembarcó en este cabo en 1486 y dejó una cruz de piedra, el punto más al sur al que había llegado un europeo. Una expedición alemana se la llevó en 1893 y Alemania acordó devolverla en 2019; en el sitio hay dos réplicas.\n\nUna pasarela permite acercarse sin molestar. No toques ni acorrales a los animales, que muerden, y guarda la ropa en una bolsa aparte, porque el olor se queda. Se puede dormir en el propio cabo o en Henties Bay. Unos 70 kilómetros al sur, cerca de Henties Bay, se ve desde la orilla el pesquero Zeila, encallado en 2008.",
+            "arrivalMode": "car",
+            "arrivalVia": [],
+            "photos": [
+              {
+                "src": "/media/d58fad56-39de-5302-b777-5d58251b0f41/large",
+                "caption": "Dos machos de lobo marino en Cape Cross. Foto: Giles Laurent, CC BY-SA 4.0",
+                "date": null,
+                "width": 2048,
+                "height": 1365,
+                "focus": null
+              },
+              {
+                "src": "/media/a43df06a-a5b4-5ff2-9ab4-da4741dca57b/large",
+                "caption": "La colonia de Cape Cross junto a las olas. Foto: Sonse, CC BY 2.0",
+                "date": null,
+                "width": 2048,
+                "height": 1365,
+                "focus": null
+              },
+              {
+                "src": "/media/26866393-ff1b-5088-a07d-39aa4121b68e/large",
+                "caption": "Un lobo marino de El Cabo. Foto: 25-south.com, CC BY-SA 4.0",
+                "date": null,
+                "width": 2048,
+                "height": 1536,
+                "focus": null
+              }
+            ]
+          },
+          {
+            "id": "5dfe4348-2108-59d2-8e09-0351d605f592",
+            "slug": "costa-esqueletos",
+            "name": "Costa de los Esqueletos",
+            "title": "Grava, niebla y restos de barcos",
+            "country": "NA",
+            "coords": [
+              13.633,
+              -21.18
+            ],
+            "dayStart": 7,
+            "dayEnd": null,
+            "body": "Los marineros le pusieron el nombre por los huesos de ballena y los cascos varados. La corriente de Benguela, la niebla y los bancos de arena hundieron barcos durante siglos, y quien llegaba vivo a la orilla se encontraba con el desierto. Hoy quedan restos dispersos, cada vez más deshechos.\n\nEl parque empieza en el río Ugab, con una puerta decorada con calaveras y costillas. Desde ahí la pista avanza entre llanuras de grava y líquenes hasta Torra Bay, y gira hacia el interior por Springbokwasser. En el camino hay poquísimos coches y ningún servicio.\n\nPara cruzar en el día se pide el permiso de tránsito en la propia puerta, que tiene hora límite de entrada: llega por la mañana y confirma antes el horario. Sal con el depósito lleno de Henties Bay y agua de sobra. No pises los líquenes, porque una rodada tarda décadas en borrarse.",
+            "arrivalMode": "car",
+            "arrivalVia": [],
+            "photos": [
+              {
+                "src": "/media/b86903e4-31be-59f0-b27b-c4fc4776bf2b/large",
+                "caption": "Dunas cerca de Torra Bay. Foto: Martin Cígler, CC BY-SA 3.0",
+                "date": null,
+                "width": 2048,
+                "height": 1365,
+                "focus": null
+              },
+              {
+                "src": "/media/69ca2c62-67fe-5c63-866d-3e13d098fff3/large",
+                "caption": "Los restos de una plataforma petrolífera abandonada. Foto: Domenico Convertini, CC BY-SA 2.0",
+                "date": null,
+                "width": 2048,
+                "height": 1365,
+                "focus": null
+              },
+              {
+                "src": "/media/a98772c6-a5f1-5152-9619-2d91a966ef3e/large",
+                "caption": "Un chacal de lomo negro en Terrace Bay. Foto: Steve Glasgow, CC BY 2.0",
+                "date": null,
+                "width": 1920,
+                "height": 1280,
+                "focus": null
+              }
+            ]
+          },
+          {
+            "id": "8535b01b-da84-582c-a02b-20fee4cc2940",
+            "slug": "twyfelfontein",
+            "name": "Twyfelfontein",
+            "title": "Jirafas y rinocerontes grabados en la roca",
+            "country": "NA",
+            "coords": [
+              14.373,
+              -20.595
+            ],
+            "dayStart": 7,
+            "dayEnd": 8,
+            "body": "En una ladera de arenisca roja hay más de dos mil figuras talladas, algunas de hace miles de años: jirafas, rinocerontes, huellas y un león con una mano en la punta de la cola. Las hicieron cazadores recolectores alrededor de un manantial. Fue el primer lugar de Namibia declarado Patrimonio Mundial, en 2007.\n\nLa visita se hace siempre con guía local, que explica lo que de otra forma pasaría inadvertido. El nombre, en afrikáans, significa fuente dudosa, y se lo puso un granjero que no se fiaba del agua. Muy cerca están los Tubos de Órgano, unas columnas de dolerita, y la Montaña Quemada.\n\nVe temprano o al final de la tarde: no hay sombra y la luz rasante resalta los grabados. Por los cauces secos de la zona se mueven elefantes adaptados al desierto, que se buscan en excursión. Si encuentras alguno en la pista, para lejos, apaga el motor y deja que pase.",
+            "arrivalMode": "car",
+            "arrivalVia": [
+              [
+                13.648,
+                -20.342
+              ]
+            ],
+            "photos": [
+              {
+                "src": "/media/867f60da-f44a-5bce-92c9-8ce9335f4f63/large",
+                "caption": "Grabados de animales en la roca de Twyfelfontein. Foto: Hans Hillewaert, CC BY-SA 3.0",
+                "date": null,
+                "width": 1920,
+                "height": 1440,
+                "focus": null
+              },
+              {
+                "src": "/media/417be350-de26-5cda-8ccf-e5b7a1445e93/large",
+                "caption": "El valle de Twyfelfontein. Foto: GIRAUD Patrick, CC BY 2.5",
+                "date": null,
+                "width": 1920,
+                "height": 1277,
+                "focus": null
+              },
+              {
+                "src": "/media/4eefea04-b0fd-5a02-a4d4-5780e9be4c1e/large",
+                "caption": "Un elefante del desierto se echa polvo en Damaraland. Foto: Giles Laurent, CC BY-SA 4.0",
+                "date": null,
+                "width": 2048,
+                "height": 1365,
+                "focus": null
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "title": "Etosha y el norte",
+        "subtitle": "Charcas, sal y la meseta de Waterberg",
+        "color": "#C9B458",
+        "stops": [
+          {
+            "id": "0315476a-5c48-5316-ab39-e33ced79a41f",
+            "slug": "okaukuejo",
+            "name": "Okaukuejo",
+            "title": "Rinocerontes a la luz de los focos",
+            "country": "NA",
+            "coords": [
+              15.914,
+              -19.179
+            ],
+            "dayStart": 8,
+            "dayEnd": 9,
+            "body": "En la charca de Okaukuejo el safari se hace sentado. Un muro bajo separa el campamento del agua, y en la estación seca pasan por turnos cebras, órices, elefantes y jirafas. De noche la iluminan, y es uno de los mejores lugares de África para ver rinocerontes negros en libertad.\n\nPor el día se recorren las pistas de grava entre charcas. El método es sencillo: elegir una, apagar el motor y esperar. En los alrededores, Nebrownii y Gemsbokvlakte suelen tener movimiento a media mañana, y en la sombra de los arbustos descansan leones.\n\nLas puertas del parque abren a la salida del sol y cierran al ponerse, y conducir de noche está prohibido. No se baja del coche fuera de los recintos señalizados. Los drones no pueden entrar: se dejan en la puerta. Reserva el alojamiento interior con meses, sobre todo de julio a octubre.",
+            "arrivalMode": "car",
+            "arrivalVia": [],
+            "photos": [
+              {
+                "src": "/media/62125819-84d1-5593-8d73-a2b2b8512305/large",
+                "caption": "Un rinoceronte negro en la charca de Okaukuejo al atardecer. Foto: Axel Tschentscher, CC BY-SA 4.0",
+                "date": null,
+                "width": 2048,
+                "height": 1365,
+                "focus": null
+              },
+              {
+                "src": "/media/a0ec554d-2834-56a6-9ca2-4fff0a3e7a9e/large",
+                "caption": "Un elefante se refresca con barro en la charca de Okaukuejo. Foto: Olga Ernst, CC BY-SA 4.0",
+                "date": null,
+                "width": 1920,
+                "height": 1440,
+                "focus": null
+              },
+              {
+                "src": "/media/aac4413c-d3a3-5d0e-876a-b54254c20e0a/large",
+                "caption": "La charca de Okaukuejo con poca luz. Foto: Hka1987, CC0",
+                "date": null,
+                "width": 2048,
+                "height": 1536,
+                "focus": null
+              }
+            ]
+          },
+          {
+            "id": "a0d9ebef-3b88-56be-b431-6877ff713f79",
+            "slug": "etosha-pan",
+            "name": "Salar de Etosha",
+            "title": "Un lago seco que ocupa el horizonte",
+            "country": "NA",
+            "coords": [
+              16.472,
+              -19.036
+            ],
+            "dayStart": 10,
+            "dayEnd": null,
+            "body": "El salar mide unos 4.800 kilómetros cuadrados y está vacío casi todo el año. La pista va por el borde sur, con hierba amarilla a un lado y una superficie blanca al otro donde el calor dibuja espejismos. Los animales que cruzan parecen flotar.\n\nEn años de buenas lluvias, entre enero y abril, una lámina de agua cubre parte del fondo y llegan flamencos a criar. El resto del tiempo hay que fijarse en los bordes: avestruces, gacelas saltarinas, avutardas kori y, con suerte, un guepardo sobre un montículo.\n\nHalali queda a mitad de camino entre los otros dos campamentos y sirve para comer y descansar. Su charca, Moringa, tiene gradas de piedra en una loma. Cerca, un ramal entra unos metros en el propio salar y es el único punto donde se puede; no salgas nunca de la rodada.",
+            "arrivalMode": "car",
+            "arrivalVia": [],
+            "photos": [
+              {
+                "src": "/media/a515ea36-c7ff-5f84-af80-b363642bb266/large",
+                "caption": "Elefantes delante del salar de Etosha. Foto: Olga Ernst, CC BY-SA 4.0",
+                "date": null,
+                "width": 2048,
+                "height": 1429,
+                "focus": null
+              },
+              {
+                "src": "/media/758a7efe-33d9-529d-8c40-a9716d716543/large",
+                "caption": "El borde del salar de Etosha. Foto: Ji-Elle, CC BY-SA 4.0",
+                "date": null,
+                "width": 2048,
+                "height": 1365,
+                "focus": null
+              },
+              {
+                "src": "/media/1a24de70-e514-5fe7-bc29-a27c0655ee4f/large",
+                "caption": "Una jirafa y un rinoceronte negro en Gemsbokvlakte. Foto: Hans Stieglitz, CC BY-SA 3.0",
+                "date": null,
+                "width": 1920,
+                "height": 1280,
+                "focus": null
+              }
+            ]
+          },
+          {
+            "id": "66e91a89-fc14-5355-99b4-60c8f6a0a748",
+            "slug": "namutoni",
+            "name": "Namutoni",
+            "title": "Un fuerte blanco entre palmeras",
+            "country": "NA",
+            "coords": [
+              16.941,
+              -18.807
+            ],
+            "dayStart": 10,
+            "dayEnd": null,
+            "body": "El este de Etosha es más verde y arbolado. El campamento de Namutoni rodea un fuerte blanco de la época colonial alemana, destruido en 1904 y reconstruido poco después, que con sus torres y almenas parece un decorado en mitad de las palmeras makalani.\n\nEs la mejor zona para ver jirafas, a menudo en grupos grandes, y dik-diks de Damara, unos antílopes del tamaño de una liebre que viven en pareja en la espesura. Las charcas de Klein Namutoni y Chudop suelen concentrar animales al final de la tarde.\n\nDeja la pista de Fischer's Pan para última hora, con el sol detrás. El límite dentro del parque es de 60 kilómetros por hora, y conviene ir bastante más despacio: con hierba alta los animales aparecen de golpe. La salida por la puerta de Von Lindequist conecta con la carretera asfaltada.",
+            "arrivalMode": "car",
+            "arrivalVia": [],
+            "photos": [
+              {
+                "src": "/media/c5e80006-33d5-5e99-a208-d80a76323642/large",
+                "caption": "El fuerte de Namutoni. Foto: Sonse, CC BY 2.0",
+                "date": null,
+                "width": 2048,
+                "height": 1279,
+                "focus": null
+              },
+              {
+                "src": "/media/243e6a3c-c3b6-5a40-b024-0562a3d869f4/large",
+                "caption": "Un elefante cerca de Namutoni. Foto: Olga Ernst, CC BY-SA 4.0",
+                "date": null,
+                "width": 2048,
+                "height": 1356,
+                "focus": null
+              },
+              {
+                "src": "/media/a9dcd6d7-a100-5e63-821e-8932890be1f8/large",
+                "caption": "Un dik-dik de Damara en el parque de Etosha. Foto: Giles Laurent, CC BY-SA 4.0",
+                "date": null,
+                "width": 2048,
+                "height": 1365,
+                "focus": null
+              }
+            ]
+          },
+          {
+            "id": "918fefd9-7887-582f-888a-9fe72c57a05c",
+            "slug": "waterberg",
+            "name": "Meseta de Waterberg",
+            "title": "Paredes rojas para despedirse",
+            "country": "NA",
+            "coords": [
+              17.256,
+              -20.507
+            ],
+            "dayStart": 11,
+            "dayEnd": 12,
+            "body": "La meseta mide casi cincuenta kilómetros de largo y se levanta unos doscientos metros sobre la sabana, con un borde de arenisca roja. Su aislamiento la convirtió en refugio de especies amenazadas, y arriba viven rinocerontes, búfalos y antílopes sable.\n\nUn sendero corto y empinado sube desde el campamento hasta el filo, entre bloques e higueras, y termina con toda la llanura delante. A la parte alta solo se entra en excursión guiada. En agosto de 1904 se libró aquí la batalla que abrió el genocidio de los herero, y en el cementerio militar solo tienen tumba con nombre los alemanes.\n\nGuarda la comida bajo llave, porque los babuinos abren tiendas y puertas. El último día quedan unas tres horas y media de asfalto hasta Windhoek. El aeropuerto internacional está a 45 kilómetros al este de la ciudad: deja margen para repostar y devolver el coche.",
+            "arrivalMode": "car",
+            "arrivalVia": [],
+            "photos": [
+              {
+                "src": "/media/be4122a7-2be1-51e3-acf2-cf1e4f507ffb/large",
+                "caption": "El borde de arenisca de la meseta de Waterberg. Foto: GIRAUD Patrick, CC BY 2.5",
+                "date": null,
+                "width": 1920,
+                "height": 1277,
+                "focus": null
+              },
+              {
+                "src": "/media/a52e3621-3b63-52a0-b9f2-ed20af05aea7/large",
+                "caption": "Los riscos de Waterberg con el sol de la tarde. Foto: FrankBothe, CC BY-SA 4.0",
+                "date": null,
+                "width": 2048,
+                "height": 1365,
+                "focus": null
+              },
+              {
+                "src": "/media/70f04721-320f-581d-988a-395c7a7b6fbf/large",
+                "caption": "La sabana arbustiva desde lo alto. Foto: Vision2030, CC BY-SA 4.0",
+                "date": null,
+                "width": 2048,
+                "height": 1356,
+                "focus": null
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "geometries": [
+    {"stopId":"f2e33938-aeb3-508d-afe6-f4e1b056aded","source":"OSRM","coordinates":[[17.089,-22.5678],[17.08743,-22.56849],[17.08896,-22.5731],[17.0858,-22.5747],[17.08591,-22.57545],[17.08524,-22.57587],[17.08443,-22.57799],[17.08344,-22.57858],[17.08277,-22.57785],[17.08192,-22.57818],[17.08068,-22.58298],[17.08063,-22.59015],[17.07983,-22.59299],[17.07661,-22.59498],[17.06096,-22.6139],[17.05493,-22.62004],[17.05095,-22.62225],[17.04836,-22.62523],[17.04725,-22.62572],[17.0437,-22.62594],[17.0407,-22.6281],[17.03859,-22.63046],[17.03609,-22.63209],[17.03058,-22.63847],[17.023,-22.64353],[17.01749,-22.64981],[17.01196,-22.65434],[17.00987,-22.65554],[17.00467,-22.65662],[17.00319,-22.6576],[17.00178,-22.66112],[16.99845,-22.66446],[16.9966,-22.66809],[16.98826,-22.67743],[16.98624,-22.68362],[16.98498,-22.68534],[16.98434,-22.68747],[16.98071,-22.69303],[16.97909,-22.6941],[16.97778,-22.69582],[16.97651,-22.6985],[16.9765,-22.70064],[16.97239,-22.70635],[16.96538,-22.70998],[16.96116,-22.71395],[16.96004,-22.7157],[16.95966,-22.71845],[16.95858,-22.72112],[16.95394,-22.72629],[16.94938,-22.72851],[16.94112,-22.72768],[16.93249,-22.73392],[16.93103,-22.73641],[16.93036,-22.73969],[16.92266,-22.74999],[16.92208,-22.75269],[16.91899,-22.75736],[16.91777,-22.7616],[16.91567,-22.76572],[16.91365,-22.76727],[16.91015,-22.76809],[16.90907,-22.76879],[16.90738,-22.77288],[16.90627,-22.77416],[16.89862,-22.77705],[16.89682,-22.77824],[16.8922,-22.78388],[16.89152,-22.78577],[16.89161,-22.78857],[16.89065,-22.79031],[16.88337,-22.79503],[16.87886,-22.80043],[16.87309,-22.80327],[16.87281,-22.8137],[16.87003,-22.81961],[16.86944,-22.82279],[16.87618,-22.84347],[16.87635,-22.84532],[16.87063,-22.8621],[16.86757,-22.87948],[16.85796,-22.89652],[16.84547,-22.90843],[16.84384,-22.9108],[16.8408,-22.92632],[16.83473,-22.94381],[16.8359,-22.95131],[16.82844,-22.97659],[16.81782,-23.00364],[16.81027,-23.01015],[16.80835,-23.01293],[16.79328,-23.07322],[16.78012,-23.0906],[16.77274,-23.10758],[16.73703,-23.13842],[16.69152,-23.16092],[16.6822,-23.17093],[16.66554,-23.18344],[16.66001,-23.1858],[16.64305,-23.1903],[16.61901,-23.19211],[16.61616,-23.19319],[16.61003,-23.20113],[16.60118,-23.20783],[16.59358,-23.21139],[16.58537,-23.21999],[16.5682,-23.23478],[16.56551,-23.23784],[16.5628,-23.24382],[16.539,-23.28249],[16.53441,-23.29707],[16.53365,-23.30155],[16.53167,-23.30313],[16.53291,-23.30661],[16.53286,-23.30901],[16.52996,-23.31639],[16.52535,-23.32478],[16.52388,-23.32993],[16.52021,-23.33574],[16.51939,-23.33816],[16.51893,-23.34261],[16.51949,-23.35043],[16.52075,-23.35395],[16.52027,-23.35535],[16.51836,-23.35745],[16.5112,-23.36169],[16.50378,-23.3652],[16.50297,-23.36644],[16.50614,-23.37208],[16.51498,-23.41277],[16.51615,-23.41448],[16.52166,-23.41948],[16.52224,-23.42103],[16.52,-23.43175],[16.51827,-23.4483],[16.5091,-23.46275],[16.50794,-23.47527],[16.49849,-23.48851],[16.49649,-23.49221],[16.4917,-23.49516],[16.48647,-23.49587],[16.47963,-23.50278],[16.46878,-23.52131],[16.46616,-23.52969],[16.46091,-23.53988],[16.45367,-23.5486],[16.44344,-23.55856],[16.43053,-23.57801],[16.42838,-23.58231],[16.42133,-23.59292],[16.41799,-23.59553],[16.40587,-23.59891],[16.39298,-23.60016],[16.38262,-23.59775],[16.37454,-23.60113],[16.36217,-23.61335],[16.35591,-23.62042],[16.33954,-23.62894],[16.3346,-23.63211],[16.3321,-23.63298],[16.33019,-23.63501],[16.32205,-23.64078],[16.31541,-23.64273],[16.31126,-23.64566],[16.30664,-23.64616],[16.30182,-23.64795],[16.29737,-23.64887],[16.29478,-23.65002],[16.29352,-23.65178],[16.29275,-23.65122],[16.293,-23.64944],[16.29253,-23.64805],[16.28092,-23.62838],[16.27808,-23.62674],[16.27349,-23.62688],[16.26276,-23.62272],[16.26107,-23.62246],[16.2537,-23.62469],[16.25104,-23.62486],[16.2432,-23.62666],[16.23432,-23.62962],[16.22546,-23.62928],[16.22093,-23.63111],[16.22007,-23.63191],[16.21778,-23.6365],[16.21288,-23.64179],[16.2095,-23.64674],[16.20745,-23.64659],[16.20511,-23.64489],[16.20306,-23.64507],[16.19827,-23.64935],[16.19598,-23.65041],[16.19298,-23.65275],[16.19102,-23.65621],[16.18957,-23.65648],[16.18766,-23.65772],[16.18558,-23.65785],[16.1848,-23.65946],[16.18225,-23.66176],[16.17856,-23.66089],[16.17393,-23.66294],[16.1724,-23.66132],[16.17074,-23.66161],[16.17194,-23.66056],[16.16861,-23.6613],[16.16549,-23.65851],[16.16338,-23.65981],[16.16247,-23.65816],[16.16133,-23.65834],[16.16162,-23.65655],[16.16304,-23.65493],[16.16266,-23.65366],[16.16178,-23.6532],[16.15719,-23.65364],[16.15127,-23.65669],[16.1491,-23.6569],[16.14762,-23.65677],[16.14191,-23.65426],[16.14019,-23.654],[16.13607,-23.65433],[16.12879,-23.65641],[16.12615,-23.65966],[16.12299,-23.66224],[16.11682,-23.66409],[16.11393,-23.66547],[16.10478,-23.67415],[16.09622,-23.68937],[16.09153,-23.69327],[16.08755,-23.69976],[16.07093,-23.72318],[16.06086,-23.73472],[16.05697,-23.73828],[16.05072,-23.74282],[16.0456,-23.74458],[16.03177,-23.74448],[16.01446,-23.74784],[16.00665,-23.75146],[16.0015,-23.75548],[15.99896,-23.76544],[15.99494,-23.77024],[15.99283,-23.7738],[15.98752,-23.78606],[15.97857,-23.79323],[15.97034,-23.79789],[15.96057,-23.80651],[15.95742,-23.81461],[15.95297,-23.82251],[15.94922,-23.82792],[15.95753,-23.83734],[15.98449,-23.865],[16.00809,-23.89135],[16.00682,-23.8934],[16.00577,-23.89305],[16.006,-23.894]]},
+    {"stopId":"78703004-f44b-5325-b541-bc786e1566a7","source":"OSRM","coordinates":[[16.006,-23.894],[16.00565,-23.89325],[16.00615,-23.89297],[16.00682,-23.8934],[16.00568,-23.90014],[16.00643,-23.92308],[16.00576,-23.9377],[16.00651,-23.97581],[16.00489,-23.98319],[16.00399,-23.98472],[16.00241,-23.98595],[15.99716,-23.98647],[15.96298,-24.00079],[15.95982,-24.00304],[15.95737,-24.01038],[15.95821,-24.01527],[15.96758,-24.03542],[15.97263,-24.04181],[15.9749,-24.0487],[15.97366,-24.0554],[15.96707,-24.06912],[15.95932,-24.08715],[15.95893,-24.08935],[15.9568,-24.14108],[15.95987,-24.14663],[15.96727,-24.18815],[15.96665,-24.19233],[15.96207,-24.20372],[15.96096,-24.20499],[15.91614,-24.22831],[15.90822,-24.23048],[15.88282,-24.27407],[15.88056,-24.28044],[15.88063,-24.28311],[15.88387,-24.29358],[15.90539,-24.33043],[15.90417,-24.35931],[15.90336,-24.36377],[15.89774,-24.37993],[15.89776,-24.39504],[15.89848,-24.39719],[15.90705,-24.41157],[15.90697,-24.42384],[15.90572,-24.43703],[15.90969,-24.44959],[15.88085,-24.46133],[15.82644,-24.48603],[15.80314,-24.48674],[15.79823,-24.48622],[15.79466,-24.48681],[15.78914,-24.48651],[15.7861,-24.48682],[15.78115,-24.4886],[15.77506,-24.4923],[15.77368,-24.49629],[15.76729,-24.50321],[15.75774,-24.50872],[15.74982,-24.5117],[15.73615,-24.52147],[15.72727,-24.5259],[15.72161,-24.53358],[15.71616,-24.54249],[15.71167,-24.54732],[15.70349,-24.55906],[15.69929,-24.56548],[15.6974,-24.57053],[15.6925,-24.57744],[15.68892,-24.59294],[15.6871,-24.59673],[15.67993,-24.60513],[15.66416,-24.6189],[15.65024,-24.63334],[15.64976,-24.6361],[15.6532,-24.65059],[15.65303,-24.65281],[15.65111,-24.65562],[15.63992,-24.66378],[15.62719,-24.66971],[15.61856,-24.6748],[15.60603,-24.6809],[15.59874,-24.68633],[15.58934,-24.69164],[15.58269,-24.69621],[15.5615,-24.70418],[15.54668,-24.70796],[15.472,-24.729]]},
+    {"stopId":"2f407fd8-f7ee-5c6a-a503-a6a726b0c745","source":"OSRM","coordinates":[[15.472,-24.729],[15.46066,-24.7231],[15.4515,-24.72392],[15.44933,-24.7242],[15.44046,-24.72655],[15.43711,-24.72756],[15.43571,-24.72783],[15.43075,-24.7284],[15.41897,-24.72941],[15.41188,-24.72979],[15.40397,-24.73043],[15.37026,-24.73213],[15.36694,-24.73194],[15.36124,-24.73124],[15.355,-24.73093],[15.35056,-24.73045],[15.345,-24.727]]},
+    {"stopId":"3cfb607f-2a35-5519-b288-9fc9952d73cc","source":"OSRM","coordinates":[[15.345,-24.727],[15.37131,-24.73211],[15.40397,-24.73043],[15.43571,-24.72783],[15.44966,-24.72414],[15.46066,-24.7231],[15.46914,-24.72172],[15.54739,-24.70781],[15.5615,-24.70418],[15.58269,-24.69621],[15.58934,-24.69164],[15.59874,-24.68633],[15.60603,-24.6809],[15.61856,-24.6748],[15.62719,-24.66971],[15.63992,-24.66378],[15.6517,-24.65501],[15.65303,-24.65281],[15.6533,-24.65133],[15.64976,-24.6361],[15.65024,-24.63334],[15.66416,-24.6189],[15.67993,-24.60513],[15.6871,-24.59673],[15.68892,-24.59294],[15.69193,-24.57872],[15.6974,-24.57053],[15.69929,-24.56548],[15.71141,-24.54767],[15.71616,-24.54249],[15.72495,-24.52862],[15.72749,-24.52573],[15.73615,-24.52147],[15.74982,-24.5117],[15.75774,-24.50872],[15.76729,-24.50321],[15.77368,-24.49629],[15.77506,-24.4923],[15.78115,-24.4886],[15.7861,-24.48682],[15.78914,-24.48651],[15.79466,-24.48681],[15.79823,-24.48622],[15.80314,-24.48674],[15.82644,-24.48603],[15.88085,-24.46133],[15.90969,-24.44959],[15.90572,-24.43703],[15.90697,-24.42384],[15.90705,-24.41157],[15.89848,-24.39719],[15.89776,-24.39504],[15.89774,-24.37993],[15.90336,-24.36377],[15.90417,-24.35931],[15.90539,-24.33043],[15.88387,-24.29358],[15.88063,-24.28311],[15.88056,-24.28044],[15.88282,-24.27407],[15.90822,-24.23048],[15.91614,-24.22831],[15.96096,-24.20499],[15.96207,-24.20372],[15.96665,-24.19233],[15.96727,-24.18815],[15.95987,-24.14663],[15.9568,-24.14108],[15.95893,-24.08935],[15.95932,-24.08715],[15.96707,-24.06912],[15.97366,-24.0554],[15.9749,-24.0487],[15.97263,-24.04181],[15.96758,-24.03542],[15.95821,-24.01527],[15.95737,-24.01038],[15.95982,-24.00304],[15.96298,-24.00079],[15.99716,-23.98647],[16.00241,-23.98595],[16.00399,-23.98472],[16.00489,-23.98319],[16.00651,-23.97581],[16.00576,-23.9377],[16.00643,-23.92308],[16.00568,-23.90014],[16.0069,-23.89307],[16.00809,-23.89135],[15.98449,-23.865],[15.95753,-23.83734],[15.95403,-23.83303],[15.94382,-23.82251],[15.92065,-23.79281],[15.89038,-23.75171],[15.87934,-23.72796],[15.8677,-23.6741],[15.85366,-23.65176],[15.84043,-23.62683],[15.82634,-23.59795],[15.81296,-23.57205],[15.8036,-23.55804],[15.80023,-23.55098],[15.78787,-23.53086],[15.77827,-23.5139],[15.77114,-23.49843],[15.77004,-23.49501],[15.76892,-23.49372],[15.7643,-23.49148],[15.76287,-23.49012],[15.76224,-23.4886],[15.76217,-23.48534],[15.76317,-23.48331],[15.76258,-23.48281],[15.76114,-23.48294],[15.76095,-23.48214],[15.76448,-23.48041],[15.76584,-23.4804],[15.76703,-23.47888],[15.76896,-23.47852],[15.77066,-23.47716],[15.77138,-23.475],[15.77269,-23.47354],[15.77189,-23.47112],[15.76565,-23.46122],[15.76638,-23.45719],[15.76871,-23.45432],[15.77884,-23.4493],[15.78019,-23.44968],[15.78336,-23.45184],[15.78489,-23.4522],[15.7947,-23.44973],[15.79693,-23.44868],[15.82016,-23.42793],[15.82435,-23.42374],[15.82701,-23.41998],[15.83582,-23.41347],[15.85173,-23.37686],[15.85551,-23.36039],[15.85663,-23.34596],[15.85801,-23.34166],[15.85754,-23.33485],[15.86207,-23.3221],[15.86215,-23.31751],[15.85767,-23.3145],[15.85607,-23.31232],[15.85433,-23.30841],[15.8513,-23.3064],[15.85097,-23.30442],[15.85002,-23.30309],[15.84952,-23.29929],[15.8482,-23.29739],[15.84475,-23.29538],[15.8424,-23.29469],[15.83485,-23.289],[15.83047,-23.288],[15.82862,-23.28854],[15.82201,-23.29279],[15.81658,-23.29549],[15.81249,-23.29439],[15.81132,-23.29456],[15.80622,-23.29909],[15.80323,-23.30016],[15.80077,-23.30196],[15.79684,-23.3032],[15.79567,-23.303],[15.79457,-23.30208],[15.7929,-23.30188],[15.78915,-23.30251],[15.7876,-23.30126],[15.78654,-23.30182],[15.78295,-23.30159],[15.7804,-23.30245],[15.77712,-23.30274],[15.77618,-23.30122],[15.77297,-23.30401],[15.76812,-23.30431],[15.76475,-23.30302],[15.76173,-23.30055],[15.75901,-23.29967],[15.7581,-23.30248],[15.75678,-23.30366],[15.75597,-23.30536],[15.75468,-23.30555],[15.75348,-23.30456],[15.75188,-23.30435],[15.74954,-23.30527],[15.74794,-23.30525],[15.74512,-23.30733],[15.74185,-23.31137],[15.73906,-23.31253],[15.73422,-23.31664],[15.73087,-23.31845],[15.72397,-23.32089],[15.7181,-23.32435],[15.71603,-23.32496],[15.70899,-23.32612],[15.67767,-23.32519],[15.65601,-23.33124],[15.64527,-23.32963],[15.63093,-23.32493],[15.61113,-23.3146],[15.60166,-23.31201],[15.54888,-23.31056],[15.51084,-23.31188],[15.50662,-23.30997],[15.47385,-23.30639],[15.4295,-23.28517],[15.30519,-23.21534],[15.26843,-23.18595],[15.24345,-23.17656],[15.22079,-23.16035],[15.21395,-23.15429],[15.20997,-23.14927],[15.20895,-23.1447],[15.20674,-23.13869],[15.20106,-23.13267],[15.18366,-23.12868],[15.17013,-23.11841],[15.15053,-23.10866],[15.00269,-23.05228],[14.99892,-23.0515],[14.98537,-23.05173],[14.98192,-23.0509],[14.92095,-23.02215],[14.89389,-23.01311],[14.89147,-23.01275],[14.86338,-23.01729],[14.8321,-23.02479],[14.82143,-23.02444],[14.74154,-23.0111],[14.65137,-22.99824],[14.58234,-22.97939],[14.56264,-22.97452],[14.52679,-22.9608],[14.52073,-22.95603],[14.51915,-22.95625],[14.51182,-22.96101],[14.507,-22.95603],[14.4886,-22.9708],[14.48852,-22.97149],[14.48944,-22.97153],[14.49318,-22.97477],[14.495,-22.975]]},
+    {"stopId":"b158645e-d659-5365-a7a7-27c1fb3e29a2","source":"OSRM","coordinates":[[14.495,-22.975],[14.4949,-22.9752],[14.49318,-22.97477],[14.48944,-22.97153],[14.48839,-22.97149],[14.4883,-22.97114],[14.48948,-22.96996],[14.51512,-22.94942],[14.51939,-22.95406],[14.51983,-22.95423],[14.52075,-22.9542],[14.52126,-22.9545],[14.52136,-22.95485],[14.52133,-22.95606],[14.52159,-22.95655],[14.52299,-22.95801],[14.5247,-22.9595],[14.52679,-22.9608],[14.56264,-22.97452],[14.56972,-22.97635],[14.58234,-22.97939],[14.58199,-22.98024],[14.58205,-22.98084],[14.58332,-22.98306],[14.58751,-22.99184],[14.6075,-23.02629],[14.61216,-23.03214],[14.62143,-23.04313],[14.6236,-23.04586],[14.63382,-23.06752],[14.6496,-23.09418],[14.65005,-23.09515],[14.6531,-23.10862],[14.65415,-23.1139],[14.65258,-23.12892],[14.64776,-23.17083],[14.64771,-23.17238],[14.64795,-23.17354],[14.64877,-23.17576],[14.65077,-23.17841],[14.65058,-23.17924],[14.64916,-23.18103],[14.64941,-23.18284],[14.65002,-23.18392],[14.65064,-23.18451],[14.65247,-23.18707],[14.65299,-23.18758],[14.65312,-23.18784],[14.6529,-23.18815],[14.65297,-23.18875],[14.65354,-23.18914],[14.65551,-23.19101],[14.6557,-23.19131],[14.65617,-23.19159],[14.493,-23.35]]},
+    {"stopId":"ac6b8de3-2caa-56ce-9168-9f52cd6bcbf0","source":"OSRM","coordinates":[[14.493,-23.35],[14.65297,-23.18875],[14.65299,-23.18758],[14.64941,-23.18284],[14.64916,-23.18103],[14.65077,-23.17841],[14.64877,-23.17576],[14.64771,-23.17238],[14.65415,-23.1139],[14.65005,-23.09515],[14.63382,-23.06752],[14.62337,-23.04548],[14.6075,-23.02629],[14.58751,-22.99184],[14.582,-22.98065],[14.58209,-22.97932],[14.5954,-22.98293],[14.59695,-22.98159],[14.59831,-22.97818],[14.60088,-22.97402],[14.60242,-22.96368],[14.60192,-22.95607],[14.60013,-22.95453],[14.59998,-22.95303],[14.60163,-22.95122],[14.58632,-22.72416],[14.58631,-22.71055],[14.58509,-22.69256],[14.58014,-22.67522],[14.57964,-22.6677],[14.57847,-22.66618],[14.57653,-22.66581],[14.57221,-22.66749],[14.55018,-22.67195],[14.54242,-22.67631],[14.52251,-22.67898],[14.523,-22.677]]},
+    {"stopId":"4fdd5094-4ed1-577e-8f65-f142f93e45af","source":"OSRM","coordinates":[[14.523,-22.677],[14.52251,-22.67892],[14.54272,-22.67625],[14.54985,-22.67205],[14.57241,-22.66727],[14.57642,-22.66541],[14.58053,-22.65884],[14.58071,-22.65367],[14.57899,-22.64663],[14.57587,-22.64136],[14.54503,-22.60207],[14.53652,-22.58979],[14.5057,-22.53862],[14.50424,-22.53532],[14.50229,-22.52787],[14.4877,-22.49924],[14.47977,-22.49009],[14.4773,-22.48631],[14.47074,-22.46968],[14.469,-22.46379],[14.45818,-22.41852],[14.44167,-22.38427],[14.4394,-22.37134],[14.43354,-22.35187],[14.4315,-22.34776],[14.41562,-22.32232],[14.41038,-22.30972],[14.40202,-22.29202],[14.39213,-22.2758],[14.37806,-22.26223],[14.36436,-22.24573],[14.35404,-22.23593],[14.32749,-22.20092],[14.3248,-22.19673],[14.3169,-22.17712],[14.31647,-22.17128],[14.3276,-22.13671],[14.3276,-22.13372],[14.32658,-22.1303],[14.30847,-22.09905],[14.30572,-22.09627],[14.30163,-22.09476],[14.27932,-22.09464],[14.27565,-22.09361],[14.27285,-22.09149],[14.27127,-22.08908],[14.26768,-22.07925],[14.2663,-22.07695],[14.15542,-21.9545],[14.13022,-21.91603],[14.1282,-21.91443],[14.10701,-21.90208],[14.10318,-21.89611],[14.09777,-21.88143],[14.09368,-21.87472],[14.08688,-21.86622],[14.08342,-21.85972],[14.07802,-21.85139],[14.0743,-21.84002],[14.07193,-21.83594],[14.07035,-21.82996],[14.07029,-21.82559],[14.06544,-21.81829],[14.02091,-21.78867],[14.01353,-21.77683],[14.00423,-21.76386],[13.99709,-21.7509],[13.99628,-21.75149],[13.9953,-21.75473],[13.99268,-21.75926],[13.98811,-21.76443],[13.9847,-21.76469],[13.98065,-21.76306],[13.9784,-21.76144],[13.96744,-21.75982],[13.96407,-21.7644],[13.96392,-21.76813],[13.96318,-21.76963],[13.96153,-21.77002],[13.95828,-21.76975],[13.95444,-21.77071],[13.953,-21.772]]},
+    {"stopId":"5dfe4348-2108-59d2-8e09-0351d605f592","source":"OSRM","coordinates":[[13.953,-21.772],[13.95444,-21.77071],[13.95828,-21.76975],[13.96153,-21.77002],[13.96318,-21.76963],[13.96392,-21.76813],[13.96407,-21.7644],[13.96744,-21.75982],[13.9784,-21.76144],[13.98065,-21.76306],[13.9847,-21.76469],[13.98811,-21.76443],[13.99268,-21.75926],[13.9953,-21.75473],[13.99628,-21.75149],[13.99709,-21.7509],[13.98148,-21.72261],[13.97905,-21.71216],[13.969,-21.69245],[13.95266,-21.67034],[13.92345,-21.64471],[13.90623,-21.61623],[13.88278,-21.5805],[13.8785,-21.56148],[13.88055,-21.55177],[13.87401,-21.5407],[13.87332,-21.53869],[13.86934,-21.52003],[13.87045,-21.51325],[13.86971,-21.50941],[13.85869,-21.49428],[13.85232,-21.47635],[13.83653,-21.46599],[13.80376,-21.41402],[13.79368,-21.35833],[13.74015,-21.30053],[13.71334,-21.25067],[13.67873,-21.20806],[13.66937,-21.17447],[13.66562,-21.18386],[13.66532,-21.18613],[13.66307,-21.1908],[13.65781,-21.19777],[13.65656,-21.19797],[13.65525,-21.19916],[13.65241,-21.19875],[13.64935,-21.19943],[13.633,-21.18]]},
+    {"stopId":"8535b01b-da84-582c-a02b-20fee4cc2940","source":"OSRM","coordinates":[[13.633,-21.18],[13.64935,-21.19943],[13.65241,-21.19875],[13.65525,-21.19916],[13.65859,-21.19701],[13.65977,-21.19468],[13.66274,-21.19143],[13.66532,-21.18613],[13.66562,-21.18386],[13.66937,-21.17447],[13.66944,-21.17225],[13.66502,-21.164],[13.66168,-21.16023],[13.65916,-21.15843],[13.63802,-21.15359],[13.61654,-21.14369],[13.61212,-21.14419],[13.61122,-21.14391],[13.56854,-21.10915],[13.56317,-21.1029],[13.56182,-21.10107],[13.56114,-21.09882],[13.55301,-21.0486],[13.54935,-21.04173],[13.5395,-21.03182],[13.53685,-21.02684],[13.53543,-21.02331],[13.5309,-21.00336],[13.52993,-21.00107],[13.52452,-20.99236],[13.51154,-20.97421],[13.50283,-20.95793],[13.49248,-20.95082],[13.4826,-20.94129],[13.47334,-20.93706],[13.4637,-20.92413],[13.46332,-20.92231],[13.46389,-20.91419],[13.46281,-20.91099],[13.449,-20.89443],[13.43576,-20.88823],[13.43414,-20.88703],[13.41736,-20.86647],[13.396,-20.82578],[13.39567,-20.82415],[13.39605,-20.81865],[13.39844,-20.812],[13.3952,-20.79565],[13.39369,-20.79041],[13.39179,-20.76327],[13.38038,-20.73121],[13.37838,-20.70525],[13.37628,-20.69727],[13.37333,-20.67804],[13.37216,-20.67356],[13.36949,-20.66788],[13.36594,-20.65237],[13.36096,-20.63651],[13.3616,-20.56536],[13.30126,-20.42478],[13.3008,-20.42054],[13.30184,-20.3933],[13.30378,-20.37972],[13.30005,-20.37087],[13.33389,-20.36546],[13.36945,-20.37335],[13.38048,-20.37097],[13.39017,-20.37143],[13.40127,-20.37106],[13.42975,-20.36384],[13.43985,-20.36392],[13.46399,-20.36101],[13.47638,-20.35256],[13.47786,-20.35224],[13.49893,-20.35411],[13.50148,-20.35476],[13.50841,-20.3573],[13.5188,-20.36652],[13.52004,-20.36704],[13.52167,-20.36685],[13.52449,-20.36549],[13.56629,-20.33918],[13.61946,-20.325],[13.64574,-20.31253],[13.66748,-20.29478],[13.69749,-20.27304],[13.73411,-20.25534],[13.73618,-20.25522],[13.74441,-20.25833],[13.74844,-20.25825],[13.79261,-20.23814],[13.83164,-20.23259],[13.90016,-20.23371],[13.90245,-20.23429],[13.90446,-20.23575],[13.92357,-20.25649],[13.93902,-20.27553],[13.94216,-20.28338],[13.94539,-20.28698],[13.9553,-20.29605],[13.95983,-20.29658],[13.96799,-20.29296],[13.97005,-20.29303],[13.98207,-20.28688],[13.99925,-20.27941],[14.03289,-20.24549],[14.04101,-20.23598],[14.05411,-20.23274],[14.0651,-20.23277],[14.06643,-20.25146],[14.07284,-20.2753],[14.07988,-20.29391],[14.0798,-20.29988],[14.08066,-20.30405],[14.08053,-20.30686],[14.08188,-20.31293],[14.08163,-20.31739],[14.08235,-20.32311],[14.08634,-20.32835],[14.08913,-20.32889],[14.09777,-20.33486],[14.10396,-20.33375],[14.10808,-20.33418],[14.11043,-20.33227],[14.11303,-20.32862],[14.11779,-20.3258],[14.12384,-20.31922],[14.1252,-20.31844],[14.12754,-20.31842],[14.13195,-20.31891],[14.14731,-20.33058],[14.15189,-20.33292],[14.17003,-20.3312],[14.17309,-20.33392],[14.17896,-20.33483],[14.18663,-20.33988],[14.18861,-20.34312],[14.18981,-20.3482],[14.19326,-20.35172],[14.21323,-20.3773],[14.21451,-20.37849],[14.22461,-20.38395],[14.24853,-20.39624],[14.2657,-20.39924],[14.28241,-20.41017],[14.28414,-20.41027],[14.28881,-20.40894],[14.29021,-20.40913],[14.29965,-20.41601],[14.30252,-20.41709],[14.31098,-20.41907],[14.32149,-20.41809],[14.33548,-20.42107],[14.34238,-20.42305],[14.34249,-20.42568],[14.3461,-20.43216],[14.34894,-20.44127],[14.34801,-20.44916],[14.34697,-20.45352],[14.34727,-20.4565],[14.34471,-20.47935],[14.34333,-20.48142],[14.34011,-20.48217],[14.3399,-20.48345],[14.34877,-20.49552],[14.36336,-20.50444],[14.36729,-20.50764],[14.37991,-20.5134],[14.39709,-20.52414],[14.39661,-20.52664],[14.39696,-20.52925],[14.40095,-20.53943],[14.40041,-20.54755],[14.40101,-20.5504],[14.39823,-20.5509],[14.39329,-20.55419],[14.39121,-20.55466],[14.38986,-20.55559],[14.38857,-20.55886],[14.38809,-20.56202],[14.38643,-20.56586],[14.38386,-20.56888],[14.3808,-20.5698],[14.38106,-20.57062],[14.37924,-20.57937],[14.37959,-20.58303],[14.37561,-20.58459],[14.37351,-20.58688],[14.37172,-20.59144],[14.373,-20.595]]},
+    {"stopId":"0315476a-5c48-5316-ab39-e33ced79a41f","source":"OSRM","coordinates":[[14.373,-20.595],[14.37172,-20.59144],[14.37351,-20.58688],[14.37561,-20.58459],[14.37959,-20.58303],[14.37924,-20.57937],[14.38106,-20.57062],[14.3808,-20.5698],[14.38386,-20.56888],[14.38643,-20.56586],[14.38809,-20.56202],[14.38857,-20.55886],[14.38986,-20.55559],[14.39121,-20.55466],[14.39329,-20.55419],[14.39823,-20.5509],[14.40101,-20.5504],[14.40041,-20.54755],[14.40095,-20.53943],[14.39696,-20.52925],[14.39661,-20.52664],[14.39709,-20.52414],[14.37991,-20.5134],[14.36729,-20.50764],[14.36336,-20.50444],[14.34877,-20.49552],[14.3399,-20.48345],[14.34011,-20.48217],[14.34333,-20.48142],[14.34471,-20.47935],[14.34727,-20.4565],[14.34697,-20.45352],[14.34801,-20.44916],[14.34894,-20.44127],[14.3461,-20.43216],[14.34249,-20.42568],[14.34238,-20.42305],[14.35026,-20.42556],[14.37649,-20.42856],[14.38639,-20.43233],[14.40804,-20.43556],[14.42042,-20.43532],[14.43681,-20.43603],[14.4414,-20.43567],[14.45492,-20.4382],[14.46894,-20.43989],[14.48243,-20.43564],[14.48868,-20.43091],[14.49811,-20.42767],[14.50363,-20.42487],[14.51899,-20.4222],[14.52483,-20.42492],[14.52985,-20.42801],[14.53653,-20.43426],[14.53807,-20.43876],[14.5427,-20.44261],[14.54629,-20.44427],[14.57583,-20.44642],[14.59578,-20.44709],[14.5982,-20.44668],[14.62125,-20.43219],[14.6251,-20.43076],[14.64295,-20.42984],[14.64811,-20.4288],[14.65708,-20.43108],[14.66344,-20.43096],[14.67204,-20.42962],[14.70153,-20.43065],[14.74552,-20.44087],[14.77231,-20.44355],[14.84453,-20.45916],[14.86853,-20.45754],[14.8719,-20.45615],[14.89274,-20.4422],[14.89467,-20.43965],[14.89753,-20.4388],[14.90097,-20.43576],[14.90627,-20.42981],[14.90746,-20.42733],[14.90588,-20.42393],[14.90526,-20.42029],[14.90545,-20.41412],[14.90974,-20.40309],[14.91097,-20.39849],[14.93411,-20.36948],[14.94339,-20.36689],[14.94736,-20.36688],[14.9583,-20.37138],[14.96347,-20.3727],[14.96786,-20.37256],[14.97697,-20.37735],[14.97911,-20.37775],[15.04018,-20.36841],[15.09789,-20.35807],[15.18232,-20.30818],[15.18934,-20.30469],[15.20086,-20.2941],[15.22388,-20.27515],[15.25694,-20.26397],[15.31731,-20.2527],[15.37516,-20.23272],[15.3784,-20.23211],[15.43406,-20.23644],[15.4692,-20.24516],[15.4906,-20.2471],[15.50943,-20.25402],[15.5169,-20.25858],[15.52135,-20.25919],[15.55098,-20.25594],[15.63043,-20.2305],[15.69698,-20.21911],[15.7098,-20.22039],[15.7212,-20.21847],[15.73227,-20.21507],[15.74212,-20.214],[15.75408,-20.21582],[15.76649,-20.2161],[15.77477,-20.21573],[15.80664,-20.21235],[15.86642,-20.20362],[15.90043,-20.19263],[15.91204,-20.19192],[15.93069,-20.18893],[15.9417,-20.18402],[15.96407,-20.16902],[15.98668,-20.15761],[16.00544,-20.15125],[16.03823,-20.14582],[16.08853,-20.11671],[16.13116,-20.10564],[16.14033,-20.10092],[16.12139,-20.08504],[16.12002,-20.08261],[16.1138,-20.06588],[16.10482,-20.05116],[16.10285,-20.04925],[16.0922,-20.04177],[16.06166,-20.01136],[16.04965,-20.00052],[15.99592,-19.93129],[15.96698,-19.89251],[15.93764,-19.86141],[15.89713,-19.77495],[15.88347,-19.72387],[15.883,-19.71934],[15.88317,-19.69103],[15.89061,-19.6469],[15.87688,-19.57467],[15.87561,-19.55161],[15.91175,-19.43928],[15.92807,-19.40498],[15.94024,-19.37411],[15.94177,-19.36815],[15.9401,-19.33129],[15.94063,-19.3273],[15.94434,-19.31817],[15.94457,-19.31617],[15.93134,-19.28514],[15.93239,-19.26633],[15.92667,-19.2522],[15.92155,-19.22074],[15.92355,-19.20473],[15.91745,-19.19088],[15.91911,-19.18247],[15.91912,-19.17868],[15.91686,-19.17873],[15.91659,-19.1781],[15.914,-19.179]]},
+    {"stopId":"a0d9ebef-3b88-56be-b431-6877ff713f79","source":"OSRM","coordinates":[[15.914,-19.179],[15.91659,-19.1781],[15.91695,-19.17869],[15.92097,-19.17856],[15.92493,-19.17631],[15.93583,-19.1742],[15.95546,-19.16439],[15.96959,-19.16152],[15.99065,-19.16178],[15.99476,-19.16085],[16.01086,-19.16386],[16.01249,-19.16367],[16.03492,-19.1479],[16.04126,-19.14412],[16.04566,-19.1426],[16.05073,-19.14165],[16.05445,-19.1401],[16.06134,-19.13334],[16.06969,-19.12946],[16.07447,-19.12601],[16.09883,-19.11106],[16.10126,-19.1108],[16.1107,-19.10818],[16.11582,-19.11627],[16.1207,-19.11387],[16.12153,-19.11767],[16.124,-19.12068],[16.12788,-19.12127],[16.13032,-19.12059],[16.13612,-19.11631],[16.14412,-19.1123],[16.14976,-19.10866],[16.15371,-19.10706],[16.15578,-19.10437],[16.169,-19.0992],[16.17337,-19.09919],[16.1795,-19.09787],[16.18344,-19.09596],[16.18585,-19.09321],[16.18757,-19.09241],[16.19005,-19.09235],[16.1914,-19.09182],[16.19563,-19.08671],[16.20113,-19.08273],[16.20306,-19.08194],[16.20727,-19.08374],[16.21559,-19.08082],[16.21836,-19.07663],[16.21881,-19.07335],[16.22053,-19.07083],[16.22441,-19.06811],[16.22536,-19.06616],[16.22818,-19.06294],[16.22966,-19.05809],[16.22958,-19.05531],[16.23117,-19.05352],[16.2333,-19.05275],[16.23471,-19.05145],[16.236,-19.04917],[16.23588,-19.04729],[16.23647,-19.04604],[16.24315,-19.04465],[16.24383,-19.04366],[16.24498,-19.04314],[16.24726,-19.04375],[16.24768,-19.04501],[16.24977,-19.04681],[16.25286,-19.04656],[16.26191,-19.04344],[16.26338,-19.04151],[16.26723,-19.0404],[16.27191,-19.03732],[16.27409,-19.0353],[16.27585,-19.03451],[16.28855,-19.03619],[16.29814,-19.03882],[16.30976,-19.0408],[16.32014,-19.04144],[16.31725,-19.04697],[16.31826,-19.05052],[16.3183,-19.05322],[16.32043,-19.05759],[16.31723,-19.06165],[16.31671,-19.06507],[16.31226,-19.07252],[16.31539,-19.07553],[16.31715,-19.07933],[16.31883,-19.08024],[16.32575,-19.07974],[16.3294,-19.08007],[16.33873,-19.07643],[16.35469,-19.07715],[16.3572,-19.07808],[16.36071,-19.07722],[16.36239,-19.07611],[16.37206,-19.07472],[16.37594,-19.07322],[16.3844,-19.07292],[16.38581,-19.07202],[16.38759,-19.07289],[16.39153,-19.07319],[16.39544,-19.07142],[16.40394,-19.07092],[16.40729,-19.06997],[16.43445,-19.07514],[16.43728,-19.0765],[16.43961,-19.07618],[16.44147,-19.07732],[16.44703,-19.07815],[16.44956,-19.07918],[16.45301,-19.07885],[16.45889,-19.08096],[16.46169,-19.08117],[16.46328,-19.08193],[16.47295,-19.08331],[16.47629,-19.08428],[16.47906,-19.08434],[16.48622,-19.08654],[16.49605,-19.08804],[16.49849,-19.08914],[16.50475,-19.09016],[16.50661,-19.09189],[16.48033,-19.0516],[16.48138,-19.04901],[16.48099,-19.04799],[16.48122,-19.04544],[16.48033,-19.04298],[16.47979,-19.036],[16.47916,-19.03368],[16.47739,-19.03265],[16.47425,-19.03202],[16.47196,-19.03227],[16.47141,-19.03268],[16.47108,-19.03512],[16.47129,-19.03586],[16.472,-19.036]]},
+    {"stopId":"66e91a89-fc14-5355-99b4-60c8f6a0a748","source":"OSRM","coordinates":[[16.472,-19.036],[16.4711,-19.0355],[16.47167,-19.0324],[16.47398,-19.03199],[16.47739,-19.03265],[16.47929,-19.03393],[16.48026,-19.04137],[16.48147,-19.04239],[16.49056,-19.04324],[16.4972,-19.04212],[16.50414,-19.04458],[16.50885,-19.04558],[16.51145,-19.04545],[16.51481,-19.0471],[16.51991,-19.04204],[16.52628,-19.03807],[16.5276,-19.03612],[16.53005,-19.02988],[16.53347,-19.02582],[16.53571,-19.01578],[16.53996,-19.00859],[16.54221,-19.00626],[16.54986,-19.00285],[16.55472,-18.99817],[16.56111,-18.9957],[16.56792,-18.99515],[16.5737,-18.99666],[16.57946,-18.99669],[16.58215,-18.99749],[16.5847,-18.99741],[16.59392,-18.99498],[16.6046,-18.99461],[16.61428,-18.9927],[16.6186,-18.99256],[16.62661,-18.99098],[16.63041,-18.98943],[16.63382,-18.99065],[16.63748,-18.99639],[16.63958,-18.99839],[16.64245,-18.99878],[16.64526,-18.99833],[16.64567,-18.99663],[16.64718,-18.99524],[16.65086,-18.99535],[16.65416,-18.99214],[16.65637,-18.99073],[16.6628,-18.98799],[16.66706,-18.98274],[16.66821,-18.98032],[16.66863,-18.97755],[16.67038,-18.97538],[16.68148,-18.96798],[16.68476,-18.9639],[16.68587,-18.96085],[16.68575,-18.95779],[16.68324,-18.95413],[16.68385,-18.94776],[16.68634,-18.94521],[16.69918,-18.93722],[16.69968,-18.93614],[16.699,-18.93348],[16.69955,-18.93035],[16.70135,-18.92741],[16.70444,-18.92508],[16.71132,-18.92216],[16.72209,-18.9196],[16.72336,-18.91888],[16.72802,-18.91235],[16.732,-18.90818],[16.73458,-18.90623],[16.73901,-18.90068],[16.74039,-18.88888],[16.74561,-18.88034],[16.75079,-18.87554],[16.75409,-18.8734],[16.75635,-18.87064],[16.76548,-18.86584],[16.77773,-18.86084],[16.78493,-18.85909],[16.79169,-18.85536],[16.80597,-18.85003],[16.80722,-18.85057],[16.80824,-18.8518],[16.80915,-18.85504],[16.81316,-18.85847],[16.81524,-18.85904],[16.81962,-18.86134],[16.82512,-18.86595],[16.83005,-18.86758],[16.83198,-18.86603],[16.83332,-18.86287],[16.83497,-18.8614],[16.84294,-18.85723],[16.84418,-18.85339],[16.84741,-18.84945],[16.84848,-18.84489],[16.85023,-18.84094],[16.85462,-18.83737],[16.85698,-18.8369],[16.86139,-18.83718],[16.86436,-18.83847],[16.8754,-18.85187],[16.87903,-18.85486],[16.88237,-18.85629],[16.88893,-18.8561],[16.89185,-18.85434],[16.90445,-18.84131],[16.92617,-18.82541],[16.9275,-18.823],[16.93018,-18.82031],[16.93555,-18.81288],[16.93904,-18.81197],[16.9415,-18.81068],[16.94039,-18.80875],[16.94231,-18.8073],[16.94146,-18.8062],[16.941,-18.807]]},
+    {"stopId":"918fefd9-7887-582f-888a-9fe72c57a05c","source":"OSRM","coordinates":[[16.941,-18.807],[16.94146,-18.8062],[16.94212,-18.80683],[16.94224,-18.80755],[16.94041,-18.8088],[16.94579,-18.81818],[16.94691,-18.81886],[17.04326,-18.80338],[17.14118,-18.80589],[17.20973,-18.78521],[17.21581,-18.81405],[17.23365,-18.84422],[17.22951,-18.85853],[17.22837,-18.8657],[17.23215,-18.87519],[17.23263,-18.87822],[17.23258,-18.88567],[17.23697,-18.89858],[17.23633,-18.90568],[17.23963,-18.92623],[17.24279,-18.94098],[17.24556,-18.94637],[17.24846,-18.95396],[17.22521,-18.94505],[17.21857,-18.97734],[17.21921,-18.9915],[17.2154,-19.00264],[17.21569,-19.0079],[17.20746,-19.02262],[17.20532,-19.03357],[17.20866,-19.05313],[17.21248,-19.06534],[17.21226,-19.07485],[17.21846,-19.0853],[17.22696,-19.10409],[17.23,-19.11268],[17.23287,-19.12373],[17.2358,-19.14081],[17.25439,-19.17066],[17.26564,-19.1847],[17.27428,-19.19443],[17.28634,-19.22242],[17.25625,-19.23409],[17.24785,-19.24152],[17.22422,-19.26653],[17.21931,-19.27014],[17.19726,-19.28326],[17.19482,-19.29034],[17.19482,-19.29182],[17.20131,-19.30644],[17.1993,-19.32183],[17.19661,-19.32863],[17.1975,-19.34193],[17.18092,-19.40367],[17.1777,-19.44229],[17.19271,-19.47737],[17.20039,-19.49048],[17.21103,-19.50277],[17.21409,-19.51567],[17.21309,-19.51938],[17.2127,-19.52509],[17.21302,-19.52787],[17.21217,-19.53155],[17.21467,-19.5436],[17.21498,-19.55219],[17.22893,-19.56863],[17.24279,-19.59207],[17.24439,-19.5934],[17.30985,-19.62552],[17.31274,-19.62781],[17.33809,-19.64187],[17.3376,-19.64266],[17.3379,-19.64345],[17.33702,-19.64498],[17.33817,-19.64561],[17.3363,-19.64851],[17.33608,-19.64979],[17.34222,-19.65329],[17.34239,-19.65383],[17.34065,-19.65598],[17.316,-19.67624],[17.28611,-19.71237],[17.27944,-19.71822],[17.24925,-19.75371],[17.232,-19.77537],[17.2304,-19.7767],[17.22648,-19.77813],[17.22487,-19.77951],[17.22399,-19.78105],[17.22274,-19.78624],[17.21464,-19.8004],[17.18141,-19.84078],[17.17888,-19.84314],[17.16543,-19.85047],[17.15987,-19.85855],[17.10957,-19.918],[17.09366,-19.94426],[17.01618,-20.05537],[16.88109,-20.15562],[16.79814,-20.29543],[16.77724,-20.32749],[16.75324,-20.36072],[16.65816,-20.4405],[16.65651,-20.44337],[16.65008,-20.46482],[16.65001,-20.46941],[16.65539,-20.47876],[16.68047,-20.50657],[16.74751,-20.58761],[16.74913,-20.59186],[16.76352,-20.64915],[16.77926,-20.68194],[16.79936,-20.67944],[16.80649,-20.68024],[16.80919,-20.67984],[16.90416,-20.64915],[16.94205,-20.64606],[16.94492,-20.64617],[16.97636,-20.65933],[16.98003,-20.66],[17.05302,-20.65047],[17.09354,-20.64726],[17.09646,-20.64635],[17.10109,-20.64373],[17.10414,-20.64295],[17.12328,-20.64175],[17.13702,-20.6453],[17.14201,-20.64561],[17.16316,-20.63963],[17.1645,-20.63526],[17.16745,-20.63209],[17.1682,-20.6306],[17.18296,-20.56885],[17.19097,-20.56253],[17.19674,-20.55611],[17.20814,-20.54871],[17.2111,-20.54775],[17.21146,-20.54683],[17.21077,-20.54535],[17.21118,-20.54453],[17.23984,-20.53234],[17.24984,-20.52559],[17.2454,-20.51559],[17.24324,-20.51318],[17.24438,-20.5116],[17.24328,-20.51141],[17.24351,-20.50946],[17.24311,-20.5082],[17.24223,-20.50777],[17.24333,-20.50685],[17.2464,-20.50697],[17.256,-20.507]]}
+  ]
+}
