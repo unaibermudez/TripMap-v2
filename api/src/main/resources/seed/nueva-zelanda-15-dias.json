@@ -1,0 +1,862 @@
+{
+  "trip": {
+    "slug": "nueva-zelanda-15-dias",
+    "title": "Nueva Zelanda en 15 días",
+    "description": "Vuelta a la Isla Sur desde Christchurch: los Alpes del Sur, la costa de Otago, Fiordland y los glaciares del oeste. La temporada cómoda es de noviembre a abril; en invierno la carretera de Milford puede pedir cadenas.",
+    "kind": "TEMPLATE",
+    "startDate": null,
+    "visibility": "PUBLIC",
+    "featured": true
+  },
+  "itinerary": {
+    "chapters": [
+      {
+        "title": "Alpes y costa este",
+        "subtitle": "Lagos glaciares y bolas de piedra",
+        "color": "#7FA7E0",
+        "stops": [
+          {
+            "id": "4a10b40a-49de-52d7-a6db-4755911c9850",
+            "slug": "christchurch",
+            "name": "Christchurch",
+            "title": "Una ciudad que aún se reconstruye",
+            "country": "NZ",
+            "coords": [
+              172.6362,
+              -43.5309
+            ],
+            "dayStart": 1,
+            "dayEnd": null,
+            "body": "El terremoto de febrero de 2011 destruyó buena parte del centro. Más de una década después conviven edificios nuevos, solares y murales en las medianeras. La catedral anglicana, partida por la mitad, sigue en obras: se pararon en 2024 por falta de dinero y el plan actual es reabrirla por fases, hacia finales de 2030. Mientras tanto se usa otra hecha con tubos de cartón.\n\nEl río Avon cruza el centro entre sauces, y a su lado está el jardín botánico. New Regent Street, una calle de fachadas color pastel de los años treinta, se salvó y la recorre un tranvía.\n\nAntes de volar hacen falta la autorización NZeTA y la tasa de turismo, que se tramitan juntas. El carné español vale si va con el permiso internacional o con una traducción oficial al inglés. Se conduce por la izquierda, y el primer día conviene no hacerlo recién aterrizado.",
+            "arrivalMode": null,
+            "arrivalVia": [],
+            "photos": [
+              {
+                "src": "/media/ca603669-f740-5df5-aaa8-37987d6bdfab/large",
+                "caption": "El jardín botánico en otoño. Foto: Bernard Spragg. NZ, CC0",
+                "date": null,
+                "width": 1920,
+                "height": 1232,
+                "focus": null
+              },
+              {
+                "src": "/media/711734ba-d91b-5cda-8fcf-0411c3023eb0/large",
+                "caption": "New Regent Street. Foto: Bernard Spragg. NZ, CC0",
+                "date": null,
+                "width": 1920,
+                "height": 1318,
+                "focus": null
+              },
+              {
+                "src": "/media/3ab34df0-80a5-5377-9375-c9806f15350a/large",
+                "caption": "El río Avon a su paso por el centro. Foto: Michal Klajban, CC BY-SA 4.0",
+                "date": null,
+                "width": 2048,
+                "height": 1283,
+                "focus": null
+              }
+            ]
+          },
+          {
+            "id": "13e043cf-c057-513b-a832-8b7bafaf8411",
+            "slug": "tekapo",
+            "name": "Lago Tekapo",
+            "title": "Agua turquesa y noches negras",
+            "country": "NZ",
+            "coords": [
+              170.484,
+              -44.0035
+            ],
+            "dayStart": 2,
+            "dayEnd": null,
+            "body": "El color del lago viene de la harina de roca, un polvo finísimo que los glaciares muelen y que queda flotando en el agua. En la orilla está la iglesia del Buen Pastor, de piedra, construida en 1935 en memoria de los pioneros de la comarca. Es diminuta y sigue teniendo culto.\n\nDesde 2012 la zona forma parte de una reserva de cielo oscuro de más de 4.300 kilómetros cuadrados. Las farolas del pueblo apuntan al suelo, y en las noches sin luna se ve la Vía Láctea sin esperar a que se acostumbre la vista. En el monte John hay un observatorio con visitas guiadas.\n\nSon tres horas desde Christchurch por la llanura. Entre mediados de noviembre y diciembre florecen los altramuces en las cunetas; son bonitos y también una plaga. Alrededor de la iglesia respeta las vallas, que protegen la vegetación.",
+            "arrivalMode": "car",
+            "arrivalVia": [],
+            "photos": [
+              {
+                "src": "/media/48ca96f6-e614-56a6-8ac9-8d2a4c515f5b/large",
+                "caption": "Altramuces en la orilla del lago Tekapo. Foto: Krzysztof Golik, CC BY-SA 4.0",
+                "date": null,
+                "width": 2048,
+                "height": 1294,
+                "focus": null
+              },
+              {
+                "src": "/media/8ec4700c-17df-5642-a8fa-21f628e44041/large",
+                "caption": "La iglesia del Buen Pastor. Foto: russellstreet, CC BY-SA 2.0",
+                "date": null,
+                "width": 2048,
+                "height": 1274,
+                "focus": null
+              },
+              {
+                "src": "/media/7c2a0a70-10f5-50f4-9ac3-722b94f170c0/large",
+                "caption": "La salida del lago en otoño. Foto: Pseudopanax at English Wikipedia, Dominio público",
+                "date": null,
+                "width": 2048,
+                "height": 1152,
+                "focus": null
+              },
+              {
+                "src": "/media/f6cd6e3c-bf48-5062-92bb-f341a08b1504/large",
+                "caption": "El lago con las montañas nevadas. Foto: Wildman NZ, CC BY-SA 4.0",
+                "date": null,
+                "width": 2048,
+                "height": 1365,
+                "focus": null
+              }
+            ]
+          },
+          {
+            "id": "cfa508e3-5211-5c31-ace3-0169b4146f02",
+            "slug": "aoraki",
+            "name": "Aoraki / Monte Cook",
+            "title": "La montaña más alta del país",
+            "country": "NZ",
+            "coords": [
+              170.096,
+              -43.7185
+            ],
+            "dayStart": 3,
+            "dayEnd": null,
+            "body": "La carretera bordea el lago Pukaki con la montaña de frente durante media hora. Aoraki mide 3.724 metros y para los ngai tahu, la tribu de la Isla Sur, es un antepasado convertido en piedra. Por eso piden que no se pise la cumbre.\n\nEl paseo del valle de Hooker sube suave, entre morrenas y puentes colgantes, hasta un lago con icebergs al pie de la cara sur. En julio de 2026 se estrenó el segundo puente, de 189 metros, que devolvió el acceso al tramo final tras más de un año cerrado. Son unos diez kilómetros entre ida y vuelta.\n\nCon el puente nuevo ha crecido la afluencia, y en días de viento o de mucha gente regulan el paso: ve temprano. El tiempo cambia en minutos, así que lleva ropa de abrigo aunque salga el sol. El pueblo es pequeño y no tiene supermercado. Compra antes en Tekapo o en Twizel.",
+            "arrivalMode": "car",
+            "arrivalVia": [],
+            "photos": [
+              {
+                "src": "/media/4b1ae807-a7d7-54b5-99fb-9f01bd7bd175/large",
+                "caption": "El Aoraki desde el camino al refugio Mueller. Foto: Michal Klajban, CC BY-SA 4.0",
+                "date": null,
+                "width": 2048,
+                "height": 1076,
+                "focus": null
+              },
+              {
+                "src": "/media/6d3e1e5c-f460-5056-9e69-42bd76a2d0fc/large",
+                "caption": "El lago Pukaki, con el Aoraki al fondo. Foto: Krzysztof Golik, CC BY-SA 4.0",
+                "date": null,
+                "width": 2048,
+                "height": 1007,
+                "focus": null
+              },
+              {
+                "src": "/media/7043fe08-96a5-5c46-93f8-5eba44f4cd13/large",
+                "caption": "Ranúnculos del monte Cook sobre el valle Hooker. Foto: Pseudopanax at English Wikipedia, CC BY 3.0",
+                "date": null,
+                "width": 1365,
+                "height": 2048,
+                "focus": null
+              }
+            ]
+          },
+          {
+            "id": "26dbea69-ea7f-55dc-bdfb-eda938fb6e67",
+            "slug": "moeraki",
+            "name": "Moeraki Boulders",
+            "title": "Esferas de piedra en la playa",
+            "country": "NZ",
+            "coords": [
+              170.8265,
+              -45.3479
+            ],
+            "dayStart": 4,
+            "dayEnd": null,
+            "body": "En la playa de Koekohe hay decenas de bolas de piedra casi perfectas, algunas de más de un metro y medio de alto. Se formaron dentro del barro del fondo marino, capa a capa, como una perla. El mar deshace el acantilado y las va soltando. Varias están rotas y enseñan un interior dividido por vetas de calcita.\n\nLa tradición maorí cuenta que son las cestas de comida y las calabazas de la canoa Arai Te Uru, que naufragó un poco al sur. Es una reserva protegida: no te subas a ellas ni te lleves nada.\n\nVe cerca de la bajamar, con dos o tres horas de margen a cada lado, porque con marea alta casi desaparecen. El amanecer sale por el mar y es la hora con menos autobuses. En Shag Point, a un cuarto de hora hacia el sur, descansan lobos marinos. Dunedin queda a una hora larga.",
+            "arrivalMode": "car",
+            "arrivalVia": [],
+            "photos": [
+              {
+                "src": "/media/dde16a88-21ef-5fc8-884a-03bf1ed5f95a/large",
+                "caption": "Las rocas en la playa de Koekohe. Foto: Krzysztof Golik, CC BY-SA 4.0",
+                "date": null,
+                "width": 1920,
+                "height": 981,
+                "focus": null
+              },
+              {
+                "src": "/media/0a3f8677-18c4-5a54-936d-f7ff3bd98489/large",
+                "caption": "Las bolas de piedra con la marea subiendo. Foto: Christoph Strässler, CC BY-SA 2.0",
+                "date": null,
+                "width": 2048,
+                "height": 1152,
+                "focus": null
+              },
+              {
+                "src": "/media/69e86a08-7e40-504c-9e84-44c7926a689e/large",
+                "caption": "Una roca que asoma del acantilado. Foto: Bernard Spragg. NZ, CC0",
+                "date": null,
+                "width": 2048,
+                "height": 1438,
+                "focus": null
+              }
+            ]
+          },
+          {
+            "id": "2a5ec9ad-17ae-5cd3-8b5a-b24cd4905734",
+            "slug": "otago",
+            "name": "Península de Otago",
+            "title": "Albatros a las afueras de Dunedin",
+            "country": "NZ",
+            "coords": [
+              170.727,
+              -45.778
+            ],
+            "dayStart": 5,
+            "dayEnd": null,
+            "body": "En la punta de la península, Taiaroa Head, cría la única colonia de albatros en tierra firme del hemisferio sur. Son albatros reales del norte, con tres metros de envergadura. El terreno es una reserva y a los nidos solo se llega con guía, pero cuando hay viento los adultos pasan planeando sobre el aparcamiento.\n\nAl otro lado, las playas de Sandfly y Allans tienen dunas, leones marinos y algún pingüino de ojos amarillos. Guarda al menos veinte metros con los leones marinos y no te pongas entre ellos y el agua.\n\nLa carretera de la bahía va pegada al mar, sin arcén y con curvas; la de arriba tiene mejores vistas. Calcula tres cuartos de hora desde Dunedin. La ciudad la fundaron colonos escoceses en el siglo XIX y conserva iglesias, una estación de tren muy recargada y calles en cuesta.",
+            "arrivalMode": "car",
+            "arrivalVia": [],
+            "photos": [
+              {
+                "src": "/media/1af98ddb-3561-5735-b55a-b46318021fb3/large",
+                "caption": "Los acantilados de Taiaroa Head. Foto: eyeintim, CC BY 2.0",
+                "date": null,
+                "width": 1920,
+                "height": 1440,
+                "focus": null
+              },
+              {
+                "src": "/media/511bf729-f331-57d4-9add-3b66f83a1719/large",
+                "caption": "Un albatros real del norte con su cría. Foto: Bernard Spragg. NZ, CC0",
+                "date": null,
+                "width": 1920,
+                "height": 1219,
+                "focus": null
+              },
+              {
+                "src": "/media/673c7b82-dca2-5c5c-8f67-fbce328a406e/large",
+                "caption": "Sandfly Bay. Foto: Hagai Agmon-Snir حچاي اچمون-سنير חגי אגמון-שניר, CC BY-SA 4.0",
+                "date": null,
+                "width": 2048,
+                "height": 1365,
+                "focus": null
+              }
+            ]
+          },
+          {
+            "id": "75e9ea54-6180-5ccc-b760-9bf656857728",
+            "slug": "nugget-point",
+            "name": "Nugget Point",
+            "title": "Un faro sobre los islotes",
+            "country": "NZ",
+            "coords": [
+              169.8088,
+              -46.4457
+            ],
+            "dayStart": 6,
+            "dayEnd": null,
+            "body": "Un sendero corto por el filo del cabo termina en un faro blanco de 1870. Debajo, una hilera de peñascos gastados por las olas se mete en el mar; a los primeros marinos les parecieron pepitas de oro. Entre las rocas hay una colonia grande de lobos marinos, y se oyen antes de verlos.\n\nLa ida y vuelta lleva unos veinte minutos. El camino es ancho, pero las caídas a los lados son serias y el viento sopla fuerte.\n\nAl lado, en Roaring Bay, hay un escondite de madera desde el que se espera a los pingüinos de ojos amarillos, una de las especies más escasas del mundo. Salen del mar al final de la tarde. A la playa no se puede bajar a esas horas, porque si ven gente no salen a dar de comer a las crías. Los últimos kilómetros hasta el cabo son estrechos.",
+            "arrivalMode": "car",
+            "arrivalVia": [],
+            "photos": [
+              {
+                "src": "/media/9b088a16-4356-5a39-ac2e-f8810573dfbf/large",
+                "caption": "El camino al faro de Nugget Point. Foto: Christoph Strässler, CC BY-SA 2.0",
+                "date": null,
+                "width": 2048,
+                "height": 1152,
+                "focus": null
+              },
+              {
+                "src": "/media/b3fb087c-74bc-5e71-b1f5-85536460fbe8/large",
+                "caption": "Los islotes que dan nombre al cabo. Foto: Christoph Strässler, CC BY-SA 2.0",
+                "date": null,
+                "width": 2048,
+                "height": 1152,
+                "focus": null
+              },
+              {
+                "src": "/media/613764a4-7dc7-5677-81d7-8e42faa77c72/large",
+                "caption": "El faro. Foto: russellstreet, CC BY-SA 2.0",
+                "date": null,
+                "width": 2048,
+                "height": 1365,
+                "focus": null
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "title": "Fiordland y los lagos",
+        "subtitle": "El sur verde y mojado",
+        "color": "#6FC2A0",
+        "stops": [
+          {
+            "id": "1e759ffe-a15e-55da-aaf5-85143e196c5f",
+            "slug": "curio-bay",
+            "name": "Curio Bay",
+            "title": "Un bosque del Jurásico en la orilla",
+            "country": "NZ",
+            "coords": [
+              169.1,
+              -46.661
+            ],
+            "dayStart": 6,
+            "dayEnd": null,
+            "body": "Con la marea baja queda al descubierto una plataforma de roca llena de troncos caídos y tocones. Son árboles de hace unos 180 millones de años, enterrados por ceniza volcánica y convertidos en piedra cuando Nueva Zelanda formaba parte de Gondwana. En algunos se cuentan todavía los anillos.\n\nSe baja por unas escaleras desde el mirador. El bosque se puede recorrer unas cuatro horas a cada lado de la bajamar. Está prohibido llevarse ningún trozo, por pequeño que sea. En los matorrales de alrededor anidan pingüinos de ojos amarillos; si ves uno, aléjate y déjale paso.\n\nEn la bahía de al lado, Porpoise Bay, se acercan en verano los delfines de Héctor, de los más pequeños que existen. Los Catlins tienen pocos servicios y menos cobertura, así que llena el depósito en Balclutha.",
+            "arrivalMode": "car",
+            "arrivalVia": [],
+            "photos": [
+              {
+                "src": "/media/566db44b-4d19-52b3-a42d-3a318deb09de/large",
+                "caption": "La costa de Curio Bay. Foto: Anagoria, CC BY 3.0",
+                "date": null,
+                "width": 2048,
+                "height": 1253,
+                "focus": null
+              },
+              {
+                "src": "/media/bf263e75-7a75-5a34-9dfd-4e7da622dda1/large",
+                "caption": "Un tronco petrificado en la plataforma rocosa. Foto: Karora, Dominio público",
+                "date": null,
+                "width": 2048,
+                "height": 1358,
+                "focus": null
+              },
+              {
+                "src": "/media/bd034ba5-dfa8-5441-8d4f-f527e87c76fb/large",
+                "caption": "Un pingüino de ojos amarillos. Foto: Pavel Špindler, CC BY 3.0",
+                "date": null,
+                "width": 1920,
+                "height": 1440,
+                "focus": null
+              }
+            ]
+          },
+          {
+            "id": "9551140e-f59b-548c-9252-22883faef8d0",
+            "slug": "te-anau",
+            "name": "Te Anau",
+            "title": "La puerta de Fiordland",
+            "country": "NZ",
+            "coords": [
+              167.718,
+              -45.415
+            ],
+            "dayStart": 7,
+            "dayEnd": null,
+            "body": "El lago de Te Anau es el mayor de la Isla Sur. El pueblo está en la orilla domesticada, con césped y embarcaderos; enfrente empiezan montañas cubiertas de bosque hasta el agua, sin una sola carretera. Al otro lado, en unas cuevas a las que se va en barco, miles de larvas luminosas brillan en el techo.\n\nJunto al lago hay un pequeño santuario de aves con takahes, unos pájaros azules que no vuelan y que se dieron por extinguidos hasta 1948. De allí sale también el sendero Kepler, y su primer tramo, llano y entre hayas, sirve de paseo.\n\nReserva dos noches para ir a Milford y volver sin prisas. Es el último lugar con supermercado y gasolina a precio razonable. Mira el estado de la carretera la víspera, y lleva repelente: las moscas de la arena pican todo el año.",
+            "arrivalMode": "car",
+            "arrivalVia": [],
+            "photos": [
+              {
+                "src": "/media/6e591116-fe6a-5d7e-9ede-5eb1d00562df/large",
+                "caption": "El lago Te Anau en calma. Foto: Steve Collis, CC BY 2.0",
+                "date": null,
+                "width": 2048,
+                "height": 1371,
+                "focus": null
+              },
+              {
+                "src": "/media/2ae6e7d9-9cac-5ce9-b637-fa4955ef0ecc/large",
+                "caption": "El lago desde la Kepler Track. Foto: Michal Klajban, CC BY-SA 4.0",
+                "date": null,
+                "width": 2048,
+                "height": 1536,
+                "focus": null
+              },
+              {
+                "src": "/media/55e23af6-22b4-5af0-805f-4094d4853a43/large",
+                "caption": "Un kea junto al refugio Luxmore. Foto: Glen Fergus, CC BY-SA 2.5",
+                "date": null,
+                "width": 1462,
+                "height": 2048,
+                "focus": null
+              }
+            ]
+          },
+          {
+            "id": "b37dcf97-0233-5f1a-a659-90ad8153f6e0",
+            "slug": "milford",
+            "name": "Milford Sound",
+            "title": "Un fiordo que mejora con lluvia",
+            "country": "NZ",
+            "coords": [
+              167.926,
+              -44.6716
+            ],
+            "dayStart": 8,
+            "dayEnd": null,
+            "body": "El pico Mitre se levanta casi 1.700 metros directamente desde el agua. Es uno de los sitios más lluviosos del país, y cuando llueve bajan cascadas por todas las paredes; las permanentes son dos, Stirling y Bowen. Los barcos llegan hasta el mar de Tasmania y pasan bajo el agua. Desde la orilla se ve la montaña, pero no el fiordo.\n\nEl camino son dos horas sin paradas desde Te Anau, con el valle de Eglinton, los lagos Espejo y el túnel de Homer, abierto a pico en la roca.\n\nEntre mayo y noviembre hay riesgo de aludes: puede ser obligatorio llevar cadenas, y la carretera se cierra algunos días. Consulta el parte de la NZTA esa misma mañana. No hay gasolina segura en la ruta, así que sal con el depósito lleno. Reserva el barco y evita las horas centrales, cuando llegan los autobuses.",
+            "arrivalMode": "car",
+            "arrivalVia": [],
+            "photos": [
+              {
+                "src": "/media/7d9f3c8b-e41d-5cb4-b7e6-e8c9f9a99253/large",
+                "caption": "El pico Mitre reflejado en la marea baja. Foto: Pseudopanax at English Wikipedia, CC BY 4.0",
+                "date": null,
+                "width": 2048,
+                "height": 1365,
+                "focus": null
+              },
+              {
+                "src": "/media/01723b68-27c3-564f-abd7-95c98aac672e/large",
+                "caption": "Una cascada junto a un barco de excursiones. Foto: Bernard Spragg. NZ, CC0",
+                "date": null,
+                "width": 1920,
+                "height": 1440,
+                "focus": null
+              },
+              {
+                "src": "/media/49f9ad90-e4b2-51de-8664-916f4b013b12/large",
+                "caption": "El pico Mitre desde la orilla. Foto: MurielBendel, CC BY-SA 4.0",
+                "date": null,
+                "width": 1920,
+                "height": 1434,
+                "focus": null
+              }
+            ]
+          },
+          {
+            "id": "90204e60-58c3-514d-8a7d-4ea9ef186fec",
+            "slug": "queenstown",
+            "name": "Queenstown",
+            "title": "Montañas dentadas sobre el lago",
+            "country": "NZ",
+            "coords": [
+              168.66,
+              -45.032
+            ],
+            "dayStart": 9,
+            "dayEnd": null,
+            "body": "El lago Wakatipu tiene forma de rayo y ochenta kilómetros de largo. Su nivel sube y baja unos centímetros varias veces al día, y la leyenda maorí lo atribuye al corazón de un gigante dormido en el fondo. Enfrente se levantan los Remarkables, una sierra que se pone roja al atardecer.\n\nAquí se abrió el primer puenteo comercial, en 1988, y desde entonces la ciudad vive de la adrenalina y del esquí. Es el sitio más caro y más lleno de la isla. Si no te van los saltos, la carretera a Glenorchy recorre la orilla durante tres cuartos de hora hacia las montañas.\n\nAparcar en el centro es difícil; duerme en Frankton o en Arrowtown, un pueblo minero con casas de madera, y entra en autobús. En otoño, a finales de abril, los árboles de Arrowtown se ponen amarillos.",
+            "arrivalMode": "car",
+            "arrivalVia": [],
+            "photos": [
+              {
+                "src": "/media/e3c6be04-b51b-5b3b-8c50-44485f4992e1/large",
+                "caption": "Queenstown y los Remarkables nevados. Foto: Bernard Spragg. NZ, CC0",
+                "date": null,
+                "width": 1920,
+                "height": 1286,
+                "focus": null
+              },
+              {
+                "src": "/media/d3974d8f-ed97-5094-8023-88318be0ab73/large",
+                "caption": "Arcoíris sobre los Remarkables. Foto: Pseudopanax at English Wikipedia, CC BY 3.0",
+                "date": null,
+                "width": 2048,
+                "height": 1365,
+                "focus": null
+              },
+              {
+                "src": "/media/381d8651-47b8-5816-91c7-e0aff72e9a73/large",
+                "caption": "El cobertizo del muelle de Glenorchy. Foto: Pseudopanax at English Wikipedia, Dominio público",
+                "date": null,
+                "width": 2048,
+                "height": 1365,
+                "focus": null
+              }
+            ]
+          },
+          {
+            "id": "7914494c-e13f-537d-ba09-f4168115ceba",
+            "slug": "wanaka",
+            "name": "Wanaka",
+            "title": "Un sauce dentro del lago",
+            "country": "NZ",
+            "coords": [
+              169.132,
+              -44.697
+            ],
+            "dayStart": 10,
+            "dayEnd": null,
+            "body": "El árbol más fotografiado de Nueva Zelanda nació de un poste de una valla que echó raíces. Es un sauce torcido que crece dentro del lago, a pocos metros de la orilla. En 2020 alguien le cortó varias ramas a sierra, así que se mira desde la playa, sin subirse.\n\nWanaka es lo que era Queenstown antes de llenarse. El sendero de Roys Peak sube 1.200 metros en ocho kilómetros, sin sombra, hasta una cresta con el lago debajo. Cierra del 1 de octubre al 10 de noviembre por la cría de las ovejas, y se tarda entre cinco y seis horas.\n\nSe llega por Crown Range, la carretera asfaltada de paso más alta del país, a 1.076 metros. En invierno puede haber hielo. La alternativa por Cromwell es más larga y más fácil. A medio camino queda el hotel de Cardrona, de la época del oro.",
+            "arrivalMode": "car",
+            "arrivalVia": [],
+            "photos": [
+              {
+                "src": "/media/aa913355-0745-5f97-9583-b609861a0c32/large",
+                "caption": "El sauce del lago Wanaka. Foto: Michelle Maria, CC BY 3.0",
+                "date": null,
+                "width": 2048,
+                "height": 1365,
+                "focus": null
+              },
+              {
+                "src": "/media/427469f7-1b39-5772-bfa8-00a35edc902d/large",
+                "caption": "Amanecer en Roys Peak. Foto: Jingwei Ke lenscapism, CC0",
+                "date": null,
+                "width": 2048,
+                "height": 1365,
+                "focus": null
+              },
+              {
+                "src": "/media/f0212d4b-0866-5461-9fde-b40ff3a98748/large",
+                "caption": "El lago Wanaka desde lo alto. Foto: Hagai Agmon-Snir حچاي اچمون-سنير חגי אגמון-שניר, CC BY-SA 4.0",
+                "date": null,
+                "width": 2048,
+                "height": 1366,
+                "focus": null
+              }
+            ]
+          },
+          {
+            "id": "e75a202b-d3b8-5c83-9619-24e198afbc06",
+            "slug": "blue-pools",
+            "name": "Blue Pools",
+            "title": "Pozas heladas en el bosque",
+            "country": "NZ",
+            "coords": [
+              169.278,
+              -44.161
+            ],
+            "dayStart": 11,
+            "dayEnd": null,
+            "body": "Donde se juntan los ríos Blue y Makarora el agua viene del deshielo, y es tan limpia que las truchas parecen suspendidas en el aire. El color cambia del azul al verde según la luz. Se llega por un sendero fácil entre hayas y dos puentes colgantes.\n\nLos puentes estuvieron dos años cerrados por seguridad y reabrieron a finales de mayo de 2025, con una pasarela nueva. La vuelta lleva alrededor de una hora. En la orilla, los visitantes han levantado montoncitos de piedras; mejor no añadir otro.\n\nHay quien se baña o salta desde el puente. El agua está muy fría incluso en enero y el fondo cambia con las crecidas, así que el salto es mala idea. Desde Wanaka es menos de una hora, bordeando el lago Hawea, con varios miradores en los que parar.",
+            "arrivalMode": "car",
+            "arrivalVia": [],
+            "photos": [
+              {
+                "src": "/media/9303fd55-48a6-505f-a505-d0699c17231b/large",
+                "caption": "El agua del deshielo en las Blue Pools. Foto: edwin.11, CC BY 2.0",
+                "date": null,
+                "width": 1362,
+                "height": 2048,
+                "focus": null
+              },
+              {
+                "src": "/media/366d0ff6-c4c5-5555-8c82-87b57f3427a1/large",
+                "caption": "El río Wilkin cerca del Makarora. Foto: Michal Klajban, CC BY-SA 4.0",
+                "date": null,
+                "width": 2048,
+                "height": 869,
+                "focus": null
+              },
+              {
+                "src": "/media/33eaafc7-56b3-55b7-8a92-ce04d46c53ec/large",
+                "caption": "El lago Hawea, camino de las pozas. Foto: Kowal1964, CC BY-SA 3.0",
+                "date": null,
+                "width": 2048,
+                "height": 1151,
+                "focus": null
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "title": "La costa oeste",
+        "subtitle": "Selva, hielo y mar de Tasmania",
+        "color": "#E0A060",
+        "stops": [
+          {
+            "id": "7995f5d3-c767-59af-b1ed-cac184859074",
+            "slug": "haast",
+            "name": "Costa de Haast",
+            "title": "Donde la selva llega al mar",
+            "country": "NZ",
+            "coords": [
+              169.042,
+              -43.881
+            ],
+            "dayStart": 11,
+            "dayEnd": null,
+            "body": "El puerto de Haast es el más bajo de los tres que cruzan los Alpes del Sur, y en su vertiente oeste llueve varias veces más que en la otra. En pocos kilómetros se pasa de la hierba seca a helechos del tamaño de árboles. Junto a la carretera caen cascadas: Fantail y Thunder Creek están a cinco minutos del coche.\n\nEn la costa hay tramos sin una casa. En Ship Creek una pasarela entra en un bosque inundado de árboles kahikatea, y desde el mirador de Knights Point se ven playas a las que no baja ningún camino.\n\nEs una zona de Patrimonio Mundial por su naturaleza. Hay desprendimientos con las tormentas, y la carretera no tiene alternativa: comprueba su estado antes de salir. En Haast hay gasolina y poca cosa más. Las moscas de la arena atacan en cuanto te paras.",
+            "arrivalMode": "car",
+            "arrivalVia": [],
+            "photos": [
+              {
+                "src": "/media/50bfd451-724f-5a7c-9732-db1e7e6399d0/large",
+                "caption": "La cascada Thunder Creek. Foto: itravelNZ® - New Zealand in your pocket™, CC BY 2.0",
+                "date": null,
+                "width": 2048,
+                "height": 1365,
+                "focus": null
+              },
+              {
+                "src": "/media/72fc3405-c2b7-5c75-9b49-3dd5a34c38c2/large",
+                "caption": "El mirador sobre el puerto de Haast. Foto: Pavel Špindler, CC BY 3.0",
+                "date": null,
+                "width": 1920,
+                "height": 1440,
+                "focus": null
+              },
+              {
+                "src": "/media/2ecf0dac-09ec-5287-81ee-312531f1cbee/large",
+                "caption": "La costa en Knights Point. Foto: Szilas, CC BY-SA 4.0",
+                "date": null,
+                "width": 2048,
+                "height": 1365,
+                "focus": null
+              }
+            ]
+          },
+          {
+            "id": "322f771b-37a6-5c64-9bfc-8418a85a67df",
+            "slug": "matheson",
+            "name": "Lago Matheson",
+            "title": "Dos cumbres en un espejo",
+            "country": "NZ",
+            "coords": [
+              169.9703,
+              -43.4459
+            ],
+            "dayStart": 12,
+            "dayEnd": null,
+            "body": "El agua es oscura como el té por la materia vegetal del bosque, y por eso refleja tan bien. En una mañana sin viento se ven dentro del lago las dos cumbres más altas del país, Aoraki y el monte Tasman, con la nieve incluida.\n\nLo formó el glaciar Fox al retirarse, hace unos 14.000 años. Un sendero de 4,4 kilómetros le da la vuelta entre helechos y árboles rimu, con dos miradores para el reflejo, y lleva hora y media.\n\nHay que madrugar. Las nubes suelen tapar las montañas desde media mañana y el viento riza el agua. Duerme cerca, en el pueblo de Fox Glacier, a diez minutos, y sal antes del amanecer. Si está cubierto, espera un poco en la cafetería del aparcamiento, porque aquí el tiempo abre y cierra varias veces al día.",
+            "arrivalMode": "car",
+            "arrivalVia": [],
+            "photos": [
+              {
+                "src": "/media/4c6f10c1-6491-523b-b12b-1d9e165ffcde/large",
+                "caption": "Las montañas reflejadas al caer la tarde. Foto: Ulrich.hoecker, CC BY 3.0",
+                "date": null,
+                "width": 1920,
+                "height": 1280,
+                "focus": null
+              },
+              {
+                "src": "/media/31650a6c-bde7-5000-9515-be4a15be6392/large",
+                "caption": "El sendero entre helechos. Foto: Mike Dickison, CC BY 4.0",
+                "date": null,
+                "width": 1536,
+                "height": 2048,
+                "focus": null
+              },
+              {
+                "src": "/media/881b9ac5-d4f4-5894-831e-cc5e4e9240b2/large",
+                "caption": "El lago con aves, un día de nubes. Foto: lumoplank, CC0",
+                "date": null,
+                "width": 2048,
+                "height": 1365,
+                "focus": null
+              }
+            ]
+          },
+          {
+            "id": "cc3ed2d8-f689-5e56-8128-a497eeaf3170",
+            "slug": "franz-josef",
+            "name": "Glaciar Franz Josef",
+            "title": "Hielo a un paso de la selva",
+            "country": "NZ",
+            "coords": [
+              170.181,
+              -43.389
+            ],
+            "dayStart": 12,
+            "dayEnd": null,
+            "body": "Los maoríes lo llaman Ka Roimata o Hine Hukatere, las lágrimas de Hine Hukatere, por una muchacha que perdió a su enamorado en un alud y lloró hasta formar el glaciar. Baja desde las cumbres hasta muy cerca del bosque húmedo, algo raro en estas latitudes. Lleva décadas encogiendo.\n\nHasta hace unos años se podía caminar por el valle hasta el frente. El río se llevó el camino, y ahora el sendero termina en un mirador a 1,7 kilómetros entre ida y vuelta, desde el que se ve el hielo lejos. La subida a Sentinel Rock, de veinte minutos, da otra perspectiva.\n\nPisar el hielo solo es posible con guía y en helicóptero, y muchos vuelos se cancelan por el tiempo; deja margen si te interesa. No cruces las vallas: el cauce sube de golpe y caen rocas.",
+            "arrivalMode": "car",
+            "arrivalVia": [],
+            "photos": [
+              {
+                "src": "/media/10465899-1976-52a1-81bf-0054f047e581/large",
+                "caption": "El valle y el glaciar. Foto: Vaido Otsar, CC BY-SA 4.0",
+                "date": null,
+                "width": 1920,
+                "height": 1280,
+                "focus": null
+              },
+              {
+                "src": "/media/b1b170ae-f70c-53ce-b07a-cf10e130d44e/large",
+                "caption": "El hielo colgado sobre la roca. Foto: lumoplank, CC0",
+                "date": null,
+                "width": 2048,
+                "height": 1365,
+                "focus": null
+              },
+              {
+                "src": "/media/b3807636-4e45-5d99-9950-cbbb98ae459e/large",
+                "caption": "Una cascada en el camino del valle. Foto: Pedro Szekely, CC BY-SA 2.0",
+                "date": null,
+                "width": 2048,
+                "height": 1366,
+                "focus": null
+              }
+            ]
+          },
+          {
+            "id": "df920b1e-8e30-51cb-a755-15d5a8ec276a",
+            "slug": "hokitika",
+            "name": "Hokitika",
+            "title": "Un desfiladero de agua azul",
+            "country": "NZ",
+            "coords": [
+              170.966,
+              -42.717
+            ],
+            "dayStart": 13,
+            "dayEnd": null,
+            "body": "Nació con la fiebre del oro de la década de 1860 y tuvo uno de los puertos con más movimiento del país, a pesar de que la barra del río hundía barcos sin parar. Hoy es un pueblo tranquilo con talleres de jade, que los maoríes llaman pounamu. Pide que te digan de dónde sale la piedra, porque mucha es importada.\n\nA media hora hacia el interior está el desfiladero de Hokitika, donde el río pasa entre rocas claras con un color azul lechoso. El recorrido circular, con un puente colgante de 90 metros, lleva una hora.\n\nSi ha llovido mucho el agua baja gris; pregunta en el pueblo antes de desviarte. La playa se llena de troncos que trae el mar, y la gente hace esculturas con ellos. Da directamente al oeste, así que quédate a la puesta de sol si duermes aquí.",
+            "arrivalMode": "car",
+            "arrivalVia": [],
+            "photos": [
+              {
+                "src": "/media/fa680b2c-edd7-559f-810e-06e40ab5424d/large",
+                "caption": "El desfiladero de Hokitika. Foto: Michal Klajban, CC BY-SA 4.0",
+                "date": null,
+                "width": 2048,
+                "height": 1365,
+                "focus": null
+              },
+              {
+                "src": "/media/0d48dfb1-9004-59b5-a58c-017d22f963a3/large",
+                "caption": "El puente colgante. Foto: Steve Gardner, CC BY 2.0",
+                "date": null,
+                "width": 1920,
+                "height": 1280,
+                "focus": null
+              },
+              {
+                "src": "/media/270b1776-40a4-5c21-b752-6812f4207b90/large",
+                "caption": "La torre del reloj de Hokitika. Foto: lumoplank, CC0",
+                "date": null,
+                "width": 2048,
+                "height": 1365,
+                "focus": null
+              }
+            ]
+          },
+          {
+            "id": "ae18859c-f0d6-5173-acd7-39e0a49c24fb",
+            "slug": "punakaiki",
+            "name": "Punakaiki",
+            "title": "Rocas apiladas como tortitas",
+            "country": "NZ",
+            "coords": [
+              171.328,
+              -42.115
+            ],
+            "dayStart": 13,
+            "dayEnd": null,
+            "body": "La caliza de este cabo está dividida en láminas finas y regulares, una encima de otra, y los geólogos todavía discuten por qué. El mar ha abierto galerías por debajo. Cuando la marea alta coincide con oleaje, el agua sale a presión por los agujeros con un bramido.\n\nEl paseo es corto, de unos veinte minutos, y está asfaltado. Mira la tabla de mareas y llega cerca de la pleamar, que es cuando merece la pena; en calma solo verás las rocas. No te salgas del camino, porque los bordes son frágiles.\n\nEn los alrededores empieza el Parque Nacional de Paparoa, con palmeras nikau y ríos entre paredes de caliza. El sendero Truman, a tres kilómetros, baja a una playa con una cascada, accesible solo con marea baja. La carretera desde Greymouth va colgada sobre el mar.",
+            "arrivalMode": "car",
+            "arrivalVia": [],
+            "photos": [
+              {
+                "src": "/media/e17488bb-82f0-562e-b045-fae6988683cc/large",
+                "caption": "Las rocas de Punakaiki. Foto: Christoph Strässler, CC BY-SA 2.0",
+                "date": null,
+                "width": 2048,
+                "height": 1152,
+                "focus": null
+              },
+              {
+                "src": "/media/a71a8873-a22c-5e93-b408-19e39209b4ba/large",
+                "caption": "El agua sale a presión entre las rocas. Foto: W. Bulach, CC BY-SA 4.0",
+                "date": null,
+                "width": 1920,
+                "height": 1280,
+                "focus": null
+              },
+              {
+                "src": "/media/e07ba68f-2d36-5a42-822f-9b6677425e65/large",
+                "caption": "Palmeras nikau junto al sendero Truman. Foto: godhead22, CC BY 2.0",
+                "date": null,
+                "width": 1920,
+                "height": 1440,
+                "focus": null
+              }
+            ]
+          },
+          {
+            "id": "2e9440b1-c3d2-5143-b112-3cca359589f7",
+            "slug": "arthurs-pass",
+            "name": "Arthur's Pass",
+            "title": "De una costa a otra por la montaña",
+            "country": "NZ",
+            "coords": [
+              171.563,
+              -42.941
+            ],
+            "dayStart": 14,
+            "dayEnd": null,
+            "body": "La carretera deja la selva, sube por el viaducto de Otira, colgado sobre una ladera que no deja de moverse, y cruza a 920 metros al lado seco de la isla. El pueblo que da nombre al puerto son cuatro casas, una estación de tren y un centro de visitantes.\n\nDesde allí sale el sendero de Devils Punchbowl, una hora entre ida y vuelta con muchas escaleras, hasta el pie de una cascada de 131 metros. Con más tiempo y buen día, Avalanche Peak sube hasta las crestas, pero es una ruta dura.\n\nLos keas, los loros de montaña, rondan los aparcamientos. Son listos y destrozan las gomas de los coches. No les des de comer, porque les hace daño y se acostumbran a la gente. En invierno la carretera puede pedir cadenas, y los camiones van despacio: déjales sitio.",
+            "arrivalMode": "car",
+            "arrivalVia": [],
+            "photos": [
+              {
+                "src": "/media/7e7f367b-01c5-56ef-bdc3-f4fac476c445/large",
+                "caption": "El viaducto de Otira. Foto: wehunts, CC BY-SA 2.0",
+                "date": null,
+                "width": 2048,
+                "height": 1356,
+                "focus": null
+              },
+              {
+                "src": "/media/7c4e8d1f-d9af-5b10-aa45-6546976da3e1/large",
+                "caption": "La cascada Devils Punchbowl. Foto: Michal Klajban, CC BY-SA 4.0",
+                "date": null,
+                "width": 1365,
+                "height": 2048,
+                "focus": null
+              },
+              {
+                "src": "/media/2c2d3b3b-3101-510c-bf5f-2ef8644fd1f3/large",
+                "caption": "La carretera en lo alto del puerto. Foto: Krzysztof Golik, CC BY-SA 4.0",
+                "date": null,
+                "width": 2048,
+                "height": 1365,
+                "focus": null
+              }
+            ]
+          },
+          {
+            "id": "6dc7ab75-bf43-5139-8b72-6586bd04a35e",
+            "slug": "castle-hill",
+            "name": "Kura Tawhiti / Castle Hill",
+            "title": "Bloques de caliza entre pastos",
+            "country": "NZ",
+            "coords": [
+              171.7223,
+              -43.2248
+            ],
+            "dayStart": 15,
+            "dayEnd": null,
+            "body": "En mitad de una cuenca de hierba amarilla aparece un montón de rocas grises, redondeadas por la lluvia, algunas altas como un edificio de varias plantas. A los europeos les recordaron un castillo en ruinas. Para los ngai tahu es un lugar sagrado, y la ley reconoce ese vínculo desde hace más de veinte años.\n\nUn sendero de grava de kilómetro y medio las rodea. Quédate en él: al pie de las paredes crecen plantas que casi no existen en otro sitio. Los escaladores vienen de todo el mundo, y a veces hay zonas cerradas de forma temporal. No se admiten perros ni drones sin permiso.\n\nEs la última parada. De aquí a Christchurch queda hora y media por el puerto de Porters y la llanura, con tiempo para devolver el coche. Las nubes bajan rápido, y sin sol la cuenca es muy fría.",
+            "arrivalMode": "car",
+            "arrivalVia": [],
+            "photos": [
+              {
+                "src": "/media/aeb0386f-d83f-5d32-9916-4e74c1fd51ab/large",
+                "caption": "Los bloques de Kura Tawhiti con luz baja. Foto: Francis Vallance (Heritage Warrior), CC BY 2.0",
+                "date": null,
+                "width": 2048,
+                "height": 1365,
+                "focus": null
+              },
+              {
+                "src": "/media/ebff25e2-4264-5e3d-aaff-a401354798ff/large",
+                "caption": "La ladera cubierta de rocas. Foto: Thomas Booker (CoderThomasB), CC BY-SA 4.0",
+                "date": null,
+                "width": 2048,
+                "height": 1152,
+                "focus": null
+              },
+              {
+                "src": "/media/90b38302-8774-5eac-9827-0b131ea80063/large",
+                "caption": "Las rocas de cerca. Foto: Michal Klajban, CC BY-SA 4.0",
+                "date": null,
+                "width": 2048,
+                "height": 1365,
+                "focus": null
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "geometries": [
+    {"stopId":"13e043cf-c057-513b-a832-8b7bafaf8411","source":"OSRM","coordinates":[[172.6362,-43.5309],[172.63666,-43.53028],[172.63789,-43.53101],[172.63664,-43.53162],[172.63666,-43.53903],[172.63362,-43.53903],[172.63367,-43.54756],[172.62572,-43.54802],[172.62268,-43.54749],[172.6172,-43.54749],[172.60809,-43.54815],[172.59017,-43.54594],[172.58429,-43.5463],[172.57949,-43.54777],[172.57477,-43.54999],[172.57058,-43.55281],[172.56572,-43.55871],[172.55918,-43.56246],[172.55329,-43.5643],[172.54657,-43.56485],[172.52981,-43.56374],[172.51443,-43.56536],[172.50699,-43.56489],[172.49778,-43.56313],[172.49134,-43.56272],[172.48365,-43.56359],[172.47271,-43.56678],[172.46774,-43.56759],[172.46165,-43.56747],[172.45211,-43.56568],[172.44706,-43.56622],[172.41165,-43.58126],[172.39148,-43.58604],[172.35297,-43.60076],[172.35122,-43.60205],[172.34848,-43.60247],[172.22748,-43.64844],[172.22409,-43.64877],[172.09059,-43.69911],[172.08795,-43.70075],[172.05177,-43.73092],[172.05015,-43.73372],[172.02792,-43.75223],[172.02096,-43.7634],[172.01925,-43.76495],[171.95306,-43.79349],[171.94979,-43.79407],[171.93452,-43.80149],[171.84788,-43.83847],[171.7461,-43.90458],[171.74187,-43.90823],[171.57317,-43.99989],[171.56918,-44.00267],[171.55484,-44.01045],[171.41969,-44.04496],[171.40066,-44.05368],[171.38662,-44.05917],[171.37077,-44.06683],[171.32622,-44.09338],[171.32191,-44.09645],[171.31967,-44.09907],[171.31106,-44.11398],[171.31109,-44.1158],[171.31458,-44.12325],[171.31431,-44.12494],[171.30465,-44.13075],[171.29966,-44.13451],[171.29807,-44.13737],[171.29664,-44.13689],[171.29262,-44.13211],[171.2894,-44.12701],[171.25015,-44.12617],[171.22405,-44.11238],[171.21598,-44.11345],[171.20722,-44.11747],[171.19257,-44.12096],[171.18839,-44.12043],[171.17794,-44.1178],[171.16884,-44.11253],[171.15257,-44.11075],[171.14618,-44.11167],[171.13715,-44.1114],[171.13503,-44.11245],[171.13393,-44.11598],[171.13186,-44.11765],[171.12577,-44.11945],[171.11766,-44.12006],[171.11263,-44.12119],[171.10922,-44.12275],[171.10561,-44.1231],[171.10216,-44.1249],[171.09379,-44.12702],[171.08875,-44.12922],[171.08732,-44.12855],[171.08581,-44.12548],[171.08291,-44.12393],[171.07612,-44.12445],[171.06387,-44.11993],[171.05969,-44.11949],[171.05565,-44.1198],[171.04501,-44.12302],[171.03938,-44.12246],[171.02532,-44.11908],[171.01039,-44.10912],[171.00367,-44.10321],[171.00091,-44.09707],[170.99392,-44.09262],[170.98516,-44.08564],[170.98027,-44.08379],[170.97942,-44.08027],[170.97753,-44.08024],[170.96985,-44.08403],[170.96631,-44.08768],[170.96188,-44.08924],[170.9591,-44.08903],[170.95676,-44.08796],[170.94964,-44.08074],[170.9474,-44.07621],[170.94777,-44.07065],[170.94485,-44.06618],[170.93022,-44.05607],[170.9264,-44.05529],[170.92119,-44.05252],[170.91299,-44.05137],[170.90726,-44.04868],[170.90402,-44.04974],[170.90218,-44.04836],[170.90025,-44.0488],[170.89858,-44.04778],[170.89743,-44.04825],[170.8963,-44.05002],[170.89663,-44.05178],[170.89425,-44.05355],[170.8932,-44.05572],[170.88838,-44.05802],[170.88912,-44.05967],[170.88852,-44.06215],[170.88549,-44.06455],[170.8817,-44.06601],[170.87262,-44.06578],[170.87058,-44.06649],[170.86826,-44.06827],[170.86714,-44.07476],[170.8684,-44.08231],[170.86687,-44.08492],[170.85129,-44.09359],[170.84975,-44.09355],[170.84773,-44.09192],[170.8466,-44.09169],[170.83668,-44.09564],[170.83121,-44.09747],[170.82887,-44.09771],[170.81951,-44.09017],[170.81588,-44.08799],[170.81276,-44.08491],[170.80887,-44.08217],[170.80201,-44.0785],[170.75949,-44.04727],[170.74837,-44.03581],[170.74,-44.03262],[170.71662,-44.02933],[170.71224,-44.02979],[170.70881,-44.03145],[170.70497,-44.03183],[170.70045,-44.03424],[170.6913,-44.03569],[170.68787,-44.03825],[170.67614,-44.05571],[170.67355,-44.06309],[170.67201,-44.06503],[170.671,-44.0678],[170.66684,-44.07151],[170.66649,-44.0748],[170.66362,-44.07998],[170.65239,-44.08951],[170.64849,-44.08986],[170.63814,-44.08903],[170.63019,-44.09146],[170.62215,-44.09183],[170.60294,-44.09001],[170.59344,-44.08959],[170.57317,-44.09311],[170.56877,-44.09609],[170.5662,-44.0964],[170.55475,-44.09195],[170.5385,-44.08391],[170.50778,-44.06718],[170.50507,-44.06496],[170.50375,-44.06272],[170.50201,-44.05619],[170.50292,-44.05246],[170.50808,-44.04211],[170.50747,-44.04096],[170.50422,-44.03844],[170.50025,-44.02981],[170.50124,-44.02133],[170.50078,-44.01809],[170.50125,-44.01286],[170.50061,-44.01193],[170.49396,-44.00775],[170.49161,-44.00699],[170.48916,-44.00691],[170.484,-44.0035]]},
+    {"stopId":"cfa508e3-5211-5c31-ace3-0169b4146f02","source":"OSRM","coordinates":[[170.484,-44.0035],[170.48243,-44.00372],[170.48145,-44.0068],[170.47816,-44.00553],[170.47497,-44.00318],[170.46529,-44.00223],[170.46061,-44.00082],[170.45281,-44.00281],[170.44961,-44.00294],[170.42874,-43.99858],[170.4183,-43.99743],[170.41433,-43.99848],[170.40726,-44.00479],[170.40367,-44.0149],[170.40318,-44.01967],[170.40097,-44.02436],[170.39434,-44.03034],[170.38952,-44.03295],[170.38309,-44.03854],[170.37864,-44.04566],[170.3603,-44.06889],[170.34943,-44.08535],[170.34905,-44.08864],[170.35074,-44.09118],[170.35422,-44.10048],[170.35112,-44.12395],[170.34923,-44.13353],[170.33585,-44.15623],[170.33272,-44.16914],[170.33122,-44.17045],[170.32104,-44.17597],[170.31917,-44.17958],[170.31784,-44.18065],[170.28436,-44.19462],[170.27844,-44.19989],[170.26695,-44.20325],[170.26402,-44.20368],[170.25361,-44.20179],[170.24953,-44.19982],[170.24061,-44.19205],[170.23793,-44.18815],[170.23351,-44.18526],[170.22959,-44.18138],[170.22753,-44.18022],[170.2199,-44.1777],[170.21767,-44.1763],[170.21645,-44.17467],[170.21516,-44.16989],[170.21247,-44.16843],[170.20976,-44.16872],[170.20718,-44.17019],[170.20405,-44.17688],[170.20244,-44.17758],[170.19817,-44.17821],[170.19282,-44.18238],[170.19105,-44.18317],[170.18747,-44.1827],[170.18357,-44.17882],[170.17782,-44.17578],[170.17486,-44.17481],[170.1719,-44.17463],[170.16528,-44.17586],[170.15892,-44.17574],[170.15741,-44.17619],[170.15606,-44.17794],[170.15715,-44.18079],[170.15661,-44.18254],[170.15115,-44.18698],[170.14308,-44.19078],[170.13937,-44.19056],[170.13168,-44.18675],[170.12779,-44.18657],[170.12464,-44.18768],[170.12064,-44.18612],[170.11458,-44.1804],[170.11354,-44.17867],[170.10876,-44.1657],[170.10822,-44.15617],[170.10942,-44.14812],[170.11399,-44.14407],[170.12826,-44.124],[170.1306,-44.11605],[170.13077,-44.11063],[170.13406,-44.10242],[170.13339,-44.09639],[170.13524,-44.08934],[170.13536,-44.08232],[170.13249,-44.07636],[170.1321,-44.07406],[170.13322,-44.06896],[170.13224,-44.0625],[170.13425,-44.05562],[170.13449,-44.03989],[170.12977,-44.03047],[170.1288,-44.02288],[170.12886,-44.0149],[170.13161,-44.01041],[170.1321,-44.00811],[170.12862,-43.98758],[170.13071,-43.9813],[170.12983,-43.97758],[170.13058,-43.97176],[170.12769,-43.96378],[170.13154,-43.94726],[170.12804,-43.93724],[170.12557,-43.92609],[170.11903,-43.9195],[170.11439,-43.91854],[170.11368,-43.91789],[170.11423,-43.91532],[170.11973,-43.91234],[170.12309,-43.90975],[170.1251,-43.90789],[170.12594,-43.90588],[170.12581,-43.90402],[170.12478,-43.90218],[170.11875,-43.8978],[170.11746,-43.89582],[170.11724,-43.89035],[170.11866,-43.88454],[170.12006,-43.87336],[170.11855,-43.87137],[170.10839,-43.8651],[170.10332,-43.86343],[170.10275,-43.86149],[170.1033,-43.86062],[170.10876,-43.85788],[170.11065,-43.85513],[170.10936,-43.84132],[170.10992,-43.83802],[170.10805,-43.83227],[170.1093,-43.82103],[170.11437,-43.79869],[170.1193,-43.79057],[170.11977,-43.78638],[170.12376,-43.78244],[170.12288,-43.77052],[170.12335,-43.76729],[170.1217,-43.76137],[170.11752,-43.75673],[170.1179,-43.75206],[170.11741,-43.75035],[170.11074,-43.7399],[170.10542,-43.73661],[170.10327,-43.73584],[170.10321,-43.73089],[170.10027,-43.72731],[170.09745,-43.72208],[170.09317,-43.71892],[170.096,-43.7185]]},
+    {"stopId":"26dbea69-ea7f-55dc-bdfb-eda938fb6e67","source":"OSRM","coordinates":[[170.096,-43.7185],[170.09317,-43.71892],[170.09745,-43.72208],[170.10027,-43.72731],[170.10321,-43.73089],[170.10327,-43.73584],[170.10542,-43.73661],[170.11074,-43.7399],[170.11741,-43.75035],[170.1179,-43.75206],[170.11754,-43.75681],[170.1217,-43.76137],[170.1233,-43.76693],[170.12288,-43.77052],[170.12376,-43.78244],[170.11977,-43.78638],[170.1193,-43.79057],[170.11437,-43.79869],[170.10925,-43.82139],[170.10805,-43.83227],[170.10992,-43.83802],[170.10936,-43.84132],[170.11065,-43.85513],[170.109,-43.85768],[170.1033,-43.86062],[170.10275,-43.86169],[170.10332,-43.86343],[170.10839,-43.8651],[170.11855,-43.87137],[170.12006,-43.87336],[170.11866,-43.88454],[170.11724,-43.89035],[170.11746,-43.89582],[170.11875,-43.8978],[170.12478,-43.90218],[170.12581,-43.90402],[170.12594,-43.90588],[170.1251,-43.90789],[170.12309,-43.90975],[170.11973,-43.91234],[170.11423,-43.91532],[170.11368,-43.91789],[170.11439,-43.91854],[170.11903,-43.9195],[170.12557,-43.92609],[170.12804,-43.93724],[170.13154,-43.94726],[170.12769,-43.96378],[170.13058,-43.97176],[170.12983,-43.97758],[170.13071,-43.9813],[170.12862,-43.98758],[170.1321,-44.00811],[170.13161,-44.01041],[170.12886,-44.0149],[170.1288,-44.02288],[170.12977,-44.03047],[170.13449,-44.03989],[170.13425,-44.05562],[170.13224,-44.0625],[170.13322,-44.06896],[170.1321,-44.07406],[170.13249,-44.07636],[170.13536,-44.08232],[170.13524,-44.08934],[170.13339,-44.09639],[170.13406,-44.10242],[170.13077,-44.11063],[170.1306,-44.11605],[170.12826,-44.124],[170.11399,-44.14407],[170.10942,-44.14812],[170.10822,-44.15617],[170.10876,-44.1657],[170.11389,-44.17944],[170.12064,-44.18612],[170.12464,-44.18768],[170.12218,-44.19057],[170.11655,-44.21701],[170.11635,-44.25092],[170.11415,-44.25406],[170.10825,-44.25642],[170.10643,-44.25791],[170.09838,-44.27512],[170.0899,-44.28242],[170.08642,-44.28817],[170.08114,-44.2936],[170.07295,-44.2979],[170.06889,-44.30184],[170.03365,-44.33018],[170.01602,-44.34356],[170.00332,-44.36147],[169.99701,-44.38582],[169.99082,-44.41459],[169.98819,-44.42004],[169.98514,-44.43177],[169.97998,-44.44039],[169.98172,-44.44748],[169.97552,-44.4553],[169.97526,-44.45814],[169.97845,-44.46095],[169.98623,-44.46495],[169.98766,-44.46616],[169.98843,-44.46829],[169.98721,-44.47293],[169.99301,-44.47832],[170.00406,-44.49333],[170.00776,-44.49395],[170.02227,-44.49802],[170.02427,-44.49972],[170.02705,-44.50499],[170.05959,-44.52611],[170.06406,-44.53126],[170.07255,-44.53464],[170.07761,-44.53428],[170.08067,-44.53702],[170.08327,-44.53838],[170.08483,-44.54039],[170.08415,-44.54341],[170.08827,-44.54891],[170.08948,-44.55479],[170.09326,-44.55941],[170.09682,-44.56564],[170.09808,-44.56684],[170.10335,-44.56944],[170.10855,-44.57567],[170.11714,-44.58048],[170.12472,-44.58271],[170.13175,-44.58606],[170.14212,-44.58876],[170.1483,-44.59168],[170.15765,-44.59324],[170.16418,-44.5959],[170.16928,-44.59668],[170.18104,-44.5996],[170.18784,-44.60258],[170.21407,-44.6074],[170.22334,-44.61103],[170.2356,-44.61755],[170.23872,-44.61807],[170.24566,-44.61775],[170.24861,-44.61832],[170.25628,-44.62174],[170.26831,-44.6253],[170.27621,-44.63039],[170.28576,-44.63538],[170.29282,-44.63649],[170.30118,-44.64014],[170.30561,-44.64123],[170.31536,-44.64161],[170.3303,-44.64503],[170.34432,-44.65195],[170.34809,-44.6593],[170.36062,-44.67019],[170.36882,-44.67148],[170.3788,-44.67735],[170.3809,-44.6791],[170.3871,-44.68213],[170.38938,-44.68237],[170.39409,-44.68111],[170.39577,-44.68113],[170.40565,-44.68318],[170.4124,-44.68547],[170.41708,-44.68574],[170.41967,-44.68668],[170.42963,-44.69461],[170.43408,-44.69895],[170.44266,-44.70182],[170.44578,-44.70476],[170.45516,-44.70933],[170.45642,-44.7126],[170.45659,-44.71663],[170.45991,-44.71885],[170.46583,-44.72496],[170.47155,-44.73593],[170.47882,-44.74572],[170.48941,-44.75578],[170.4949,-44.75897],[170.56289,-44.82005],[170.57403,-44.82741],[170.5781,-44.82845],[170.58899,-44.82818],[170.59762,-44.83034],[170.60084,-44.82998],[170.61026,-44.83111],[170.61598,-44.83488],[170.62972,-44.84013],[170.64115,-44.84295],[170.64571,-44.84266],[170.64758,-44.843],[170.68545,-44.85515],[170.69022,-44.85776],[170.69847,-44.85971],[170.71581,-44.86493],[170.73719,-44.8733],[170.75108,-44.87709],[170.79333,-44.8861],[170.80429,-44.88929],[170.80976,-44.89168],[170.82783,-44.90152],[170.88575,-44.93567],[170.90352,-44.94549],[170.92704,-44.96331],[170.93806,-44.96697],[170.94785,-44.9743],[170.96654,-44.98567],[170.97684,-44.98966],[170.98636,-44.9951],[171.00351,-45.00867],[171.00717,-45.01046],[171.00991,-45.01369],[171.01353,-45.01669],[171.02037,-45.02068],[171.02211,-45.02605],[171.02467,-45.02992],[171.0271,-45.03161],[171.02694,-45.03268],[170.97669,-45.08681],[170.97112,-45.09748],[170.95605,-45.1025],[170.9481,-45.10147],[170.93883,-45.10117],[170.93003,-45.10381],[170.92239,-45.10661],[170.89478,-45.12025],[170.88685,-45.12294],[170.86496,-45.134],[170.85398,-45.14299],[170.85077,-45.14654],[170.84241,-45.15781],[170.84247,-45.16221],[170.83621,-45.16726],[170.83305,-45.17191],[170.83314,-45.17463],[170.83129,-45.17962],[170.82878,-45.18268],[170.8218,-45.18872],[170.81539,-45.19825],[170.80573,-45.20609],[170.80152,-45.21288],[170.79845,-45.21505],[170.79183,-45.2182],[170.78425,-45.22358],[170.7824,-45.22575],[170.78158,-45.22832],[170.78203,-45.2313],[170.78038,-45.23645],[170.78088,-45.23925],[170.78724,-45.246],[170.79318,-45.24861],[170.79539,-45.25075],[170.79791,-45.25951],[170.79831,-45.26387],[170.80462,-45.2841],[170.81056,-45.29133],[170.81558,-45.29633],[170.81626,-45.30136],[170.81453,-45.30582],[170.81626,-45.31101],[170.81962,-45.34506],[170.82323,-45.35166],[170.82371,-45.35143],[170.82329,-45.3492],[170.8265,-45.3479]]},
+    {"stopId":"2a5ec9ad-17ae-5cd3-8b5a-b24cd4905734","source":"OSRM","coordinates":[[170.8265,-45.3479],[170.82339,-45.34913],[170.82297,-45.34979],[170.82762,-45.36282],[170.82804,-45.37152],[170.82905,-45.37642],[170.82787,-45.3814],[170.82803,-45.38412],[170.83004,-45.3877],[170.83845,-45.39561],[170.83928,-45.39911],[170.83776,-45.40136],[170.83409,-45.4041],[170.82919,-45.41],[170.82547,-45.41313],[170.81825,-45.42399],[170.81144,-45.43977],[170.80856,-45.45191],[170.80907,-45.45776],[170.80841,-45.45961],[170.80687,-45.46091],[170.80332,-45.46253],[170.79913,-45.46329],[170.79362,-45.46756],[170.7903,-45.46886],[170.78289,-45.46908],[170.77867,-45.46865],[170.77677,-45.46907],[170.77511,-45.47031],[170.76894,-45.47828],[170.76645,-45.47981],[170.72342,-45.48025],[170.7021,-45.49218],[170.69732,-45.50211],[170.69732,-45.52824],[170.698,-45.53036],[170.70341,-45.53876],[170.70411,-45.54497],[170.70222,-45.55231],[170.69572,-45.55902],[170.69437,-45.56165],[170.69358,-45.56829],[170.69059,-45.57405],[170.69062,-45.57799],[170.68975,-45.58034],[170.67836,-45.59244],[170.67287,-45.59497],[170.6593,-45.59764],[170.65229,-45.60088],[170.64969,-45.60744],[170.64493,-45.61362],[170.64078,-45.61695],[170.63418,-45.61954],[170.62496,-45.62474],[170.61401,-45.62776],[170.61002,-45.62972],[170.60075,-45.63266],[170.59784,-45.63446],[170.59127,-45.64364],[170.58976,-45.64688],[170.58422,-45.65345],[170.58066,-45.66161],[170.5744,-45.66794],[170.57119,-45.6723],[170.57078,-45.67512],[170.57324,-45.67989],[170.5736,-45.68242],[170.57178,-45.68787],[170.56799,-45.69294],[170.5674,-45.69542],[170.56826,-45.6977],[170.57333,-45.70443],[170.57387,-45.70645],[170.57318,-45.7083],[170.56973,-45.71117],[170.56855,-45.71354],[170.56923,-45.7181],[170.56753,-45.7266],[170.56987,-45.73084],[170.57017,-45.73285],[170.5678,-45.74018],[170.56873,-45.74683],[170.56625,-45.74915],[170.5604,-45.75276],[170.55848,-45.75548],[170.55789,-45.75758],[170.5582,-45.76867],[170.55719,-45.77058],[170.5535,-45.7745],[170.55218,-45.78464],[170.55054,-45.78749],[170.54805,-45.78934],[170.54392,-45.79084],[170.52828,-45.79386],[170.52497,-45.79399],[170.52134,-45.79507],[170.51883,-45.79658],[170.51475,-45.80128],[170.51489,-45.8022],[170.51719,-45.80404],[170.518,-45.8061],[170.52043,-45.80836],[170.51703,-45.81676],[170.51771,-45.82486],[170.516,-45.82657],[170.51183,-45.8276],[170.50696,-45.82989],[170.50405,-45.8344],[170.50507,-45.83575],[170.50956,-45.83787],[170.51478,-45.83859],[170.51633,-45.83966],[170.51608,-45.84118],[170.51011,-45.84712],[170.50872,-45.85126],[170.516,-45.85508],[170.51644,-45.85687],[170.51099,-45.86695],[170.51143,-45.86912],[170.50771,-45.87577],[170.50548,-45.87694],[170.5039,-45.87994],[170.50521,-45.88091],[170.5046,-45.88266],[170.50601,-45.8865],[170.51205,-45.89174],[170.51793,-45.89364],[170.51922,-45.89339],[170.52145,-45.89098],[170.52591,-45.89115],[170.5291,-45.89302],[170.53511,-45.88804],[170.54315,-45.8855],[170.54441,-45.88602],[170.54826,-45.88466],[170.55223,-45.88454],[170.55507,-45.88335],[170.55748,-45.88315],[170.56324,-45.88519],[170.57186,-45.88599],[170.57677,-45.88495],[170.5837,-45.88488],[170.5883,-45.88235],[170.59508,-45.88115],[170.60126,-45.88258],[170.60437,-45.88234],[170.60656,-45.88328],[170.61026,-45.88018],[170.62194,-45.87592],[170.62478,-45.87543],[170.62848,-45.87771],[170.63073,-45.87686],[170.63382,-45.87752],[170.63522,-45.87721],[170.63668,-45.8756],[170.6352,-45.87426],[170.63625,-45.87228],[170.63314,-45.86753],[170.63875,-45.86511],[170.63914,-45.86358],[170.64081,-45.86182],[170.64177,-45.86189],[170.64273,-45.86104],[170.64195,-45.85964],[170.64367,-45.85779],[170.64179,-45.85605],[170.63963,-45.85561],[170.63922,-45.85469],[170.6412,-45.85341],[170.64212,-45.85133],[170.64363,-45.8507],[170.6443,-45.84806],[170.64368,-45.84678],[170.64749,-45.84406],[170.64721,-45.8424],[170.6483,-45.84026],[170.65328,-45.83935],[170.65683,-45.83793],[170.65959,-45.8379],[170.66192,-45.83618],[170.66622,-45.83524],[170.66747,-45.83437],[170.67087,-45.83362],[170.67286,-45.83239],[170.67273,-45.83054],[170.67076,-45.82979],[170.6705,-45.8283],[170.67132,-45.82564],[170.67032,-45.82379],[170.67646,-45.82106],[170.6867,-45.81843],[170.6882,-45.81556],[170.69301,-45.81093],[170.7004,-45.80676],[170.70021,-45.80365],[170.7009,-45.80231],[170.70543,-45.80082],[170.70688,-45.80159],[170.71169,-45.80054],[170.71531,-45.79806],[170.71872,-45.79783],[170.72133,-45.79854],[170.7242,-45.79705],[170.72699,-45.79391],[170.72754,-45.79145],[170.72688,-45.78621],[170.72415,-45.78372],[170.72487,-45.78294],[170.72878,-45.78127],[170.727,-45.778]]},
+    {"stopId":"75e9ea54-6180-5ccc-b760-9bf656857728","source":"OSRM","coordinates":[[170.727,-45.778],[170.72878,-45.78127],[170.72487,-45.78294],[170.72415,-45.78372],[170.72688,-45.78621],[170.72754,-45.79145],[170.72699,-45.79391],[170.7242,-45.79705],[170.72133,-45.79854],[170.71872,-45.79783],[170.71531,-45.79806],[170.71169,-45.80054],[170.70688,-45.80159],[170.70543,-45.80082],[170.7009,-45.80231],[170.70021,-45.80365],[170.7004,-45.80676],[170.69301,-45.81093],[170.6882,-45.81556],[170.6867,-45.81843],[170.67646,-45.82106],[170.67032,-45.82379],[170.67132,-45.82564],[170.6705,-45.8283],[170.67076,-45.82979],[170.67273,-45.83054],[170.67286,-45.83239],[170.67087,-45.83362],[170.66747,-45.83437],[170.66622,-45.83524],[170.66192,-45.83618],[170.65959,-45.8379],[170.65683,-45.83793],[170.65328,-45.83935],[170.6483,-45.84026],[170.64721,-45.8424],[170.64749,-45.84406],[170.64368,-45.84678],[170.6443,-45.84806],[170.64363,-45.8507],[170.64212,-45.85133],[170.6412,-45.85341],[170.63922,-45.85469],[170.63963,-45.85561],[170.64179,-45.85605],[170.64367,-45.85779],[170.64195,-45.85964],[170.64273,-45.86104],[170.64177,-45.86189],[170.64081,-45.86182],[170.63914,-45.86358],[170.63875,-45.86511],[170.63314,-45.86753],[170.63625,-45.87228],[170.6352,-45.87426],[170.63668,-45.8756],[170.63499,-45.87729],[170.63382,-45.87752],[170.63073,-45.87686],[170.62848,-45.87771],[170.62478,-45.87543],[170.62194,-45.87592],[170.61026,-45.88018],[170.60656,-45.88328],[170.60437,-45.88234],[170.60126,-45.88258],[170.59508,-45.88115],[170.5883,-45.88235],[170.5837,-45.88488],[170.57677,-45.88495],[170.57186,-45.88599],[170.56324,-45.88519],[170.55748,-45.88315],[170.55495,-45.88337],[170.55223,-45.88454],[170.54826,-45.88466],[170.54441,-45.88602],[170.54315,-45.8855],[170.53511,-45.88804],[170.52545,-45.89605],[170.5232,-45.89638],[170.52138,-45.89764],[170.51453,-45.89782],[170.51247,-45.89876],[170.50454,-45.89426],[170.50327,-45.89193],[170.50003,-45.88875],[170.49775,-45.88973],[170.49437,-45.89223],[170.48907,-45.89237],[170.47944,-45.89491],[170.47341,-45.89568],[170.46897,-45.89552],[170.46486,-45.89625],[170.46227,-45.89699],[170.45896,-45.89937],[170.45462,-45.90003],[170.45156,-45.90164],[170.44953,-45.90203],[170.44605,-45.90201],[170.43981,-45.90037],[170.43206,-45.90061],[170.41723,-45.90327],[170.40648,-45.90245],[170.37915,-45.90153],[170.37431,-45.90051],[170.36652,-45.89794],[170.35873,-45.89119],[170.35639,-45.89025],[170.35431,-45.89016],[170.35159,-45.89104],[170.34883,-45.89397],[170.34647,-45.89504],[170.31174,-45.9049],[170.3002,-45.90572],[170.26999,-45.91575],[170.26294,-45.91908],[170.25913,-45.92165],[170.22351,-45.93715],[170.19998,-45.95421],[170.18997,-45.95705],[170.1629,-45.97211],[170.15782,-45.97576],[170.15033,-45.97909],[170.1321,-45.98923],[170.12977,-45.99194],[170.12887,-45.99913],[170.12627,-46.00204],[170.11734,-46.00851],[170.10919,-46.01195],[170.10365,-46.01785],[170.09281,-46.02474],[170.08342,-46.02754],[170.07841,-46.03039],[170.06195,-46.04265],[170.05571,-46.04485],[170.04358,-46.04643],[170.03619,-46.0498],[170.02728,-46.05706],[170.02489,-46.06094],[170.0187,-46.06825],[169.95041,-46.12845],[169.94629,-46.13025],[169.94284,-46.13092],[169.92465,-46.12967],[169.92087,-46.13007],[169.90867,-46.13361],[169.88937,-46.14299],[169.87648,-46.14634],[169.8635,-46.14807],[169.86148,-46.14995],[169.8605,-46.1545],[169.8582,-46.1566],[169.84472,-46.16183],[169.84012,-46.16165],[169.8363,-46.16296],[169.82981,-46.16328],[169.82769,-46.16381],[169.81939,-46.16858],[169.81614,-46.16951],[169.8137,-46.17172],[169.81276,-46.17405],[169.81033,-46.1758],[169.8035,-46.17851],[169.8003,-46.1819],[169.79121,-46.1894],[169.78637,-46.19533],[169.78263,-46.19657],[169.77548,-46.19634],[169.77384,-46.19692],[169.77061,-46.19993],[169.76956,-46.20297],[169.76758,-46.20538],[169.76968,-46.21194],[169.77157,-46.21474],[169.77087,-46.21694],[169.77221,-46.21921],[169.77039,-46.22146],[169.7711,-46.2271],[169.76543,-46.22932],[169.75985,-46.22943],[169.74945,-46.23191],[169.74834,-46.23372],[169.74574,-46.2345],[169.74411,-46.23686],[169.74172,-46.23693],[169.73096,-46.24132],[169.73355,-46.24437],[169.73188,-46.2476],[169.73208,-46.24952],[169.73406,-46.25269],[169.73762,-46.2551],[169.74055,-46.25999],[169.73702,-46.26763],[169.7372,-46.27546],[169.7186,-46.31914],[169.72006,-46.32141],[169.72852,-46.32628],[169.73217,-46.33183],[169.73562,-46.33967],[169.73965,-46.34238],[169.73992,-46.34442],[169.73386,-46.34846],[169.73302,-46.35164],[169.72779,-46.35168],[169.72488,-46.35357],[169.71828,-46.35518],[169.71525,-46.35736],[169.70613,-46.36092],[169.70452,-46.3624],[169.70529,-46.3645],[169.70451,-46.36587],[169.70183,-46.36787],[169.69852,-46.3693],[169.68946,-46.37733],[169.68169,-46.37953],[169.67589,-46.38376],[169.67521,-46.38518],[169.67754,-46.38926],[169.68553,-46.39517],[169.69165,-46.39863],[169.70809,-46.40434],[169.71021,-46.40574],[169.71444,-46.41049],[169.72019,-46.41351],[169.72764,-46.41845],[169.732,-46.42027],[169.73804,-46.41636],[169.74315,-46.4151],[169.74649,-46.41332],[169.74886,-46.41303],[169.75281,-46.40925],[169.75547,-46.40776],[169.7586,-46.40774],[169.76243,-46.40689],[169.76646,-46.40812],[169.76705,-46.40642],[169.76944,-46.40444],[169.77427,-46.40332],[169.77478,-46.40243],[169.77701,-46.40191],[169.78163,-46.39859],[169.78219,-46.39884],[169.78354,-46.40115],[169.7857,-46.4026],[169.79048,-46.4034],[169.79107,-46.40476],[169.79074,-46.40689],[169.7917,-46.40818],[169.79677,-46.41045],[169.7989,-46.41251],[169.79846,-46.41456],[169.79508,-46.41819],[169.79346,-46.42729],[169.79393,-46.4311],[169.79306,-46.43191],[169.79388,-46.43461],[169.79697,-46.43776],[169.79686,-46.43896],[169.79766,-46.44001],[169.8008,-46.44182],[169.80276,-46.44192],[169.80253,-46.44379],[169.80415,-46.44406],[169.80505,-46.44574],[169.8088,-46.4457]]},
+    {"stopId":"1e759ffe-a15e-55da-aaf5-85143e196c5f","source":"OSRM","coordinates":[[169.8088,-46.4457],[169.80505,-46.44574],[169.80415,-46.44406],[169.80253,-46.44379],[169.80276,-46.44192],[169.8008,-46.44182],[169.79766,-46.44001],[169.79686,-46.43896],[169.79697,-46.43776],[169.79388,-46.43461],[169.79306,-46.43191],[169.79393,-46.4311],[169.79346,-46.42729],[169.79508,-46.41819],[169.79846,-46.41456],[169.7989,-46.41251],[169.79677,-46.41045],[169.7917,-46.40818],[169.79074,-46.40689],[169.79107,-46.40476],[169.79048,-46.4034],[169.7857,-46.4026],[169.78354,-46.40115],[169.78268,-46.39919],[169.78163,-46.39859],[169.77841,-46.40121],[169.77465,-46.4025],[169.77427,-46.40332],[169.76944,-46.40444],[169.76705,-46.40642],[169.76646,-46.40812],[169.76243,-46.40689],[169.7586,-46.40774],[169.75547,-46.40776],[169.75281,-46.40925],[169.74886,-46.41303],[169.74649,-46.41332],[169.74315,-46.4151],[169.73804,-46.41636],[169.7321,-46.42028],[169.72764,-46.41845],[169.72019,-46.41351],[169.71465,-46.41061],[169.70978,-46.4054],[169.70343,-46.40252],[169.70308,-46.40928],[169.69763,-46.41391],[169.69624,-46.41729],[169.68697,-46.42251],[169.68483,-46.42535],[169.68225,-46.4321],[169.67757,-46.43833],[169.67859,-46.44298],[169.67747,-46.44546],[169.67407,-46.44778],[169.6698,-46.44864],[169.66705,-46.45049],[169.65937,-46.4506],[169.64705,-46.45806],[169.64557,-46.46166],[169.64161,-46.4669],[169.63965,-46.46832],[169.63691,-46.46931],[169.63672,-46.47197],[169.63438,-46.47587],[169.6315,-46.47654],[169.62935,-46.47559],[169.62768,-46.47548],[169.62328,-46.47645],[169.62029,-46.47847],[169.61788,-46.47855],[169.61385,-46.4805],[169.60671,-46.48248],[169.60432,-46.48417],[169.60455,-46.48512],[169.6038,-46.48559],[169.59902,-46.48607],[169.59248,-46.488],[169.59024,-46.48782],[169.58264,-46.48475],[169.57673,-46.47981],[169.57166,-46.47894],[169.56879,-46.47965],[169.56304,-46.48257],[169.56227,-46.48397],[169.56205,-46.48846],[169.55946,-46.4901],[169.55845,-46.48976],[169.55812,-46.4873],[169.55485,-46.48589],[169.54621,-46.48683],[169.54251,-46.48645],[169.54068,-46.48734],[169.53542,-46.4885],[169.52841,-46.48741],[169.52312,-46.4896],[169.51754,-46.49353],[169.5097,-46.4961],[169.50638,-46.49654],[169.50276,-46.50008],[169.49529,-46.50345],[169.49409,-46.5037],[169.49083,-46.50321],[169.48863,-46.50381],[169.48681,-46.50596],[169.48446,-46.50641],[169.48313,-46.50731],[169.47842,-46.5074],[169.47287,-46.50953],[169.46847,-46.51294],[169.46407,-46.51396],[169.46379,-46.51479],[169.46586,-46.51663],[169.46595,-46.51875],[169.46922,-46.52021],[169.46933,-46.52152],[169.46822,-46.52343],[169.4694,-46.5278],[169.47501,-46.53375],[169.47762,-46.5354],[169.47531,-46.53926],[169.47394,-46.54008],[169.4737,-46.5431],[169.47131,-46.54457],[169.46991,-46.55025],[169.47155,-46.55242],[169.47148,-46.55394],[169.46969,-46.55499],[169.46814,-46.55696],[169.46894,-46.55857],[169.46855,-46.56054],[169.46984,-46.56223],[169.46789,-46.56341],[169.46842,-46.56464],[169.46669,-46.56547],[169.46754,-46.56607],[169.46631,-46.56707],[169.46742,-46.56827],[169.46719,-46.57033],[169.46483,-46.57109],[169.4597,-46.57098],[169.45861,-46.57439],[169.45766,-46.57428],[169.45606,-46.57233],[169.45267,-46.572],[169.45055,-46.57268],[169.44812,-46.57475],[169.43861,-46.57685],[169.43765,-46.57941],[169.43687,-46.5799],[169.41998,-46.58195],[169.41459,-46.58394],[169.41196,-46.58376],[169.40967,-46.58456],[169.40391,-46.58446],[169.39377,-46.58249],[169.39057,-46.58278],[169.38727,-46.58395],[169.38208,-46.58747],[169.37681,-46.58763],[169.36715,-46.59334],[169.36461,-46.59316],[169.36234,-46.59427],[169.35372,-46.5917],[169.3516,-46.59249],[169.34494,-46.59135],[169.3403,-46.58895],[169.33655,-46.58841],[169.33312,-46.58714],[169.32897,-46.58688],[169.32747,-46.58575],[169.32567,-46.5853],[169.32208,-46.58665],[169.31601,-46.58651],[169.31275,-46.5886],[169.31048,-46.59216],[169.30439,-46.59513],[169.29365,-46.59543],[169.28906,-46.59507],[169.28047,-46.59157],[169.27321,-46.59267],[169.27157,-46.59333],[169.26388,-46.59335],[169.25611,-46.59203],[169.24642,-46.58745],[169.24403,-46.58531],[169.23309,-46.58267],[169.22425,-46.57909],[169.21879,-46.57869],[169.21507,-46.58036],[169.20965,-46.58023],[169.20937,-46.58143],[169.20853,-46.58196],[169.20639,-46.58081],[169.20652,-46.57993],[169.20453,-46.5791],[169.20134,-46.57869],[169.19826,-46.57894],[169.19154,-46.57729],[169.18811,-46.57835],[169.18666,-46.57829],[169.18235,-46.57723],[169.18098,-46.57758],[169.17559,-46.57593],[169.17396,-46.57642],[169.1726,-46.57537],[169.17268,-46.57452],[169.16924,-46.57263],[169.16924,-46.5718],[169.16616,-46.56812],[169.16463,-46.56739],[169.16254,-46.5682],[169.16132,-46.5707],[169.1573,-46.57283],[169.14743,-46.57329],[169.14017,-46.57517],[169.14118,-46.57831],[169.13972,-46.58658],[169.13539,-46.59271],[169.13131,-46.59546],[169.12657,-46.59683],[169.12519,-46.60143],[169.12525,-46.60406],[169.12869,-46.6086],[169.12764,-46.6141],[169.13541,-46.6261],[169.12894,-46.6284],[169.12914,-46.63022],[169.12813,-46.63286],[169.1309,-46.63401],[169.13288,-46.63631],[169.12549,-46.64021],[169.11226,-46.64314],[169.107,-46.64635],[169.10123,-46.65361],[169.10076,-46.66103],[169.1,-46.661]]},
+    {"stopId":"9551140e-f59b-548c-9252-22883faef8d0","source":"OSRM","coordinates":[[169.1,-46.661],[169.10075,-46.66062],[169.10107,-46.65403],[169.10288,-46.65125],[169.10137,-46.65044],[169.09901,-46.65065],[169.09731,-46.65161],[169.09244,-46.65261],[169.08854,-46.65248],[169.08566,-46.65168],[169.07953,-46.65242],[169.07606,-46.65216],[169.07207,-46.65105],[169.06903,-46.65134],[169.06745,-46.64982],[169.06461,-46.64891],[169.05843,-46.64994],[169.05549,-46.6497],[169.0522,-46.64795],[169.0484,-46.6471],[169.04638,-46.64612],[169.04506,-46.64612],[169.04261,-46.64715],[169.04214,-46.6409],[169.03854,-46.63915],[169.02572,-46.636],[169.02629,-46.63086],[169.02578,-46.63018],[169.01921,-46.62942],[169.0175,-46.62757],[169.01488,-46.62672],[169.0125,-46.6272],[169.0091,-46.62666],[169.00654,-46.62687],[169.00332,-46.62791],[169.0013,-46.62746],[169.00087,-46.62574],[168.99828,-46.62483],[168.98928,-46.62835],[168.98458,-46.6283],[168.98201,-46.63067],[168.97611,-46.63212],[168.97267,-46.63417],[168.96976,-46.63494],[168.96323,-46.63514],[168.96139,-46.63476],[168.9602,-46.63518],[168.95708,-46.63492],[168.95319,-46.63541],[168.95257,-46.63607],[168.95287,-46.63748],[168.9511,-46.63912],[168.93431,-46.64176],[168.93115,-46.64297],[168.93103,-46.64443],[168.93036,-46.64481],[168.9264,-46.64441],[168.92126,-46.64183],[168.91737,-46.64265],[168.9093,-46.64337],[168.90483,-46.64202],[168.90237,-46.64193],[168.90033,-46.64246],[168.89617,-46.64222],[168.89098,-46.63875],[168.88364,-46.63709],[168.88363,-46.63383],[168.87865,-46.62951],[168.88031,-46.62675],[168.87902,-46.61949],[168.87543,-46.6189],[168.87093,-46.6192],[168.86893,-46.61879],[168.86012,-46.61511],[168.85744,-46.61277],[168.85547,-46.61011],[168.85829,-46.60243],[168.85521,-46.60171],[168.83908,-46.59519],[168.83668,-46.59276],[168.83756,-46.58881],[168.82916,-46.58327],[168.82622,-46.57908],[168.81366,-46.57688],[168.80872,-46.57748],[168.80587,-46.5769],[168.80143,-46.57687],[168.7989,-46.57556],[168.79749,-46.57568],[168.79583,-46.57134],[168.79069,-46.56325],[168.78938,-46.55862],[168.79074,-46.55604],[168.79154,-46.55189],[168.79477,-46.55065],[168.80257,-46.54951],[168.80547,-46.54806],[168.80912,-46.54086],[168.809,-46.53778],[168.81349,-46.53537],[168.81392,-46.5305],[168.81496,-46.52855],[168.8148,-46.51686],[168.81349,-46.51557],[168.8023,-46.51161],[168.80129,-46.51084],[168.79884,-46.50724],[168.79676,-46.49825],[168.79366,-46.49464],[168.79247,-46.49195],[168.79352,-46.48734],[168.79222,-46.4823],[168.79307,-46.47878],[168.80028,-46.4699],[168.80245,-46.46817],[168.80337,-46.46439],[168.80662,-46.45938],[168.80563,-46.45277],[168.80348,-46.44898],[168.80417,-46.44455],[168.79924,-46.44048],[168.79838,-46.43499],[168.79648,-46.4327],[168.78537,-46.42694],[168.78231,-46.4274],[168.78057,-46.42695],[168.77818,-46.4188],[168.77903,-46.41712],[168.7821,-46.41476],[168.78169,-46.41046],[168.78437,-46.39947],[168.78402,-46.3981],[168.77807,-46.39354],[168.77393,-46.38951],[168.76523,-46.38549],[168.75295,-46.38547],[168.75217,-46.38182],[168.7567,-46.37958],[168.75784,-46.37827],[168.7849,-46.31193],[168.7846,-46.31148],[168.77703,-46.31047],[168.77608,-46.30914],[168.77665,-46.30693],[168.77902,-46.3041],[168.78721,-46.30043],[168.79094,-46.29683],[168.80907,-46.25375],[168.8473,-46.21415],[168.85275,-46.20451],[168.85431,-46.20049],[168.8645,-46.19469],[168.86867,-46.19117],[168.90738,-46.15418],[168.91031,-46.15017],[168.91953,-46.13394],[168.94583,-46.09898],[168.94432,-46.09349],[168.94451,-46.08915],[168.94331,-46.08674],[168.9273,-46.0776],[168.91705,-46.06736],[168.90849,-46.05333],[168.90489,-46.04394],[168.89022,-46.03044],[168.869,-46.02197],[168.86571,-46.0194],[168.85769,-46.01573],[168.85171,-46.01098],[168.84891,-46.01049],[168.84377,-46.01121],[168.84166,-46.01066],[168.83598,-46.00659],[168.82699,-46.0029],[168.82584,-46.00153],[168.8244,-45.99695],[168.82241,-45.99529],[168.81274,-45.99262],[168.80653,-45.99245],[168.80391,-45.99095],[168.80123,-45.98781],[168.79857,-45.9819],[168.79154,-45.9469],[168.78733,-45.93225],[168.78625,-45.93055],[168.78365,-45.92932],[168.77765,-45.92913],[168.77268,-45.928],[168.76848,-45.92619],[168.76098,-45.92493],[168.75863,-45.92388],[168.75429,-45.91867],[168.73325,-45.88929],[168.72569,-45.88177],[168.71486,-45.87907],[168.68721,-45.8745],[168.65363,-45.8546],[168.65139,-45.85419],[168.63882,-45.85453],[168.62653,-45.84788],[168.59862,-45.8389],[168.59208,-45.83724],[168.58576,-45.83471],[168.57418,-45.83436],[168.57198,-45.83386],[168.56723,-45.83134],[168.55168,-45.82492],[168.47811,-45.78256],[168.47421,-45.77935],[168.46899,-45.77271],[168.47031,-45.76485],[168.46986,-45.75227],[168.45751,-45.74343],[168.44178,-45.73786],[168.4349,-45.72778],[168.43588,-45.72467],[168.43403,-45.71657],[168.4268,-45.71633],[168.39703,-45.71708],[168.32879,-45.6927],[168.28721,-45.68428],[168.24805,-45.67329],[168.22551,-45.66434],[168.21905,-45.65946],[168.2162,-45.65926],[168.21339,-45.6611],[168.21049,-45.66116],[168.20646,-45.66071],[168.2013,-45.65853],[168.19686,-45.65452],[168.18897,-45.64374],[168.17598,-45.63733],[168.1628,-45.62667],[168.15542,-45.61957],[168.15234,-45.61347],[168.14051,-45.60814],[168.13593,-45.6048],[168.12815,-45.59571],[168.1274,-45.5927],[168.1224,-45.58485],[168.11465,-45.57904],[168.10869,-45.57313],[168.09644,-45.56747],[168.0828,-45.56332],[168.06774,-45.56682],[168.05852,-45.56505],[168.05226,-45.56248],[168.04644,-45.56079],[168.0259,-45.56048],[168.02066,-45.55962],[168.01598,-45.5574],[168.01343,-45.55383],[168.01089,-45.55196],[168.00704,-45.55063],[167.99958,-45.54929],[167.9961,-45.54722],[167.9867,-45.54328],[167.97852,-45.54181],[167.96924,-45.53903],[167.96179,-45.53876],[167.95774,-45.5394],[167.94961,-45.54165],[167.94311,-45.54281],[167.93531,-45.54546],[167.89276,-45.54542],[167.88368,-45.53978],[167.87382,-45.53791],[167.85764,-45.53206],[167.85135,-45.53054],[167.84075,-45.52488],[167.8329,-45.52218],[167.8219,-45.5228],[167.81073,-45.52437],[167.79778,-45.52344],[167.79094,-45.52141],[167.78762,-45.51879],[167.78621,-45.5164],[167.78151,-45.51357],[167.7808,-45.5034],[167.78165,-45.5003],[167.78732,-45.49036],[167.78894,-45.4854],[167.79143,-45.48261],[167.79312,-45.46509],[167.79232,-45.46364],[167.78572,-45.45837],[167.78097,-45.44995],[167.78163,-45.44346],[167.78023,-45.43884],[167.77578,-45.43424],[167.76988,-45.43175],[167.76374,-45.43106],[167.74454,-45.42564],[167.73826,-45.4251],[167.72519,-45.42122],[167.718,-45.415]]},
+    {"stopId":"b37dcf97-0233-5f1a-a659-90ad8153f6e0","source":"OSRM","coordinates":[[167.718,-45.415],[167.71741,-45.41438],[167.72609,-45.41011],[167.73794,-45.41094],[167.73974,-45.41058],[167.74664,-45.40639],[167.74941,-45.40256],[167.75707,-45.39942],[167.7588,-45.39801],[167.75877,-45.39489],[167.76077,-45.39145],[167.76009,-45.38808],[167.76271,-45.38388],[167.75708,-45.37356],[167.75621,-45.37027],[167.75884,-45.36396],[167.75859,-45.3608],[167.762,-45.35783],[167.76943,-45.35319],[167.76964,-45.35046],[167.77346,-45.3431],[167.77218,-45.33901],[167.77287,-45.33516],[167.77639,-45.32695],[167.7795,-45.31415],[167.78219,-45.31077],[167.78608,-45.3075],[167.78794,-45.30418],[167.79034,-45.30197],[167.79019,-45.29768],[167.79123,-45.29583],[167.79318,-45.29465],[167.79436,-45.29064],[167.7933,-45.28822],[167.79251,-45.28007],[167.79311,-45.27848],[167.79501,-45.2766],[167.79606,-45.27359],[167.79555,-45.2689],[167.79733,-45.26403],[167.79699,-45.26104],[167.80306,-45.24943],[167.80622,-45.24685],[167.80668,-45.24375],[167.80915,-45.23927],[167.81304,-45.23601],[167.81337,-45.23463],[167.8124,-45.23221],[167.81507,-45.22773],[167.8159,-45.22479],[167.82097,-45.21983],[167.82273,-45.2169],[167.8208,-45.20934],[167.82243,-45.19946],[167.82533,-45.19766],[167.82753,-45.19366],[167.82925,-45.1929],[167.83613,-45.19566],[167.84489,-45.19412],[167.85397,-45.19873],[167.85642,-45.19939],[167.85856,-45.19901],[167.86041,-45.19664],[167.86314,-45.19508],[167.86473,-45.19269],[167.86645,-45.19148],[167.86825,-45.18827],[167.87732,-45.18631],[167.88251,-45.18398],[167.88643,-45.17467],[167.88936,-45.17153],[167.89034,-45.16839],[167.89297,-45.16597],[167.89517,-45.16198],[167.89364,-45.15798],[167.89385,-45.15551],[167.90192,-45.1437],[167.90578,-45.14248],[167.91183,-45.13963],[167.91902,-45.13934],[167.92391,-45.13854],[167.92751,-45.13879],[167.92812,-45.13808],[167.92762,-45.1365],[167.92837,-45.13592],[167.93291,-45.13716],[167.94296,-45.13597],[167.94571,-45.13489],[167.94675,-45.13286],[167.94507,-45.12734],[167.94534,-45.12594],[167.95236,-45.11907],[167.95646,-45.11707],[167.95803,-45.11382],[167.96231,-45.10995],[167.96449,-45.10557],[167.96434,-45.10307],[167.96895,-45.10064],[167.97629,-45.09194],[167.97901,-45.08697],[167.98509,-45.08148],[167.98547,-45.07809],[167.98763,-45.07247],[167.98976,-45.07172],[167.99104,-45.07038],[167.99158,-45.06549],[167.99245,-45.06393],[168.00461,-45.05378],[168.0111,-45.05125],[168.0112,-45.04989],[168.00739,-45.04447],[168.00766,-45.04035],[168.01171,-45.02969],[168.00993,-45.0241],[168.00894,-45.01084],[168.00787,-45.00597],[168.00989,-45.00201],[168.01331,-45.00082],[168.01396,-44.99844],[168.01462,-44.98363],[168.01604,-44.97964],[168.01692,-44.97379],[168.01484,-44.96855],[168.01541,-44.96531],[168.01831,-44.95805],[168.01797,-44.95304],[168.01607,-44.94856],[168.01634,-44.94676],[168.02265,-44.94044],[168.02299,-44.937],[168.02704,-44.93073],[168.03014,-44.92941],[168.04335,-44.92043],[168.04448,-44.91741],[168.0448,-44.91315],[168.04805,-44.90897],[168.05293,-44.90748],[168.05429,-44.90645],[168.05806,-44.90652],[168.06279,-44.90587],[168.0661,-44.90687],[168.06832,-44.90645],[168.07444,-44.90258],[168.07979,-44.89999],[168.08306,-44.89623],[168.08491,-44.89281],[168.09031,-44.88882],[168.09186,-44.88581],[168.09379,-44.88475],[168.09616,-44.88204],[168.09616,-44.87948],[168.09802,-44.87683],[168.09763,-44.87423],[168.09854,-44.87283],[168.0987,-44.86997],[168.09775,-44.8669],[168.10197,-44.8611],[168.10278,-44.85817],[168.10236,-44.85299],[168.10634,-44.8474],[168.10673,-44.84587],[168.11026,-44.84431],[168.11364,-44.83511],[168.11514,-44.83349],[168.11453,-44.83051],[168.11618,-44.82798],[168.11739,-44.82435],[168.11554,-44.82007],[168.11555,-44.81573],[168.11287,-44.81301],[168.11263,-44.81183],[168.11038,-44.80991],[168.10891,-44.80929],[168.10515,-44.80922],[168.10176,-44.81152],[168.09803,-44.81304],[168.09087,-44.81376],[168.09005,-44.81595],[168.08864,-44.81699],[168.08072,-44.81704],[168.07911,-44.81764],[168.07365,-44.81812],[168.06851,-44.81782],[168.06689,-44.81717],[168.06286,-44.81676],[168.05867,-44.8152],[168.05216,-44.81538],[168.04594,-44.81284],[168.04045,-44.81209],[168.039,-44.81071],[168.03707,-44.81048],[168.03269,-44.80866],[168.03109,-44.80675],[168.02471,-44.80376],[168.02187,-44.80163],[168.02233,-44.79906],[168.02042,-44.78985],[168.01742,-44.78563],[168.01565,-44.78459],[168.01477,-44.78201],[168.01165,-44.78047],[168.00856,-44.77767],[168.00788,-44.77598],[168.0065,-44.77478],[168.00729,-44.77246],[168.00659,-44.77113],[168.00195,-44.76918],[167.99889,-44.76558],[167.99693,-44.76453],[167.99133,-44.76508],[167.97367,-44.76354],[167.97298,-44.76308],[167.97305,-44.76195],[167.97154,-44.76054],[167.97116,-44.76249],[167.96997,-44.76328],[167.96895,-44.76004],[167.96805,-44.76102],[167.96616,-44.75998],[167.96212,-44.75979],[167.96203,-44.75919],[167.96373,-44.7575],[167.96106,-44.75642],[167.9595,-44.75516],[167.95867,-44.75138],[167.95704,-44.7492],[167.95474,-44.74226],[167.954,-44.74159],[167.95225,-44.7413],[167.95074,-44.73956],[167.94789,-44.73778],[167.94318,-44.73769],[167.9416,-44.73534],[167.94293,-44.73315],[167.94247,-44.73161],[167.94695,-44.72673],[167.9481,-44.72387],[167.95785,-44.716],[167.95892,-44.71368],[167.96087,-44.71269],[167.96245,-44.70985],[167.96752,-44.70761],[167.96823,-44.70554],[167.97059,-44.70446],[167.97079,-44.70352],[167.96908,-44.70243],[167.96744,-44.6986],[167.96925,-44.69463],[167.96273,-44.68536],[167.96403,-44.67879],[167.96201,-44.6773],[167.9542,-44.6779],[167.95223,-44.67867],[167.94932,-44.67881],[167.9477,-44.67843],[167.94595,-44.67721],[167.94292,-44.67725],[167.94003,-44.6761],[167.93752,-44.67661],[167.93428,-44.67635],[167.92639,-44.67399],[167.92449,-44.67237],[167.9249,-44.67175],[167.926,-44.6716]]},
+    {"stopId":"90204e60-58c3-514d-8a7d-4ea9ef186fec","source":"OSRM","coordinates":[[167.926,-44.6716],[167.9249,-44.67175],[167.92449,-44.67237],[167.92639,-44.67399],[167.93428,-44.67635],[167.93752,-44.67661],[167.94003,-44.6761],[167.94292,-44.67725],[167.94595,-44.67721],[167.9477,-44.67843],[167.94932,-44.67881],[167.95223,-44.67867],[167.9542,-44.6779],[167.96201,-44.6773],[167.96403,-44.67879],[167.96273,-44.68536],[167.96925,-44.69463],[167.96744,-44.6986],[167.96908,-44.70243],[167.97079,-44.70352],[167.97059,-44.70446],[167.96823,-44.70554],[167.96752,-44.70761],[167.96245,-44.70985],[167.96087,-44.71269],[167.95892,-44.71368],[167.95785,-44.716],[167.9481,-44.72387],[167.94695,-44.72673],[167.94247,-44.73161],[167.94293,-44.73315],[167.9416,-44.73534],[167.94318,-44.73769],[167.94789,-44.73778],[167.95074,-44.73956],[167.95225,-44.7413],[167.954,-44.74159],[167.95474,-44.74226],[167.95704,-44.7492],[167.95867,-44.75138],[167.9595,-44.75516],[167.96106,-44.75642],[167.96373,-44.7575],[167.96203,-44.75919],[167.96212,-44.75979],[167.96616,-44.75998],[167.96805,-44.76102],[167.96895,-44.76004],[167.96997,-44.76328],[167.97116,-44.76249],[167.97154,-44.76054],[167.97305,-44.76195],[167.97298,-44.76308],[167.97367,-44.76354],[167.99133,-44.76508],[167.99693,-44.76453],[167.99889,-44.76558],[168.00195,-44.76918],[168.00659,-44.77113],[168.00729,-44.77246],[168.0065,-44.77478],[168.00788,-44.77598],[168.00856,-44.77767],[168.01165,-44.78047],[168.01477,-44.78201],[168.01565,-44.78459],[168.01742,-44.78563],[168.02042,-44.78985],[168.02233,-44.79906],[168.02187,-44.80163],[168.02471,-44.80376],[168.03109,-44.80675],[168.03269,-44.80866],[168.03707,-44.81048],[168.039,-44.81071],[168.04045,-44.81209],[168.04594,-44.81284],[168.05216,-44.81538],[168.05867,-44.8152],[168.06286,-44.81676],[168.06689,-44.81717],[168.06851,-44.81782],[168.07365,-44.81812],[168.07911,-44.81764],[168.08072,-44.81704],[168.08864,-44.81699],[168.09005,-44.81595],[168.09087,-44.81376],[168.09803,-44.81304],[168.10176,-44.81152],[168.10515,-44.80922],[168.10906,-44.80931],[168.11246,-44.81164],[168.11287,-44.81301],[168.11555,-44.81573],[168.11554,-44.82007],[168.11741,-44.8246],[168.11453,-44.83051],[168.11514,-44.83349],[168.11364,-44.83511],[168.11033,-44.84419],[168.10673,-44.84587],[168.10634,-44.8474],[168.10229,-44.85319],[168.10278,-44.85817],[168.10197,-44.8611],[168.09775,-44.8669],[168.0987,-44.86997],[168.09857,-44.87266],[168.09766,-44.87401],[168.09802,-44.87683],[168.09589,-44.88036],[168.09616,-44.88204],[168.09379,-44.88475],[168.09186,-44.88581],[168.09019,-44.88895],[168.08491,-44.89281],[168.08306,-44.89623],[168.07989,-44.89991],[168.07444,-44.90258],[168.06888,-44.90615],[168.06656,-44.9069],[168.06302,-44.90588],[168.05806,-44.90652],[168.05429,-44.90645],[168.05293,-44.90748],[168.04805,-44.90897],[168.0448,-44.91315],[168.04448,-44.91741],[168.04335,-44.92043],[168.03014,-44.92941],[168.02704,-44.93073],[168.02299,-44.937],[168.02265,-44.94044],[168.01634,-44.94676],[168.01607,-44.94856],[168.01797,-44.95304],[168.01831,-44.95805],[168.01541,-44.96531],[168.01484,-44.96855],[168.01692,-44.97379],[168.01604,-44.97964],[168.01462,-44.98363],[168.01396,-44.99844],[168.01331,-45.00082],[168.00989,-45.00201],[168.00787,-45.00597],[168.00894,-45.01084],[168.00993,-45.0241],[168.01171,-45.02969],[168.00766,-45.04035],[168.00739,-45.04447],[168.01112,-45.04973],[168.01129,-45.0509],[168.0102,-45.05195],[168.00652,-45.05285],[168.00432,-45.05398],[167.99245,-45.06393],[167.99158,-45.06549],[167.99104,-45.07038],[167.98976,-45.07172],[167.98763,-45.07247],[167.98547,-45.07809],[167.98509,-45.08148],[167.97901,-45.08697],[167.97629,-45.09194],[167.96895,-45.10064],[167.96434,-45.10307],[167.96449,-45.10557],[167.96231,-45.10995],[167.95803,-45.11382],[167.95646,-45.11707],[167.95236,-45.11907],[167.94534,-45.12594],[167.94507,-45.12734],[167.94674,-45.13265],[167.94624,-45.13432],[167.94391,-45.13578],[167.93319,-45.13714],[167.92837,-45.13592],[167.92762,-45.1365],[167.92812,-45.13808],[167.92751,-45.13879],[167.92391,-45.13854],[167.91902,-45.13934],[167.91183,-45.13963],[167.90578,-45.14248],[167.90192,-45.1437],[167.89385,-45.15551],[167.89364,-45.15798],[167.89517,-45.16198],[167.89297,-45.16597],[167.89034,-45.16839],[167.88936,-45.17153],[167.88643,-45.17467],[167.88251,-45.18398],[167.87732,-45.18631],[167.86825,-45.18827],[167.86645,-45.19148],[167.86473,-45.19269],[167.86314,-45.19508],[167.86041,-45.19664],[167.85856,-45.19901],[167.85642,-45.19939],[167.85397,-45.19873],[167.84489,-45.19412],[167.83613,-45.19566],[167.82925,-45.1929],[167.82753,-45.19366],[167.82533,-45.19766],[167.82232,-45.19962],[167.8208,-45.20934],[167.82273,-45.2169],[167.82097,-45.21983],[167.8159,-45.22479],[167.81507,-45.22773],[167.8124,-45.23221],[167.81337,-45.23463],[167.81304,-45.23601],[167.80915,-45.23927],[167.80668,-45.24375],[167.80622,-45.24685],[167.80306,-45.24943],[167.79699,-45.26104],[167.79733,-45.26403],[167.79555,-45.2689],[167.79606,-45.27359],[167.79501,-45.2766],[167.79311,-45.27848],[167.79251,-45.28007],[167.7933,-45.28822],[167.79436,-45.29064],[167.79318,-45.29465],[167.79123,-45.29583],[167.79019,-45.29768],[167.79034,-45.30197],[167.78794,-45.30418],[167.78608,-45.3075],[167.78219,-45.31077],[167.7795,-45.31415],[167.77639,-45.32695],[167.77287,-45.33516],[167.77218,-45.33901],[167.77346,-45.3431],[167.76964,-45.35046],[167.76943,-45.35319],[167.762,-45.35783],[167.75859,-45.3608],[167.75884,-45.36396],[167.75621,-45.37027],[167.75708,-45.37356],[167.76271,-45.38388],[167.76009,-45.38808],[167.76077,-45.39145],[167.75877,-45.39489],[167.7588,-45.39801],[167.75707,-45.39942],[167.74941,-45.40256],[167.74664,-45.40639],[167.74173,-45.40957],[167.73875,-45.41089],[167.73473,-45.41069],[167.73383,-45.41607],[167.73101,-45.42287],[167.73848,-45.42515],[167.74203,-45.42515],[167.74599,-45.42597],[167.76374,-45.43106],[167.76988,-45.43175],[167.77589,-45.43432],[167.78036,-45.43905],[167.78164,-45.44368],[167.78097,-45.44995],[167.78572,-45.45837],[167.79232,-45.46364],[167.79312,-45.46509],[167.79143,-45.48261],[167.78894,-45.4854],[167.78732,-45.49036],[167.78165,-45.5003],[167.7808,-45.5034],[167.78151,-45.51357],[167.78621,-45.5164],[167.78762,-45.51879],[167.79082,-45.52135],[167.79778,-45.52344],[167.81073,-45.52437],[167.8219,-45.5228],[167.8329,-45.52218],[167.84075,-45.52488],[167.85135,-45.53054],[167.85764,-45.53206],[167.87382,-45.53791],[167.88368,-45.53978],[167.89276,-45.54542],[167.93531,-45.54546],[167.94311,-45.54281],[167.94961,-45.54165],[167.95774,-45.5394],[167.96179,-45.53876],[167.96924,-45.53903],[167.97852,-45.54181],[167.9867,-45.54328],[167.9961,-45.54722],[167.99958,-45.54929],[168.00704,-45.55063],[168.01089,-45.55196],[168.01343,-45.55383],[168.01598,-45.5574],[168.02091,-45.55967],[168.0259,-45.56048],[168.04644,-45.56079],[168.05226,-45.56248],[168.05852,-45.56505],[168.06749,-45.5668],[168.08234,-45.56329],[168.09378,-45.56652],[168.10938,-45.57364],[168.11465,-45.57904],[168.1227,-45.58516],[168.1274,-45.5927],[168.12815,-45.59571],[168.13618,-45.60502],[168.14051,-45.60814],[168.15234,-45.61347],[168.15542,-45.61957],[168.1628,-45.62667],[168.17598,-45.63733],[168.18897,-45.64374],[168.19673,-45.65437],[168.20092,-45.65828],[168.2082,-45.66103],[168.21291,-45.6612],[168.21595,-45.65932],[168.21905,-45.65946],[168.2252,-45.66419],[168.24107,-45.67057],[168.25091,-45.65696],[168.25278,-45.65565],[168.25506,-45.65552],[168.26158,-45.65682],[168.26431,-45.65672],[168.33355,-45.63902],[168.34198,-45.63744],[168.35473,-45.62744],[168.38943,-45.62188],[168.42231,-45.61208],[168.433,-45.61209],[168.43473,-45.61331],[168.43522,-45.6164],[168.43609,-45.6173],[168.45865,-45.62357],[168.47989,-45.58946],[168.49178,-45.57617],[168.50128,-45.57311],[168.50363,-45.57144],[168.50546,-45.56697],[168.50481,-45.5611],[168.50554,-45.55791],[168.50668,-45.55632],[168.51394,-45.54981],[168.52273,-45.54715],[168.52634,-45.5443],[168.53128,-45.54425],[168.53338,-45.54375],[168.54818,-45.53514],[168.55476,-45.5104],[168.55564,-45.50934],[168.56144,-45.5084],[168.56602,-45.50855],[168.58323,-45.51131],[168.58824,-45.51265],[168.59737,-45.51206],[168.60575,-45.5153],[168.61937,-45.51787],[168.62174,-45.51791],[168.62374,-45.5173],[168.64981,-45.50319],[168.66453,-45.49406],[168.68272,-45.46929],[168.6841,-45.46518],[168.68993,-45.4624],[168.69282,-45.45949],[168.69463,-45.45213],[168.70257,-45.43573],[168.70196,-45.43245],[168.70324,-45.42913],[168.70027,-45.42521],[168.69088,-45.42106],[168.68526,-45.42014],[168.67713,-45.42052],[168.67523,-45.41977],[168.67274,-45.41368],[168.6702,-45.39579],[168.71544,-45.34664],[168.71797,-45.34289],[168.72588,-45.3372],[168.73031,-45.33238],[168.73446,-45.33087],[168.73832,-45.33048],[168.74261,-45.32758],[168.74456,-45.32296],[168.74708,-45.3193],[168.75214,-45.31582],[168.75534,-45.30974],[168.75939,-45.29576],[168.76258,-45.29317],[168.76512,-45.28741],[168.76519,-45.28603],[168.75981,-45.27092],[168.76033,-45.26595],[168.75803,-45.26366],[168.75788,-45.26147],[168.75573,-45.26028],[168.75328,-45.2571],[168.74991,-45.24913],[168.74788,-45.24766],[168.74464,-45.24724],[168.74291,-45.24554],[168.74308,-45.24009],[168.74174,-45.23688],[168.74116,-45.23119],[168.73919,-45.22709],[168.74174,-45.22138],[168.74113,-45.21811],[168.74264,-45.21532],[168.74322,-45.21074],[168.74224,-45.20593],[168.7429,-45.20122],[168.74193,-45.19498],[168.74846,-45.17817],[168.74928,-45.17496],[168.74901,-45.17277],[168.75112,-45.1692],[168.75132,-45.15905],[168.7569,-45.14655],[168.75784,-45.14151],[168.7593,-45.13998],[168.76064,-45.13945],[168.7592,-45.13744],[168.75926,-45.1337],[168.75775,-45.13058],[168.75775,-45.12792],[168.75974,-45.12209],[168.7626,-45.11653],[168.76195,-45.10983],[168.76064,-45.10855],[168.75991,-45.10665],[168.75679,-45.10389],[168.75555,-45.09774],[168.75544,-45.09075],[168.76042,-45.07108],[168.75431,-45.05861],[168.75265,-45.03841],[168.75136,-45.03778],[168.74434,-45.03874],[168.73992,-45.03261],[168.73373,-45.02998],[168.73422,-45.02206],[168.73123,-45.01575],[168.71876,-45.01664],[168.71057,-45.02004],[168.70175,-45.02184],[168.69526,-45.02563],[168.68768,-45.02824],[168.68058,-45.03379],[168.67718,-45.03399],[168.67417,-45.0349],[168.66888,-45.03378],[168.66683,-45.03398],[168.66273,-45.03105],[168.6618,-45.03178],[168.66136,-45.03148],[168.66,-45.032]]},
+    {"stopId":"7914494c-e13f-537d-ba09-f4168115ceba","source":"OSRM","coordinates":[[168.66,-45.032],[168.65954,-45.03213],[168.66035,-45.03268],[168.66273,-45.03105],[168.66683,-45.03398],[168.66873,-45.03371],[168.67417,-45.0349],[168.67718,-45.03399],[168.68081,-45.03373],[168.68768,-45.02824],[168.69526,-45.02563],[168.70175,-45.02184],[168.71057,-45.02004],[168.71876,-45.01664],[168.73367,-45.01525],[168.74121,-45.01176],[168.75357,-45.00315],[168.75661,-45.00171],[168.76003,-45.00104],[168.76981,-45.00079],[168.79668,-44.99404],[168.7983,-44.99416],[168.80094,-44.9954],[168.8037,-44.99542],[168.80803,-44.99141],[168.81938,-44.98528],[168.82356,-44.9808],[168.82601,-44.97964],[168.83291,-44.97915],[168.83588,-44.98161],[168.83773,-44.982],[168.85067,-44.9772],[168.85363,-44.97802],[168.85519,-44.98181],[168.85721,-44.97919],[168.85943,-44.97753],[168.86057,-44.97527],[168.86081,-44.9776],[168.86201,-44.97416],[168.8627,-44.97715],[168.86367,-44.97604],[168.86351,-44.97707],[168.86456,-44.97323],[168.86541,-44.97538],[168.86844,-44.97572],[168.87237,-44.97798],[168.87938,-44.97596],[168.8847,-44.97362],[168.89773,-44.97868],[168.89963,-44.98168],[168.9032,-44.98533],[168.90296,-44.98682],[168.90479,-44.98788],[168.90438,-44.98964],[168.90517,-44.99102],[168.90591,-44.9916],[168.90921,-44.99168],[168.90962,-44.99294],[168.91539,-44.9929],[168.9181,-44.99207],[168.91813,-44.99467],[168.92002,-44.9948],[168.92057,-44.99558],[168.92566,-44.99586],[168.92758,-44.99555],[168.93146,-44.99351],[168.93525,-44.99299],[168.93722,-44.99177],[168.93913,-44.99192],[168.94002,-44.99047],[168.94116,-44.98496],[168.94216,-44.98356],[168.94244,-44.98054],[168.94475,-44.97916],[168.94474,-44.97789],[168.94585,-44.97654],[168.95304,-44.97322],[168.95747,-44.96882],[168.95884,-44.96614],[168.95896,-44.96342],[168.95732,-44.96057],[168.95669,-44.95443],[168.95979,-44.9515],[168.96058,-44.94754],[168.96337,-44.94244],[168.96767,-44.9394],[168.96871,-44.93762],[168.97017,-44.93013],[168.97179,-44.92653],[168.97102,-44.92464],[168.9713,-44.92238],[168.97352,-44.9179],[168.97281,-44.91637],[168.97317,-44.91537],[168.97574,-44.91362],[168.97633,-44.91184],[168.97789,-44.91074],[168.97852,-44.90946],[168.98059,-44.90845],[168.98505,-44.9018],[168.98765,-44.89953],[168.98902,-44.8958],[168.99375,-44.89242],[168.99563,-44.89193],[168.99849,-44.88949],[169.00338,-44.883],[169.00548,-44.87744],[169.01466,-44.87089],[169.0171,-44.8668],[169.01806,-44.86379],[169.02345,-44.85945],[169.03173,-44.85562],[169.03523,-44.85291],[169.0418,-44.84947],[169.04788,-44.84377],[169.05982,-44.83072],[169.06019,-44.8269],[169.06287,-44.81804],[169.06804,-44.80844],[169.07275,-44.79724],[169.08438,-44.78414],[169.09164,-44.77375],[169.09504,-44.76659],[169.09987,-44.75964],[169.12449,-44.74697],[169.12773,-44.74605],[169.12997,-44.74384],[169.13192,-44.73882],[169.13599,-44.73434],[169.13692,-44.729],[169.13704,-44.71187],[169.13592,-44.70616],[169.12737,-44.69883],[169.132,-44.697]]},
+    {"stopId":"e75a202b-d3b8-5c83-9619-24e198afbc06","source":"OSRM","coordinates":[[169.132,-44.697],[169.1363,-44.69391],[169.1415,-44.69436],[169.14592,-44.69257],[169.14744,-44.69243],[169.15664,-44.69417],[169.16268,-44.69662],[169.17042,-44.69634],[169.18295,-44.68566],[169.18967,-44.68359],[169.19076,-44.67991],[169.19646,-44.66896],[169.19709,-44.66572],[169.2016,-44.66305],[169.20692,-44.66269],[169.21066,-44.66157],[169.22439,-44.64817],[169.22663,-44.64439],[169.22747,-44.64126],[169.23088,-44.639],[169.232,-44.63562],[169.23573,-44.6336],[169.24777,-44.61292],[169.24762,-44.60864],[169.24502,-44.60662],[169.24381,-44.60292],[169.24945,-44.59526],[169.25049,-44.59257],[169.24616,-44.58611],[169.24607,-44.58211],[169.24448,-44.57587],[169.24129,-44.57244],[169.24018,-44.56301],[169.23805,-44.55861],[169.23899,-44.55593],[169.23953,-44.5481],[169.24337,-44.5432],[169.24511,-44.53426],[169.24843,-44.52923],[169.25054,-44.52249],[169.24766,-44.51594],[169.24698,-44.51144],[169.24843,-44.50085],[169.24616,-44.49278],[169.24873,-44.48981],[169.24916,-44.48781],[169.24756,-44.48402],[169.24901,-44.47934],[169.24689,-44.47159],[169.2474,-44.46644],[169.24408,-44.46166],[169.24003,-44.45742],[169.23147,-44.4541],[169.22963,-44.45389],[169.22552,-44.45153],[169.21999,-44.45131],[169.21428,-44.44895],[169.20806,-44.4481],[169.20365,-44.44503],[169.19934,-44.44313],[169.19602,-44.44],[169.19485,-44.43773],[169.19081,-44.43615],[169.18731,-44.43382],[169.18454,-44.43301],[169.18326,-44.43158],[169.1828,-44.43029],[169.18381,-44.42354],[169.18329,-44.42043],[169.18553,-44.4131],[169.18566,-44.40828],[169.18794,-44.39731],[169.18625,-44.39],[169.18682,-44.38524],[169.18629,-44.38116],[169.18341,-44.37509],[169.18326,-44.37269],[169.18155,-44.37138],[169.17956,-44.3681],[169.17965,-44.36552],[169.17843,-44.3606],[169.17624,-44.35825],[169.17195,-44.35598],[169.1697,-44.35372],[169.17237,-44.3453],[169.17416,-44.34363],[169.17445,-44.34177],[169.17659,-44.33846],[169.18023,-44.33592],[169.18237,-44.33071],[169.18754,-44.32299],[169.18969,-44.31578],[169.19315,-44.31071],[169.1977,-44.30602],[169.19569,-44.29799],[169.19643,-44.29555],[169.2024,-44.28477],[169.20138,-44.2811],[169.20152,-44.27444],[169.20043,-44.27127],[169.20073,-44.26948],[169.20745,-44.25945],[169.2126,-44.25541],[169.2182,-44.25208],[169.22296,-44.24513],[169.22781,-44.24009],[169.23266,-44.22832],[169.23581,-44.22315],[169.25261,-44.20101],[169.2535,-44.19319],[169.25923,-44.18966],[169.26823,-44.18135],[169.26997,-44.17867],[169.27038,-44.17472],[169.27372,-44.16821],[169.27657,-44.16439],[169.278,-44.161]]},
+    {"stopId":"7995f5d3-c767-59af-b1ed-cac184859074","source":"OSRM","coordinates":[[169.278,-44.161],[169.2816,-44.16121],[169.29155,-44.16034],[169.30047,-44.15607],[169.30407,-44.15203],[169.30844,-44.14956],[169.31392,-44.14915],[169.31839,-44.14803],[169.32594,-44.14156],[169.32872,-44.14065],[169.32928,-44.13893],[169.3338,-44.13584],[169.33725,-44.13152],[169.33855,-44.12903],[169.33897,-44.12454],[169.34238,-44.1204],[169.34207,-44.11836],[169.34413,-44.1168],[169.34446,-44.11506],[169.34668,-44.11312],[169.34968,-44.11161],[169.35535,-44.10679],[169.35861,-44.10044],[169.36549,-44.094],[169.37011,-44.08551],[169.3729,-44.08195],[169.37703,-44.07996],[169.38184,-44.0792],[169.38638,-44.07657],[169.38778,-44.07133],[169.38609,-44.06818],[169.38413,-44.06641],[169.38401,-44.06391],[169.38188,-44.05977],[169.38046,-44.05882],[169.38089,-44.05659],[169.37986,-44.05305],[169.38152,-44.04938],[169.38488,-44.04692],[169.38558,-44.04562],[169.38388,-44.04441],[169.37975,-44.03929],[169.3775,-44.03921],[169.37665,-44.03856],[169.37082,-44.03699],[169.36739,-44.03734],[169.36531,-44.03677],[169.36398,-44.03449],[169.36191,-44.03291],[169.36231,-44.03061],[169.36705,-44.02252],[169.37852,-44.01877],[169.38115,-44.01544],[169.38502,-44.01389],[169.38502,-44.01322],[169.38142,-44.01101],[169.3816,-44.00955],[169.39078,-44.00336],[169.39788,-44.00106],[169.4046,-43.99358],[169.40928,-43.98997],[169.4122,-43.98852],[169.41549,-43.98548],[169.42023,-43.97836],[169.42377,-43.97653],[169.42428,-43.97527],[169.42144,-43.97283],[169.41507,-43.97059],[169.40673,-43.97059],[169.39981,-43.96974],[169.38921,-43.97244],[169.38606,-43.97232],[169.37368,-43.96574],[169.36713,-43.95697],[169.35618,-43.95284],[169.35344,-43.9535],[169.34348,-43.95411],[169.33972,-43.95356],[169.33161,-43.95457],[169.32672,-43.9563],[169.31659,-43.95599],[169.3136,-43.95486],[169.30601,-43.94867],[169.30275,-43.94721],[169.29716,-43.94198],[169.28968,-43.94009],[169.27986,-43.93879],[169.2759,-43.94004],[169.27114,-43.94026],[169.26703,-43.94234],[169.26235,-43.94371],[169.25204,-43.94875],[169.24542,-43.95343],[169.24322,-43.95616],[169.24124,-43.96028],[169.23672,-43.96158],[169.23368,-43.96516],[169.22854,-43.96956],[169.2204,-43.97228],[169.2139,-43.97093],[169.2107,-43.97138],[169.20703,-43.96979],[169.19175,-43.9694],[169.18763,-43.97007],[169.18012,-43.96954],[169.17287,-43.96757],[169.16979,-43.96783],[169.16563,-43.96715],[169.15092,-43.95736],[169.1493,-43.95288],[169.14603,-43.94997],[169.14595,-43.94696],[169.149,-43.94396],[169.14891,-43.94342],[169.14486,-43.9428],[169.14315,-43.94115],[169.13726,-43.93824],[169.13171,-43.93693],[169.12267,-43.9357],[169.11161,-43.93247],[169.10875,-43.93035],[169.10559,-43.92889],[169.10323,-43.92671],[169.10037,-43.92603],[169.0918,-43.92623],[169.08819,-43.92493],[169.06907,-43.91064],[169.06507,-43.90518],[169.04885,-43.89167],[169.04817,-43.8904],[169.04906,-43.88783],[169.04699,-43.88242],[169.042,-43.881]]},
+    {"stopId":"322f771b-37a6-5c64-9bfc-8418a85a67df","source":"OSRM","coordinates":[[169.042,-43.881],[169.04229,-43.87965],[169.04376,-43.87916],[169.04173,-43.87265],[169.04735,-43.86524],[169.04652,-43.86089],[169.04472,-43.85922],[169.04461,-43.8582],[169.04574,-43.85718],[169.05643,-43.85367],[169.05849,-43.85188],[169.05858,-43.83774],[169.06347,-43.83059],[169.06391,-43.82456],[169.06543,-43.82211],[169.08534,-43.81018],[169.09488,-43.80567],[169.09942,-43.80218],[169.10389,-43.80068],[169.11458,-43.79195],[169.12454,-43.78952],[169.12552,-43.78811],[169.12499,-43.7854],[169.12568,-43.78334],[169.13048,-43.77805],[169.1336,-43.7756],[169.14299,-43.76501],[169.14699,-43.76212],[169.14885,-43.75858],[169.15377,-43.7551],[169.16742,-43.7507],[169.16981,-43.74856],[169.17481,-43.74568],[169.17838,-43.74013],[169.18335,-43.73749],[169.18617,-43.7368],[169.19251,-43.73248],[169.1941,-43.73255],[169.19627,-43.73355],[169.20061,-43.73174],[169.20386,-43.73259],[169.20277,-43.72833],[169.20697,-43.72737],[169.20614,-43.72581],[169.20804,-43.7243],[169.20962,-43.72163],[169.2136,-43.72149],[169.21534,-43.72233],[169.21513,-43.72329],[169.21661,-43.72469],[169.21776,-43.72479],[169.21848,-43.72258],[169.21808,-43.7205],[169.22525,-43.71633],[169.22644,-43.71419],[169.22915,-43.71319],[169.22879,-43.7163],[169.23165,-43.72046],[169.23475,-43.72176],[169.23817,-43.72421],[169.24197,-43.72466],[169.24399,-43.72743],[169.24409,-43.72903],[169.24702,-43.72982],[169.24801,-43.72935],[169.25253,-43.72417],[169.2647,-43.71776],[169.26982,-43.71746],[169.27546,-43.72066],[169.27889,-43.72355],[169.28421,-43.72647],[169.29066,-43.72882],[169.29432,-43.72933],[169.30323,-43.73313],[169.31298,-43.74375],[169.31596,-43.74613],[169.31942,-43.75191],[169.32335,-43.75495],[169.32772,-43.76334],[169.33071,-43.76584],[169.33333,-43.76679],[169.33833,-43.76693],[169.33927,-43.76774],[169.3397,-43.76945],[169.34428,-43.7708],[169.34898,-43.77104],[169.35503,-43.77217],[169.3604,-43.7717],[169.36585,-43.76709],[169.36848,-43.76561],[169.37463,-43.76472],[169.3859,-43.75139],[169.39453,-43.7479],[169.39783,-43.74565],[169.39823,-43.74045],[169.40205,-43.73569],[169.40463,-43.73406],[169.40894,-43.72634],[169.41335,-43.7219],[169.42025,-43.72066],[169.42199,-43.71818],[169.42604,-43.70936],[169.43192,-43.70906],[169.43795,-43.70608],[169.4483,-43.70704],[169.45644,-43.70956],[169.46884,-43.70687],[169.48171,-43.7092],[169.49402,-43.71215],[169.49741,-43.71193],[169.49953,-43.71066],[169.51133,-43.70047],[169.54158,-43.68504],[169.55461,-43.67385],[169.58353,-43.65865],[169.58484,-43.65623],[169.58206,-43.64299],[169.58286,-43.64151],[169.58741,-43.63852],[169.5885,-43.63681],[169.59145,-43.61833],[169.59129,-43.61369],[169.58919,-43.60887],[169.59083,-43.60309],[169.59491,-43.59909],[169.59813,-43.59815],[169.60845,-43.5927],[169.61432,-43.59163],[169.62785,-43.5804],[169.63082,-43.57992],[169.63832,-43.58074],[169.64148,-43.57987],[169.65025,-43.5795],[169.65696,-43.57766],[169.65916,-43.57822],[169.66552,-43.58176],[169.66845,-43.58183],[169.67774,-43.5757],[169.67985,-43.57207],[169.67912,-43.5691],[169.68016,-43.56572],[169.68361,-43.56305],[169.68702,-43.56163],[169.696,-43.56323],[169.72056,-43.5638],[169.74225,-43.56108],[169.7526,-43.56185],[169.76557,-43.56488],[169.77586,-43.56546],[169.79371,-43.57075],[169.80177,-43.57531],[169.80444,-43.57556],[169.80784,-43.57358],[169.81031,-43.57289],[169.8136,-43.57073],[169.82274,-43.55707],[169.83472,-43.54794],[169.83602,-43.54171],[169.83486,-43.53619],[169.83602,-43.53301],[169.86108,-43.52152],[169.86646,-43.51809],[169.86982,-43.50695],[169.8694,-43.50334],[169.87034,-43.5003],[169.86951,-43.49829],[169.87016,-43.49636],[169.87007,-43.49296],[169.87376,-43.489],[169.87612,-43.48761],[169.87796,-43.48696],[169.88662,-43.48592],[169.8955,-43.48602],[169.90172,-43.48815],[169.9037,-43.48732],[169.9054,-43.48764],[169.90824,-43.48937],[169.9397,-43.49217],[169.94404,-43.49387],[169.9649,-43.49924],[169.96747,-43.49849],[169.9714,-43.49287],[169.98059,-43.48651],[169.98899,-43.48369],[169.99363,-43.48036],[170.00401,-43.47869],[170.0072,-43.4787],[170.01039,-43.47596],[170.01309,-43.47461],[170.01568,-43.47111],[170.01782,-43.46455],[169.9746,-43.45542],[169.96934,-43.45571],[169.96929,-43.4472],[169.9703,-43.4459]]},
+    {"stopId":"cc3ed2d8-f689-5e56-8128-a497eeaf3170","source":"OSRM","coordinates":[[169.9703,-43.4459],[169.97026,-43.44652],[169.97007,-43.44678],[169.96955,-43.44707],[169.96939,-43.44807],[169.96934,-43.45571],[169.9738,-43.45536],[169.9746,-43.45542],[169.98665,-43.458],[169.99372,-43.45938],[170.01782,-43.46455],[170.0182,-43.46415],[170.02048,-43.46352],[170.02115,-43.46343],[170.02308,-43.4635],[170.02484,-43.46312],[170.02576,-43.46279],[170.0265,-43.46235],[170.02774,-43.46101],[170.02845,-43.46055],[170.03017,-43.45998],[170.03188,-43.46012],[170.03302,-43.45977],[170.03351,-43.45935],[170.03359,-43.45821],[170.03395,-43.45788],[170.03578,-43.45746],[170.03726,-43.45746],[170.03857,-43.45702],[170.04002,-43.45692],[170.04101,-43.45657],[170.04251,-43.45628],[170.04365,-43.4556],[170.04496,-43.45457],[170.04537,-43.45392],[170.04575,-43.4536],[170.04663,-43.45329],[170.04901,-43.45299],[170.04947,-43.45283],[170.04994,-43.45242],[170.04998,-43.45171],[170.05023,-43.45143],[170.05089,-43.45116],[170.0518,-43.45099],[170.05201,-43.45078],[170.05211,-43.45027],[170.05268,-43.44982],[170.05368,-43.44933],[170.05472,-43.44926],[170.05602,-43.44839],[170.05788,-43.44783],[170.05807,-43.44801],[170.05854,-43.44942],[170.05883,-43.44955],[170.05916,-43.44947],[170.05933,-43.44927],[170.0593,-43.449],[170.05812,-43.44607],[170.05807,-43.44564],[170.05911,-43.44463],[170.06019,-43.44428],[170.06088,-43.44365],[170.06115,-43.44364],[170.06184,-43.44393],[170.06287,-43.44505],[170.06318,-43.44516],[170.06398,-43.44454],[170.06529,-43.44488],[170.06556,-43.44485],[170.06593,-43.44436],[170.06675,-43.44426],[170.06771,-43.44356],[170.06904,-43.44312],[170.06909,-43.44326],[170.06815,-43.44382],[170.06764,-43.44432],[170.06745,-43.445],[170.06775,-43.44522],[170.06811,-43.44514],[170.06923,-43.44439],[170.07149,-43.4439],[170.07219,-43.44357],[170.07446,-43.44037],[170.0762,-43.43915],[170.07712,-43.4389],[170.07745,-43.43865],[170.07796,-43.43719],[170.07895,-43.43547],[170.07931,-43.43426],[170.08089,-43.43248],[170.08419,-43.43116],[170.08634,-43.43053],[170.08755,-43.42943],[170.08833,-43.42956],[170.08903,-43.42944],[170.08904,-43.42891],[170.08932,-43.42851],[170.08958,-43.42846],[170.0902,-43.42863],[170.0905,-43.42853],[170.09055,-43.42795],[170.09131,-43.42717],[170.09125,-43.42657],[170.09173,-43.4262],[170.0918,-43.42564],[170.09274,-43.42537],[170.093,-43.42518],[170.09306,-43.42305],[170.09403,-43.42238],[170.09424,-43.42159],[170.0948,-43.4206],[170.09593,-43.41982],[170.09671,-43.41751],[170.09662,-43.41404],[170.09543,-43.4078],[170.09552,-43.4071],[170.09619,-43.40501],[170.09683,-43.4047],[170.09761,-43.40489],[170.09869,-43.40698],[170.10168,-43.40972],[170.10231,-43.40994],[170.10282,-43.40964],[170.10289,-43.40888],[170.10107,-43.40617],[170.10106,-43.40582],[170.10138,-43.40559],[170.10195,-43.40569],[170.10335,-43.40656],[170.10489,-43.40693],[170.10544,-43.40778],[170.10597,-43.40814],[170.10801,-43.40874],[170.10958,-43.40876],[170.11042,-43.40857],[170.11104,-43.40826],[170.11406,-43.40558],[170.1156,-43.40555],[170.11638,-43.40523],[170.11734,-43.40417],[170.11722,-43.40339],[170.11755,-43.40291],[170.11799,-43.40293],[170.11848,-43.40362],[170.11922,-43.40405],[170.12114,-43.40404],[170.12195,-43.4039],[170.12226,-43.40364],[170.12251,-43.40305],[170.1232,-43.40212],[170.12349,-43.40092],[170.12431,-43.40024],[170.12452,-43.39964],[170.12504,-43.39918],[170.12483,-43.3982],[170.12517,-43.39764],[170.12522,-43.39703],[170.1261,-43.39487],[170.12625,-43.394],[170.12715,-43.39285],[170.1272,-43.39234],[170.1269,-43.39173],[170.12868,-43.39094],[170.12922,-43.39045],[170.1295,-43.38936],[170.12933,-43.38846],[170.12959,-43.38712],[170.12961,-43.38604],[170.12984,-43.38563],[170.13043,-43.3852],[170.13132,-43.38499],[170.14838,-43.3841],[170.16318,-43.38341],[170.16391,-43.38346],[170.1646,-43.38366],[170.16517,-43.38402],[170.17508,-43.3933],[170.17556,-43.39354],[170.17592,-43.39349],[170.17734,-43.39281],[170.1778,-43.39272],[170.17861,-43.39297],[170.1793,-43.39368],[170.17963,-43.39376],[170.18199,-43.39256],[170.18207,-43.39238],[170.18183,-43.39175],[170.18199,-43.39072],[170.18177,-43.38904],[170.18184,-43.38727],[170.18118,-43.38736],[170.18049,-43.38816],[170.181,-43.389]]},
+    {"stopId":"df920b1e-8e30-51cb-a755-15d5a8ec276a","source":"OSRM","coordinates":[[170.181,-43.389],[170.18049,-43.38816],[170.18184,-43.38727],[170.18147,-43.38436],[170.17845,-43.37945],[170.18388,-43.36932],[170.18779,-43.36638],[170.19621,-43.36581],[170.20097,-43.36675],[170.20273,-43.36619],[170.20372,-43.36507],[170.20373,-43.36364],[170.20185,-43.36051],[170.20153,-43.35216],[170.20302,-43.35042],[170.20771,-43.34849],[170.21363,-43.34162],[170.21384,-43.33694],[170.2124,-43.33322],[170.21529,-43.32755],[170.21379,-43.32568],[170.21323,-43.32344],[170.21516,-43.3192],[170.21691,-43.31708],[170.21817,-43.31088],[170.22183,-43.308],[170.22269,-43.30604],[170.22605,-43.30271],[170.22623,-43.30125],[170.2252,-43.29784],[170.2261,-43.29466],[170.22443,-43.2917],[170.22474,-43.2905],[170.22739,-43.28802],[170.2402,-43.28244],[170.24567,-43.27908],[170.24577,-43.27734],[170.24362,-43.27446],[170.24094,-43.26681],[170.24244,-43.2581],[170.24332,-43.25651],[170.24503,-43.25528],[170.25544,-43.25233],[170.26484,-43.25374],[170.28,-43.25738],[170.28585,-43.26161],[170.29934,-43.26926],[170.30104,-43.27138],[170.30341,-43.28078],[170.30489,-43.28188],[170.30911,-43.28326],[170.31233,-43.2855],[170.31453,-43.2861],[170.32028,-43.28392],[170.3284,-43.27945],[170.33836,-43.27997],[170.34303,-43.2796],[170.35285,-43.27669],[170.35922,-43.26158],[170.37431,-43.2649],[170.3794,-43.26987],[170.38119,-43.27242],[170.38349,-43.28061],[170.38562,-43.28263],[170.40007,-43.28558],[170.4078,-43.28501],[170.40969,-43.28391],[170.41145,-43.28075],[170.41727,-43.27723],[170.41759,-43.27446],[170.41499,-43.26955],[170.41803,-43.26269],[170.42124,-43.25931],[170.43047,-43.24716],[170.43098,-43.24504],[170.43031,-43.23879],[170.43081,-43.23696],[170.45209,-43.20784],[170.45223,-43.20614],[170.44973,-43.20281],[170.45003,-43.19841],[170.44726,-43.19444],[170.44764,-43.19162],[170.44924,-43.18941],[170.44915,-43.18788],[170.4509,-43.18412],[170.45,-43.18024],[170.45078,-43.17964],[170.44946,-43.17925],[170.44863,-43.17815],[170.45017,-43.17675],[170.45259,-43.17618],[170.45374,-43.17691],[170.45467,-43.17892],[170.45571,-43.17589],[170.45708,-43.17626],[170.45664,-43.17485],[170.45779,-43.17443],[170.45793,-43.17315],[170.45996,-43.17007],[170.4608,-43.16244],[170.46236,-43.16024],[170.4633,-43.1601],[170.46637,-43.16126],[170.4683,-43.16269],[170.47123,-43.16301],[170.47289,-43.16254],[170.47752,-43.15908],[170.48372,-43.15957],[170.49321,-43.15584],[170.50152,-43.15694],[170.50815,-43.15638],[170.50934,-43.15574],[170.51064,-43.15372],[170.51133,-43.1496],[170.5158,-43.14816],[170.55076,-43.14821],[170.58327,-43.1535],[170.61026,-43.15339],[170.61659,-43.15567],[170.62785,-43.15518],[170.63019,-43.15425],[170.63114,-43.15254],[170.63395,-43.11255],[170.63072,-43.09394],[170.62929,-43.09179],[170.62629,-43.0893],[170.6244,-43.0855],[170.62525,-43.07885],[170.62727,-43.07286],[170.62738,-43.0694],[170.63024,-43.06628],[170.63592,-43.05732],[170.63783,-43.05108],[170.63796,-43.04731],[170.63969,-43.04287],[170.64352,-43.04041],[170.65116,-43.03298],[170.66081,-43.02879],[170.66422,-43.0179],[170.66555,-43.01559],[170.66771,-43.01236],[170.67023,-43.01121],[170.67311,-43.00836],[170.67446,-43.00554],[170.67646,-43.00378],[170.67671,-43.00159],[170.67449,-42.99811],[170.67751,-42.99525],[170.68035,-42.98278],[170.68682,-42.97977],[170.69275,-42.98297],[170.69659,-42.98342],[170.69839,-42.98293],[170.70188,-42.9801],[170.70327,-42.97959],[170.70999,-42.97961],[170.71649,-42.97788],[170.7276,-42.97854],[170.72993,-42.97785],[170.7324,-42.97487],[170.73625,-42.96734],[170.73903,-42.95496],[170.74076,-42.95259],[170.7442,-42.94986],[170.74695,-42.94857],[170.75095,-42.94713],[170.75575,-42.94687],[170.75847,-42.94515],[170.75835,-42.94425],[170.75672,-42.94307],[170.75369,-42.93874],[170.75272,-42.93436],[170.75603,-42.9306],[170.76011,-42.92149],[170.76247,-42.91938],[170.7711,-42.90478],[170.77234,-42.90364],[170.78429,-42.8978],[170.79345,-42.89474],[170.79944,-42.89502],[170.8111,-42.89312],[170.81757,-42.89927],[170.82387,-42.89507],[170.82428,-42.89058],[170.82563,-42.88889],[170.8274,-42.8887],[170.83741,-42.89088],[170.83997,-42.89007],[170.84813,-42.8814],[170.85203,-42.87846],[170.86198,-42.86837],[170.86549,-42.86588],[170.86773,-42.86149],[170.89024,-42.83996],[170.90058,-42.82842],[170.90245,-42.82373],[170.90081,-42.81817],[170.89929,-42.81681],[170.89438,-42.81501],[170.89114,-42.81224],[170.88715,-42.81014],[170.886,-42.80839],[170.88635,-42.80659],[170.89526,-42.79275],[170.92813,-42.74977],[170.93092,-42.74726],[170.94526,-42.73742],[170.95702,-42.73269],[170.9636,-42.7204],[170.96496,-42.71894],[170.96455,-42.71861],[170.966,-42.717]]},
+    {"stopId":"ae18859c-f0d6-5173-acd7-39e0a49c24fb","source":"OSRM","coordinates":[[170.966,-42.717],[170.96524,-42.71663],[170.97019,-42.71156],[170.9714,-42.71219],[170.98001,-42.70285],[170.99513,-42.6913],[171.01127,-42.67729],[171.01537,-42.67537],[171.03032,-42.67161],[171.05397,-42.65276],[171.0722,-42.63216],[171.0849,-42.62283],[171.10298,-42.60262],[171.11937,-42.57826],[171.12103,-42.57801],[171.12611,-42.58103],[171.12927,-42.5847],[171.13006,-42.58488],[171.13289,-42.58349],[171.14712,-42.57158],[171.14831,-42.56925],[171.14798,-42.567],[171.14368,-42.55974],[171.1407,-42.55676],[171.14067,-42.55449],[171.14375,-42.55063],[171.14746,-42.54821],[171.14927,-42.54597],[171.15124,-42.53822],[171.15725,-42.52982],[171.16609,-42.51539],[171.17686,-42.49214],[171.17934,-42.49009],[171.18141,-42.48684],[171.18769,-42.47296],[171.19344,-42.46428],[171.20588,-42.45756],[171.21107,-42.44996],[171.21708,-42.44838],[171.21678,-42.44532],[171.21973,-42.44551],[171.2221,-42.44418],[171.2255,-42.44331],[171.23571,-42.44339],[171.23744,-42.44276],[171.23858,-42.44165],[171.2393,-42.43583],[171.2413,-42.43153],[171.24064,-42.42808],[171.24476,-42.42486],[171.24512,-42.41852],[171.24886,-42.41227],[171.24882,-42.40994],[171.24616,-42.40668],[171.24563,-42.40482],[171.24926,-42.39597],[171.25041,-42.39144],[171.24399,-42.37818],[171.24226,-42.37628],[171.24493,-42.37168],[171.24367,-42.37006],[171.24797,-42.36354],[171.24857,-42.36134],[171.2505,-42.35857],[171.25367,-42.35167],[171.25556,-42.35023],[171.25799,-42.34966],[171.25899,-42.34889],[171.2612,-42.34224],[171.26057,-42.33918],[171.26104,-42.33555],[171.26275,-42.33605],[171.26442,-42.33754],[171.26516,-42.33746],[171.26375,-42.33522],[171.26253,-42.33476],[171.26206,-42.33351],[171.26474,-42.33193],[171.26525,-42.32957],[171.26818,-42.3259],[171.26881,-42.32411],[171.2709,-42.32218],[171.27383,-42.32088],[171.27716,-42.31692],[171.27949,-42.31527],[171.28178,-42.31098],[171.28305,-42.30975],[171.28462,-42.30289],[171.28453,-42.30012],[171.2861,-42.29855],[171.28817,-42.29425],[171.29042,-42.28898],[171.29011,-42.28713],[171.29241,-42.2835],[171.29308,-42.28095],[171.29447,-42.27956],[171.29798,-42.2783],[171.30353,-42.2724],[171.30849,-42.26973],[171.31648,-42.26199],[171.32647,-42.24406],[171.32681,-42.2416],[171.32561,-42.23929],[171.32613,-42.23256],[171.32855,-42.22783],[171.33136,-42.2069],[171.33089,-42.17198],[171.33273,-42.16233],[171.33042,-42.15427],[171.33148,-42.13534],[171.32994,-42.12649],[171.32839,-42.12425],[171.32882,-42.12391],[171.33138,-42.12465],[171.33264,-42.12346],[171.33083,-42.12172],[171.33143,-42.11909],[171.32941,-42.11699],[171.328,-42.115]]},
+    {"stopId":"2e9440b1-c3d2-5143-b112-3cca359589f7","source":"OSRM","coordinates":[[171.328,-42.115],[171.32941,-42.11699],[171.33143,-42.11909],[171.33083,-42.12172],[171.33264,-42.12346],[171.33138,-42.12465],[171.32882,-42.12391],[171.32839,-42.12425],[171.32994,-42.12649],[171.33148,-42.13534],[171.33042,-42.15427],[171.33273,-42.16233],[171.33089,-42.17198],[171.33136,-42.2069],[171.32855,-42.22783],[171.32613,-42.23256],[171.32561,-42.23929],[171.32681,-42.2416],[171.32634,-42.24439],[171.31648,-42.26199],[171.30849,-42.26973],[171.30353,-42.2724],[171.29798,-42.2783],[171.29447,-42.27956],[171.29308,-42.28095],[171.29241,-42.2835],[171.29011,-42.28713],[171.29042,-42.28898],[171.28817,-42.29425],[171.2861,-42.29855],[171.28453,-42.30012],[171.28462,-42.30289],[171.28305,-42.30975],[171.28178,-42.31098],[171.27949,-42.31527],[171.27716,-42.31692],[171.27383,-42.32088],[171.2709,-42.32218],[171.26881,-42.32411],[171.26818,-42.3259],[171.26525,-42.32957],[171.26474,-42.33193],[171.26206,-42.33351],[171.26253,-42.33476],[171.26375,-42.33522],[171.26516,-42.33746],[171.26442,-42.33754],[171.26275,-42.33605],[171.26104,-42.33555],[171.26057,-42.33918],[171.2612,-42.34224],[171.25899,-42.34889],[171.25799,-42.34966],[171.25556,-42.35023],[171.25367,-42.35167],[171.2505,-42.35857],[171.24857,-42.36134],[171.24797,-42.36354],[171.24367,-42.37006],[171.24493,-42.37168],[171.24226,-42.37628],[171.24399,-42.37818],[171.25041,-42.39144],[171.24926,-42.39597],[171.24563,-42.40482],[171.24616,-42.40668],[171.24882,-42.40994],[171.24886,-42.41227],[171.24512,-42.41852],[171.24476,-42.42486],[171.24064,-42.42808],[171.2413,-42.43153],[171.2393,-42.43583],[171.23858,-42.44165],[171.23744,-42.44276],[171.23571,-42.44339],[171.2255,-42.44331],[171.2221,-42.44418],[171.21973,-42.44551],[171.2169,-42.44548],[171.21713,-42.44864],[171.21092,-42.45026],[171.20592,-42.45763],[171.19344,-42.46428],[171.18769,-42.47296],[171.18141,-42.48684],[171.17934,-42.49009],[171.17686,-42.49214],[171.16609,-42.51539],[171.15725,-42.52982],[171.15124,-42.53822],[171.14927,-42.54597],[171.14746,-42.54821],[171.14375,-42.55063],[171.14067,-42.55449],[171.1407,-42.55676],[171.14368,-42.55974],[171.14791,-42.56683],[171.14799,-42.57035],[171.13878,-42.57862],[171.12975,-42.58555],[171.13185,-42.5879],[171.1789,-42.6239],[171.18971,-42.63365],[171.19338,-42.64494],[171.19527,-42.64732],[171.19829,-42.65347],[171.20282,-42.6577],[171.20918,-42.66743],[171.21726,-42.67609],[171.22153,-42.68207],[171.22809,-42.69323],[171.23127,-42.69687],[171.23393,-42.70751],[171.23513,-42.7083],[171.23859,-42.70903],[171.24184,-42.71231],[171.24476,-42.71414],[171.2496,-42.72166],[171.24975,-42.72684],[171.25269,-42.7319],[171.25466,-42.73319],[171.25866,-42.73345],[171.26417,-42.73057],[171.2679,-42.72977],[171.2764,-42.73228],[171.27906,-42.73212],[171.28309,-42.73429],[171.29035,-42.73565],[171.29362,-42.73742],[171.29743,-42.7382],[171.30289,-42.74245],[171.30403,-42.74498],[171.30911,-42.74744],[171.31367,-42.75192],[171.31814,-42.75374],[171.32123,-42.75624],[171.3346,-42.7612],[171.35113,-42.76845],[171.3609,-42.76548],[171.36434,-42.76236],[171.36639,-42.76136],[171.37209,-42.76114],[171.37888,-42.76301],[171.38146,-42.76195],[171.39003,-42.76046],[171.40153,-42.75632],[171.40434,-42.75278],[171.41023,-42.74923],[171.41614,-42.74753],[171.43138,-42.7377],[171.43928,-42.7348],[171.44303,-42.73469],[171.4466,-42.73366],[171.44992,-42.73534],[171.45689,-42.73726],[171.46187,-42.74106],[171.46369,-42.7418],[171.46973,-42.74185],[171.47726,-42.74416],[171.4839,-42.74275],[171.4908,-42.74378],[171.49645,-42.74269],[171.5063,-42.74382],[171.52135,-42.74374],[171.52724,-42.74439],[171.53342,-42.74716],[171.53874,-42.74785],[171.54315,-42.75111],[171.54556,-42.75395],[171.5506,-42.756],[171.56663,-42.75958],[171.57128,-42.75928],[171.57566,-42.76067],[171.5802,-42.76287],[171.58421,-42.76245],[171.58939,-42.76289],[171.59272,-42.76388],[171.59721,-42.76342],[171.60215,-42.76376],[171.60846,-42.76194],[171.61049,-42.76183],[171.61563,-42.76391],[171.61905,-42.7643],[171.62312,-42.76705],[171.62412,-42.76867],[171.62444,-42.77332],[171.62297,-42.7737],[171.61842,-42.77693],[171.61409,-42.77881],[171.61222,-42.78076],[171.60772,-42.78322],[171.59944,-42.78964],[171.58866,-42.79515],[171.58384,-42.79575],[171.5792,-42.79803],[171.57643,-42.80162],[171.57192,-42.80568],[171.56734,-42.80851],[171.56591,-42.81091],[171.56534,-42.81515],[171.56349,-42.81896],[171.56335,-42.82229],[171.56218,-42.82433],[171.56103,-42.82922],[171.56131,-42.83207],[171.5627,-42.83421],[171.56267,-42.83639],[171.56053,-42.84011],[171.55985,-42.84546],[171.55812,-42.84865],[171.56086,-42.85273],[171.55927,-42.85585],[171.55991,-42.85741],[171.55787,-42.86164],[171.55743,-42.86533],[171.5551,-42.86852],[171.55475,-42.87148],[171.55557,-42.87346],[171.55463,-42.87442],[171.55555,-42.87717],[171.55721,-42.8791],[171.55696,-42.88071],[171.55484,-42.88178],[171.55604,-42.88401],[171.55525,-42.8881],[171.55914,-42.89424],[171.55853,-42.89769],[171.56039,-42.90257],[171.56004,-42.9068],[171.55887,-42.90798],[171.55851,-42.92106],[171.55726,-42.92333],[171.55711,-42.92547],[171.55739,-42.92703],[171.5591,-42.92832],[171.55762,-42.92911],[171.55951,-42.92991],[171.55883,-42.93139],[171.5597,-42.93498],[171.562,-42.94016],[171.56298,-42.93988],[171.563,-42.941]]},
+    {"stopId":"6dc7ab75-bf43-5139-8b72-6586bd04a35e","source":"OSRM","coordinates":[[171.563,-42.941],[171.56276,-42.94076],[171.56294,-42.94045],[171.56298,-42.93988],[171.562,-42.94016],[171.56352,-42.94395],[171.56361,-42.945],[171.56399,-42.94537],[171.56541,-42.94585],[171.56645,-42.94652],[171.56702,-42.94705],[171.56789,-42.94834],[171.56816,-42.94903],[171.56834,-42.95153],[171.56867,-42.95261],[171.56916,-42.9534],[171.57486,-42.96075],[171.5762,-42.96299],[171.57697,-42.96471],[171.57848,-42.96681],[171.5788,-42.96765],[171.57899,-42.97],[171.57987,-42.97233],[171.58033,-42.97305],[171.58085,-42.97353],[171.58167,-42.97398],[171.58427,-42.97447],[171.58543,-42.97487],[171.5894,-42.97731],[171.59218,-42.97845],[171.59268,-42.97885],[171.59304,-42.97936],[171.59318,-42.97998],[171.59302,-42.98065],[171.59157,-42.98253],[171.58986,-42.98672],[171.58954,-42.99052],[171.58933,-42.99133],[171.58859,-42.99296],[171.58874,-42.99454],[171.58818,-42.99624],[171.58801,-42.99797],[171.58859,-43.00013],[171.58845,-43.00115],[171.58959,-43.00525],[171.58941,-43.01065],[171.58976,-43.01245],[171.59037,-43.01363],[171.59153,-43.01508],[171.59356,-43.0171],[171.59555,-43.0183],[171.59709,-43.02107],[171.60024,-43.02112],[171.60297,-43.0213],[171.60639,-43.02098],[171.6081,-43.02139],[171.61046,-43.02247],[171.61438,-43.02372],[171.61708,-43.02393],[171.61887,-43.02423],[171.62185,-43.02441],[171.62353,-43.02481],[171.62609,-43.02502],[171.62767,-43.02542],[171.62824,-43.02567],[171.63223,-43.02932],[171.63434,-43.02998],[171.63488,-43.03],[171.63563,-43.02985],[171.64027,-43.02759],[171.64141,-43.02734],[171.64273,-43.02728],[171.64781,-43.02788],[171.64919,-43.0282],[171.65072,-43.02896],[171.65271,-43.03054],[171.65345,-43.03095],[171.658,-43.03205],[171.65972,-43.03205],[171.66601,-43.03108],[171.6683,-43.03089],[171.67001,-43.03101],[171.67571,-43.03201],[171.67701,-43.03211],[171.67802,-43.03201],[171.67907,-43.03171],[171.68168,-43.03023],[171.68441,-43.02939],[171.68794,-43.02783],[171.68939,-43.02702],[171.69169,-43.02654],[171.69536,-43.02533],[171.69878,-43.02363],[171.70063,-43.02193],[171.70331,-43.02042],[171.70373,-43.01995],[171.70471,-43.01946],[171.70635,-43.01769],[171.70739,-43.01709],[171.70811,-43.01614],[171.70937,-43.01527],[171.71124,-43.01447],[171.71227,-43.01427],[171.71359,-43.01372],[171.71582,-43.01303],[171.71803,-43.01311],[171.7192,-43.01289],[171.72103,-43.01198],[171.72266,-43.01098],[171.7265,-43.00909],[171.72984,-43.00794],[171.73137,-43.0077],[171.73212,-43.00778],[171.73591,-43.00888],[171.73882,-43.01002],[171.74057,-43.01098],[171.74211,-43.01208],[171.74568,-43.01521],[171.7462,-43.01589],[171.74663,-43.01701],[171.74769,-43.02301],[171.74747,-43.03064],[171.7478,-43.03222],[171.74974,-43.03663],[171.75347,-43.04619],[171.77098,-43.07793],[171.77739,-43.08714],[171.7779,-43.08863],[171.77833,-43.09151],[171.77805,-43.09439],[171.77853,-43.09833],[171.77829,-43.09904],[171.77762,-43.09981],[171.77662,-43.10037],[171.77473,-43.10096],[171.7741,-43.10162],[171.77407,-43.10216],[171.77428,-43.10259],[171.77605,-43.10408],[171.77681,-43.10521],[171.77704,-43.10615],[171.77705,-43.10856],[171.77671,-43.10949],[171.7762,-43.1102],[171.77274,-43.11311],[171.77192,-43.11423],[171.77157,-43.11571],[171.77151,-43.11704],[171.77259,-43.11964],[171.77327,-43.12246],[171.77325,-43.12384],[171.77293,-43.12479],[171.77249,-43.12542],[171.76824,-43.13026],[171.76738,-43.13253],[171.7668,-43.13306],[171.76492,-43.13434],[171.76305,-43.13521],[171.76149,-43.13636],[171.75929,-43.13761],[171.75822,-43.13801],[171.75655,-43.13832],[171.75336,-43.13939],[171.75136,-43.14017],[171.74976,-43.14101],[171.74851,-43.142],[171.74755,-43.14315],[171.74654,-43.14382],[171.74529,-43.14493],[171.74491,-43.14554],[171.74314,-43.14677],[171.74241,-43.14765],[171.74206,-43.14757],[171.74187,-43.14698],[171.74163,-43.1468],[171.74114,-43.14672],[171.74041,-43.14681],[171.73954,-43.14717],[171.73586,-43.14922],[171.73089,-43.15437],[171.72945,-43.15606],[171.72493,-43.16212],[171.72244,-43.16701],[171.72224,-43.16796],[171.72233,-43.1687],[171.72269,-43.16947],[171.72365,-43.17082],[171.72401,-43.17168],[171.7255,-43.17716],[171.72662,-43.17992],[171.72641,-43.18074],[171.7265,-43.18108],[171.72972,-43.1846],[171.73447,-43.19068],[171.73533,-43.19135],[171.73838,-43.19297],[171.74066,-43.1947],[171.74104,-43.19544],[171.74093,-43.19588],[171.74059,-43.19627],[171.74006,-43.19653],[171.73952,-43.19662],[171.73849,-43.19643],[171.73557,-43.19545],[171.735,-43.19538],[171.73456,-43.19546],[171.73413,-43.19575],[171.73398,-43.1962],[171.73486,-43.19784],[171.73471,-43.19837],[171.73432,-43.1987],[171.73367,-43.1989],[171.73083,-43.19929],[171.72991,-43.19956],[171.72695,-43.20131],[171.72031,-43.20398],[171.71822,-43.20498],[171.71775,-43.20534],[171.71762,-43.20608],[171.71813,-43.21126],[171.71839,-43.2118],[171.71896,-43.21197],[171.72126,-43.21189],[171.72621,-43.21283],[171.72688,-43.21313],[171.72832,-43.21415],[171.7289,-43.21487],[171.7289,-43.21561],[171.7254,-43.22651],[171.72435,-43.22614],[171.7239,-43.22617],[171.72384,-43.22585],[171.7241,-43.22524],[171.7227,-43.22465],[171.72249,-43.22462],[171.7223,-43.2248]]}
+  ]
+}
