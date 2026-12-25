@@ -27,7 +27,7 @@ await exportTemplate({
             dayStart: 1,
             body: paragraphs(
               'Por la mañana es una explanada con puestos de zumo. Al caer el sol se llena de humo de las parrillas, corros alrededor de los músicos gnaoua y narradores que cuentan historias en árabe y en bereber. La UNESCO la incluye en su lista del patrimonio inmaterial por esa vida, no por los edificios.',
-              'Desde las terrazas se ve entera, con el minarete de la Koutoubia al oeste. Al norte empiezan los zocos, ordenados por oficios: tintoreros, herreros, babuchas, especias. Perderse forma parte del plan, y casi cualquier cuesta abajo devuelve a la plaza.',
+              'Desde las terrazas se ve entera, con el minarete de la Koutoubia al oeste. Al norte empiezan los zocos, ordenados por oficios: tintoreros, herreros, babuchas, especias. Perderse forma parte del plan; para volver basta con preguntar por la plaza, que todo el mundo conoce.',
               'Entra con pasaporte, porque el DNI no sirve, y que le queden más de seis meses de validez. Pregunta siempre antes de fotografiar a alguien; los artistas de la plaza esperan una propina. El coche no hace falta hasta la mañana siguiente, y dentro de la medina estorba.',
             ),
           },
@@ -98,7 +98,7 @@ await exportTemplate({
             body: paragraphs(
               'Aquí el oasis no es una línea junto al río, sino una mancha ancha de palmeras, olivos y granados cruzada por acequias. Entre los árboles asoman decenas de kasbas de adobe. Unas están habitadas, otras se deshacen un poco más con cada lluvia.',
               'La más conocida es Amridil, que aparecía en los antiguos billetes de cincuenta dirhams. El pueblo fortificado que la rodea es del siglo XVII y la kasba actual, del XIX. Se visita por dentro, con aperos, molinos de aceite y una terraza sobre las palmeras.',
-              'Aparca cerca de Amridil y sigue a pie o en bicicleta por los caminos de tierra. El interior del palmeral confunde, así que un guía del pueblo ahorra vueltas. Más adelante, en Kelaat M\'Gouna, se cultivan rosas para hacer agua de colonia; florecen en primavera.',
+              'Aparca cerca de Amridil y sigue a pie o en bicicleta por los caminos de tierra. El interior del palmeral confunde, así que un guía del pueblo ahorra vueltas. Más adelante, en Kelaat M\'Gouna, se cultivan rosas para destilar agua de rosas; florecen en primavera.',
             ),
           },
         ],
