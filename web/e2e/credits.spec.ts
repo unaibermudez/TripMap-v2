@@ -17,7 +17,7 @@ test('se llega a los créditos desde el pie de la portada, con enlaces al origin
 
   await expect(page).toHaveURL(/\/creditos$/);
   await expect(page.getByRole('heading', { level: 1, name: 'Créditos de las fotos' })).toBeVisible();
-  await expect(page.getByRole('heading', { level: 2 })).toHaveCount(6);
+  await expect(page.getByRole('heading', { level: 2 })).toHaveCount(11);
   await expect(page.locator('main a[href^="https://commons.wikimedia.org/wiki/File:"]').first()).toBeVisible();
   await expect(page.locator('main a[href^="https://creativecommons.org/licenses/"]').first()).toBeVisible();
 });
