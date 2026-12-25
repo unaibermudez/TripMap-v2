@@ -19,6 +19,7 @@
     "export:noruega": "tsx scripts/export-noruega.ts",
     "export:australia": "tsx scripts/export-australia.ts",
     "export:namibia": "tsx scripts/export-namibia.ts",
+    "export:escocia": "tsx scripts/export-escocia.ts",
     "api:types": "npx --yes -p typescript@5.9 -p openapi-typescript@7.13 openapi-typescript ../api/openapi.json -o src/api/schema.d.ts"
   },
   "dependencies": {
