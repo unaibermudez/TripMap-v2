@@ -1,0 +1,819 @@
+{
+  "trip": {
+    "slug": "japon-14-dias",
+    "title": "Japón en 14 días",
+    "description": "De Tokio a los Alpes japoneses, Kioto y las montañas sagradas de la península de Kii, para terminar en la isla de Shikoku. El tren une las ciudades y el coche queda para lo rural. Los Alpes piden ir de mediados de abril a mediados de noviembre.",
+    "kind": "TEMPLATE",
+    "startDate": null,
+    "visibility": "PUBLIC",
+    "featured": true
+  },
+  "itinerary": {
+    "chapters": [
+      {
+        "title": "Tokio y los Alpes",
+        "subtitle": "De la capital a los tejados de paja",
+        "color": "#E27D7D",
+        "stops": [
+          {
+            "id": "4b82691e-f3b8-52ca-85a8-cc428f02008c",
+            "slug": "tokio",
+            "name": "Asakusa",
+            "title": "El templo más antiguo de Tokio",
+            "country": "JP",
+            "coords": [
+              139.7967,
+              35.7148
+            ],
+            "dayStart": 1,
+            "dayEnd": null,
+            "body": "Cuenta la leyenda que en el año 628 dos hermanos sacaron del río Sumida una estatuilla de la diosa Kannon. A su alrededor creció el Senso-ji, el templo más antiguo de Tokio. Los bombardeos de 1945 lo arrasaron y el pabellón principal es una reconstrucción de los años cincuenta; la puerta Niten-mon, de 1649, sí es la original.\n\nSe entra por la calle Nakamise, una fila de puestos de galletas de arroz y abanicos. A primera hora las persianas están bajadas y el recinto queda para los vecinos que van a rezar. De noche los edificios se iluminan y ya casi no hay nadie.\n\nEl barrio va bien para el primer día, con el cuerpo en otro horario: se recorre a pie, tiene baños públicos antiguos y el paseo del río. No alquiles coche en Tokio. Para entrar en Japón no hace falta visado de turista, aunque desde 2028 está prevista una autorización electrónica previa.",
+            "arrivalMode": null,
+            "arrivalVia": [],
+            "photos": [
+              {
+                "src": "/media/4d680b26-7857-5d41-a7c1-2f4901c428f5/large",
+                "caption": "El Senso-ji iluminado de noche. Foto: Kakidai, CC BY-SA 3.0",
+                "date": null,
+                "width": 2048,
+                "height": 1348,
+                "focus": null
+              },
+              {
+                "src": "/media/18402fed-9ee8-5770-b2bb-8297b209d306/large",
+                "caption": "La calle Nakamise con los puestos cerrados. Foto: Asanagi, CC0",
+                "date": null,
+                "width": 1920,
+                "height": 1440,
+                "focus": null
+              },
+              {
+                "src": "/media/40d02683-95e0-5f81-9c10-1a7054cd91fb/large",
+                "caption": "La puerta Niten-mon, de 1649. Foto: Kakidai, CC BY-SA 3.0",
+                "date": null,
+                "width": 2048,
+                "height": 1484,
+                "focus": null
+              }
+            ]
+          },
+          {
+            "id": "1666494f-7def-5213-ae9e-51ba3dde9226",
+            "slug": "matsumoto",
+            "name": "Castillo de Matsumoto",
+            "title": "Una torre negra de 1594",
+            "country": "JP",
+            "coords": [
+              137.969,
+              36.2387
+            ],
+            "dayStart": 2,
+            "dayEnd": null,
+            "body": "La mayoría de los castillos japoneses son copias de hormigón. Este no: la torre es de madera, se levantó a finales del siglo XVI y es la más antigua que se conserva con cinco tejados por fuera y seis pisos por dentro. Las paredes lacadas de negro se reflejan en el foso y, los días claros, los Alpes japoneses asoman detrás.\n\nEstá hecho para la guerra. Hay troneras para arcabuces y una planta oculta, y las escaleras son tan empinadas que casi se suben a gatas, descalzo y con los zapatos en una bolsa.\n\nEl tren directo Azusa sale de Shinjuku y llega en algo más de dos horas y media. Matsumoto es buen sitio para recoger el coche. Con el carné español hay que llevar también el permiso internacional en papel, que expide la DGT y se pide antes de viajar. En Japón se conduce por la izquierda.",
+            "arrivalMode": "train",
+            "arrivalVia": [],
+            "photos": [
+              {
+                "src": "/media/0982890a-7bee-5de7-991d-8c82fecb9267/large",
+                "caption": "El castillo reflejado en el foso. Foto: lumoplank, CC0",
+                "date": null,
+                "width": 2048,
+                "height": 1365,
+                "focus": null
+              },
+              {
+                "src": "/media/6d67ce66-d446-595b-8f3a-a4dd1eaae5dc/large",
+                "caption": "El pabellón para mirar la luna. Foto: lumoplank, CC0",
+                "date": null,
+                "width": 2048,
+                "height": 1536,
+                "focus": null
+              },
+              {
+                "src": "/media/1d80e9bd-4830-5fec-9052-ca70a33d2264/large",
+                "caption": "El interior de madera de la torre. Foto: z tanuki, CC BY 3.0",
+                "date": null,
+                "width": 1920,
+                "height": 1141,
+                "focus": null
+              }
+            ]
+          },
+          {
+            "id": "366200d7-ca6c-514d-9395-9191c170635c",
+            "slug": "kamikochi",
+            "name": "Kamikochi",
+            "title": "Un valle sin coches a 1.500 metros",
+            "country": "JP",
+            "coords": [
+              137.6375,
+              36.249
+            ],
+            "dayStart": 3,
+            "dayEnd": null,
+            "body": "El río Azusa baja transparente entre sauces y alerces, y al fondo se levanta la cordillera de Hotaka, con picos de más de 3.000 metros. El puente colgante de Kappa es el centro del valle. Río arriba, un camino llano lleva al estanque de Myojin; río abajo, otro llega al de Taisho, con árboles muertos de pie en el agua.\n\nLos coches particulares están prohibidos todo el año. Se aparca en Sawando, viniendo desde Matsumoto, y se sigue en autobús o taxi por el túnel de Kama.\n\nEl valle abre de mediados de abril al 15 de noviembre y el resto del año queda cerrado. En octubre los alerces se ponen amarillos. Hay osos negros: lleva un cascabel, no dejes comida a la vista y mira los avisos del centro de visitantes. Reserva el autobús si vas en verano o en otoño.",
+            "arrivalMode": "bus",
+            "arrivalVia": [],
+            "photos": [
+              {
+                "src": "/media/2fd7eb96-0e81-5a89-990d-58115c4eb826/large",
+                "caption": "El puente Kappa y los montes Hotaka. Foto: lumoplank, CC0",
+                "date": null,
+                "width": 2048,
+                "height": 1365,
+                "focus": null
+              },
+              {
+                "src": "/media/68d20976-b862-5ac8-a6c9-7559cc749831/large",
+                "caption": "El río Azusa. Foto: Raita Futo, CC BY 2.0",
+                "date": null,
+                "width": 2048,
+                "height": 1365,
+                "focus": null
+              },
+              {
+                "src": "/media/832c394a-99ac-51cb-ad14-2938b715e790/large",
+                "caption": "Abedules junto al sendero. Foto: 663highland, CC BY 2.5",
+                "date": null,
+                "width": 1920,
+                "height": 1440,
+                "focus": null
+              }
+            ]
+          },
+          {
+            "id": "b2f7922e-f4b3-5d91-9514-ec5bbe235055",
+            "slug": "takayama",
+            "name": "Takayama",
+            "title": "Casas de mercaderes y sake",
+            "country": "JP",
+            "coords": [
+              137.259,
+              36.141
+            ],
+            "dayStart": 4,
+            "dayEnd": null,
+            "body": "Las tres calles de Sanmachi conservan las casas oscuras de los comerciantes de la época Edo, con celosías de madera y un arroyo a cada lado. De los aleros de algunas cuelgan bolas de ramas de cedro: indican que dentro se elabora sake, y suelen dejar probarlo.\n\nCerca queda el Takayama Jinya, la única oficina del gobierno Tokugawa que mantiene en pie sus edificios principales en todo Japón. Junto a él y a la orilla del río se ponen mercadillos por la mañana, con verduras, encurtidos y artesanía.\n\nEl 14 y 15 de abril, y el 9 y 10 de octubre, salen las carrozas de las fiestas de Takayama, y el alojamiento se agota con meses de antelación. Las calles se vacían al final de la tarde, cuando cierran las tiendas. Prueba la ternera de Hida, a la brasa o sobre una hoja de magnolia.",
+            "arrivalMode": "car",
+            "arrivalVia": [
+              [
+                137.688,
+                36.168
+              ]
+            ],
+            "photos": [
+              {
+                "src": "/media/d36a6b49-7c2c-58ae-be31-18b6400a8066/large",
+                "caption": "Una calle de Sanmachi. Foto: Wpcpey, CC BY-SA 4.0",
+                "date": null,
+                "width": 1920,
+                "height": 1440,
+                "focus": null
+              },
+              {
+                "src": "/media/c0017e53-5fed-56b6-9bb9-521b510051ce/large",
+                "caption": "La bola de cedro que anuncia una destilería de sake. Foto: Celuici, CC BY-SA 3.0",
+                "date": null,
+                "width": 2048,
+                "height": 1365,
+                "focus": null
+              },
+              {
+                "src": "/media/de01ee74-d826-563f-8963-e0299636d23a/large",
+                "caption": "El Takayama Jinya. Foto: lumoplank, CC0",
+                "date": null,
+                "width": 2048,
+                "height": 1301,
+                "focus": null
+              }
+            ]
+          },
+          {
+            "id": "8d50f165-048e-5b81-a340-3506e20c34bb",
+            "slug": "shirakawa-go",
+            "name": "Shirakawa-go",
+            "title": "Tejados a dos aguas contra la nieve",
+            "country": "JP",
+            "coords": [
+              136.9063,
+              36.2578
+            ],
+            "dayStart": 5,
+            "dayEnd": null,
+            "body": "Las casas de Ogimachi tienen un tejado de paja tan empinado que parece dos manos juntas para rezar, y de ahí su nombre, gassho. La forma sirve para que resbale la nieve, que aquí se acumula por metros. Las vigas van atadas con cuerdas, sin clavos. Es Patrimonio Mundial desde 1995, junto con dos aldeas de la vecina Gokayama.\n\nVive gente en ellas. No entres en jardines ni huertos, no fumes en la calle y guarda la basura hasta salir del pueblo: con tanta paja, el fuego es el miedo de siempre.\n\nAparca en la entrada y cruza a pie el puente colgante. El mirador de Shiroyama enseña el conjunto. Las noches de enero en que iluminan el pueblo exigen reserva previa y se agotan pronto. En 2025 hubo muchos avistamientos de osos por los alrededores, así que no te alejes del casco al anochecer.",
+            "arrivalMode": "car",
+            "arrivalVia": [],
+            "photos": [
+              {
+                "src": "/media/39f78303-fd52-52d1-b059-a97fa9b5f14b/large",
+                "caption": "Ogimachi con el arroz a punto de cosechar. Foto: 663highland, CC BY 2.5",
+                "date": null,
+                "width": 1920,
+                "height": 1280,
+                "focus": null
+              },
+              {
+                "src": "/media/a9e53b71-0a5b-5034-9baf-f1feb597da77/large",
+                "caption": "Las casas con nieve. Foto: 雷太, CC BY 2.0",
+                "date": null,
+                "width": 2048,
+                "height": 1365,
+                "focus": null
+              },
+              {
+                "src": "/media/e27a44ee-ce05-5859-8a57-c2ec1116708f/large",
+                "caption": "Tres casas iluminadas una noche de invierno. Foto: Yoshiyuki Ito, CC BY-SA 3.0",
+                "date": null,
+                "width": 1920,
+                "height": 1281,
+                "focus": null
+              },
+              {
+                "src": "/media/0fa309a0-4503-517e-aca0-b7902bedf287/large",
+                "caption": "Las vigas del tejado, atadas con cuerdas. Foto: lumoplank, CC0",
+                "date": null,
+                "width": 2048,
+                "height": 1536,
+                "focus": null
+              }
+            ]
+          },
+          {
+            "id": "c19f2674-ff1e-52a7-a914-83d44a9ce164",
+            "slug": "kanazawa",
+            "name": "Kanazawa",
+            "title": "Un jardín de señores feudales",
+            "country": "JP",
+            "coords": [
+              136.6625,
+              36.5625
+            ],
+            "dayStart": 5,
+            "dayEnd": null,
+            "body": "La familia Maeda fue una de las más ricas del Japón feudal y dedicó generaciones a un jardín, el Kenroku-en, considerado uno de los tres mejores del país. Hay estanques, casas de té y un farol de piedra con una pata más larga que la otra. Cada 1 de noviembre los jardineros empiezan a atar las ramas de los pinos con cuerdas en forma de cono para que la nieve no las rompa.\n\nEnfrente está el castillo, y al otro lado del río Asano, el barrio de Higashi Chaya, fundado en 1820, con casas de té de madera donde todavía actúan las geishas. Si te cruzas con una, no la persigas para hacerle fotos.\n\nLlega con la tarde por delante o deja el jardín para primera hora del día siguiente. Devuelve aquí el coche: a Kioto se va en tren y allí solo estorba.",
+            "arrivalMode": "car",
+            "arrivalVia": [],
+            "photos": [
+              {
+                "src": "/media/033d2c7f-6eea-599a-b523-5885da05fb80/large",
+                "caption": "El farol Kotoji en Kenroku-en. Foto: Daderot at English Wikipedia, CC BY-SA 3.0",
+                "date": null,
+                "width": 1920,
+                "height": 1440,
+                "focus": null
+              },
+              {
+                "src": "/media/446ab319-8f10-51c6-b27a-01628b28c427/large",
+                "caption": "El barrio de Higashi Chaya. Foto: Raita Futo, CC BY 2.0",
+                "date": null,
+                "width": 2048,
+                "height": 1365,
+                "focus": null
+              },
+              {
+                "src": "/media/588000dd-4a2a-57f0-b3a8-b91e16b0937f/large",
+                "caption": "Kenroku-en iluminado en invierno. Foto: Suicasmo, CC BY-SA 4.0",
+                "date": null,
+                "width": 2048,
+                "height": 1365,
+                "focus": null
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "title": "Kioto y Kii",
+        "subtitle": "Puertas rojas, ciervos y peregrinos",
+        "color": "#8FBF8A",
+        "stops": [
+          {
+            "id": "ed177769-73f1-55c7-8224-7013c8fd619a",
+            "slug": "fushimi-inari",
+            "name": "Fushimi Inari",
+            "title": "Miles de puertas monte arriba",
+            "country": "JP",
+            "coords": [
+              135.7727,
+              34.9671
+            ],
+            "dayStart": 6,
+            "dayEnd": null,
+            "body": "Inari es la divinidad del arroz y, por extensión, de los negocios. Las empresas donan puertas bermellón para pedir o agradecer, y son tantas que forman túneles por la ladera del monte Inari, de 233 metros. En la parte de atrás de cada una figura quién la pagó. Los zorros de piedra que se ven por todas partes son los mensajeros del dios.\n\nLa multitud se queda en el primer tramo. A partir del cruce de Yotsutsuji, con vistas sobre Kioto, los senderos se quedan casi solos, entre altares pequeños y cedros. La vuelta completa lleva entre dos y tres horas.\n\nHay una estación a la misma puerta, y el recinto está abierto a cualquier hora: ve al amanecer o después de cenar. Es un lugar de culto, así que no te cuelgues de las puertas. En Gion, el barrio de las geishas, está prohibido entrar y hacer fotos en los callejones privados, con multa.",
+            "arrivalMode": "train",
+            "arrivalVia": [],
+            "photos": [
+              {
+                "src": "/media/ce6e6834-9771-5313-b9bb-a43f3b8b7d0c/large",
+                "caption": "Las puertas de Fushimi Inari. Foto: Jakub Hałun, CC BY-SA 4.0",
+                "date": null,
+                "width": 1920,
+                "height": 1275,
+                "focus": null
+              },
+              {
+                "src": "/media/c7cf58b1-e645-5649-98cc-d7723bef6700/large",
+                "caption": "El camino entre el bosque. Foto: Balon Greyjoy, CC0",
+                "date": null,
+                "width": 2048,
+                "height": 1327,
+                "focus": null
+              },
+              {
+                "src": "/media/ee5eaa02-4dc9-5212-a0c7-da78b8d89103/large",
+                "caption": "La puerta principal de noche. Foto: DuckMaestro, CC BY-SA 4.0",
+                "date": null,
+                "width": 1920,
+                "height": 1265,
+                "focus": null
+              }
+            ]
+          },
+          {
+            "id": "969d5188-7360-568a-85b4-c5c19c889d3c",
+            "slug": "arashiyama",
+            "name": "Arashiyama",
+            "title": "Bambú y un jardín del siglo XIV",
+            "country": "JP",
+            "coords": [
+              135.6737,
+              35.0158
+            ],
+            "dayStart": 7,
+            "dayEnd": null,
+            "body": "Al oeste de Kioto, donde el río sale de las montañas, un camino corto atraviesa un bosque de bambú tan alto que filtra la luz en verde. El sonido de las cañas al chocar es la mitad de la visita. Se recorre en diez minutos, y a media mañana está abarrotado.\n\nAl lado, el templo Tenryu-ji conserva el jardín que diseñó el monje Muso Soseki en el siglo XIV: un estanque con rocas que usa las colinas de detrás como parte de la composición. Es Patrimonio Mundial. Entra por él y sal por la puerta norte, que da directamente al bambú.\n\nLlega en el primer tren y deja el templo para cuando abran. Después cruza el puente Togetsukyo y sube por la orilla del río, donde hay menos gente. No grabes nada en las cañas: el daño no se cura y ha obligado a cortar algunas.",
+            "arrivalMode": "train",
+            "arrivalVia": [],
+            "photos": [
+              {
+                "src": "/media/ddabf302-1a7b-5639-bc8c-7fb0d5f61378/large",
+                "caption": "El bosque de bambú de Sagano. Foto: Naokijp, CC BY-SA 4.0",
+                "date": null,
+                "width": 1920,
+                "height": 1312,
+                "focus": null
+              },
+              {
+                "src": "/media/61df95f0-c7c8-5fb2-b293-c1f9860a4d16/large",
+                "caption": "El río en otoño. Foto: Takashi Hososhima, CC BY-SA 2.0",
+                "date": null,
+                "width": 2048,
+                "height": 1365,
+                "focus": null
+              },
+              {
+                "src": "/media/918cea6e-cb03-5866-a321-294bf4826695/large",
+                "caption": "Un edificio del templo Tenryu-ji. Foto: TarnishedPath, CC BY-SA 4.0",
+                "date": null,
+                "width": 1920,
+                "height": 1449,
+                "focus": null
+              }
+            ]
+          },
+          {
+            "id": "159ea6a5-6489-5788-8458-113a1d4b6fac",
+            "slug": "nara",
+            "name": "Nara",
+            "title": "Un buda de bronce y mil ciervos",
+            "country": "JP",
+            "coords": [
+              135.8398,
+              34.689
+            ],
+            "dayStart": 8,
+            "dayEnd": null,
+            "body": "Fue capital en el siglo VIII, y de entonces le quedan los templos. El Todai-ji guarda un buda de bronce enorme dentro de una de las mayores construcciones de madera del mundo, que aun así es más pequeña que la original. Antes de llegar se pasa bajo la puerta Nandai-mon, con dos guardianes de madera de ocho metros.\n\nPor el parque andan sueltos más de mil ciervos, protegidos como monumento natural. Algunos inclinan la cabeza para pedir galletas. Cada año mandan a decenas de personas al hospital, así que nada de provocarlos ni de esconder la comida, y dales solo las galletas que se venden allí.\n\nLos ciervos se concentran en la entrada; detrás del Todai-ji, el camino al pabellón Nigatsu-do es tranquilo y acaba en una terraza sobre la ciudad. Al terminar, recoge el segundo coche.",
+            "arrivalMode": "train",
+            "arrivalVia": [],
+            "photos": [
+              {
+                "src": "/media/463645ba-13d0-5c79-a42b-35cb179eb9cd/large",
+                "caption": "El Gran Buda de Todai-ji. Foto: Gilles Desjardins, CC BY-SA 4.0",
+                "date": null,
+                "width": 2048,
+                "height": 1365,
+                "focus": null
+              },
+              {
+                "src": "/media/adfe51e0-8ae4-5689-ae46-0d8a6bcab269/large",
+                "caption": "Un ciervo en el parque de Nara. Foto: Raita Futo, CC BY 2.0",
+                "date": null,
+                "width": 2048,
+                "height": 1365,
+                "focus": null
+              },
+              {
+                "src": "/media/c9c47e99-a0d2-5a5b-a484-f93b996a1bf5/large",
+                "caption": "El pabellón del Gran Buda. Foto: くろふね, CC BY 3.0",
+                "date": null,
+                "width": 2048,
+                "height": 1365,
+                "focus": null
+              }
+            ]
+          },
+          {
+            "id": "d170da3a-d8d5-51b1-9aba-814eb3ea5b9d",
+            "slug": "koyasan",
+            "name": "Koyasan",
+            "title": "Dormir en un monasterio",
+            "country": "JP",
+            "coords": [
+              135.58,
+              34.213
+            ],
+            "dayStart": 9,
+            "dayEnd": null,
+            "body": "El monje Kukai fundó en el siglo IX un centro budista en esta meseta rodeada de ocho cimas, a unos 800 metros. Sigue siendo la sede de la escuela Shingon, y decenas de templos alojan a viajeros: habitación de tatami, cena vegetariana y rezos al amanecer.\n\nEn el extremo este está Okunoin, un cementerio de unos dos kilómetros bajo cedros centenarios, con tumbas cubiertas de musgo, de samuráis y de empresas. Al final está el mausoleo de Kukai, que según sus fieles no murió, sino que medita. A partir del puente Gobyo-bashi no se puede hacer fotos, comer ni beber.\n\nReserva el templo con tiempo y llega antes de las cinco, porque la cena es temprana. Recorre Okunoin una vez de noche y otra por la mañana. De diciembre a marzo la carretera puede tener nieve y hacen falta neumáticos de invierno.",
+            "arrivalMode": "car",
+            "arrivalVia": [],
+            "photos": [
+              {
+                "src": "/media/99f38ec1-3957-5043-828c-1f023a4f0cf4/large",
+                "caption": "La gran pagoda Konpon Daito. Foto: Zairon, CC BY 4.0",
+                "date": null,
+                "width": 2048,
+                "height": 1540,
+                "focus": null
+              },
+              {
+                "src": "/media/f2c8e958-c798-5af3-939c-b9e5e1e6b720/large",
+                "caption": "Tumbas en el camino del Okunoin. Foto: nobu3withfoxy, CC BY 2.0",
+                "date": null,
+                "width": 2048,
+                "height": 1365,
+                "focus": null
+              },
+              {
+                "src": "/media/57e04fa6-5c30-5b06-9666-d806ac645db1/large",
+                "caption": "La puerta Daimon. Foto: 663highland, CC BY 2.5",
+                "date": null,
+                "width": 2048,
+                "height": 1365,
+                "focus": null
+              }
+            ]
+          },
+          {
+            "id": "df9aeafc-abd5-5f1d-9a47-8309bacd1a31",
+            "slug": "hongu",
+            "name": "Kumano Hongu",
+            "title": "La puerta más grande de Japón",
+            "country": "JP",
+            "coords": [
+              135.7735,
+              33.8404
+            ],
+            "dayStart": 10,
+            "dayEnd": null,
+            "body": "Emperadores y campesinos caminaron durante siglos por la península de Kii hasta los tres santuarios de Kumano. Hongu es el centro de esa red de senderos, el Kumano Kodo, que es Patrimonio Mundial. Estaba en un arenal del río hasta que la riada de 1889 se llevó parte de los edificios; los que quedaron se trasladaron a la colina.\n\nEn el emplazamiento antiguo, Oyunohara, se alza desde el año 2000 una puerta de acero de casi 34 metros de alto, sola entre arrozales.\n\nPara probar el camino sin dedicarle días, toma el autobús a Hosshinmon-oji y baja andando a Hongu, unas dos horas entre bosque y aldeas. Desde Koyasan la carretera es de montaña, estrecha y con curvas, y cunde poco. Duerme en Yunomine o en Kawayu, dos pueblos de aguas termales a pocos minutos.",
+            "arrivalMode": "car",
+            "arrivalVia": [],
+            "photos": [
+              {
+                "src": "/media/6ea0eadb-4201-556c-a409-50a07833e8e7/large",
+                "caption": "La gran puerta de Oyunohara. Foto: Nekosuki, CC BY-SA 4.0",
+                "date": null,
+                "width": 2048,
+                "height": 1536,
+                "focus": null
+              },
+              {
+                "src": "/media/ca90653d-e875-5872-a681-cf9647804d39/large",
+                "caption": "El camino al santuario, entre banderas. Foto: Nekosuki, CC BY-SA 4.0",
+                "date": null,
+                "width": 2048,
+                "height": 1536,
+                "focus": null
+              },
+              {
+                "src": "/media/20c3b227-4a84-5c06-ae1e-38e9585ad0d7/large",
+                "caption": "Las estatuas de Gyuba Doji, en el Kumano Kodo. Foto: Vindlys, CC BY-SA 4.0",
+                "date": null,
+                "width": 2048,
+                "height": 1365,
+                "focus": null
+              }
+            ]
+          },
+          {
+            "id": "c260f3dc-bcfb-5385-8c6c-803d7d7e5046",
+            "slug": "nachi",
+            "name": "Cascada de Nachi",
+            "title": "Agua que cae 133 metros",
+            "country": "JP",
+            "coords": [
+              135.8875,
+              33.675
+            ],
+            "dayStart": 11,
+            "dayEnd": null,
+            "body": "La cascada se venera como una divinidad. No hay edificio principal en el santuario de abajo, solo una puerta delante del agua, que cae 133 metros de una vez. Arriba, el templo Seiganto-ji y el santuario de Nachi comparten patio, porque durante siglos budismo y sintoísmo aquí fueron lo mismo.\n\nLa imagen de la pagoda roja de tres pisos con la cascada detrás se ve desde la explanada del templo. Es mejor por la mañana, con el sol de frente.\n\nDeja el coche abajo y sube por Daimon-zaka, un tramo empedrado del Kumano Kodo entre cedros de siglos, algo más de un kilómetro hasta arriba. Los escalones son irregulares y resbalan si llueve, cosa frecuente. Quien no pueda con ellos tiene aparcamiento junto al templo. En el puerto de Katsuura, al lado, se subasta y se come atún.",
+            "arrivalMode": "car",
+            "arrivalVia": [],
+            "photos": [
+              {
+                "src": "/media/d47a2899-df2d-5268-8a02-45d490966eaa/large",
+                "caption": "La cascada de Nachi. Foto: Zairon, CC BY 4.0",
+                "date": null,
+                "width": 2048,
+                "height": 1525,
+                "focus": null
+              },
+              {
+                "src": "/media/a590cbf8-37f4-583b-827d-aaa0c565ac74/large",
+                "caption": "La cuesta empedrada de Daimonzaka. Foto: 663highland, CC BY 2.5",
+                "date": null,
+                "width": 1536,
+                "height": 2048,
+                "focus": null
+              },
+              {
+                "src": "/media/112f4aa9-b848-5f7e-8607-452e02a40e60/large",
+                "caption": "Un pabellón del templo Seiganto-ji. Foto: Kansai explorer, CC BY 3.0",
+                "date": null,
+                "width": 1920,
+                "height": 1440,
+                "focus": null
+              }
+            ]
+          },
+          {
+            "id": "b5f80589-f3e8-5315-83a7-065d13825ba0",
+            "slug": "hashigui-iwa",
+            "name": "Hashigui-iwa",
+            "title": "Los pilares de un puente sin acabar",
+            "country": "JP",
+            "coords": [
+              135.794,
+              33.4865
+            ],
+            "dayStart": 11,
+            "dayEnd": null,
+            "body": "Unas cuarenta rocas salen del mar en fila, a lo largo de 850 metros, como los pilares de un puente al que le faltó el tablero. La leyenda dice que lo construía el monje Kukai en una sola noche, hasta que un demonio imitó el canto del gallo y lo dejó a medias. La geología habla de magma que se metió en una grieta hace unos 15 millones de años; el mar se llevó después la roca blanda.\n\nSe ven desde el área de servicio de la carretera, sin andar. Con marea baja se puede bajar y caminar entre los pilares y los bloques que arrancaron los tsunamis.\n\nEl sol sale por detrás, así que el amanecer es la hora buena. Duerme en Kushimoto, el extremo sur de la isla de Honshu. El faro de Shionomisaki está a un cuarto de hora y mira al Pacífico abierto.",
+            "arrivalMode": "car",
+            "arrivalVia": [],
+            "photos": [
+              {
+                "src": "/media/ab8fb165-410f-5394-a516-537ab9163465/large",
+                "caption": "Las rocas de Hashigui-iwa. Foto: Raita Futo, CC BY 2.0",
+                "date": null,
+                "width": 2048,
+                "height": 1365,
+                "focus": null
+              },
+              {
+                "src": "/media/1a5bfcbb-1b1d-5578-9a15-c4037b8e346f/large",
+                "caption": "El amanecer entre los pilares. Foto: Yudai_photography, CC BY 4.0",
+                "date": null,
+                "width": 2048,
+                "height": 1367,
+                "focus": null
+              },
+              {
+                "src": "/media/e413a86f-bf79-54e0-9d1f-0bd5f120209c/large",
+                "caption": "La hilera de rocas desde arriba. Foto: 663highland, CC BY 2.5",
+                "date": null,
+                "width": 2048,
+                "height": 1365,
+                "focus": null
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "title": "Shikoku",
+        "subtitle": "Remolinos, puentes de liana y 785 escalones",
+        "color": "#6FA8DC",
+        "stops": [
+          {
+            "id": "277829e3-253a-5883-a71b-28a5700bb4de",
+            "slug": "wakayama",
+            "name": "Castillo de Wakayama",
+            "title": "Una escala antes del ferry",
+            "country": "JP",
+            "coords": [
+              135.1715,
+              34.2276
+            ],
+            "dayStart": 12,
+            "dayEnd": null,
+            "body": "Sobre una colina en medio de la ciudad está el castillo de una rama de los Tokugawa, la familia que gobernó Japón más de dos siglos. Ardió en un bombardeo de 1945 y la torre actual es una copia de hormigón de 1958. Lo antiguo son los muros, con piedras de tres épocas: las más viejas apenas están talladas y las últimas encajan al milímetro.\n\nDesde arriba se ven el río Kinokawa y el mar. Abajo hay un jardín con arces y un corredor de madera cubierto e inclinado que cruza el foso.\n\nDa para una hora larga antes de embarcar. El ferry a Tokushima admite coches, tarda algo más de dos horas y conviene reservarlo, porque en agosto de 2026 redujo frecuencias. La compañía dejará la ruta antes de abril de 2028; después habrá que ir por carretera, por Kobe y la isla de Awaji.",
+            "arrivalMode": "car",
+            "arrivalVia": [],
+            "photos": [
+              {
+                "src": "/media/2a769f90-9781-5cf5-a3d6-1528c5b31095/large",
+                "caption": "La torre del castillo de Wakayama. Foto: Saigen Jiro, CC0",
+                "date": null,
+                "width": 2048,
+                "height": 1362,
+                "focus": null
+              },
+              {
+                "src": "/media/45d4c6eb-81ec-54f4-b38e-c3d23d050c4c/large",
+                "caption": "El jardín Nishinomaru en otoño. Foto: 663highland, CC BY 2.5",
+                "date": null,
+                "width": 1920,
+                "height": 1278,
+                "focus": null
+              },
+              {
+                "src": "/media/e35ab9fe-7c93-51ac-82b3-9dcd5d508b22/large",
+                "caption": "Las murallas y la ciudad desde la torre. Foto: 663highland, CC BY 2.5",
+                "date": null,
+                "width": 2048,
+                "height": 1365,
+                "focus": null
+              }
+            ]
+          },
+          {
+            "id": "9093d0f9-80e3-5e0d-be9f-e33ad3f55189",
+            "slug": "naruto",
+            "name": "Estrecho de Naruto",
+            "title": "Remolinos bajo el puente",
+            "country": "JP",
+            "coords": [
+              134.645,
+              34.239
+            ],
+            "dayStart": 12,
+            "dayEnd": null,
+            "body": "Entre Shikoku y la isla de Awaji el mar tiene poco más de un kilómetro para pasar de un lado a otro con cada marea. El agua corre a veinte kilómetros por hora y forma remolinos que en primavera y en otoño llegan a los veinte metros de diámetro. Se deshacen en segundos y aparece otro al lado.\n\nHay dos maneras de verlos: desde un barco o desde la pasarela Uzu no Michi, colgada bajo el puente a 45 metros, con ventanas de cristal en el suelo.\n\nTodo depende de la hora. Los remolinos salen alrededor de la pleamar y de la bajamar, y son mayores con luna llena o nueva. Consulta antes la tabla de mareas que publica la pasarela, y si no encaja con el ferry deja la visita para la mañana siguiente. Desde el puerto de Tokushima es media hora en coche.",
+            "arrivalMode": "boat",
+            "arrivalVia": [],
+            "photos": [
+              {
+                "src": "/media/0d030f6e-1410-5e17-86ea-51e93111fe6f/large",
+                "caption": "El puente de Onaruto sobre las corrientes. Foto: katorisi, CC BY-SA 3.0",
+                "date": null,
+                "width": 2048,
+                "height": 1371,
+                "focus": null
+              },
+              {
+                "src": "/media/5e16e7c9-3723-5e88-a53c-e2aadb2e55bc/large",
+                "caption": "Un remolino en el estrecho. Foto: Hellbuny, CC BY-SA 3.0",
+                "date": null,
+                "width": 1920,
+                "height": 1280,
+                "focus": null
+              },
+              {
+                "src": "/media/f423104c-7da6-559f-a818-bb6e56ad56db/large",
+                "caption": "El puente desde el mirador. Foto: 663highland, CC BY 2.5",
+                "date": null,
+                "width": 2048,
+                "height": 1371,
+                "focus": null
+              }
+            ]
+          },
+          {
+            "id": "6b6cc33f-a20f-5ae5-a79f-58809ca08c4f",
+            "slug": "iya",
+            "name": "Valle de Iya",
+            "title": "Un puente de lianas sobre el río",
+            "country": "JP",
+            "coords": [
+              133.835,
+              33.875
+            ],
+            "dayStart": 13,
+            "dayEnd": null,
+            "body": "En este valle de laderas casi verticales se escondieron, según la tradición, los guerreros Taira que perdieron la guerra del siglo XII. Los puentes eran de liana para poder cortarlos si llegaba el enemigo. El de Kazurabashi mide 45 metros, cuelga a 14 del agua y se rehace cada tres años con cinco toneladas de enredadera. Dentro lleva cables de acero, pero entre los travesaños se ve el río.\n\nSe cruza en un solo sentido y se balancea. Más arriba, a una hora por una carretera muy estrecha, hay otros dos puentes juntos y casi sin visitantes.\n\nSon dos horas desde Naruto. El valle merece la noche: hay casas de campo rehabilitadas y baños termales en las laderas. Conduce despacio y pita en las curvas ciegas. Al salir, el río Yoshino forma los rápidos de Oboke.",
+            "arrivalMode": "car",
+            "arrivalVia": [],
+            "photos": [
+              {
+                "src": "/media/6e2e2d51-46fb-5bcc-94f4-9569d0b69a1c/large",
+                "caption": "El puente de lianas de Iya. Foto: Kzaral, CC BY 2.0",
+                "date": null,
+                "width": 1920,
+                "height": 1440,
+                "focus": null
+              },
+              {
+                "src": "/media/179cf1dd-e923-5ba1-9a98-bb82b801438c/large",
+                "caption": "Uno de los puentes dobles de Oku-Iya. Foto: 京浜にけ at Japanese Wikipedia, CC BY-SA 3.0",
+                "date": null,
+                "width": 1920,
+                "height": 1440,
+                "focus": null
+              },
+              {
+                "src": "/media/f1b5bae3-2ac5-5fb4-a6d8-05e628df8834/large",
+                "caption": "La aldea de Ochiai en la ladera. Foto: KimonBerlin, CC BY-SA 2.0",
+                "date": null,
+                "width": 2048,
+                "height": 1365,
+                "focus": null
+              }
+            ]
+          },
+          {
+            "id": "2b7aee99-1ab4-5287-90d4-df8e0e0d0be4",
+            "slug": "kotohira",
+            "name": "Santuario de Kotohira",
+            "title": "Escalera arriba hasta el dios del mar",
+            "country": "JP",
+            "coords": [
+              133.81,
+              34.184
+            ],
+            "dayStart": 14,
+            "dayEnd": null,
+            "body": "A este santuario de montaña lo llaman Konpira-san, y protege a los marineros. Se llega por 785 escalones de piedra, y otros 583 llevan hasta el santuario interior, en el bosque. En la época Edo era una peregrinación tan popular que quien no podía ir mandaba a su perro, con el dinero colgado del cuello.\n\nEl primer tramo está lleno de tiendas y de puestos de udon; el bueno empieza después, entre faroles y árboles grandes. Desde la explanada principal se ve la llanura de Sanuki, con colinas sueltas en forma de cono, y a veces el mar.\n\nSe tarda una hora entre subir y bajar, algo más del doble hasta el final. En la entrada prestan o alquilan bastones de bambú. Ve pronto, porque en verano la escalera es un horno, y come después los udon de la zona, gruesos y firmes.",
+            "arrivalMode": "car",
+            "arrivalVia": [],
+            "photos": [
+              {
+                "src": "/media/79bef6da-0c95-5134-9a17-0310c2df65cf/large",
+                "caption": "El santuario principal. Foto: Immanuelle, CC BY 4.0",
+                "date": null,
+                "width": 2048,
+                "height": 1536,
+                "focus": null
+              },
+              {
+                "src": "/media/0a733dc0-8c60-5cad-b599-58c1c7fdca5e/large",
+                "caption": "La llanura de Sanuki desde el santuario. Foto: Raita Futo, CC BY 2.0",
+                "date": null,
+                "width": 2048,
+                "height": 1365,
+                "focus": null
+              },
+              {
+                "src": "/media/bcfd0780-13e7-5ce7-9ea7-e8ed9c50aca1/large",
+                "caption": "Los aleros de madera del santuario. Foto: Raita Futo, CC BY 2.0",
+                "date": null,
+                "width": 2048,
+                "height": 1365,
+                "focus": null
+              }
+            ]
+          },
+          {
+            "id": "e197a3b6-aafb-5bf2-b901-b9673cd4aeeb",
+            "slug": "ritsurin",
+            "name": "Jardín Ritsurin",
+            "title": "Pinos podados durante tres siglos",
+            "country": "JP",
+            "coords": [
+              134.0445,
+              34.3295
+            ],
+            "dayStart": 14,
+            "dayEnd": null,
+            "body": "Los señores de Takamatsu tardaron cien años en terminar este jardín, en 1745, y el pueblo pudo entrar en 1875. Hay seis estanques, trece colinas artificiales y más de mil pinos podados a mano, algunos con forma de caja. Todo está pensado para verse andando, con una composición distinta en cada curva, y el monte Shiun hace de telón de fondo.\n\nSube a la colina Hiraiho para la vista clásica, con el puente curvo de madera en primer término. Después toma un té en Kikugetsu-tei, la casa de los señores, abierta al estanque sur.\n\nQueda para un par de horas al final del viaje. Devuelve el coche en Takamatsu y toma el tren, que cruza el mar Interior por el gran puente de Seto hasta Okayama, donde para el tren bala hacia Osaka y Tokio.",
+            "arrivalMode": "car",
+            "arrivalVia": [],
+            "photos": [
+              {
+                "src": "/media/67912bfe-e71a-5438-bf65-8e7365edf4b1/large",
+                "caption": "El lago y el puente del jardín Ritsurin. Foto: 663highland, CC BY 2.5",
+                "date": null,
+                "width": 2048,
+                "height": 1365,
+                "focus": null
+              },
+              {
+                "src": "/media/75c7ee21-90c0-5c59-bd12-053bcbc6fb41/large",
+                "caption": "La casa de té Kikugetsu-tei. Foto: ブルーノ・プラス, CC BY-SA 4.0",
+                "date": null,
+                "width": 1920,
+                "height": 1440,
+                "focus": null
+              },
+              {
+                "src": "/media/98e53d82-38d9-5cd4-990a-b889dd6b67a5/large",
+                "caption": "Pinos podados junto al sendero. Foto: 663highland, CC BY 2.5",
+                "date": null,
+                "width": 1920,
+                "height": 1280,
+                "focus": null
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "geometries": [
+    {"stopId":"366200d7-ca6c-514d-9395-9191c170635c","source":"OSRM","coordinates":[[137.969,36.2387],[137.96752,36.23962],[137.96654,36.23997],[137.96633,36.23861],[137.96678,36.2372],[137.96165,36.23723],[137.95643,36.23696],[137.95633,36.23164],[137.95104,36.23191],[137.94918,36.23183],[137.93628,36.22966],[137.93505,36.22937],[137.93268,36.22824],[137.93115,36.2277],[137.92685,36.22703],[137.91897,36.22546],[137.91521,36.22405],[137.91178,36.22348],[137.90993,36.22223],[137.90678,36.2209],[137.90513,36.21979],[137.90306,36.21816],[137.90138,36.21753],[137.8987,36.21736],[137.898,36.21717],[137.89741,36.2168],[137.8954,36.21505],[137.89431,36.21435],[137.88471,36.20962],[137.88311,36.20913],[137.87506,36.20726],[137.87213,36.20642],[137.86586,36.20491],[137.86173,36.20336],[137.85987,36.20284],[137.85699,36.20161],[137.85409,36.20099],[137.83608,36.19559],[137.83506,36.19516],[137.83304,36.19391],[137.82997,36.19314],[137.82141,36.19],[137.82041,36.18952],[137.81933,36.18949],[137.81822,36.18966],[137.81781,36.18959],[137.81538,36.18782],[137.81069,36.18657],[137.80846,36.18497],[137.80722,36.18418],[137.8067,36.18398],[137.80602,36.18389],[137.80357,36.18405],[137.80229,36.18399],[137.79958,36.18324],[137.79843,36.18244],[137.79645,36.18208],[137.79515,36.18222],[137.79142,36.18375],[137.78913,36.18429],[137.78844,36.18429],[137.78769,36.18409],[137.78609,36.18304],[137.78409,36.18117],[137.78285,36.18081],[137.78228,36.18051],[137.78183,36.18009],[137.78154,36.17944],[137.78166,36.17787],[137.78106,36.17669],[137.78064,36.17494],[137.78,36.17423],[137.77935,36.17385],[137.77901,36.17378],[137.77884,36.17357],[137.77884,36.17301],[137.77925,36.17226],[137.77915,36.17205],[137.7786,36.17178],[137.77835,36.17065],[137.77818,36.17044],[137.77754,36.17024],[137.77528,36.16996],[137.77425,36.1691],[137.773,36.16903],[137.77233,36.16802],[137.77107,36.16709],[137.76998,36.16585],[137.7683,36.16493],[137.76749,36.16432],[137.76703,36.16416],[137.76647,36.1642],[137.76443,36.16336],[137.76354,36.16257],[137.76303,36.16253],[137.76228,36.16223],[137.76209,36.16205],[137.76207,36.16144],[137.75856,36.1595],[137.75749,36.15791],[137.75576,36.15691],[137.75324,36.15514],[137.75291,36.15464],[137.75296,36.15405],[137.75281,36.15378],[137.74976,36.15282],[137.7493,36.15205],[137.74915,36.15065],[137.74851,36.14967],[137.74678,36.14831],[137.74629,36.1476],[137.74556,36.14695],[137.74434,36.1468],[137.74418,36.14668],[137.74366,36.14486],[137.74257,36.14434],[137.74224,36.14378],[137.74109,36.14289],[137.74099,36.14195],[137.74079,36.14135],[137.7406,36.14116],[137.73992,36.14089],[137.73855,36.14069],[137.73826,36.14034],[137.73809,36.13967],[137.73733,36.13971],[137.73698,36.13963],[137.73652,36.13924],[137.73403,36.13779],[137.73207,36.13749],[137.73072,36.13678],[137.72945,36.1363],[137.72807,36.13592],[137.72626,36.1356],[137.72502,36.13486],[137.72458,36.13392],[137.72426,36.13161],[137.72432,36.13104],[137.72467,36.13041],[137.72461,36.12999],[137.72436,36.12989],[137.72368,36.13061],[137.72331,36.13128],[137.72079,36.13096],[137.71978,36.13123],[137.71901,36.1316],[137.71854,36.13204],[137.71828,36.13259],[137.71834,36.13415],[137.71801,36.13458],[137.71733,36.13496],[137.71306,36.13591],[137.70913,36.13593],[137.70779,36.13607],[137.70277,36.13816],[137.70195,36.13806],[137.70122,36.13838],[137.70057,36.13888],[137.69936,36.14051],[137.69338,36.14582],[137.69286,36.14613],[137.69207,36.14639],[137.68992,36.14688],[137.68898,36.14796],[137.6828,36.151],[137.68207,36.15225],[137.68137,36.15312],[137.67707,36.15741],[137.676,36.15805],[137.67466,36.15967],[137.67222,36.16099],[137.66939,36.16209],[137.66855,36.16269],[137.66778,36.16354],[137.66532,36.16477],[137.66442,36.16495],[137.66319,36.16479],[137.66207,36.16485],[137.66058,36.16434],[137.65948,36.16361],[137.65845,36.16361],[137.65715,36.16326],[137.6562,36.1632],[137.6543,36.16354],[137.65157,36.16494],[137.65107,36.16547],[137.65095,36.16592],[137.65103,36.16812],[137.6508,36.16853],[137.65041,36.16886],[137.64959,36.16923],[137.64727,36.16993],[137.64646,36.16995],[137.64494,36.16978],[137.64375,36.17012],[137.64316,36.17059],[137.64211,36.17175],[137.641,36.17393],[137.64061,36.17436],[137.63774,36.17623],[137.63188,36.1786],[137.63097,36.17907],[137.63052,36.17945],[137.63013,36.18004],[137.62957,36.1815],[137.62924,36.18187],[137.62852,36.18216],[137.62744,36.18362],[137.6271,36.18445],[137.62675,36.18653],[137.62547,36.1882],[137.62444,36.18991],[137.62437,36.19044],[137.62476,36.19211],[137.62483,36.19343],[137.62446,36.19442],[137.62397,36.19501],[137.62284,36.19573],[137.62117,36.19628],[137.61873,36.19684],[137.61653,36.19696],[137.61568,36.19727],[137.61507,36.19776],[137.61215,36.20088],[137.61089,36.20134],[137.60937,36.20272],[137.60842,36.2034],[137.60507,36.20484],[137.60478,36.20533],[137.60481,36.20573],[137.60494,36.20596],[137.60563,36.20649],[137.60597,36.20708],[137.60602,36.20762],[137.60576,36.20856],[137.60583,36.20886],[137.60608,36.20924],[137.60659,36.20953],[137.60703,36.21002],[137.60783,36.21037],[137.60832,36.21038],[137.60921,36.21017],[137.61016,36.2103],[137.6107,36.21063],[137.61132,36.21158],[137.6118,36.21195],[137.61262,36.21221],[137.61381,36.21208],[137.61468,36.21224],[137.61521,36.21258],[137.61565,36.21328],[137.61644,36.21548],[137.61662,36.21923],[137.61653,36.21995],[137.61617,36.22061],[137.61469,36.22204],[137.61422,36.22293],[137.61302,36.22379],[137.61296,36.22406],[137.61309,36.22428],[137.61391,36.22492],[137.61419,36.22569],[137.61476,36.22609],[137.61511,36.22622],[137.61552,36.22617],[137.61608,36.22644],[137.61643,36.22679],[137.61729,36.22683],[137.61905,36.22742],[137.61956,36.22835],[137.62081,36.22927],[137.62108,36.22991],[137.62101,36.23031],[137.62125,36.23042],[137.62154,36.23082],[137.62175,36.23165],[137.62225,36.23224],[137.623,36.23274],[137.62433,36.23312],[137.62495,36.23343],[137.62729,36.23593],[137.62728,36.23642],[137.62694,36.23691],[137.62683,36.23799],[137.62797,36.24095],[137.62831,36.24146],[137.62881,36.2419],[137.62804,36.24207],[137.62774,36.24228],[137.6276,36.24256],[137.62759,36.24308],[137.62716,36.24389],[137.62628,36.24393],[137.6257,36.24417],[137.62501,36.24413],[137.62402,36.24448],[137.62419,36.24526],[137.62466,36.24544],[137.62542,36.24612],[137.62692,36.24707],[137.6276,36.24706],[137.62841,36.24663],[137.62898,36.24648],[137.63,36.24645],[137.6319,36.24683],[137.63288,36.2472],[137.6342,36.24799],[137.63601,36.24818],[137.63717,36.24868],[137.6375,36.249]]},
+    {"stopId":"b2f7922e-f4b3-5d91-9514-ec5bbe235055","source":"OSRM","coordinates":[[137.6375,36.249],[137.63,36.24645],[137.62692,36.24707],[137.62419,36.24526],[137.62402,36.24448],[137.62716,36.24389],[137.62774,36.24228],[137.62881,36.2419],[137.62683,36.23799],[137.62729,36.23593],[137.62495,36.23343],[137.62225,36.23224],[137.62081,36.22927],[137.61905,36.22742],[137.61476,36.22609],[137.61309,36.22428],[137.61653,36.21995],[137.61644,36.21548],[137.61565,36.21328],[137.61468,36.21224],[137.6118,36.21195],[137.61016,36.2103],[137.60703,36.21002],[137.60583,36.20886],[137.60593,36.20693],[137.60489,36.20589],[137.6049,36.20508],[137.61215,36.20088],[137.61568,36.19727],[137.62117,36.19628],[137.62397,36.19501],[137.62483,36.19343],[137.62444,36.18991],[137.62675,36.18653],[137.62744,36.18362],[137.62957,36.1815],[137.63037,36.17964],[137.63774,36.17623],[137.64061,36.17436],[137.64359,36.17021],[137.64494,36.16978],[137.64727,36.16993],[137.65041,36.16886],[137.65106,36.16795],[137.65107,36.16547],[137.65468,36.16343],[137.65933,36.16358],[137.66193,36.16482],[137.66442,36.16495],[137.66739,36.16377],[137.66939,36.16209],[137.67466,36.15967],[137.68137,36.15312],[137.6828,36.151],[137.68898,36.14796],[137.68956,36.14704],[137.68898,36.14796],[137.6828,36.151],[137.68137,36.15312],[137.67466,36.15967],[137.66939,36.16209],[137.66762,36.16365],[137.66442,36.16495],[137.66193,36.16482],[137.65963,36.16365],[137.65715,36.16326],[137.6543,36.16354],[137.65107,36.16547],[137.65106,36.16795],[137.65041,36.16886],[137.64727,36.16993],[137.64375,36.17012],[137.64061,36.17436],[137.63751,36.17634],[137.63097,36.17907],[137.62957,36.1815],[137.62744,36.18362],[137.62675,36.18653],[137.62444,36.18991],[137.62485,36.19311],[137.62427,36.1947],[137.6219,36.19607],[137.61568,36.19727],[137.61215,36.20088],[137.60842,36.2034],[137.60507,36.20484],[137.60477,36.20561],[137.60593,36.20693],[137.60576,36.20862],[137.60663,36.20956],[137.60632,36.2098],[137.60468,36.20897],[137.60293,36.20442],[137.60153,36.20292],[137.58399,36.19436],[137.57722,36.19294],[137.56136,36.19339],[137.55879,36.193],[137.55636,36.19159],[137.55323,36.18835],[137.55099,36.18375],[137.54978,36.18319],[137.54376,36.18285],[137.54389,36.18371],[137.54591,36.18522],[137.5457,36.18744],[137.54517,36.18774],[137.54477,36.18719],[137.5454,36.18547],[137.54283,36.18474],[137.54149,36.18308],[137.54046,36.18265],[137.51042,36.1808],[137.50798,36.17969],[137.50932,36.17794],[137.50758,36.17696],[137.50337,36.17255],[137.50261,36.17277],[137.50232,36.17453],[137.50147,36.17461],[137.50073,36.17403],[137.50058,36.17297],[137.50218,36.17176],[137.49996,36.17001],[137.49907,36.17025],[137.4942,36.17699],[137.49282,36.17786],[137.48946,36.17877],[137.48357,36.17846],[137.48019,36.17907],[137.47707,36.18056],[137.47431,36.18013],[137.47298,36.18186],[137.47242,36.18142],[137.47267,36.18019],[137.47379,36.17898],[137.47308,36.17853],[137.46907,36.18164],[137.46735,36.18144],[137.46586,36.18187],[137.46369,36.1807],[137.46298,36.17916],[137.4594,36.17621],[137.45422,36.17483],[137.45134,36.17475],[137.44781,36.17162],[137.44488,36.16993],[137.44127,36.16933],[137.43862,36.16973],[137.43699,36.17094],[137.43228,36.17108],[137.42752,36.17308],[137.4216,36.17399],[137.41708,36.17715],[137.41243,36.1776],[137.40774,36.17715],[137.40301,36.17747],[137.40062,36.17694],[137.39626,36.17497],[137.39084,36.17608],[137.38472,36.17476],[137.38018,36.17548],[137.37749,36.1748],[137.37312,36.17522],[137.36643,36.17489],[137.36124,36.17335],[137.35345,36.17218],[137.34742,36.17068],[137.3429,36.17055],[137.33733,36.16944],[137.32716,36.16886],[137.31555,36.17057],[137.30957,36.16963],[137.30663,36.16972],[137.30568,36.16731],[137.3073,36.16484],[137.30742,36.16195],[137.30697,36.16131],[137.29998,36.1575],[137.29613,36.15686],[137.2937,36.15431],[137.29157,36.15492],[137.28588,36.15296],[137.28269,36.15064],[137.27869,36.14935],[137.27525,36.14952],[137.27286,36.14794],[137.26744,36.14586],[137.26476,36.14378],[137.26362,36.14463],[137.25885,36.14336],[137.2596,36.14006],[137.259,36.141]]},
+    {"stopId":"8d50f165-048e-5b81-a340-3506e20c34bb","source":"OSRM","coordinates":[[137.259,36.141],[137.25898,36.14119],[137.25756,36.14086],[137.25463,36.14067],[137.25491,36.13853],[137.2446,36.13794],[137.24361,36.13936],[137.24319,36.14021],[137.24289,36.14114],[137.24275,36.14224],[137.24275,36.14312],[137.24304,36.14453],[137.2449,36.14946],[137.2451,36.15044],[137.24497,36.15183],[137.24365,36.15699],[137.24395,36.15952],[137.24371,36.16053],[137.24303,36.16134],[137.2422,36.16181],[137.24132,36.16204],[137.2388,36.1624],[137.23744,36.16279],[137.23514,36.1638],[137.23318,36.16486],[137.22767,36.16851],[137.22603,36.17016],[137.22534,36.17135],[137.2248,36.17314],[137.22467,36.17452],[137.22482,36.17572],[137.22543,36.1774],[137.22636,36.17895],[137.23538,36.19209],[137.236,36.19334],[137.2363,36.19472],[137.23619,36.19627],[137.23573,36.19754],[137.23492,36.19873],[137.23365,36.19988],[137.2311,36.20132],[137.22814,36.2035],[137.22689,36.20417],[137.22359,36.20547],[137.2194,36.20681],[137.21487,36.20866],[137.21398,36.20884],[137.21219,36.20893],[137.21164,36.20912],[137.21126,36.20934],[137.20387,36.21592],[137.20281,36.21646],[137.19603,36.21886],[137.19471,36.21956],[137.19061,36.22283],[137.18854,36.22545],[137.1873,36.22666],[137.1838,36.22934],[137.18141,36.23018],[137.18092,36.2305],[137.17954,36.23297],[137.17715,36.23629],[137.17449,36.23916],[137.17281,36.24233],[137.17069,36.24497],[137.1698,36.24564],[137.16898,36.24603],[137.16471,36.2472],[137.16381,36.24777],[137.16339,36.24849],[137.16241,36.2524],[137.16191,36.25309],[137.15636,36.25594],[137.14925,36.25939],[137.14122,36.26237],[137.13955,36.26356],[137.13905,36.26436],[137.13875,36.26583],[137.1385,36.26597],[137.13851,36.26803],[137.13771,36.269],[137.13747,36.26956],[137.13757,36.27031],[137.13816,36.27174],[137.13804,36.27477],[137.13787,36.27532],[137.13755,36.27591],[137.13564,36.27796],[137.13101,36.28218],[137.12979,36.28427],[137.12936,36.28572],[137.1285,36.28697],[137.12845,36.28875],[137.12866,36.28992],[137.12866,36.291],[137.12964,36.29256],[137.13004,36.29367],[137.13006,36.29485],[137.12966,36.29566],[137.12923,36.29615],[137.12842,36.29675],[137.12736,36.2973],[137.12364,36.29814],[137.12298,36.29799],[137.12282,36.29785],[137.12263,36.29765],[137.12259,36.29709],[137.12237,36.29695],[137.11917,36.2957],[137.11832,36.29554],[137.11754,36.2952],[137.11706,36.29526],[137.11654,36.29561],[137.1156,36.29659],[137.11554,36.29676],[137.11595,36.29793],[137.11588,36.29857],[137.11562,36.29993],[137.11476,36.30144],[137.11354,36.30242],[137.11281,36.30187],[137.10966,36.30466],[137.10743,36.30512],[137.10693,36.30507],[137.10576,36.30453],[137.10498,36.30445],[137.09703,36.3048],[137.09526,36.30543],[137.09245,36.30602],[137.09155,36.30676],[137.08978,36.30737],[137.08907,36.30739],[137.08775,36.30711],[137.08556,36.30589],[137.0852,36.30559],[137.08475,36.30485],[137.08377,36.30431],[137.0822,36.30411],[137.07896,36.30262],[137.07805,36.30196],[137.07727,36.30185],[137.07654,36.30156],[137.07607,36.30103],[137.07573,36.29982],[137.07406,36.29854],[137.07363,36.29763],[137.07326,36.29627],[137.0728,36.29584],[137.07096,36.29542],[137.06939,36.29562],[137.06748,36.29559],[137.06308,36.2937],[137.06137,36.29418],[137.06065,36.29413],[137.06022,36.29398],[137.0586,36.29278],[137.05688,36.2911],[137.05635,36.29047],[137.0563,36.28977],[137.05429,36.28949],[137.05294,36.28903],[137.05205,36.28887],[137.05082,36.28833],[137.04887,36.2877],[137.04809,36.28683],[137.04789,36.28596],[137.04567,36.28351],[137.04513,36.28313],[137.04381,36.28251],[137.0434,36.28173],[137.04245,36.28089],[137.04208,36.28021],[137.03925,36.27871],[137.0371,36.27618],[137.0358,36.27554],[137.03521,36.27492],[137.03443,36.27439],[137.03242,36.27375],[137.03087,36.27351],[137.02876,36.27355],[137.02807,36.27372],[137.02731,36.27409],[137.02637,36.274],[137.02552,36.27348],[137.02429,36.27309],[137.02421,36.2726],[137.02489,36.27131],[137.02477,36.27097],[137.02418,36.2707],[137.0234,36.27088],[137.02336,36.27107],[137.02381,36.27134],[137.02406,36.27169],[137.02401,36.27181],[137.02385,36.2718],[137.02369,36.27137],[137.02246,36.27074],[137.02222,36.27018],[137.0219,36.27027],[137.02178,36.27092],[137.022,36.2713],[137.0219,36.2714],[137.02166,36.27118],[137.02147,36.27047],[137.02131,36.27035],[137.01915,36.27054],[137.01703,36.27013],[137.01603,36.27029],[137.01501,36.26974],[137.01359,36.26965],[137.01285,36.26941],[137.01282,36.26952],[137.01304,36.26966],[137.01402,36.26998],[137.01221,36.26998],[137.01185,36.27043],[137.01143,36.2704],[137.01056,36.27062],[137.01012,36.27062],[137.00956,36.27055],[137.00942,36.27006],[137.00873,36.26968],[137.00863,36.26982],[137.0091,36.27017],[137.00912,36.27039],[137.00808,36.26998],[137.00802,36.27007],[137.00841,36.27036],[137.00736,36.27009],[137.00633,36.27096],[137.00502,36.27144],[137.00488,36.27125],[137.00559,36.27042],[137.00532,36.26981],[137.00516,36.26983],[137.00522,36.27013],[137.00502,36.27051],[137.00501,36.2701],[137.00481,36.26983],[137.00407,36.26954],[137.00341,36.26969],[137.00175,36.26857],[137.001,36.26842],[137.00086,36.26795],[136.99981,36.26718],[136.9995,36.26711],[136.99855,36.2672],[136.99883,36.26658],[136.99756,36.26575],[136.99569,36.26564],[136.99489,36.26534],[136.99374,36.26581],[136.99326,36.26624],[136.99175,36.26656],[136.99154,36.26646],[136.99151,36.2663],[136.99211,36.2656],[136.99206,36.26532],[136.99132,36.26503],[136.99101,36.26479],[136.98802,36.26422],[136.98739,36.26389],[136.98693,36.26345],[136.98623,36.26311],[136.98437,36.26299],[136.98366,36.26283],[136.98362,36.26295],[136.98413,36.26316],[136.98371,36.26313],[136.98294,36.26294],[136.98256,36.26243],[136.98193,36.2621],[136.98146,36.26235],[136.98118,36.26237],[136.98021,36.26218],[136.9794,36.26219],[136.97785,36.26187],[136.9769,36.26147],[136.97612,36.26133],[136.97514,36.2614],[136.97557,36.26171],[136.97616,36.26166],[136.97637,36.26175],[136.97589,36.26178],[136.97542,36.26222],[136.97525,36.26186],[136.97404,36.26192],[136.97351,36.26172],[136.97279,36.2617],[136.97253,36.26205],[136.97305,36.26183],[136.97409,36.26227],[136.97305,36.26215],[136.9729,36.26236],[136.97291,36.26282],[136.97277,36.26293],[136.97219,36.26258],[136.97136,36.26284],[136.97124,36.26278],[136.97143,36.26223],[136.97135,36.26179],[136.9706,36.26177],[136.97033,36.26184],[136.97014,36.26207],[136.96906,36.26205],[136.97,36.26122],[136.96954,36.26098],[136.96692,36.26021],[136.96571,36.26073],[136.96598,36.26041],[136.96604,36.26008],[136.96436,36.25935],[136.96434,36.25918],[136.96401,36.25903],[136.96343,36.25833],[136.96345,36.25787],[136.96322,36.25774],[136.96258,36.25788],[136.96228,36.25839],[136.96162,36.25867],[136.96096,36.25878],[136.96009,36.2586],[136.95913,36.25864],[136.95753,36.25912],[136.95695,36.25948],[136.95639,36.26008],[136.95614,36.26056],[136.95588,36.26188],[136.95574,36.26324],[136.95594,36.26621],[136.95534,36.26725],[136.95526,36.26815],[136.9548,36.26878],[136.95476,36.26934],[136.95447,36.26995],[136.95388,36.27063],[136.95348,36.27075],[136.95273,36.27139],[136.95217,36.2716],[136.95148,36.2717],[136.95063,36.27153],[136.94811,36.27217],[136.94744,36.27148],[136.94638,36.27105],[136.946,36.27056],[136.94541,36.27033],[136.94485,36.27036],[136.94414,36.26983],[136.94427,36.26928],[136.94381,36.26906],[136.94371,36.26855],[136.94307,36.26796],[136.9431,36.26747],[136.94265,36.26728],[136.94241,36.26669],[136.94201,36.26647],[136.94227,36.26563],[136.94184,36.26544],[136.94161,36.26516],[136.94168,36.26479],[136.94198,36.2645],[136.94351,36.26363],[136.94434,36.26349],[136.94465,36.26299],[136.94427,36.26254],[136.94454,36.26171],[136.94506,36.26116],[136.9462,36.26037],[136.94617,36.2602],[136.94441,36.26131],[136.94402,36.26198],[136.94346,36.26247],[136.94347,36.26282],[136.9426,36.26301],[136.94146,36.26347],[136.9397,36.2644],[136.93954,36.26437],[136.93959,36.26425],[136.94152,36.26326],[136.942,36.26275],[136.94247,36.26244],[136.94314,36.26156],[136.94308,36.26137],[136.94269,36.26134],[136.94075,36.26185],[136.93981,36.26182],[136.9381,36.26201],[136.93702,36.26243],[136.93635,36.2622],[136.93645,36.26238],[136.93699,36.26261],[136.9381,36.2624],[136.93955,36.26246],[136.93975,36.26258],[136.93962,36.26282],[136.93827,36.2633],[136.93753,36.2638],[136.93744,36.26444],[136.93783,36.26574],[136.93762,36.26582],[136.93682,36.26527],[136.93628,36.26465],[136.93571,36.26464],[136.93508,36.26444],[136.93405,36.26364],[136.93348,36.26361],[136.93289,36.26331],[136.93219,36.26324],[136.93302,36.26314],[136.93296,36.26298],[136.93237,36.26302],[136.93291,36.26279],[136.93392,36.26294],[136.93399,36.26278],[136.93376,36.26257],[136.93259,36.26232],[136.93075,36.26236],[136.93015,36.26223],[136.92952,36.26186],[136.92895,36.26115],[136.92749,36.26063],[136.92675,36.26022],[136.92491,36.26037],[136.92376,36.26009],[136.92332,36.25969],[136.92311,36.25918],[136.92243,36.25881],[136.9223,36.25883],[136.92234,36.259],[136.92282,36.25914],[136.92291,36.25929],[136.9227,36.25961],[136.92177,36.25957],[136.92088,36.25981],[136.91961,36.25994],[136.91954,36.25966],[136.92012,36.25771],[136.92005,36.25727],[136.9203,36.25662],[136.92022,36.25651],[136.91986,36.25693],[136.91968,36.25779],[136.9187,36.25927],[136.91798,36.26002],[136.91751,36.26033],[136.91712,36.26042],[136.91654,36.25999],[136.91616,36.26001],[136.91542,36.26084],[136.91383,36.26173],[136.91242,36.26307],[136.91153,36.26344],[136.90999,36.26448],[136.9084,36.26475],[136.90674,36.26446],[136.90598,36.26379],[136.90617,36.26261],[136.90697,36.26007],[136.90625,36.25804],[136.9062,36.25783],[136.9063,36.2578]]},
+    {"stopId":"c19f2674-ff1e-52a7-a914-83d44a9ce164","source":"OSRM","coordinates":[[136.9063,36.2578],[136.90697,36.26007],[136.90598,36.26293],[136.9042,36.26528],[136.90181,36.26572],[136.90062,36.26739],[136.90131,36.27228],[136.90098,36.27827],[136.90179,36.28099],[136.90141,36.28293],[136.89031,36.2918],[136.88918,36.29448],[136.88936,36.29606],[136.89187,36.30128],[136.89118,36.30635],[136.89151,36.30839],[136.89363,36.31117],[136.89928,36.31533],[136.8993,36.31735],[136.90028,36.31889],[136.89572,36.3222],[136.88954,36.3244],[136.89013,36.33217],[136.88873,36.33515],[136.88752,36.33618],[136.8853,36.3362],[136.88378,36.33699],[136.87884,36.34228],[136.8759,36.34654],[136.87233,36.34896],[136.87158,36.35141],[136.87206,36.35387],[136.87432,36.35605],[136.87524,36.35872],[136.8735,36.363],[136.87277,36.36773],[136.86977,36.36946],[136.86849,36.37206],[136.86857,36.37561],[136.86999,36.37651],[136.8712,36.37842],[136.87147,36.38274],[136.87265,36.38431],[136.87447,36.38426],[136.87548,36.38559],[136.87796,36.38935],[136.87791,36.39142],[136.87915,36.39391],[136.87828,36.39362],[136.87794,36.39212],[136.87856,36.39232],[136.87894,36.39418],[136.8792,36.39859],[136.87597,36.41298],[136.87375,36.45105],[136.87459,36.45559],[136.87827,36.46388],[136.88091,36.48292],[136.87956,36.48919],[136.87481,36.49811],[136.8743,36.50354],[136.87566,36.50784],[136.88456,36.52268],[136.88832,36.53388],[136.88934,36.5337],[136.88972,36.53308],[136.88906,36.53126],[136.88816,36.53083],[136.88207,36.54043],[136.87503,36.54521],[136.87431,36.55088],[136.87157,36.55277],[136.87099,36.55511],[136.87146,36.55765],[136.87277,36.55976],[136.87107,36.56069],[136.85277,36.56566],[136.84868,36.56475],[136.84174,36.56607],[136.83897,36.5671],[136.8375,36.56849],[136.83405,36.56911],[136.83051,36.56819],[136.82314,36.57003],[136.81971,36.57041],[136.8176,36.56972],[136.81527,36.56763],[136.81019,36.56702],[136.80762,36.56829],[136.80488,36.56846],[136.80143,36.56977],[136.79072,36.56938],[136.78762,36.5678],[136.78552,36.56535],[136.77979,36.56308],[136.77659,36.56259],[136.77514,36.56145],[136.77522,36.55988],[136.77387,36.55797],[136.76946,36.55564],[136.76715,36.55543],[136.76309,36.55699],[136.75982,36.55445],[136.75339,36.55066],[136.73974,36.5489],[136.73266,36.54972],[136.73062,36.54888],[136.72784,36.54674],[136.72435,36.54661],[136.72142,36.54557],[136.71766,36.54738],[136.71599,36.54904],[136.71611,36.55032],[136.71545,36.55086],[136.71449,36.55068],[136.71288,36.54874],[136.70911,36.5479],[136.70769,36.54839],[136.70552,36.55054],[136.69986,36.55387],[136.69287,36.55405],[136.68801,36.55244],[136.68269,36.55939],[136.67931,36.56229],[136.67761,36.56087],[136.67546,36.55455],[136.67355,36.5527],[136.66459,36.56074],[136.66532,36.56142],[136.6625,36.5625]]},
+    {"stopId":"d170da3a-d8d5-51b1-9aba-814eb3ea5b9d","source":"OSRM","coordinates":[[135.8398,34.689],[135.83467,34.68929],[135.83488,34.66993],[135.83303,34.66895],[135.83284,34.66422],[135.83318,34.62707],[135.83287,34.62265],[135.83173,34.61936],[135.83228,34.61397],[135.83565,34.60554],[135.83715,34.58508],[135.84053,34.57516],[135.84357,34.57174],[135.84605,34.55929],[135.84663,34.55078],[135.84369,34.54537],[135.83771,34.54013],[135.83807,34.50879],[135.81967,34.50715],[135.81743,34.50747],[135.81394,34.50886],[135.80135,34.50879],[135.80105,34.50069],[135.79596,34.50068],[135.79609,34.4798],[135.79686,34.47802],[135.79676,34.47501],[135.79908,34.46732],[135.7993,34.4646],[135.79632,34.45791],[135.79511,34.4473],[135.79917,34.44132],[135.7991,34.43806],[135.80023,34.43574],[135.80009,34.43195],[135.79856,34.42821],[135.79905,34.42593],[135.7964,34.41808],[135.79599,34.41446],[135.79661,34.41204],[135.79831,34.40919],[135.79671,34.40671],[135.79644,34.40499],[135.79412,34.40247],[135.7935,34.39967],[135.79371,34.3935],[135.79626,34.3871],[135.79382,34.38522],[135.79408,34.38366],[135.79355,34.38287],[135.78824,34.38086],[135.7854,34.38164],[135.784,34.38392],[135.78135,34.3842],[135.77853,34.3836],[135.77163,34.38079],[135.75939,34.37749],[135.75583,34.37592],[135.74887,34.37624],[135.74202,34.37283],[135.73927,34.37312],[135.73691,34.37237],[135.73263,34.37256],[135.72845,34.3715],[135.72299,34.37247],[135.72008,34.37231],[135.7183,34.3702],[135.71687,34.36991],[135.71623,34.36325],[135.71482,34.3617],[135.70928,34.35741],[135.70478,34.3557],[135.70067,34.35344],[135.6953,34.35166],[135.69658,34.34392],[135.69895,34.33989],[135.69808,34.3387],[135.69815,34.33655],[135.69696,34.33366],[135.69229,34.3352],[135.68535,34.33507],[135.68219,34.33592],[135.67996,34.33423],[135.67593,34.32816],[135.67039,34.32846],[135.665,34.32572],[135.6569,34.32527],[135.64951,34.32259],[135.64165,34.3207],[135.63043,34.31603],[135.62519,34.31666],[135.61863,34.31509],[135.61244,34.31174],[135.60897,34.30872],[135.60291,34.30766],[135.59278,34.30454],[135.58818,34.30193],[135.58662,34.29975],[135.58474,34.29923],[135.58323,34.29802],[135.57998,34.29681],[135.578,34.29742],[135.5699,34.2894],[135.56439,34.28872],[135.5637,34.28725],[135.56078,34.28521],[135.56126,34.28304],[135.5639,34.27834],[135.5654,34.27704],[135.56804,34.27672],[135.56831,34.27548],[135.56941,34.27512],[135.56949,34.27425],[135.5686,34.27319],[135.56693,34.27243],[135.5663,34.27088],[135.56411,34.27067],[135.5637,34.27227],[135.56097,34.27236],[135.56006,34.27324],[135.55933,34.27201],[135.5562,34.27064],[135.55225,34.26654],[135.55059,34.26615],[135.551,34.26315],[135.54742,34.26228],[135.54765,34.2609],[135.54668,34.26018],[135.54691,34.25875],[135.54478,34.2581],[135.54404,34.25671],[135.54293,34.25615],[135.54331,34.25521],[135.5448,34.25481],[135.54541,34.25412],[135.54399,34.25254],[135.54439,34.25108],[135.54527,34.25096],[135.54486,34.24911],[135.5453,34.24782],[135.54647,34.24733],[135.54562,34.24532],[135.54678,34.24534],[135.54791,34.24453],[135.54699,34.24212],[135.54824,34.24081],[135.54711,34.23998],[135.54733,34.23916],[135.54648,34.23854],[135.54624,34.23754],[135.54792,34.23821],[135.5471,34.23645],[135.54782,34.23631],[135.54813,34.23532],[135.54666,34.23457],[135.54674,34.23388],[135.5449,34.23363],[135.54518,34.23263],[135.54319,34.23254],[135.54208,34.23118],[135.54422,34.23055],[135.54303,34.22942],[135.5431,34.228],[135.54012,34.22713],[135.54091,34.22568],[135.53969,34.2255],[135.53901,34.22396],[135.53818,34.22414],[135.53723,34.22334],[135.5374,34.22226],[135.53654,34.22183],[135.5373,34.21964],[135.53665,34.21875],[135.53788,34.21811],[135.53789,34.21677],[135.53666,34.21707],[135.53614,34.21596],[135.5376,34.21381],[135.54055,34.21406],[135.54156,34.21353],[135.54119,34.2129],[135.54386,34.21262],[135.5431,34.21132],[135.54212,34.21086],[135.54313,34.21067],[135.54304,34.20957],[135.54371,34.20951],[135.54398,34.2102],[135.54471,34.20993],[135.54508,34.21055],[135.54664,34.21017],[135.54643,34.21102],[135.54737,34.21161],[135.54822,34.2113],[135.54839,34.21243],[135.55005,34.21253],[135.54935,34.2148],[135.55034,34.21717],[135.55111,34.21708],[135.55117,34.21782],[135.55187,34.21767],[135.55396,34.21904],[135.55554,34.21895],[135.55603,34.22008],[135.55831,34.22131],[135.56031,34.22154],[135.56051,34.22074],[135.56243,34.22018],[135.56288,34.2193],[135.56692,34.21897],[135.56834,34.21679],[135.57102,34.21714],[135.57138,34.21438],[135.57252,34.21285],[135.57392,34.21322],[135.58065,34.21216],[135.58,34.213]]},
+    {"stopId":"df9aeafc-abd5-5f1d-9a47-8309bacd1a31","source":"OSRM","coordinates":[[135.58,34.213],[135.58071,34.2121],[135.58177,34.21204],[135.58311,34.21216],[135.58343,34.21314],[135.5854,34.21328],[135.58876,34.21272],[135.59502,34.21295],[135.59742,34.21364],[135.59874,34.21593],[135.60001,34.21671],[135.60193,34.21695],[135.60629,34.21581],[135.61021,34.21732],[135.61235,34.21882],[135.61201,34.21771],[135.61375,34.21789],[135.61484,34.21746],[135.61605,34.21449],[135.61809,34.21209],[135.6221,34.21082],[135.62438,34.20708],[135.62721,34.20652],[135.62948,34.2073],[135.63006,34.20572],[135.63272,34.20583],[135.63316,34.20667],[135.63419,34.20573],[135.63804,34.20714],[135.64061,34.20922],[135.6414,34.21293],[135.64269,34.2133],[135.64242,34.21414],[135.64414,34.21433],[135.64399,34.21519],[135.64567,34.21536],[135.64642,34.21399],[135.64714,34.21427],[135.64775,34.21388],[135.64905,34.21439],[135.64917,34.21556],[135.65016,34.21466],[135.65037,34.2124],[135.65171,34.21183],[135.6535,34.20907],[135.65438,34.20867],[135.65676,34.20913],[135.66267,34.20824],[135.66585,34.20966],[135.66814,34.20967],[135.6707,34.20777],[135.67559,34.20723],[135.67721,34.20632],[135.6818,34.20709],[135.6826,34.20654],[135.68255,34.20546],[135.68336,34.20503],[135.68458,34.2052],[135.68516,34.20417],[135.68801,34.20469],[135.68952,34.20399],[135.68981,34.20537],[135.69087,34.20577],[135.69243,34.20307],[135.69485,34.20204],[135.69944,34.20233],[135.70372,34.20137],[135.70509,34.19872],[135.70476,34.19748],[135.70661,34.19689],[135.7084,34.19762],[135.70869,34.19666],[135.71087,34.19518],[135.71114,34.19401],[135.71236,34.19397],[135.71384,34.19284],[135.71581,34.19405],[135.71711,34.1937],[135.71852,34.19517],[135.71959,34.19418],[135.72166,34.19381],[135.72316,34.19429],[135.72433,34.1954],[135.72643,34.19529],[135.73125,34.19766],[135.73288,34.19772],[135.73415,34.19698],[135.73725,34.19069],[135.74017,34.18857],[135.74458,34.1838],[135.74796,34.17543],[135.75431,34.17206],[135.75614,34.16978],[135.75581,34.16629],[135.75216,34.16242],[135.75173,34.15814],[135.74793,34.1563],[135.74586,34.15354],[135.74621,34.14668],[135.74798,34.14401],[135.75152,34.14289],[135.75429,34.14033],[135.75688,34.13999],[135.75832,34.13892],[135.75944,34.13874],[135.76128,34.13625],[135.76366,34.1359],[135.76513,34.13505],[135.76537,34.13222],[135.7666,34.13172],[135.76853,34.1297],[135.76743,34.12733],[135.76911,34.11969],[135.77253,34.11349],[135.77257,34.11158],[135.77441,34.11019],[135.7748,34.10857],[135.77392,34.10628],[135.77225,34.10499],[135.76785,34.10437],[135.76659,34.10121],[135.76278,34.09682],[135.7606,34.09525],[135.75732,34.09496],[135.75542,34.09235],[135.75528,34.08919],[135.75859,34.08498],[135.75861,34.08311],[135.75581,34.08114],[135.753,34.0817],[135.75134,34.08146],[135.7488,34.07898],[135.74624,34.07083],[135.74482,34.06927],[135.74605,34.06704],[135.74624,34.06354],[135.74476,34.06059],[135.74814,34.05967],[135.75214,34.06334],[135.75404,34.06338],[135.76095,34.05964],[135.76231,34.05996],[135.76292,34.05928],[135.76476,34.059],[135.76515,34.05609],[135.77024,34.05266],[135.77261,34.05251],[135.77318,34.05298],[135.77493,34.05249],[135.77609,34.05306],[135.77792,34.05273],[135.77978,34.05065],[135.77933,34.04942],[135.7797,34.04817],[135.77692,34.0456],[135.77731,34.04478],[135.77975,34.04335],[135.78158,34.04354],[135.78518,34.04518],[135.78599,34.04637],[135.78494,34.04718],[135.78476,34.04866],[135.78715,34.05008],[135.7859,34.05181],[135.78823,34.04999],[135.79072,34.04894],[135.79209,34.04954],[135.79375,34.04926],[135.79033,34.04041],[135.78716,34.03623],[135.78074,34.03141],[135.78028,34.02946],[135.7816,34.02789],[135.78401,34.02645],[135.78901,34.019],[135.7962,34.01228],[135.79483,34.00783],[135.79346,34.00682],[135.79274,34.00498],[135.79275,34.00082],[135.79493,33.99762],[135.79528,33.99556],[135.79228,33.99094],[135.79228,33.98983],[135.79322,33.98852],[135.79644,33.98847],[135.79869,33.98766],[135.80041,33.98416],[135.8048,33.98021],[135.80583,33.97724],[135.80542,33.97496],[135.80292,33.96964],[135.80318,33.96444],[135.80258,33.95857],[135.80024,33.95085],[135.79603,33.94922],[135.78986,33.94833],[135.78633,33.94729],[135.78281,33.94529],[135.77942,33.94455],[135.77191,33.94048],[135.77058,33.94111],[135.76913,33.9409],[135.7667,33.94152],[135.76633,33.94074],[135.76442,33.94035],[135.76297,33.93886],[135.76113,33.93832],[135.76201,33.93425],[135.76165,33.93252],[135.76327,33.93111],[135.76486,33.93087],[135.7668,33.932],[135.77185,33.93296],[135.77421,33.93151],[135.77513,33.92801],[135.77177,33.92608],[135.77186,33.9241],[135.76924,33.92187],[135.76931,33.92122],[135.77447,33.92112],[135.77633,33.91573],[135.77702,33.91517],[135.77928,33.9154],[135.78095,33.91373],[135.78083,33.91201],[135.77998,33.91098],[135.78014,33.909],[135.78077,33.90841],[135.77949,33.9057],[135.77685,33.90487],[135.77524,33.90506],[135.77267,33.90337],[135.77029,33.90281],[135.76925,33.90153],[135.76814,33.90163],[135.76812,33.90082],[135.76328,33.89543],[135.76054,33.89122],[135.75976,33.88829],[135.7596,33.87903],[135.76069,33.87689],[135.76616,33.87179],[135.76764,33.86948],[135.76784,33.86743],[135.76611,33.85636],[135.76805,33.85472],[135.77051,33.85499],[135.7709,33.85465],[135.7707,33.8497],[135.77305,33.84469],[135.77248,33.84307],[135.7735,33.8404]]},
+    {"stopId":"c260f3dc-bcfb-5385-8c6c-803d7d7e5046","source":"OSRM","coordinates":[[135.7735,33.8404],[135.77317,33.84061],[135.77333,33.84122],[135.77412,33.84108],[135.77496,33.84028],[135.77509,33.84007],[135.77487,33.83866],[135.77222,33.83364],[135.77039,33.83138],[135.77033,33.83091],[135.77064,33.82911],[135.77109,33.82806],[135.7719,33.82742],[135.77446,33.82631],[135.77483,33.82622],[135.77681,33.82621],[135.77745,33.82608],[135.78091,33.82431],[135.78346,33.82366],[135.78558,33.82294],[135.7888,33.82152],[135.79054,33.82127],[135.79128,33.82127],[135.79488,33.8222],[135.79526,33.82245],[135.79612,33.82354],[135.79644,33.8237],[135.79734,33.82385],[135.79827,33.82438],[135.79907,33.8249],[135.80039,33.82627],[135.80087,33.82659],[135.80182,33.82666],[135.80391,33.82602],[135.80695,33.82551],[135.80797,33.82564],[135.80874,33.82588],[135.81011,33.82662],[135.81252,33.82766],[135.81339,33.82841],[135.81406,33.82937],[135.819,33.83992],[135.81964,33.84097],[135.82069,33.84189],[135.82209,33.84255],[135.82355,33.84275],[135.82636,33.84247],[135.82713,33.84268],[135.82832,33.84334],[135.82871,33.84377],[135.8288,33.84461],[135.82864,33.84528],[135.82783,33.84679],[135.82779,33.84713],[135.82805,33.84771],[135.82849,33.84833],[135.82905,33.84864],[135.83013,33.84878],[135.83099,33.84844],[135.8316,33.848],[135.83218,33.84735],[135.83521,33.8423],[135.83649,33.8414],[135.83737,33.84048],[135.83936,33.83896],[135.84113,33.83812],[135.84317,33.83678],[135.84499,33.83589],[135.84672,33.83483],[135.8494,33.83415],[135.85091,33.83398],[135.85189,33.83372],[135.85472,33.83254],[135.8554,33.83186],[135.85592,33.83084],[135.85594,33.83014],[135.85625,33.82881],[135.8554,33.8214],[135.85505,33.82058],[135.85614,33.81781],[135.85671,33.81488],[135.85693,33.81451],[135.85873,33.81382],[135.86,33.81251],[135.86225,33.81104],[135.86304,33.81024],[135.86585,33.80961],[135.87106,33.80747],[135.87385,33.8056],[135.87907,33.80247],[135.87997,33.80172],[135.88135,33.80013],[135.88198,33.79973],[135.88282,33.79952],[135.8837,33.79956],[135.88569,33.80046],[135.8864,33.80059],[135.8873,33.80052],[135.88821,33.80017],[135.89098,33.79785],[135.89255,33.79611],[135.89392,33.79542],[135.89499,33.79418],[135.89597,33.79344],[135.8962,33.79299],[135.8965,33.79152],[135.89622,33.78984],[135.89577,33.78868],[135.89552,33.78732],[135.89577,33.78594],[135.89668,33.78458],[135.89755,33.78403],[135.89896,33.78256],[135.89974,33.78122],[135.90095,33.77967],[135.90122,33.7788],[135.90251,33.77639],[135.90261,33.77443],[135.9035,33.77264],[135.90353,33.77164],[135.90429,33.77002],[135.90451,33.76909],[135.90522,33.76781],[135.90565,33.7667],[135.90608,33.7664],[135.90802,33.76572],[135.91145,33.76544],[135.91361,33.7659],[135.91579,33.76531],[135.91651,33.765],[135.91731,33.76435],[135.918,33.76255],[135.91867,33.76188],[135.91878,33.76137],[135.91849,33.76071],[135.91849,33.7603],[135.91945,33.75952],[135.91977,33.75837],[135.92061,33.75716],[135.92246,33.75577],[135.92385,33.75554],[135.92631,33.75403],[135.92757,33.75272],[135.93722,33.74902],[135.9376,33.74876],[135.93801,33.74826],[135.93807,33.74789],[135.93793,33.7469],[135.93815,33.74432],[135.93783,33.7433],[135.93799,33.74296],[135.93864,33.7423],[135.93866,33.74099],[135.93895,33.73913],[135.93932,33.73853],[135.93976,33.73693],[135.94046,33.7353],[135.94138,33.73468],[135.94268,33.73294],[135.94332,33.73265],[135.94409,33.73181],[135.94472,33.73166],[135.94527,33.73167],[135.94593,33.73119],[135.94778,33.73038],[135.94923,33.72915],[135.9517,33.72741],[135.95271,33.72694],[135.95407,33.7266],[135.95565,33.7259],[135.95838,33.72499],[135.96018,33.72472],[135.96328,33.72365],[135.96505,33.72354],[135.96612,33.72306],[135.96732,33.72286],[135.96808,33.72234],[135.96999,33.72165],[135.97099,33.7214],[135.9736,33.72101],[135.97738,33.71956],[135.98419,33.71892],[135.98695,33.71917],[135.98745,33.7169],[135.98831,33.71552],[135.98866,33.71456],[135.98884,33.71311],[135.98873,33.71252],[135.98768,33.71024],[135.98781,33.70844],[135.9874,33.70692],[135.98735,33.70592],[135.98762,33.70529],[135.98871,33.70415],[135.9893,33.70328],[135.98973,33.70233],[135.98995,33.70103],[135.98959,33.69975],[135.98668,33.69405],[135.98547,33.69276],[135.98491,33.69246],[135.9843,33.69235],[135.98328,33.69259],[135.98051,33.69403],[135.97992,33.69416],[135.9793,33.6941],[135.97431,33.69184],[135.9725,33.69124],[135.96184,33.68939],[135.95902,33.68866],[135.95763,33.68807],[135.95649,33.68744],[135.95436,33.68579],[135.95324,33.68453],[135.9524,33.68331],[135.9504,33.6797],[135.94913,33.67672],[135.94757,33.67169],[135.94669,33.66933],[135.94535,33.66653],[135.94444,33.66497],[135.94219,33.66172],[135.93671,33.65544],[135.93371,33.65176],[135.93104,33.64783],[135.92932,33.64458],[135.92932,33.64421],[135.92958,33.64399],[135.93124,33.64406],[135.93171,33.64399],[135.93218,33.64379],[135.9333,33.64288],[135.93349,33.64332],[135.93348,33.64374],[135.93284,33.64455],[135.93117,33.64532],[135.92935,33.64668],[135.92774,33.64731],[135.92731,33.64777],[135.92714,33.64863],[135.92756,33.65251],[135.92751,33.65351],[135.92728,33.65377],[135.92673,33.65388],[135.92317,33.65261],[135.92019,33.65276],[135.91901,33.65257],[135.91762,33.65295],[135.91554,33.65409],[135.91502,33.65474],[135.9147,33.65667],[135.91445,33.6573],[135.91061,33.66228],[135.90953,33.66274],[135.90923,33.66299],[135.90843,33.6641],[135.90827,33.66501],[135.9079,33.66567],[135.90729,33.66608],[135.90503,33.66687],[135.90266,33.66877],[135.902,33.6694],[135.90095,33.67141],[135.90047,33.67191],[135.90013,33.67199],[135.89894,33.67187],[135.89763,33.67221],[135.89613,33.672],[135.89521,33.67222],[135.89413,33.67231],[135.89406,33.67218],[135.89419,33.67208],[135.89499,33.67209],[135.89627,33.67153],[135.89708,33.67156],[135.89754,33.67144],[135.89737,33.6713],[135.89644,33.67133],[135.89576,33.67111],[135.89494,33.67156],[135.89263,33.67218],[135.89272,33.67197],[135.89429,33.67133],[135.89481,33.67086],[135.89471,33.6706],[135.8939,33.67122],[135.89354,33.67136],[135.89281,33.67138],[135.89162,33.67213],[135.89076,33.67219],[135.88979,33.67267],[135.8875,33.675]]},
+    {"stopId":"b5f80589-f3e8-5315-83a7-065d13825ba0","source":"OSRM","coordinates":[[135.8875,33.675],[135.88979,33.67267],[135.89076,33.67219],[135.89162,33.67213],[135.89281,33.67138],[135.89354,33.67136],[135.8939,33.67122],[135.89471,33.6706],[135.89481,33.67086],[135.89429,33.67133],[135.89272,33.67197],[135.89263,33.67218],[135.89494,33.67156],[135.89576,33.67111],[135.89644,33.67133],[135.89737,33.6713],[135.89754,33.67144],[135.89708,33.67156],[135.89627,33.67153],[135.89499,33.67209],[135.89419,33.67208],[135.89406,33.67218],[135.89413,33.67231],[135.89521,33.67222],[135.89613,33.672],[135.89763,33.67221],[135.89894,33.67187],[135.90013,33.67199],[135.90047,33.67191],[135.90095,33.67141],[135.902,33.6694],[135.90266,33.66877],[135.90503,33.66687],[135.90729,33.66608],[135.9079,33.66567],[135.90827,33.66501],[135.90843,33.6641],[135.90923,33.66299],[135.90953,33.66274],[135.91061,33.66228],[135.91445,33.6573],[135.9147,33.65667],[135.91502,33.65474],[135.91537,33.65423],[135.91762,33.65295],[135.91901,33.65257],[135.92019,33.65276],[135.92317,33.65261],[135.92673,33.65388],[135.92714,33.65386],[135.92751,33.65351],[135.92756,33.65251],[135.92714,33.64863],[135.9272,33.64805],[135.92744,33.64755],[135.928,33.64719],[135.92959,33.64655],[135.93117,33.64532],[135.9327,33.64466],[135.93348,33.64374],[135.93349,33.64332],[135.9333,33.64288],[135.93214,33.64372],[135.93149,33.64397],[135.9308,33.64395],[135.92916,33.64363],[135.92881,33.64343],[135.92824,33.64258],[135.92361,33.63174],[135.91874,33.62205],[135.918,33.61995],[135.91732,33.61713],[135.91679,33.61322],[135.91629,33.6032],[135.91513,33.5906],[135.9151,33.58875],[135.91862,33.58895],[135.91906,33.58797],[135.91906,33.5876],[135.91838,33.58649],[135.91829,33.58594],[135.92,33.583],[135.92013,33.58237],[135.91997,33.58011],[135.91848,33.57842],[135.91849,33.57819],[135.91906,33.57721],[135.91899,33.57668],[135.91681,33.57396],[135.91351,33.57041],[135.91067,33.56893],[135.90915,33.56707],[135.90862,33.56663],[135.90778,33.5663],[135.90562,33.56589],[135.90531,33.56575],[135.90515,33.56528],[135.90563,33.56392],[135.90559,33.56328],[135.90544,33.56301],[135.90289,33.56262],[135.90141,33.56321],[135.90033,33.56327],[135.89834,33.56243],[135.89811,33.56213],[135.89802,33.56134],[135.89778,33.56111],[135.89396,33.55963],[135.89142,33.55808],[135.89117,33.55777],[135.89093,33.55697],[135.8885,33.55462],[135.88812,33.55452],[135.88726,33.5547],[135.88684,33.5546],[135.88464,33.5531],[135.88417,33.55291],[135.8813,33.55299],[135.88032,33.55208],[135.87651,33.55021],[135.87607,33.54971],[135.87592,33.54914],[135.87605,33.54861],[135.87654,33.54769],[135.87654,33.54734],[135.8763,33.547],[135.87418,33.54631],[135.87213,33.5461],[135.87123,33.54561],[135.86923,33.54364],[135.86897,33.54305],[135.86956,33.54171],[135.86974,33.54015],[135.87069,33.53703],[135.87085,33.5347],[135.87036,33.53312],[135.87082,33.53225],[135.87062,33.5318],[135.86904,33.53148],[135.86826,33.53088],[135.86631,33.5304],[135.8657,33.52996],[135.86491,33.529],[135.86297,33.52786],[135.86217,33.52775],[135.86088,33.52792],[135.85927,33.52715],[135.85882,33.52679],[135.85811,33.52575],[135.85724,33.52488],[135.85405,33.52286],[135.85236,33.52251],[135.85214,33.52222],[135.85202,33.52149],[135.85229,33.52021],[135.85206,33.51981],[135.85126,33.51969],[135.85096,33.51975],[135.84908,33.52117],[135.84863,33.52136],[135.84788,33.52143],[135.8472,33.52121],[135.84485,33.51963],[135.84357,33.51832],[135.84197,33.51761],[135.8416,33.51723],[135.84139,33.51641],[135.84159,33.5155],[135.8419,33.51495],[135.84294,33.5143],[135.84289,33.51385],[135.84266,33.51369],[135.83992,33.5136],[135.83784,33.51297],[135.83734,33.51293],[135.8331,33.5139],[135.83072,33.51398],[135.8256,33.51479],[135.82412,33.51464],[135.8233,33.51431],[135.82214,33.51362],[135.81931,33.51106],[135.81889,33.51021],[135.8182,33.50769],[135.81779,33.50715],[135.8162,33.50616],[135.81418,33.50534],[135.81277,33.50415],[135.81174,33.50308],[135.81108,33.5029],[135.80905,33.50338],[135.80661,33.50327],[135.8051,33.50265],[135.80366,33.50138],[135.80298,33.5006],[135.80257,33.50034],[135.80169,33.50017],[135.80014,33.50033],[135.79924,33.50009],[135.79872,33.49966],[135.79799,33.49875],[135.79683,33.49688],[135.79468,33.49251],[135.79452,33.4915],[135.79496,33.48998],[135.79499,33.48929],[135.79486,33.48878],[135.79407,33.48812],[135.79384,33.48704],[135.79407,33.48689],[135.79414,33.48652],[135.794,33.4865]]},
+    {"stopId":"277829e3-253a-5883-a71b-28a5700bb4de","source":"OSRM","coordinates":[[135.794,33.4865],[135.79384,33.48704],[135.79103,33.48556],[135.78952,33.48409],[135.78285,33.47521],[135.7813,33.47105],[135.77921,33.47032],[135.77848,33.47054],[135.77827,33.46996],[135.77476,33.47005],[135.77398,33.47237],[135.77276,33.47321],[135.77531,33.47573],[135.7749,33.4785],[135.77068,33.47944],[135.76959,33.48191],[135.76787,33.48176],[135.75953,33.48461],[135.75683,33.48428],[135.75559,33.48313],[135.75388,33.48301],[135.75303,33.48184],[135.75169,33.48135],[135.7495,33.48217],[135.74808,33.48188],[135.74669,33.48268],[135.74442,33.48171],[135.74289,33.4835],[135.73949,33.4845],[135.73704,33.48609],[135.73337,33.48509],[135.72905,33.48755],[135.72366,33.4888],[135.72148,33.48724],[135.71834,33.48707],[135.71673,33.48562],[135.71314,33.48598],[135.71106,33.4854],[135.71,33.48802],[135.70544,33.4889],[135.70276,33.49101],[135.70284,33.49251],[135.70047,33.49441],[135.69932,33.49381],[135.69834,33.49063],[135.6966,33.49007],[135.6963,33.48874],[135.69451,33.4882],[135.69293,33.48871],[135.69154,33.48817],[135.69017,33.48834],[135.68699,33.48945],[135.68465,33.4894],[135.68251,33.49031],[135.68033,33.48963],[135.67901,33.49011],[135.67531,33.49022],[135.66723,33.49252],[135.66558,33.49543],[135.66325,33.49607],[135.66156,33.49731],[135.6607,33.5005],[135.65931,33.50177],[135.65583,33.50288],[135.65453,33.50138],[135.65172,33.50099],[135.64887,33.50165],[135.64696,33.50277],[135.64573,33.50197],[135.64475,33.50211],[135.64224,33.50337],[135.64059,33.50339],[135.63945,33.5067],[135.63708,33.50567],[135.63602,33.50766],[135.62907,33.50954],[135.62709,33.51057],[135.62655,33.51025],[135.62681,33.50928],[135.6262,33.5081],[135.62413,33.50653],[135.62438,33.50524],[135.62226,33.50436],[135.61982,33.50503],[135.6189,33.50682],[135.61677,33.50709],[135.61194,33.50959],[135.60962,33.50871],[135.6066,33.50982],[135.60435,33.5095],[135.60196,33.50795],[135.60211,33.5063],[135.59998,33.50623],[135.60046,33.50785],[135.60221,33.50957],[135.60224,33.51485],[135.60324,33.51656],[135.60189,33.51676],[135.5967,33.51973],[135.59322,33.52061],[135.58857,33.52091],[135.58051,33.52038],[135.57502,33.52113],[135.54559,33.53165],[135.53838,33.53536],[135.51661,33.5492],[135.51254,33.55257],[135.50604,33.55985],[135.50221,33.56257],[135.47968,33.5719],[135.46176,33.57636],[135.45655,33.57829],[135.44964,33.58435],[135.44016,33.59018],[135.43458,33.59628],[135.41068,33.63631],[135.40962,33.63928],[135.40994,33.645],[135.40948,33.64743],[135.40808,33.65005],[135.40492,33.65365],[135.40273,33.65834],[135.40153,33.66784],[135.40397,33.67916],[135.40611,33.68257],[135.41342,33.68868],[135.41492,33.69249],[135.41465,33.6968],[135.41282,33.70075],[135.41226,33.70355],[135.41432,33.71585],[135.4117,33.72184],[135.4099,33.73177],[135.40772,33.73633],[135.40679,33.74031],[135.40568,33.74198],[135.39763,33.74726],[135.39048,33.74963],[135.38637,33.74926],[135.38144,33.74695],[135.37668,33.74586],[135.37249,33.74566],[135.36804,33.74674],[135.36139,33.75022],[135.35808,33.75276],[135.35393,33.75838],[135.35084,33.76619],[135.34861,33.76829],[135.3444,33.77094],[135.33157,33.776],[135.3133,33.7845],[135.29351,33.79098],[135.27291,33.80215],[135.26369,33.80432],[135.25008,33.80634],[135.23484,33.81189],[135.23005,33.81476],[135.22146,33.82296],[135.22004,33.82527],[135.21939,33.82797],[135.22061,33.83658],[135.22046,33.83944],[135.21892,33.84403],[135.21559,33.85061],[135.21165,33.85598],[135.20893,33.85819],[135.20571,33.8596],[135.19594,33.86198],[135.19172,33.86491],[135.19028,33.86695],[135.18766,33.8737],[135.18367,33.88119],[135.18266,33.88453],[135.18261,33.89286],[135.18388,33.89709],[135.18627,33.90093],[135.19257,33.90615],[135.19402,33.90918],[135.19442,33.91315],[135.19296,33.92119],[135.19311,33.92752],[135.19481,33.93432],[135.19836,33.94264],[135.19669,33.96513],[135.19909,33.99096],[135.19398,34.00418],[135.19023,34.01102],[135.18983,34.01362],[135.19147,34.01705],[135.19719,34.02083],[135.1998,34.02416],[135.20072,34.02764],[135.20097,34.03654],[135.20369,34.04364],[135.20359,34.04753],[135.2012,34.05304],[135.20024,34.06333],[135.20104,34.08263],[135.20008,34.12021],[135.20123,34.12801],[135.20295,34.13339],[135.20505,34.13671],[135.21104,34.14343],[135.20774,34.14441],[135.20647,34.14551],[135.20691,34.14618],[135.20768,34.1454],[135.2088,34.14554],[135.21005,34.14691],[135.21004,34.15265],[135.20982,34.15325],[135.20564,34.15311],[135.20551,34.15865],[135.19525,34.15904],[135.19067,34.16065],[135.18807,34.16262],[135.18746,34.16405],[135.18582,34.18487],[135.18457,34.18583],[135.1722,34.18992],[135.17137,34.19331],[135.16974,34.19541],[135.16976,34.19929],[135.17125,34.20671],[135.16959,34.21572],[135.16913,34.22175],[135.16999,34.22559],[135.17237,34.22606],[135.1715,34.2276]]},
+    {"stopId":"6b6cc33f-a20f-5ae5-a79f-58809ca08c4f","source":"OSRM","coordinates":[[134.645,34.239],[134.66035,34.24175],[134.66385,34.24342],[134.6752,34.25189],[134.67979,34.25709],[134.68322,34.25966],[134.68306,34.26045],[134.68223,34.26055],[134.68022,34.25823],[134.68182,34.26047],[134.68294,34.26077],[134.68374,34.26013],[134.68425,34.25842],[134.68219,34.25843],[134.68027,34.25734],[134.67465,34.2513],[134.66331,34.24296],[134.65776,34.24076],[134.63995,34.2353],[134.63315,34.23055],[134.6295,34.2262],[134.6244,34.21649],[134.62304,34.21179],[134.62266,34.20571],[134.6214,34.20253],[134.61474,34.19571],[134.61107,34.18918],[134.60741,34.18628],[134.60111,34.18375],[134.59287,34.17947],[134.57801,34.17417],[134.56357,34.17138],[134.55419,34.16694],[134.55041,34.16618],[134.54302,34.16655],[134.53881,34.16584],[134.53539,34.16416],[134.53084,34.16049],[134.52671,34.15893],[134.52053,34.1586],[134.49743,34.16216],[134.49356,34.16193],[134.49022,34.16108],[134.47379,34.15235],[134.47447,34.14628],[134.47354,34.14321],[134.47516,34.13932],[134.47479,34.13143],[134.47605,34.12773],[134.45694,34.12294],[134.44102,34.12036],[134.43626,34.12051],[134.42871,34.11816],[134.41518,34.11247],[134.40366,34.11212],[134.38719,34.10921],[134.37949,34.10858],[134.372,34.10658],[134.36648,34.10708],[134.35967,34.10639],[134.35477,34.10531],[134.34245,34.10099],[134.33163,34.09985],[134.32562,34.09781],[134.3205,34.0969],[134.31511,34.09486],[134.30911,34.0935],[134.29902,34.08912],[134.28232,34.08428],[134.27693,34.08398],[134.26675,34.08142],[134.25747,34.08045],[134.25238,34.07899],[134.24625,34.07833],[134.23619,34.07517],[134.22784,34.07448],[134.20645,34.0751],[134.19519,34.0699],[134.19027,34.06677],[134.18583,34.06645],[134.18179,34.06732],[134.17569,34.06531],[134.16959,34.06587],[134.17017,34.06752],[134.17527,34.07144],[134.17318,34.07647],[134.17028,34.0754],[134.1681,34.07648],[134.14744,34.07713],[134.12652,34.07307],[134.11071,34.07262],[134.09782,34.06969],[134.08547,34.06903],[134.07297,34.0661],[134.06555,34.06316],[134.0582,34.06179],[134.04969,34.0577],[134.04396,34.0571],[134.03248,34.05705],[134.02144,34.05575],[134.01501,34.05387],[134.00721,34.05483],[134.00037,34.05442],[133.99381,34.05675],[133.98998,34.05709],[133.98652,34.05629],[133.98071,34.05388],[133.97342,34.05362],[133.96826,34.05251],[133.9629,34.05214],[133.95627,34.0495],[133.95385,34.04909],[133.94193,34.04974],[133.93511,34.05388],[133.93185,34.05494],[133.92706,34.05535],[133.92263,34.05496],[133.91886,34.05369],[133.91625,34.05177],[133.91006,34.04187],[133.90694,34.03887],[133.90393,34.03713],[133.901,34.03673],[133.89277,34.03779],[133.88466,34.03583],[133.88121,34.03553],[133.87526,34.03556],[133.86878,34.0366],[133.86648,34.03583],[133.86056,34.03195],[133.85036,34.03082],[133.84047,34.02849],[133.83933,34.02776],[133.83756,34.02925],[133.83561,34.03001],[133.83012,34.02878],[133.82957,34.02906],[133.82266,34.02828],[133.81545,34.02966],[133.81032,34.03208],[133.80507,34.03199],[133.80177,34.03122],[133.79891,34.0316],[133.79548,34.03075],[133.78879,34.02443],[133.78618,34.02288],[133.78527,34.02141],[133.78527,34.01942],[133.78278,34.01837],[133.78331,34.01675],[133.78247,34.01189],[133.7837,34.00815],[133.78361,34.00626],[133.78669,34.00211],[133.79112,33.99283],[133.79011,33.99082],[133.78785,33.99],[133.78516,33.98362],[133.78559,33.97835],[133.7852,33.97687],[133.78138,33.97268],[133.77672,33.97062],[133.77741,33.96833],[133.77682,33.96714],[133.77737,33.96659],[133.77629,33.96471],[133.77603,33.96179],[133.77828,33.95815],[133.78151,33.95664],[133.78987,33.95653],[133.79451,33.95868],[133.79751,33.95938],[133.80116,33.95843],[133.80282,33.95647],[133.80365,33.95295],[133.80344,33.95012],[133.80457,33.94914],[133.80719,33.94817],[133.80704,33.94437],[133.80792,33.94312],[133.81,33.94194],[133.81284,33.94218],[133.81323,33.943],[133.81245,33.94477],[133.81297,33.94588],[133.81434,33.9464],[133.815,33.94734],[133.81765,33.94735],[133.81836,33.94665],[133.81968,33.94652],[133.81927,33.94478],[133.81843,33.94411],[133.81943,33.94349],[133.81736,33.94279],[133.81713,33.94154],[133.81797,33.94109],[133.81781,33.93985],[133.8159,33.93773],[133.8162,33.93693],[133.81853,33.93621],[133.81842,33.93575],[133.81668,33.93548],[133.81761,33.9345],[133.81692,33.93259],[133.81835,33.93139],[133.81797,33.93082],[133.8189,33.92941],[133.8187,33.9288],[133.81955,33.92847],[133.81904,33.92715],[133.81973,33.92664],[133.81868,33.92586],[133.81959,33.92394],[133.81859,33.9236],[133.81844,33.92289],[133.81901,33.92242],[133.81768,33.92131],[133.81824,33.92063],[133.8195,33.92036],[133.8201,33.91918],[133.82144,33.91877],[133.82182,33.91749],[133.82411,33.9154],[133.82283,33.91482],[133.81922,33.91495],[133.81639,33.91382],[133.81486,33.91225],[133.81793,33.9106],[133.8188,33.90978],[133.8185,33.90911],[133.81896,33.90855],[133.81886,33.90773],[133.8171,33.90645],[133.81203,33.90565],[133.81606,33.90091],[133.81393,33.89592],[133.81602,33.89439],[133.81646,33.89244],[133.81754,33.8917],[133.81734,33.88971],[133.82152,33.88396],[133.82225,33.88082],[133.82419,33.87944],[133.82672,33.87916],[133.82789,33.8772],[133.8296,33.87618],[133.83052,33.87421],[133.8338,33.87376],[133.83522,33.87443],[133.835,33.875]]},
+    {"stopId":"2b7aee99-1ab4-5287-90d4-df8e0e0d0be4","source":"OSRM","coordinates":[[133.835,33.875],[133.83527,33.87466],[133.83522,33.87443],[133.83397,33.87401],[133.8338,33.87376],[133.83052,33.87421],[133.83019,33.87449],[133.8296,33.87618],[133.8292,33.87653],[133.82789,33.8772],[133.82672,33.87916],[133.82624,33.87935],[133.82494,33.87933],[133.82419,33.87944],[133.8235,33.87976],[133.82225,33.88082],[133.82182,33.88262],[133.82149,33.88324],[133.82152,33.88396],[133.82111,33.88442],[133.81939,33.88742],[133.81864,33.88773],[133.81826,33.88859],[133.81734,33.88971],[133.81721,33.89015],[133.81733,33.89057],[133.81713,33.89092],[133.81754,33.8917],[133.81704,33.89234],[133.81646,33.89244],[133.81602,33.89439],[133.81529,33.89459],[133.81479,33.89492],[133.81408,33.89557],[133.81393,33.89592],[133.81392,33.89612],[133.81477,33.89779],[133.81504,33.8988],[133.81583,33.90025],[133.81585,33.90058],[133.81606,33.90091],[133.81571,33.90122],[133.81565,33.90161],[133.81474,33.90215],[133.81465,33.90262],[133.8141,33.90298],[133.81376,33.90379],[133.81298,33.90412],[133.81302,33.90439],[133.81256,33.90471],[133.81203,33.90565],[133.81336,33.90569],[133.81644,33.90622],[133.8171,33.90645],[133.81793,33.90688],[133.8185,33.90755],[133.81886,33.90773],[133.81896,33.90855],[133.8185,33.90911],[133.8188,33.90978],[133.81799,33.91013],[133.81793,33.9106],[133.81687,33.91128],[133.81591,33.91167],[133.81557,33.91169],[133.81491,33.91203],[133.81486,33.91225],[133.81543,33.91275],[133.81583,33.91289],[133.81588,33.91318],[133.81624,33.9134],[133.81639,33.91382],[133.81777,33.91404],[133.81922,33.91495],[133.822,33.91506],[133.82283,33.91482],[133.82396,33.9152],[133.82411,33.9154],[133.82407,33.91563],[133.82241,33.91676],[133.82182,33.91749],[133.82187,33.91777],[133.82169,33.91801],[133.82184,33.91826],[133.82144,33.91877],[133.8201,33.91918],[133.81976,33.9195],[133.8195,33.92036],[133.81894,33.92035],[133.81824,33.92063],[133.81768,33.92131],[133.81817,33.92205],[133.81901,33.92242],[133.81844,33.92289],[133.81842,33.92305],[133.81867,33.92316],[133.81859,33.9236],[133.81959,33.92394],[133.81918,33.92454],[133.81926,33.92479],[133.81901,33.92505],[133.81909,33.92548],[133.81868,33.92586],[133.81973,33.92664],[133.81967,33.92679],[133.81926,33.92684],[133.81904,33.92715],[133.81939,33.92774],[133.81955,33.92847],[133.81934,33.92861],[133.81895,33.9286],[133.8187,33.9288],[133.8189,33.92941],[133.81862,33.92982],[133.81837,33.92995],[133.81827,33.93038],[133.81797,33.93082],[133.81835,33.93139],[133.81758,33.93179],[133.81742,33.93217],[133.81692,33.93259],[133.81707,33.93362],[133.81742,33.93389],[133.81761,33.9345],[133.8169,33.93497],[133.81668,33.93548],[133.81705,33.93567],[133.81797,33.9358],[133.81842,33.93575],[133.81853,33.93621],[133.81735,33.93684],[133.8162,33.93693],[133.8159,33.93773],[133.81608,33.93835],[133.81676,33.93876],[133.81697,33.93921],[133.81781,33.93985],[133.81797,33.94109],[133.81766,33.94136],[133.81713,33.94154],[133.81754,33.9422],[133.81733,33.94251],[133.81736,33.94279],[133.81818,33.94333],[133.81943,33.94349],[133.81843,33.94411],[133.81927,33.94478],[133.81939,33.94504],[133.81916,33.94553],[133.81955,33.94602],[133.81968,33.94652],[133.8193,33.94667],[133.81836,33.94665],[133.81765,33.94696],[133.81775,33.94725],[133.81765,33.94735],[133.81708,33.94721],[133.8168,33.94747],[133.81647,33.94723],[133.81596,33.94717],[133.815,33.94734],[133.8148,33.94713],[133.81478,33.94685],[133.81434,33.9464],[133.81341,33.94595],[133.81297,33.94588],[133.81269,33.94495],[133.81245,33.94477],[133.8128,33.94445],[133.81301,33.9436],[133.81292,33.94328],[133.81323,33.943],[133.81293,33.94272],[133.81299,33.94246],[133.81284,33.94218],[133.81222,33.94193],[133.81,33.94194],[133.80934,33.94245],[133.80842,33.94285],[133.80831,33.94311],[133.80792,33.94312],[133.80748,33.94419],[133.80704,33.94437],[133.80705,33.94474],[133.80688,33.94503],[133.80716,33.94532],[133.80697,33.94576],[133.80719,33.94633],[133.80719,33.94817],[133.80639,33.94871],[133.80601,33.94867],[133.80559,33.94889],[133.80457,33.94914],[133.80344,33.95012],[133.80321,33.95127],[133.80365,33.95295],[133.80292,33.95486],[133.80282,33.95647],[133.80213,33.95767],[133.80116,33.95843],[133.79956,33.95883],[133.79893,33.95914],[133.79751,33.95938],[133.79451,33.95868],[133.79385,33.95824],[133.79173,33.95746],[133.78987,33.95653],[133.78886,33.95679],[133.78742,33.95684],[133.78457,33.95637],[133.78151,33.95664],[133.78025,33.95691],[133.77828,33.95815],[133.77779,33.95877],[133.77739,33.95905],[133.77731,33.95956],[133.77684,33.9601],[133.77603,33.96179],[133.77618,33.96225],[133.7761,33.96286],[133.77635,33.96315],[133.77629,33.96471],[133.7766,33.96561],[133.77703,33.96594],[133.77737,33.96659],[133.77729,33.96679],[133.77682,33.96714],[133.77692,33.96775],[133.77741,33.96833],[133.77672,33.97062],[133.77743,33.97077],[133.77957,33.97162],[133.78138,33.97268],[133.78179,33.97313],[133.78215,33.97383],[133.7852,33.97687],[133.78554,33.97765],[133.78559,33.97835],[133.78513,33.98119],[133.78516,33.98362],[133.787,33.98719],[133.78785,33.99],[133.78816,33.9902],[133.78952,33.99046],[133.79011,33.99082],[133.79065,33.99155],[133.79112,33.99283],[133.7911,33.9933],[133.79081,33.99416],[133.79018,33.99495],[133.78982,33.99578],[133.78938,33.99638],[133.7891,33.99724],[133.78838,33.99828],[133.78669,34.00211],[133.78547,34.0041],[133.78426,34.00534],[133.78361,34.00626],[133.7837,34.00815],[133.78331,34.00979],[133.78266,34.01068],[133.78247,34.01189],[133.78326,34.01628],[133.78323,34.01695],[133.78297,34.01765],[133.78207,34.01909],[133.78166,34.01923],[133.78132,34.01904],[133.78127,34.01878],[133.78141,34.01859],[133.78207,34.01847],[133.78522,34.01939],[133.78539,34.01973],[133.78523,34.02105],[133.7853,34.02153],[133.78635,34.02305],[133.78879,34.02443],[133.7907,34.02613],[133.79236,34.02802],[133.79503,34.0305],[133.79567,34.03082],[133.79799,34.03147],[133.79959,34.03159],[133.80177,34.03122],[133.80328,34.0317],[133.80507,34.03199],[133.80809,34.03222],[133.81032,34.03208],[133.81194,34.03163],[133.81361,34.03057],[133.81545,34.02966],[133.82266,34.02828],[133.82387,34.0282],[133.8269,34.02895],[133.82877,34.02902],[133.82953,34.02916],[133.82837,34.03248],[133.82837,34.03303],[133.82858,34.03351],[133.8294,34.03413],[133.83165,34.03464],[133.83448,34.03562],[133.83585,34.03715],[133.83639,34.03832],[133.83644,34.03897],[133.83625,34.03982],[133.83578,34.04051],[133.83531,34.04089],[133.83411,34.04132],[133.83146,34.04168],[133.83025,34.04196],[133.8289,34.04259],[133.82793,34.04333],[133.82565,34.04563],[133.82243,34.04937],[133.81957,34.05339],[133.81791,34.05613],[133.8158,34.0604],[133.80354,34.08945],[133.80288,34.09137],[133.80255,34.09294],[133.80236,34.09498],[133.80249,34.09828],[133.80233,34.09895],[133.79984,34.10232],[133.79885,34.10279],[133.7987,34.10299],[133.79915,34.10572],[133.80033,34.10729],[133.80045,34.10763],[133.79914,34.10993],[133.79885,34.11085],[133.79834,34.11086],[133.79797,34.11101],[133.79596,34.11359],[133.79434,34.11461],[133.79329,34.11644],[133.79249,34.11726],[133.78675,34.1197],[133.78398,34.12031],[133.78181,34.12047],[133.78192,34.12187],[133.78172,34.1222],[133.77852,34.12371],[133.77851,34.12386],[133.77905,34.12431],[133.77921,34.12463],[133.779,34.12573],[133.77902,34.12678],[133.77924,34.12786],[133.77913,34.12897],[133.7794,34.13007],[133.77907,34.13162],[133.77927,34.13322],[133.77921,34.13363],[133.77744,34.13677],[133.77691,34.13884],[133.77571,34.14046],[133.77523,34.14079],[133.77429,34.14114],[133.77345,34.14171],[133.77196,34.14184],[133.77171,34.14217],[133.77593,34.14476],[133.78011,34.14794],[133.78097,34.14886],[133.78205,34.15073],[133.78338,34.1518],[133.78463,34.1524],[133.78697,34.15304],[133.78762,34.15342],[133.78948,34.1553],[133.79007,34.15632],[133.79181,34.15769],[133.79307,34.15908],[133.79529,34.15996],[133.79837,34.1624],[133.79994,34.16337],[133.80239,34.16566],[133.80445,34.1668],[133.80677,34.16875],[133.80836,34.16966],[133.81039,34.17117],[133.81369,34.17247],[133.81425,34.17286],[133.815,34.17458],[133.81561,34.17538],[133.81402,34.17705],[133.8134,34.1771],[133.80936,34.17653],[133.80955,34.1777],[133.80985,34.17843],[133.81083,34.17942],[133.80964,34.18104],[133.8097,34.18115],[133.81016,34.18112],[133.81037,34.18099],[133.81047,34.18107],[133.80971,34.18173],[133.80997,34.18203],[133.81,34.184]]},
+    {"stopId":"e197a3b6-aafb-5bf2-b901-b9673cd4aeeb","source":"OSRM","coordinates":[[133.81,34.184],[133.80997,34.18203],[133.80971,34.18173],[133.81047,34.18107],[133.81037,34.18099],[133.81016,34.18112],[133.8097,34.18115],[133.80964,34.18104],[133.81083,34.17942],[133.81026,34.17885],[133.81051,34.17829],[133.81124,34.1783],[133.81212,34.17853],[133.81421,34.17829],[133.81457,34.17814],[133.81563,34.17809],[133.81708,34.17827],[133.81779,34.17815],[133.81897,34.17826],[133.81964,34.17863],[133.82058,34.17887],[133.8228,34.17886],[133.83014,34.18069],[133.83147,34.1811],[133.83281,34.18172],[133.83474,34.18309],[133.84046,34.18912],[133.84173,34.19097],[133.84232,34.19255],[133.84291,34.19505],[133.84345,34.19668],[133.8443,34.19854],[133.84624,34.20206],[133.84651,34.20282],[133.84657,34.20431],[133.84583,34.20648],[133.84567,34.20735],[133.8457,34.20819],[133.84591,34.20897],[133.84969,34.2153],[133.85173,34.22077],[133.85229,34.22194],[133.85324,34.2231],[133.8545,34.22394],[133.85643,34.22455],[133.86428,34.22583],[133.8655,34.22616],[133.86643,34.22665],[133.87116,34.22975],[133.87459,34.23153],[133.87842,34.233],[133.87939,34.23315],[133.88141,34.23321],[133.88212,34.23335],[133.88695,34.23526],[133.88831,34.2359],[133.89073,34.23736],[133.89424,34.23882],[133.90396,34.24343],[133.90522,34.24423],[133.9059,34.24507],[133.90622,34.2458],[133.90665,34.2476],[133.90754,34.24914],[133.90887,34.25031],[133.91028,34.25103],[133.91164,34.25139],[133.91335,34.25149],[133.93336,34.25021],[133.93513,34.25021],[133.93631,34.25039],[133.93825,34.25106],[133.94562,34.25434],[133.94921,34.25575],[133.95163,34.25623],[133.95827,34.25675],[133.96028,34.25721],[133.96211,34.25788],[133.96449,34.25912],[133.96587,34.26014],[133.96883,34.26274],[133.97317,34.26707],[133.97427,34.26781],[133.97559,34.26841],[133.97668,34.26872],[133.98161,34.26926],[133.98392,34.26971],[133.98607,34.27046],[133.98828,34.27163],[133.98999,34.27292],[133.9911,34.27397],[134.00281,34.28841],[134.00498,34.2906],[134.00646,34.29176],[134.00818,34.29288],[134.01431,34.29599],[134.01635,34.29721],[134.01805,34.2984],[134.0206,34.30058],[134.02755,34.30769],[134.02849,34.30934],[134.02944,34.3127],[134.03723,34.31151],[134.03747,34.3116],[134.03792,34.31413],[134.03851,34.31582],[134.0453,34.32813],[134.04499,34.32824],[134.0445,34.3295]]}
+  ]
+}
