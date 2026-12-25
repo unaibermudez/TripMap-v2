@@ -58,14 +58,16 @@ class CatalogApiTest {
     }
 
     @Test
-    void theSixInspirationItinerariesAreInTheCatalogWithALandscapeCover() throws Exception {
+    void theElevenInspirationItinerariesAreInTheCatalogWithALandscapeCover() throws Exception {
         DocumentContext body = JsonPath.parse(
                 mvc.get().uri("/api/v1/public/catalog").exchange().getResponse().getContentAsString());
         List<String> slugs = body.read("$.templates[*].slug");
         assertThat(slugs).contains("dolomitas-5-dias", "patagonia-14-dias", "oeste-eeuu-15-dias", "noruega-14-dias",
-                "australia-16-dias", "namibia-12-dias");
+                "australia-16-dias", "namibia-12-dias", "escocia-9-dias", "pirineos-8-dias", "marruecos-10-dias",
+                "japon-14-dias", "nueva-zelanda-15-dias");
         for (String slug : List.of("dolomitas-5-dias", "patagonia-14-dias", "oeste-eeuu-15-dias", "noruega-14-dias",
-                "australia-16-dias", "namibia-12-dias")) {
+                "australia-16-dias", "namibia-12-dias", "escocia-9-dias", "pirineos-8-dias", "marruecos-10-dias",
+                "japon-14-dias", "nueva-zelanda-15-dias")) {
             String entry = "$.templates[" + slugs.indexOf(slug) + "]";
             assertThat(body.<String>read(entry + ".coverSrc")).as(slug).startsWith("/media/");
             assertThat(body.<Integer>read(entry + ".coverWidth")).as(slug)

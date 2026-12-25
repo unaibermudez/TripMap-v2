@@ -46,7 +46,9 @@ class ItineraryValidatorTest {
 
     @ParameterizedTest
     @CsvSource({ "dolomitas-5-dias, 5, 14", "patagonia-14-dias, 14, 19", "oeste-eeuu-15-dias, 15, 18",
-            "noruega-14-dias, 14, 19", "australia-16-dias, 16, 16", "namibia-12-dias, 12, 14" })
+            "noruega-14-dias, 14, 19", "australia-16-dias, 16, 16", "namibia-12-dias, 12, 14",
+            "escocia-9-dias, 9, 17", "pirineos-8-dias, 8, 17", "marruecos-10-dias, 10, 15",
+            "japon-14-dias, 14, 18", "nueva-zelanda-15-dias, 15, 19" })
     void theInspirationItinerariesAreFeaturedPublicTemplatesWithPhotosAndRoutes(String slug, int days, int stopCount)
             throws Exception {
         assertThat(TripSeeder.SEEDS).contains("seed/" + slug + ".json");

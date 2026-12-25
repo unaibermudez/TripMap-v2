@@ -45,7 +45,9 @@ class TripSeeder implements ApplicationRunner {
     /** En orden: lo que se carga antes sale antes en las listas con empate. */
     static final List<String> SEEDS = List.of("seed/islandia-2026.json", "seed/dolomitas-5-dias.json",
             "seed/patagonia-14-dias.json", "seed/oeste-eeuu-15-dias.json", "seed/noruega-14-dias.json",
-            "seed/australia-16-dias.json", "seed/namibia-12-dias.json");
+            "seed/australia-16-dias.json", "seed/namibia-12-dias.json", "seed/escocia-9-dias.json",
+            "seed/pirineos-8-dias.json", "seed/marruecos-10-dias.json", "seed/japon-14-dias.json",
+            "seed/nueva-zelanda-15-dias.json");
 
     static final UUID AUTHOR_ID = UUID.fromString("00000000-0000-0000-0000-000000000001");
     private static final Logger log = LoggerFactory.getLogger(TripSeeder.class);
