@@ -37,7 +37,11 @@ export function useSnapCarousel(current: number, onSettle: (index: number) => vo
     const left = Math.min(centeredScroll(box, element.clientWidth), element.scrollWidth - element.clientWidth);
     // Ya está (se ha llegado deslizando): no habría `scroll` que lo diera por hecho.
     if (Math.abs(left - element.scrollLeft) < 2) {
-      target.current = null;
+      // Salvo que haya en marcha un salto a otra tarjeta: la posición aún no lo cuenta y puede
+      // seguir hasta ella pese al `scrollTo`. Con el destino puesto, `settle` la trae de vuelta.
+      const jumping = target.current !== null && target.current !== index;
+      target.current = jumping ? index : null;
+      if (jumping) element.scrollTo({ left, behavior: 'instant' });
       return;
     }
     const from = centeredCard(boxes, element.scrollLeft, element.clientWidth);

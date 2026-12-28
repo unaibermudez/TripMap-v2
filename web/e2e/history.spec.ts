@@ -118,8 +118,9 @@ test.describe('atrás en móvil', () => {
 
     await openGallery(page);
     await page.reload();
-    await expect.poll(() => layers(page)).toBe('');
+    // Las entradas se deshacen al montar el visor: primero, que haya montado.
     await expect(page.getByRole('button', { name: /^Abrir el relato de / })).toBeVisible({ timeout: 30_000 });
+    await expect.poll(() => layers(page)).toBe('');
     await expect(gallery(page)).toHaveCount(0);
     await atStop(page, 'thingvellir');
     await page.goBack();

@@ -903,6 +903,21 @@ test.describe('tarjetas en móvil', () => {
     expect(await historyLength(page)).toBe(before + 6);
   });
 
+  test('volver a la parada antes de que el carrusel se mueva no deja que acabe en la otra', async ({ page }) => {
+    await openTrip(page, '?stop=gullfoss');
+    // Las dos teclas en la misma tarea, sin un fotograma entre medias: es lo que pasa en un móvil
+    // lento al pasar de parada y pulsar «atrás» enseguida.
+    await page.evaluate(async () => {
+      for (const key of ['ArrowRight', 'ArrowLeft']) {
+        window.dispatchEvent(new KeyboardEvent('keydown', { key }));
+        await new Promise((resolve) => setTimeout(resolve));
+      }
+    });
+    await page.waitForTimeout(FLY_SETTLE_MS);
+    await expect(page).toHaveURL(/\?stop=gullfoss$/);
+    await expect(carouselOf(page).getByRole('button', { name: 'Abrir el relato de Gullfoss' })).toBeInViewport({ ratio: 1 });
+  });
+
   test('si un salto del carrusel acaba en otro sitio, lo repite', async ({ page }) => {
     await openTrip(page, '?stop=keflavik');
     // Lo que hace Chrome al lanzar un salto con otro desplazamiento en marcha: acaba pasado de largo.
