@@ -1,4 +1,4 @@
-import { test as base, expect, type Page } from '@playwright/test';
+import { test as base, expect, type Locator, type Page } from '@playwright/test';
 import { islandiaTripGeometry, islandiaTripView } from '../src/fixtures/islandiaApi';
 
 /** El itinerario del catálogo: el itinerario de Islandia sin fecha de inicio, como un `TEMPLATE`. */
@@ -19,13 +19,16 @@ const NEW_TRIP = {
   featured: false, version: 0, createdAt: '2026-12-15T10:00:00Z', updatedAt: '2026-12-15T10:00:00Z', canEdit: true,
 };
 
+const itinerary = { version: 0, startDate: '2027-06-12', chapters: template.itinerary.chapters };
+
 interface Server {
+  registration: boolean;
   posts: { id: string; body: { title: string; startDate: string } }[];
   reply: 'created' | 'quota';
 }
 
 async function mockApi(page: Page, signedIn: boolean): Promise<Server> {
-  const server: Server = { posts: [], reply: 'created' };
+  const server: Server = { registration: false, posts: [], reply: 'created' };
   await page.route('**/api/v1/**', async (route) => {
     const request = route.request();
     const path = new URL(request.url()).pathname.replace('/api/v1', '');
@@ -33,11 +36,15 @@ async function mockApi(page: Page, signedIn: boolean): Promise<Server> {
     if (path === '/public/catalog') return json(200, CATALOG);
     if (path === '/public/trips/dolomitas-5-dias') return json(200, template);
     if (path === '/public/trips/dolomitas-5-dias/geometry') return json(200, islandiaTripGeometry, 'application/geo+json');
-    if (path === '/auth/providers') return json(200, { google: false });
+    if (path === '/auth/providers') return json(200, { google: false, registration: server.registration });
     if (path === '/auth/refresh') {
       return signedIn ? json(200, { accessToken: 'tok', expiresIn: 900, tokenType: 'Bearer' }) : json(401, { status: 401, title: 'Unauthorized' }, 'application/problem+json');
     }
     if (path === '/me') return json(200, { id: 'u1', email: 'ana@example.com', emailVerified: true, roles: ['USER'] });
+    if (path === '/trips/new-1') return json(200, NEW_TRIP);
+    if (path === '/trips/new-1/itinerary') return json(200, itinerary);
+    if (path === '/trips/new-1/geometry') return json(200, islandiaTripGeometry, 'application/geo+json');
+    if (path === '/auth/login') return json(200, { accessToken: 'tok', expiresIn: 900, tokenType: 'Bearer' });
     if (path === '/trips' && request.method() === 'GET') return json(200, { items: [], page: 0, size: 20, totalItems: 0 });
     if (path === '/trips/tpl-1/duplicate' && request.method() === 'POST') {
       server.posts.push({ id: 'tpl-1', body: request.postDataJSON() as { title: string; startDate: string } });
@@ -66,65 +73,147 @@ const test = base.extend<{ consoleErrors: string[] }>({
   ],
 });
 
-test.describe('duplicar un itinerario', () => {
-  test('desde el catálogo: elige la fecha, ve las fechas de cada capítulo y crea el viaje', async ({ page }) => {
+const action = (page: Page) => page.getByRole('button', { name: 'Copiar y editar', exact: true });
+const mine = (page: Page) => page.getByRole('dialog', { name: 'Tu copia de Dolomitas en 5 días' });
+const guest = (page: Page) => page.getByRole('dialog', { name: 'Dolomitas en 5 días, con tus fechas' });
+const date = (page: Page) => page.getByLabel('¿Qué día empiezas?');
+
+/** Es una píldora: sus esquinas quedan fuera del área que se toca. */
+async function expectUncovered(button: Locator): Promise<void> {
+  await expect(button).toBeInViewport({ ratio: 1 });
+  const covered = await button.evaluate((element) => {
+    const { left, right, top, bottom } = element.getBoundingClientRect();
+    const corners = [left + 14, right - 14].flatMap((x) => [top + 14, bottom - 14].map((y) => [x, y] as const));
+    return corners.some(([x, y]) => !element.contains(document.elementFromPoint(x, y)));
+  });
+  expect(covered).toBe(false);
+}
+
+test.describe('copiar y editar un itinerario', () => {
+  test('desde el catálogo: elige la fecha, ve las fechas de cada capítulo, crea la copia y la abre', async ({ page }) => {
     const server = await mockApi(page, true);
     await page.goto('/');
-    await page.getByRole('button', { name: 'Duplicar con mi fecha' }).click();
+    await action(page).click();
 
-    const dialog = page.getByRole('dialog', { name: /^Duplicar/ });
-    await expect(dialog.getByRole('heading', { name: 'Duplicar «Dolomitas en 5 días»' })).toBeVisible();
-    await expect(dialog.getByLabel('Nombre del viaje')).toHaveValue('Dolomitas en 5 días');
+    const dialog = mine(page);
+    await expect(dialog.getByLabel('Nombre')).toHaveValue('Dolomitas en 5 días');
+    await expect(dialog.getByText('Las 30 paradas, con sus textos y fotos. Solo la ves tú.')).toBeVisible();
     await expect(dialog.getByText('Elige el día 1 y verás las fechas de cada capítulo.')).toBeVisible();
 
     // Sin fecha no se envía.
-    await dialog.getByRole('button', { name: 'Crear mi viaje' }).click();
+    await dialog.getByRole('button', { name: 'Crear mi copia' }).click();
     await expect(dialog.getByText('Elige el día en que empieza.')).toBeVisible();
     expect(server.posts).toHaveLength(0);
 
-    await dialog.getByLabel('Día 1').fill('2027-06-12');
+    await date(page).fill('2027-06-12');
     await expect(dialog.getByText('12–14 jun 2027')).toBeVisible();
-    await expect(dialog.getByText('El viaje, de principio a fin')).toBeVisible();
 
-    await dialog.getByLabel('Nombre del viaje').fill('Mi viaje a las Dolomitas');
-    await dialog.getByRole('button', { name: 'Crear mi viaje' }).click();
-    await expect(page).toHaveURL(/\/mis-viajes$/);
+    await dialog.getByLabel('Nombre').fill('Mi viaje a las Dolomitas');
+    await dialog.getByRole('button', { name: 'Crear mi copia' }).click();
+    await expect(page).toHaveURL(/\/mis-viajes\/new-1\/ver$/);
+    await expect(page.getByText('Copia creada. La tienes en Mis viajes.')).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByRole('link', { name: 'Editar' })).toBeVisible();
+    await expect(page.getByText('Tu copia', { exact: true })).toBeVisible();
     expect(server.posts).toEqual([{ id: 'tpl-1', body: { title: 'Mi viaje a las Dolomitas', startDate: '2027-06-12' } }]);
   });
 
-  test('sin sesión lleva al login y vuelve a la misma página', async ({ page }) => {
+  test('sin sesión y con el registro cerrado: no va al login, ve sus fechas y guarda el enlace', async ({ page }) => {
     const server = await mockApi(page, false);
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, 'share', { value: (data: { url: string }) => Promise.resolve(void (document.title = data.url)) });
+    });
     await page.goto('/');
-    await page.getByRole('button', { name: 'Duplicar con mi fecha' }).click();
-    await expect(page).toHaveURL(/\/login\?next=%2F$/);
+    await action(page).click();
+
+    const dialog = guest(page);
+    await expect(dialog.getByText('Ahora mismo no se pueden crear cuentas.')).toBeVisible();
+    await expect(dialog.getByRole('button', { name: 'Crear cuenta' })).toHaveCount(0);
+    await date(page).fill('2027-06-12');
+    await expect(dialog.getByText('12–14 jun 2027')).toBeVisible();
+    await dialog.getByRole('button', { name: 'Guardar el enlace' }).click();
+    await expect.poll(() => page.title()).toMatch(/\/t\/dolomitas-5-dias\?copiar=dolomitas-5-dias&desde=2027-06-12$/);
+    await expect(page).toHaveURL(/\/$/);
     expect(server.posts).toHaveLength(0);
+  });
+
+  test('sin «compartir» del sistema, el enlace se copia', async ({ page, context }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    await mockApi(page, false);
+    await page.addInitScript(() => Object.defineProperty(navigator, 'share', { value: undefined }));
+    await page.goto('/');
+    await action(page).click();
+    await guest(page).getByRole('button', { name: 'Guardar el enlace' }).click();
+    await expect(guest(page).getByText('Enlace copiado.')).toBeVisible();
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toContain('/t/dolomitas-5-dias?copiar=dolomitas-5-dias');
+  });
+
+  test('tras entrar con contraseña se reabre con la fecha puesta y sin crear nada', async ({ page }) => {
+    const server = await mockApi(page, false);
+    await page.goto('/?tipo=itinerarios');
+    await action(page).click();
+    await date(page).fill('2027-06-12');
+    await guest(page).getByRole('button', { name: 'Ya tengo cuenta: entrar' }).click();
+    await expect(page).toHaveURL(/\/login\?next=/);
+    await page.getByLabel('Correo').fill('ana@example.com');
+    await page.getByLabel('Contraseña').fill('contraseña-larga-1');
+    await page.getByRole('button', { name: 'Entrar', exact: true }).click();
+
+    await expect(mine(page)).toBeVisible();
+    await expect(date(page)).toHaveValue('2027-06-12');
+    expect(server.posts).toHaveLength(0);
+    // Al cerrar, la URL se queda como estaba.
+    await page.keyboard.press('Escape');
+    await expect(page).toHaveURL(/\/\?tipo=itinerarios$/);
+  });
+
+  test('tras volver de Google se reabre con la fecha puesta', async ({ page }) => {
+    const server = await mockApi(page, true);
+    await page.goto('/privacidad');
+    await page.evaluate(() => sessionStorage.setItem('tripmap_next', '/?copiar=dolomitas-5-dias&desde=2027-06-12'));
+    await page.goto('/auth/callback');
+    await expect(mine(page)).toBeVisible();
+    await expect(date(page)).toHaveValue('2027-06-12');
+    expect(server.posts).toHaveLength(0);
+  });
+
+  test('con el registro abierto ofrece crear cuenta, y el registro vuelve al itinerario', async ({ page }) => {
+    const server = await mockApi(page, false);
+    server.registration = true;
+    await page.goto('/');
+    await action(page).click();
+    await date(page).fill('2027-06-12');
+    await expect(guest(page).getByRole('button', { name: 'Ya tengo cuenta: entrar' })).toBeVisible();
+    await expect(guest(page).getByText('Ahora mismo no se pueden crear cuentas.')).toHaveCount(0);
+    await guest(page).getByRole('button', { name: 'Crear cuenta' }).click();
+    await expect(page).toHaveURL(/\/registro\?next=%2F%3Fcopiar%3Ddolomitas-5-dias%26desde%3D2027-06-12$/);
   });
 
   test('un error del servidor, como la cuota, se ve en el diálogo y no cierra nada', async ({ page }) => {
     const server = await mockApi(page, true);
     server.reply = 'quota';
     await page.goto('/');
-    await page.getByRole('button', { name: 'Duplicar con mi fecha' }).click();
-    const dialog = page.getByRole('dialog', { name: /^Duplicar/ });
-    await dialog.getByLabel('Día 1').fill('2027-06-12');
-    await dialog.getByRole('button', { name: 'Crear mi viaje' }).click();
-    await expect(dialog.getByRole('alert')).toContainText('Has llegado al límite de tu cuenta (20).');
+    await action(page).click();
+    await date(page).fill('2027-06-12');
+    await mine(page).getByRole('button', { name: 'Crear mi copia' }).click();
+    await expect(mine(page).getByRole('alert')).toContainText('Has llegado al límite de tu cuenta (20).');
     await expect(page).toHaveURL(/\/$/);
   });
 
-  test('en el visor de el itinerario hay un «Duplicar» que abre el mismo diálogo', async ({ page, isMobile }) => {
+  test('en el visor del itinerario hay un «Copiar y editar» que abre el mismo diálogo', async ({ page, isMobile }) => {
     test.skip(isMobile, 'El visor se prueba en escritorio.');
     await mockApi(page, true);
     await page.goto('/t/dolomitas-5-dias');
-    await page.getByRole('button', { name: 'Duplicar', exact: true }).click();
-    await expect(page.getByRole('dialog', { name: /^Duplicar/ }).getByLabel('Día 1')).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByText(/^Itinerario · /)).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByText('Te quedas una copia con tus fechas, para cambiar lo que quieras.')).toBeVisible();
+    await action(page).click();
+    await expect(date(page)).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog')).toBeHidden();
   });
 
-  // Los controles del mapa y la antigua tarjeta tapaban «Duplicar» con un título largo.
+  // Los controles del mapa y la antigua tarjeta tapaban el botón con un título largo.
   for (const width of [360, 390, 768, 1140, 1280]) {
-    test(`a ${width} px nada tapa «Duplicar» en el visor`, async ({ page, isMobile }) => {
+    test(`a ${width} px nada tapa «Copiar y editar» en el visor`, async ({ page, isMobile }) => {
       test.skip(isMobile, 'El ancho lo pone la prueba.');
       await page.setViewportSize({ width, height: 800 });
       await mockApi(page, true);
@@ -132,42 +221,57 @@ test.describe('duplicar un itinerario', () => {
         route.fulfill({ json: { ...template, title: 'Oeste de Estados Unidos en 15 días' } }),
       );
       await page.goto('/t/dolomitas-5-dias?stop=thingvellir');
-      // En móvil «Duplicar» está en la hoja del viaje.
+      // En móvil está en la hoja del viaje.
       if (width < 768) await page.getByRole('button', { name: 'Vista general' }).click();
-      const duplicate = page.getByRole('button', { name: 'Duplicar', exact: true });
-      await expect(duplicate).toBeVisible();
-      // Es una píldora: sus esquinas quedan fuera del área que se toca.
-      const covered = await duplicate.evaluate((button) => {
-        const { left, right, top, bottom } = button.getBoundingClientRect();
-        const corners = [left + 14, right - 14].flatMap((x) => [top + 14, bottom - 14].map((y) => [x, y] as const));
-        return corners.some(([x, y]) => !button.contains(document.elementFromPoint(x, y)));
-      });
-      expect(covered).toBe(false);
-      await duplicate.click();
-      await expect(page.getByRole('dialog', { name: /^Duplicar/ })).toBeVisible();
+      const button = action(page);
+      await expect(button).toBeVisible({ timeout: 30_000 });
+      await expectUncovered(button);
+      await button.click();
+      await expect(page.getByRole('dialog', { name: /^Tu copia de/ })).toBeVisible();
     });
   }
 
-  for (const [width, height] of [[360, 640], [390, 844], [667, 375]] as const) {
-    test(`en móvil a ${width}×${height} «Duplicar» está en la hoja del viaje y abre el diálogo`, async ({ page, isMobile }) => {
+  for (const width of [768, 1140, 1280]) {
+    test(`a ${width} px nada tapa «Copiar y editar» en la vista general del panel`, async ({ page, isMobile }) => {
+      test.skip(isMobile, 'El panel es de escritorio.');
+      await page.setViewportSize({ width, height: 800 });
+      await mockApi(page, true);
+      await page.route('**/api/v1/public/trips/dolomitas-5-dias', (route) =>
+        route.fulfill({ json: { ...template, title: 'Oeste de Estados Unidos en 15 días' } }),
+      );
+      await page.goto('/t/dolomitas-5-dias');
+      const panel = page.getByRole('complementary', { name: 'Detalle de la parada' });
+      await expect(panel.getByRole('heading', { name: 'Oeste de Estados Unidos en 15 días' })).toBeVisible({ timeout: 30_000 });
+      await expectUncovered(action(page));
+      await action(page).click();
+      await expect(page.getByRole('dialog', { name: /^Tu copia de/ })).toBeVisible();
+    });
+  }
+
+  for (const [width, height] of [[320, 568], [360, 640], [390, 844], [667, 375]] as const) {
+    test(`en móvil a ${width}×${height} «Copiar y editar» cabe en la hoja del viaje y abre el diálogo`, async ({ page, isMobile }) => {
       test.skip(!isMobile, 'La hoja del viaje es de móvil.');
       await page.setViewportSize({ width, height });
       await mockApi(page, true);
       await page.goto('/t/dolomitas-5-dias');
-      await page.getByRole('button', { name: 'Duplicar', exact: true }).click();
-      await expect(page.getByRole('dialog', { name: /^Duplicar/ }).getByLabel('Día 1')).toBeVisible({ timeout: 30_000 });
+      await expect(action(page)).toBeInViewport({ ratio: 1, timeout: 30_000 });
+      const start = page.getByRole('button', { name: 'Empezar el viaje' }).locator('span');
+      expect(await start.evaluate((span) => span.scrollWidth - span.clientWidth)).toBe(0);
+      await action(page).click();
+      await expect(date(page)).toBeVisible();
       await page.keyboard.press('Escape');
       await expect(page.getByRole('dialog')).toBeHidden();
-      await expect(page.getByRole('button', { name: 'Duplicar', exact: true })).toBeFocused();
+      await expect(action(page)).toBeFocused();
     });
   }
 
-  test('un viaje hecho no ofrece duplicar', async ({ page, isMobile }) => {
+  test('un viaje hecho no ofrece copiar', async ({ page, isMobile }) => {
     test.skip(isMobile, 'El visor se prueba en escritorio.');
     await mockApi(page, true);
     await page.route('**/api/v1/public/trips/dolomitas-5-dias', (route) => route.fulfill({ json: { ...template, kind: 'JOURNEY', startDate: '2026-04-29' } }));
     await page.goto('/t/dolomitas-5-dias');
     await expect(page.getByRole('heading', { name: 'Dolomitas en 5 días' })).toBeVisible({ timeout: 30_000 });
-    await expect(page.getByRole('button', { name: 'Duplicar', exact: true })).toHaveCount(0);
+    await expect(action(page)).toHaveCount(0);
+    await expect(page.getByText(/^Itinerario · /)).toHaveCount(0);
   });
 });

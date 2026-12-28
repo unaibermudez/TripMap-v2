@@ -29,6 +29,12 @@ class RegistrationClosedTest {
     private JdbcTemplate jdbc;
 
     @Test
+    void theProvidersEndpointSaysRegistrationIsClosed() {
+        assertThat(mvc.get().uri("/api/v1/auth/providers")).hasStatus(HttpStatus.OK)
+                .bodyJson().extractingPath("$.registration").isEqualTo(false);
+    }
+
+    @Test
     void registeringIsForbiddenAndCreatesNothing() throws Exception {
         String email = "u-" + UUID.randomUUID() + "@example.com";
 

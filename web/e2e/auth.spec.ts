@@ -42,7 +42,7 @@ async function mockApi(page: Page, options: MockOptions = {}) {
     const method = request.method();
     const authorized = request.headers()['authorization'] === 'Bearer tok';
 
-    if (path === '/auth/providers') return json(route, 200, JSON.stringify({ google: options.google ?? false }), 'application/json');
+    if (path === '/auth/providers') return json(route, 200, JSON.stringify({ google: options.google ?? false, registration: options.registration !== 'closed' }), 'application/json');
     if (path === '/auth/refresh') {
       calls.refresh += 1;
       expect(request.headers()['x-requested-with']).toBe('tripmap');
@@ -160,13 +160,43 @@ test('si tras el registro no se puede entrar, avisa de que la cuenta está cread
   await expect(page.getByRole('status')).toContainText('Cuenta creada, ya puedes entrar');
 });
 
-test('el registro cerrado y los errores de validación se muestran', async ({ page }) => {
+test('con el registro cerrado, /registro lo dice sin pedir datos y lleva al catálogo', async ({ page }) => {
   await mockApi(page, { registration: 'closed' });
   await page.goto('/registro');
-  await page.getByLabel('Correo').fill('ana@example.com');
-  await page.getByLabel(/Contraseña/).fill(PASSWORD);
-  await page.getByRole('button', { name: 'Crear cuenta' }).click();
-  await expect(page.getByRole('alert')).toHaveText('El registro está cerrado por ahora.');
+  await expect(page.getByText('Ahora mismo no se pueden crear cuentas.')).toBeVisible();
+  await expect(page.getByLabel('Correo')).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Ver viajes e itinerarios' })).toHaveAttribute('href', '/#catalogo');
+});
+
+test('con el registro cerrado, el login no ofrece crear cuenta ni promete que Google la crea', async ({ page }) => {
+  await mockApi(page, { google: true, registration: 'closed' });
+  await page.goto('/login');
+  await expect(page.getByRole('link', { name: 'Continuar con Google' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Crear una' })).toHaveCount(0);
+  await expect(page.getByText(/se crea una cuenta/)).toHaveCount(0);
+});
+
+test('si no se puede saber si el registro está abierto, se da por cerrado y se puede entrar', async ({ page }) => {
+  await mockApi(page);
+  await page.route('**/api/v1/auth/providers', (route) => route.fulfill({ status: 500, contentType: 'application/problem+json', body: '{}' }));
+  await page.goto('/registro');
+  await expect(page.getByText('Ahora mismo no se pueden crear cuentas.')).toBeVisible();
+  await page.goto('/login');
+  await expect(page.getByRole('link', { name: 'Crear una' })).toHaveCount(0);
+  await fillLogin(page);
+  await expect(page).toHaveURL(/\/mis-viajes$/);
+});
+
+test('la vuelta de Google lleva a donde se estaba, y solo dentro de la aplicación', async ({ page }) => {
+  await mockApi(page, { signedIn: true });
+  await page.goto('/privacidad');
+  await page.evaluate(() => sessionStorage.setItem('tripmap_next', '/condiciones'));
+  await page.goto('/auth/callback');
+  await expect(page).toHaveURL(/\/condiciones$/);
+
+  await page.evaluate(() => sessionStorage.setItem('tripmap_next', '//evil.example'));
+  await page.goto('/auth/callback');
+  await expect(page).toHaveURL(/localhost:\d+\/mis-viajes$/);
 });
 
 test('un error de validación se pinta en su campo', async ({ page }) => {

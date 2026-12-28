@@ -5,6 +5,7 @@ import { HeaderMenu, MenuAction, MenuLink, MenuSeparator } from '@/components/He
 import { Icon } from '@/components/Icon';
 import { beginSignOut, useAuth, type User } from '@/lib/auth';
 import { avatarInitial, currentSection, type HeaderSection } from '@/lib/headerNav';
+import { useProviders } from '@/lib/providers';
 
 const NEW_TRIP = '/mis-viajes?nuevo=1';
 const EXPLORE = '/#catalogo';
@@ -114,16 +115,19 @@ function AccountMenu({ user, section, withExtras, buttonClassName = AVATAR, menu
 }
 
 function GuestControls({ section }: { section: HeaderSection | null }) {
+  const registration = useProviders()?.registration === true;
   return (
     <>
       <ButtonLink to="/login" variant="ghost" size="sm">
         Entrar
       </ButtonLink>
-      <div className="hidden sm:block">
-        <ButtonLink to="/registro" variant="primary" size="sm">
-          Crear cuenta
-        </ButtonLink>
-      </div>
+      {registration && (
+        <div className="hidden sm:block">
+          <ButtonLink to="/registro" variant="primary" size="sm">
+            Crear cuenta
+          </ButtonLink>
+        </div>
+      )}
       <HeaderMenu
         className="sm:hidden"
         buttonLabel="Menú"
@@ -134,10 +138,12 @@ function GuestControls({ section }: { section: HeaderSection | null }) {
           <Icon name="compass" />
           Explorar
         </MenuLink>
-        <MenuLink to="/registro">
-          <Icon name="user" />
-          Crear cuenta
-        </MenuLink>
+        {registration && (
+          <MenuLink to="/registro">
+            <Icon name="user" />
+            Crear cuenta
+          </MenuLink>
+        )}
       </HeaderMenu>
     </>
   );
@@ -150,6 +156,7 @@ const VIEWER_BUTTON = 'inline-flex size-11 shrink-0 cursor-pointer items-center 
 /** El logo del buscador del visor en móvil: el menú con la navegación de la cabecera. */
 export function ViewerMenu() {
   const signedIn = useAuth((s) => s.status === 'authenticated' && s.user !== null);
+  const registration = useProviders()?.registration === true;
   return (
     <HeaderMenu
       buttonLabel="Menú de TripMap"
@@ -171,12 +178,12 @@ export function ViewerMenu() {
           <Icon name="plus" />
           Nuevo viaje
         </MenuLink>
-      ) : (
+      ) : registration ? (
         <MenuLink to="/registro">
           <Icon name="user" />
           Crear cuenta
         </MenuLink>
-      )}
+      ) : null}
     </HeaderMenu>
   );
 }

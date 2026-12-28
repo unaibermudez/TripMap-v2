@@ -69,7 +69,14 @@ export function oauthErrorMessage(code: string | null): string | null {
   return code === null ? null : (OAUTH_ERRORS[code] ?? null);
 }
 
-/** Solo rutas internas: evita que `?next=` mande a otro sitio. */
+/**
+ * Solo rutas internas: evita que `?next=` mande a otro sitio. Fuera las barras invertidas y los
+ * caracteres de control (el navegador los quita o los toma por `/`) y lo que acabe en `//`.
+ */
 export function safeNext(next: string | null): string {
-  return next !== null && next.startsWith('/') && !next.startsWith('//') && !next.startsWith('/\\') ? next : '/mis-viajes';
+  const fallback = '/mis-viajes';
+  if (next === null || !next.startsWith('/') || /[\\\u0000-\u001f\u007f]/.test(next)) return fallback;
+  const base = 'https://tripmap.invalid';
+  const url = new URL(next, base);
+  return url.origin === base && !url.pathname.startsWith('//') ? next : fallback;
 }

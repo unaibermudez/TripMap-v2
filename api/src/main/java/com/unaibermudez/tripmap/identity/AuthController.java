@@ -65,11 +65,12 @@ class AuthController {
 
     @GetMapping("/providers")
     @Operation(operationId = "authProviders", summary = "Formas de entrar disponibles",
-            description = "Para saber si pintar el botón «Entrar con Google». El acceso con Google empieza en "
+            description = "Para saber si pintar el botón «Entrar con Google» y si ofrecer crear cuenta. El acceso con "
+                    + "Google empieza en "
                     + "GET /oauth2/authorization/google, fuera de la API, y vuelve a /auth/callback con la "
                     + "cookie de refresh puesta, o a /login?error=<código>.")
     AuthProvidersResponse providers() {
-        return new AuthProvidersResponse(google.enabled());
+        return new AuthProvidersResponse(google.enabled(), registration.enabled());
     }
 
     @PostMapping("/register")

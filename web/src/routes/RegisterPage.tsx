@@ -1,13 +1,18 @@
 import { useState, type FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { Link, useNavigate, useSearchParams } from 'react-router';
 import { Field, FormError } from '@/components/Field';
-import { Button } from '@/components/Button';
+import { Button, ButtonLink } from '@/components/Button';
 import { AuthShell } from '@/components/AuthShell';
 import { login, register } from '@/lib/auth';
-import { parseProblem, problemMessage } from '@/lib/problem';
+import { parseProblem, problemMessage, safeNext } from '@/lib/problem';
+import { useProviders } from '@/lib/providers';
 
 export function RegisterPage() {
   const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const asked = params.get('next');
+  const loginHref = asked === null ? '/login' : `/login?next=${encodeURIComponent(safeNext(asked))}`;
+  const providers = useProviders();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [fields, setFields] = useState<Record<string, string>>({});
@@ -38,11 +43,37 @@ export function RegisterPage() {
     // entrar con esas credenciales: si valen, directo a la app; si no, el mismo aviso neutro.
     const session = await login(email, password);
     if (session.ok) {
-      void navigate('/mis-viajes', { replace: true });
+      void navigate(safeNext(asked), { replace: true });
       return;
     }
     setBusy(false);
     setCreated(true);
+  }
+
+  // Antes de pedir ningún dato se sabe si se puede crear la cuenta.
+  if (providers?.registration !== true) {
+    return (
+      <AuthShell title="Crear cuenta">
+        {providers === null ? (
+          <p role="status" className="text-body">
+            Un momento…
+          </p>
+        ) : (
+          <>
+            <p className="text-body">Ahora mismo no se pueden crear cuentas.</p>
+            <ButtonLink to="/#catalogo" variant="primary" size="lg">
+              Ver viajes e itinerarios
+            </ButtonLink>
+            <p className="text-sm text-body">
+              ¿Ya tienes cuenta?{' '}
+              <Link to={loginHref} className="text-accent underline">
+                Entrar
+              </Link>
+            </p>
+          </>
+        )}
+      </AuthShell>
+    );
   }
 
   return (
@@ -50,7 +81,7 @@ export function RegisterPage() {
       {created ? (
         <p role="status" className="text-body">
           Cuenta creada, ya puedes entrar.{' '}
-          <Link to="/login" className="text-accent underline">
+          <Link to={loginHref} className="text-accent underline">
             Ir a entrar
           </Link>
         </p>
@@ -95,7 +126,7 @@ export function RegisterPage() {
       )}
       <p className="text-sm text-body">
         ¿Ya tienes cuenta?{' '}
-        <Link to="/login" className="text-accent underline">
+        <Link to={loginHref} className="text-accent underline">
           Entrar
         </Link>
       </p>

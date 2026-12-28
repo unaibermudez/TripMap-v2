@@ -70,6 +70,10 @@ describe('safeNext', () => {
     expect(safeNext('//evil.com')).toBe('/mis-viajes');
     expect(safeNext('https://evil.com')).toBe('/mis-viajes');
     expect(safeNext(null)).toBe('/mis-viajes');
+    for (const next of ['/\\evil.com', '/\t/evil.com', '/\n/evil.com', '/..//evil.com', '/.//evil.com', 'javascript:alert(1)', 'data:text/html,x', '']) {
+      expect(safeNext(next), JSON.stringify(next)).toBe('/mis-viajes');
+    }
+    expect(safeNext('/t/dolomitas?copiar=dolomitas&desde=2027-06-12')).toBe('/t/dolomitas?copiar=dolomitas&desde=2027-06-12');
   });
 });
 

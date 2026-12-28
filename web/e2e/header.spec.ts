@@ -1,11 +1,11 @@
 import { test as base, expect, type Page } from '@playwright/test';
 
 /** La API simulada mínima de la cabecera: con o sin sesión, un usuario normal o administrador. */
-async function mockApi(page: Page, options: { signedIn?: boolean; roles?: string[] } = {}): Promise<void> {
+async function mockApi(page: Page, options: { signedIn?: boolean; roles?: string[]; registration?: boolean } = {}): Promise<void> {
   const json = (status: number, body: unknown) => ({ status, contentType: 'application/json', body: JSON.stringify(body) });
   await page.route('**/api/v1/**', async (route) => {
     const path = new URL(route.request().url()).pathname.replace('/api/v1', '');
-    if (path === '/auth/providers') return route.fulfill(json(200, { google: false }));
+    if (path === '/auth/providers') return route.fulfill(json(200, { google: false, registration: options.registration ?? true }));
     if (path === '/auth/refresh') {
       return options.signedIn === true ? route.fulfill(json(200, { accessToken: 'tok', expiresIn: 900, tokenType: 'Bearer' })) : route.fulfill({ status: 204 });
     }
@@ -52,6 +52,15 @@ async function expectHeaderFits(page: Page): Promise<void> {
 
 test.describe('cabecera en escritorio', () => {
   test.skip(({ isMobile }) => isMobile, 'La cabecera de móvil tiene sus propias pruebas.');
+
+  test('con el registro cerrado no se ofrece crear cuenta', async ({ page }) => {
+    await mockApi(page, { registration: false });
+    const providers = page.waitForResponse('**/api/v1/auth/providers');
+    await page.goto('/');
+    await providers;
+    await expect(page.getByRole('link', { name: 'Entrar' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Crear cuenta' })).toHaveCount(0);
+  });
 
   test('anónimo: Explorar con aria-current, Entrar y Crear cuenta', async ({ page }) => {
     await mockApi(page);
