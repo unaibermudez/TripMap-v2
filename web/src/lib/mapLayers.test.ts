@@ -166,6 +166,12 @@ describe('paradas numeradas', () => {
     expect(dotRadius).toBeGreaterThan(tripState(2, false).dotRadius);
   });
 
+  it('en escritorio la vista general numera además todas las paradas, sin marcar ninguna', () => {
+    const { filters } = tripState(2, true, true);
+    expect(filters[LAYER.numbers]).toEqual(['>', ['get', 'index'], -1]);
+    expect(filters[LAYER.current]).toEqual(['==', ['get', 'index'], -1]);
+  });
+
   it('el número blanco pasa AA sobre cualquier color de capítulo', () => {
     const steps = ['00', '33', '66', '80', '99', 'CC', 'FF'];
     for (const r of steps) {

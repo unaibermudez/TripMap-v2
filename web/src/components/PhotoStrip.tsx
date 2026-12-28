@@ -6,7 +6,7 @@ import { selectCurrentStop } from '@/lib/store';
 import { useTripStore, useTripStoreApi } from '@/components/TripStoreProvider';
 
 /**
- * Una miniatura por foto, bajo la foto de la tarjeta de escritorio. Elegir una
+ * Una miniatura por foto, bajo la foto del panel de escritorio. Elegir una
  * es `setPhoto`: no toca la URL. Con una sola foto no hay tira.
  */
 export function PhotoStrip() {
@@ -16,7 +16,7 @@ export function PhotoStrip() {
   if (stop.photos.length < 2) return null;
 
   return (
-    <div className="thin-scroll flex shrink-0 gap-2 overflow-x-auto px-5 pt-2.5 pb-1 keyboard:gap-1.5">
+    <div className="thin-scroll flex shrink-0 gap-2 overflow-x-auto px-4 pt-2.5 pb-1 keyboard:gap-1.5">
       {stop.photos.map((photo, index) => {
         const isActive = index === photoIndex;
         return (

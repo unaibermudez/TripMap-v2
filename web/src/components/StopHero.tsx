@@ -6,11 +6,18 @@ import { useTripStore, useTripStoreApi } from '@/components/TripStoreProvider';
 
 const OVERLAY = 'rounded-sm bg-basalt/80';
 
+export interface StopHeroProps {
+  /** En el panel de escritorio, el alto de la foto. */
+  height?: number | undefined;
+  /** La foto entera abre la galería, y no solo su botón. */
+  wholePhoto?: boolean;
+}
+
 /**
  * La foto visible de la parada, con su contador, el botón de pantalla completa
  * y el pie. Una parada sin fotos no lleva nada de esto.
  */
-export function StopHero({ heightClass = 'h-[176px] md:h-[264px]' }: { heightClass?: string | undefined }) {
+export function StopHero({ height, wholePhoto = false }: StopHeroProps) {
   const tripStore = useTripStoreApi();
   const stop = useTripStore(selectCurrentStop);
   const photo = useTripStore(selectCurrentPhoto);
@@ -21,7 +28,10 @@ export function StopHero({ heightClass = 'h-[176px] md:h-[264px]' }: { heightCla
 
   return (
     <figure className="shrink-0">
-      <div className={`relative mx-4 overflow-hidden rounded-[14px] bg-basalt md:mx-0 md:rounded-none md:bg-raised-2 ${heightClass}`}>
+      <div
+        className="relative mx-4 h-[176px] overflow-hidden rounded-[14px] bg-basalt"
+        style={{ height }}
+      >
         {/* Con la foto como `key`, al cambiar de parada se monta otra imagen y
             no se queda la anterior a la vista con el pie de la nueva. */}
         <img
@@ -34,17 +44,21 @@ export function StopHero({ heightClass = 'h-[176px] md:h-[264px]' }: { heightCla
         />
         {total > 1 && (
           <span
-            className={`${OVERLAY} absolute bottom-3 left-3 px-[7px] py-1 font-mono text-[11px] leading-[1.3] text-ui md:py-[3px] md:text-title`}
+            className={`${OVERLAY} absolute bottom-3 left-3 px-[7px] py-1 font-mono text-[11px] leading-[1.3] text-ui`}
           >
             {formatPhotoCounter(photoIndex, total)}
           </span>
         )}
-        {/* En móvil se toca en 44 px; el recuadro visible es de 32 en los dos. */}
+        {/* Se toca en 44 px o en toda la foto; el recuadro visible es de 32. */}
         <button
           type="button"
           aria-label="Ver las fotos a pantalla completa"
           onClick={() => tripStore.getState().openGallery(photoIndex)}
-          className="absolute right-1 bottom-1 flex size-11 cursor-pointer items-center justify-center text-ui md:right-3 md:bottom-3 md:size-8 md:text-title"
+          className={`absolute flex cursor-pointer text-ui ${
+            wholePhoto
+              ? 'inset-0 items-end justify-end rounded-[14px] p-2 -outline-offset-2'
+              : 'right-1 bottom-1 size-11 items-center justify-center'
+          }`}
         >
           <span className={`${OVERLAY} flex size-8 items-center justify-center`}>
             <svg
@@ -62,7 +76,7 @@ export function StopHero({ heightClass = 'h-[176px] md:h-[264px]' }: { heightCla
         </button>
       </div>
       {photo.caption !== undefined && (
-        <figcaption className="px-4 pt-2 text-xs leading-[1.4] text-secondary md:px-5 md:pt-2.5 md:text-muted">
+        <figcaption className="px-4 pt-2 text-xs leading-[1.4] text-secondary">
           {photo.caption}
         </figcaption>
       )}

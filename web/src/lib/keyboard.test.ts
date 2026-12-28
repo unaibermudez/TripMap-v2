@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { keyAction, type KeyInput } from '@/lib/keyboard';
+import { keyAction, panelScroll, type KeyInput } from '@/lib/keyboard';
 
 function key(name: string, modifiers: Partial<Omit<KeyInput, 'key'>> = {}): KeyInput {
   return { key: name, altKey: false, ctrlKey: false, metaKey: false, ...modifiers };
@@ -84,5 +84,21 @@ describe('con la búsqueda abierta', () => {
     for (const key of ['ArrowLeft', 'ArrowRight', 'Escape']) {
       expect(keyAction({ key, altKey: false, ctrlKey: false, metaKey: false }, open)).toBeNull();
     }
+  });
+});
+
+describe('panelScroll', () => {
+  const press = (key: string, ctrlKey = false) => panelScroll({ key, ctrlKey, altKey: false, metaKey: false }, 600);
+
+  it('arriba y abajo avanzan una línea; Re y AvPág, casi una pantalla', () => {
+    expect(press('ArrowDown')).toBe(40);
+    expect(press('ArrowUp')).toBe(-40);
+    expect(press('PageDown')).toBe(510);
+    expect(press('PageUp')).toBe(-510);
+  });
+
+  it('no toca las demás teclas ni los atajos del navegador', () => {
+    expect(press('ArrowRight')).toBeNull();
+    expect(press('ArrowDown', true)).toBeNull();
   });
 });

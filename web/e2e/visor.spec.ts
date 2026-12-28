@@ -57,8 +57,8 @@ test.describe('visor de Basalto 2', () => {
     const next = page.getByRole('button', { name: /^Siguiente parada: Gullfoss$/ });
     await expect(next).toBeVisible();
     await expect(next).toContainText('Gullfoss');
-    // En móvil es una píldora.
-    if (!isMobile) await expect(next).toHaveCSS('border-top-left-radius', '4px');
+    // Es una píldora.
+    await expect(next).not.toHaveCSS('border-top-left-radius', '0px');
 
     const background = await next.evaluate((element) => getComputedStyle(element).backgroundColor);
     expect(background).not.toBe('rgba(0, 0, 0, 0)');
@@ -72,12 +72,13 @@ test.describe('visor de Basalto 2', () => {
     await expect(page).toHaveURL(/\?stop=gullfoss$/);
   });
 
-  test('la tarjeta es una placa de radio 8 con borde de línea', async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== 'escritorio', 'La tarjeta flotante es de escritorio.');
+  test('el panel va pegado al borde izquierdo, sin radio', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'escritorio', 'El panel es de escritorio.');
     await openStop(page);
-    const card = page.getByRole('complementary', { name: 'Detalle de la parada' });
-    await expect(card).toHaveCSS('border-top-left-radius', '8px');
-    await expect(card).toHaveCSS('border-top-color', 'rgba(255, 255, 255, 0.16)');
+    const panel = page.getByRole('complementary', { name: 'Detalle de la parada' });
+    await expect(panel).toHaveCSS('border-top-left-radius', '0px');
+    await expect(panel).toHaveCSS('border-right-width', '1px');
+    expect((await panel.boundingBox())?.x).toBe(0);
   });
 
   test('los controles del mapa tienen nombre accesible y miden al menos 36 px', async ({ page }, testInfo) => {
@@ -101,24 +102,17 @@ test.describe('visor de Basalto 2', () => {
     await expect(focus.last()).toHaveAttribute('aria-pressed', 'false');
   });
 
-  test('«Vista general» está una sola vez, dentro de la placa del título', async ({ page }, testInfo) => {
+  test('«Vista general» está una sola vez, en la barra del mapa', async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== 'escritorio', 'En móvil va en la columna de iconos.');
     await openStop(page);
-    const overview = page.getByRole('button', { name: 'Vista general' });
     // La de móvil está oculta y no cuenta como rol.
-    await expect(overview).toHaveCount(1);
-    const visible = overview;
-    await expect(page.getByRole('banner').filter({ has: page.getByRole('heading', { level: 1 }) }).getByRole('button', { name: 'Vista general' })).toBeVisible();
-    await expect(page.getByRole('group', { name: 'Encuadre del mapa' }).getByRole('button', { name: 'Vista general' })).toHaveCount(0);
-
-    await visible.click();
-    await expect(visible).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.getByRole('button', { name: 'Centrar en la parada actual' }).last()).toHaveAttribute('aria-pressed', 'false');
+    await expect(page.getByRole('button', { name: 'Vista general' })).toHaveCount(1);
+    await expect(page.getByRole('group', { name: 'Encuadre del mapa' }).getByRole('button', { name: 'Vista general' })).toBeVisible();
   });
 
-  test('el raíl mide 92 px en escritorio y no se solapa con la tarjeta ni con los controles', async ({ page }, testInfo) => {
+  test('el raíl mide 92 px en escritorio y no se solapa con el panel ni con los controles', async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== 'escritorio', 'El raíl flotante es de escritorio.');
-    for (const width of [1280, 1440, 1920]) {
+    for (const width of [768, 1024, 1280, 1440, 1920]) {
       await page.setViewportSize({ width, height: 800 });
       await openStop(page);
       const rail = await page.getByRole('region', { name: 'Línea de tiempo del viaje' }).boundingBox();
@@ -126,19 +120,17 @@ test.describe('visor de Basalto 2', () => {
       const controls = await page.getByRole('group', { name: 'Encuadre del mapa' }).boundingBox();
       expect(rail?.height, `raíl a ${width}`).toBeCloseTo(92, 0);
       if (rail === null || card === null || controls === null) throw new Error('faltan placas');
-      expect(rail.x + rail.width, `raíl contra tarjeta a ${width}`).toBeLessThanOrEqual(card.x);
+      expect(card.x + card.width, `raíl contra panel a ${width}`).toBeLessThanOrEqual(rail.x);
+      expect(rail.x + rail.width, `raíl dentro de la ventana a ${width}`).toBeLessThanOrEqual(width);
       expect(controls.y + controls.height, `controles sobre el raíl a ${width}`).toBeLessThan(rail.y);
     }
   });
 
-  test('el pie «← → para moverte» está junto a «Anterior» y las flechas mueven de parada', async ({ page }, testInfo) => {
+  test('los botones del pie dicen su flecha y las flechas mueven de parada', async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== 'escritorio', 'Con teclado y ratón.');
     await openStop(page);
-    const hint = page.getByText('para moverte');
-    await expect(hint).toBeVisible();
-    const back = await page.getByRole('button', { name: /^Anterior: / }).boundingBox();
-    const box = await hint.boundingBox();
-    expect(Math.abs((back?.y ?? 0) - (box?.y ?? 99))).toBeLessThan(30);
+    await expect(page.getByRole('button', { name: /^Anterior: / })).toHaveAttribute('title', /\(←\)$/);
+    await expect(page.getByRole('button', { name: /^Siguiente parada: / })).toHaveAttribute('title', /\(→\)$/);
 
     await page.keyboard.press('ArrowRight');
     await expect(page).toHaveURL(/\?stop=gullfoss$/);
@@ -146,14 +138,7 @@ test.describe('visor de Basalto 2', () => {
     await expect(page).toHaveURL(/\?stop=thingvellir$/);
   });
 
-  test('en táctil o móvil no hay pie de teclado', async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== 'movil', 'Pixel 5 es táctil.');
-    await openStop(page);
-    await openSheet(page);
-    await expect(page.getByText('para moverte')).toBeHidden();
-  });
-
-  test('las miniaturas de la tarjeta miden 44×30 con ratón, son botones y muestran el foco', async ({ page }, testInfo) => {
+  test('las miniaturas del panel miden 44×30 con ratón, son botones y muestran el foco', async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== 'escritorio', 'Con ratón y teclado.');
     await openStop(page);
     const thumbs = page.getByRole('complementary', { name: 'Detalle de la parada' }).getByRole('button', { name: /^Ver foto \d+/ });

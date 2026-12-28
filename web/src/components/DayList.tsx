@@ -5,10 +5,12 @@ import { thumbSrc } from '@/lib/photos';
 interface DayListProps {
   groups: readonly DayGroup[];
   onPick: (index: number) => void;
+  /** La parada que se marca: de la que se viene. */
+  currentIndex?: number | undefined;
 }
 
 /** Las paradas por día, con el capítulo al lado: en la ficha del viaje y en la búsqueda. */
-export function DayList({ groups, onPick }: DayListProps) {
+export function DayList({ groups, onPick, currentIndex }: DayListProps) {
   return groups.map((group) => (
     <section key={group.day} aria-label={group.label}>
       <h2 className="px-4 pt-4 pb-1 text-[15px] leading-5 text-secondary">
@@ -22,8 +24,9 @@ export function DayList({ groups, onPick }: DayListProps) {
             <li key={stop.id}>
               <button
                 type="button"
+                aria-current={index === currentIndex ? 'true' : undefined}
                 onClick={() => onPick(index)}
-                className="flex w-full cursor-pointer items-center gap-3 px-4 py-1.5 text-left -outline-offset-2 hover:bg-white/5"
+                className="flex w-full cursor-pointer items-center gap-3 px-4 py-1.5 text-left -outline-offset-2 hover:bg-white/5 aria-[current]:bg-white/8"
               >
                 <span className="size-12 shrink-0 overflow-hidden rounded-[10px] bg-raised-2">
                   {photo !== undefined && (

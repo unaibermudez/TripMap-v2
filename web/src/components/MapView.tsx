@@ -11,7 +11,7 @@ import {
 // mapa sale en blanco. `?worker&url` hace que Vite lo empaquete aparte y nos
 // dé su URL, en desarrollo y en producción.
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { MapControls } from '@/components/MapControls';
 import { type StopHover, StopTooltip } from '@/components/StopTooltip';
 import { basemapById } from '@/lib/basemap';
@@ -83,6 +83,9 @@ function syncTripLayers(
 ): void {
   const { currentStopIndex, basemapId, isIntro, isOverview } = store.getState();
   const summary = isOverview || isIntro;
+  // En escritorio la vista general también numera: hay sitio. Con el ancho del
+  // contenedor de ahora, que el `size` de React llega un paso por detrás.
+  const numbered = !isMobileWidth(map.getContainer().clientWidth);
 
   if (map.getSource(SOURCE_LEGS) === undefined) {
     map.addSource(SOURCE_LEGS, { type: 'geojson', data: legs });
@@ -94,7 +97,7 @@ function syncTripLayers(
       if (!map.hasImage(id)) map.addImage(id, image, { pixelRatio });
     }
     const { palette } = basemapById(basemapId);
-    for (const layer of tripLayers(palette, chapterColors, currentStopIndex, summary)) map.addLayer(layer);
+    for (const layer of tripLayers(palette, chapterColors, currentStopIndex, summary, numbered)) map.addLayer(layer);
     // Qué capas del viaje hay puestas: el canvas no lo deja ver desde fuera.
     map.getContainer().dataset.tripLayers = map
       .getLayersOrder()
@@ -105,7 +108,7 @@ function syncTripLayers(
   // Cambiar de parada solo mueve los filtros: los datos no se tocan. MapLibre
   // vuelve a teselar la source GeoJSON con cada filtro, de sobra rápido para
   // cientos de paradas.
-  const { filters, dotRadius, sortKey } = tripState(currentStopIndex, summary);
+  const { filters, dotRadius, sortKey } = tripState(currentStopIndex, summary, numbered);
   for (const [layerId, filter] of Object.entries(filters)) map.setFilter(layerId, filter);
   map.setPaintProperty(LAYER.dots, 'circle-radius', dotRadius);
   map.setLayoutProperty(LAYER.numbers, 'symbol-sort-key', sortKey);
@@ -116,11 +119,9 @@ setWorkerUrl(workerUrl);
 interface MapViewProps {
   /** Rutas de carretera por parada de llegada. */
   geometries: GeometryTable;
-  /** La placa del título, que lleva «Vista general» y necesita el encuadre del mapa. */
-  renderTitle?: (onShowOverview: () => void) => ReactNode;
 }
 
-export function MapView({ geometries: roadGeometries, renderTitle }: MapViewProps) {
+export function MapView({ geometries: roadGeometries }: MapViewProps) {
   const tripStore = useTripStoreApi();
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
@@ -256,13 +257,17 @@ export function MapView({ geometries: roadGeometries, renderTitle }: MapViewProp
     map.setStyle(basemapById(basemapId).style, { diff: false });
   }, [basemapId]);
 
+  // Solo para que el efecto vuelva a correr al cruzar los 768 px: cambian los
+  // números de la vista general.
+  const isMobile = size !== null && isMobileWidth(size.width);
+
   useEffect(() => {
     const map = mapRef.current;
     // La ref y no `isStyleReady`: si en el mismo render cambia el basemap, el
     // efecto de arriba ya ha pedido el style nuevo y el estado aún no lo sabe.
     if (map === null || !isStyleLoaded.current) return;
     syncTripLayers(map, tripStore, { legs, stops, chapterColors });
-  }, [isStyleReady, currentStopIndex, isIntro, isOverview, tripStore, legs, stops, chapterColors]);
+  }, [isStyleReady, isMobile, currentStopIndex, isIntro, isOverview, tripStore, legs, stops, chapterColors]);
 
   // La cámara sigue al store: la parada activa, la vista general y lo que tapan
   // las placas en cada momento.
@@ -271,17 +276,14 @@ export function MapView({ geometries: roadGeometries, renderTitle }: MapViewProp
     const stop = trip.stops[currentStopIndex];
     if (map === null || !isStyleReady || size === null || stop === undefined) return;
 
-    const chapterCount = chapterColors.length;
-    const padding = cameraPadding(size, { isOverview, isPanelOpen, isIntro, tripSheet, hasDayChips, chapterCount });
+    const padding = cameraPadding(size, { isOverview, isPanelOpen, isIntro, tripSheet, hasDayChips });
     const next = { stopIndex: currentStopIndex, isOverview, padding };
     const move = cameraMove({
       previous: framing.current,
       next,
       stopCoords: stop.coords,
       focusZoom: focusZoom(size.width),
-      frameZoom: isMobileWidth(size.width)
-        ? neighbourZoom(trip.stops, currentStopIndex, size, padding, focusZoom(size.width))
-        : undefined,
+      frameZoom: neighbourZoom(trip.stops, currentStopIndex, size, padding, focusZoom(size.width)),
       isScrubbing: tripStore.getState().isScrubbing,
       isMoving: map.isMoving(),
       flight: flight.current,
@@ -305,7 +307,7 @@ export function MapView({ geometries: roadGeometries, renderTitle }: MapViewProp
         map.jumpTo({ padding });
         return;
     }
-  }, [isStyleReady, size, currentStopIndex, isOverview, isPanelOpen, isIntro, tripSheet, hasDayChips, trip, bounds, chapterColors]);
+  }, [isStyleReady, size, currentStopIndex, isOverview, isPanelOpen, isIntro, tripSheet, hasDayChips, trip, bounds]);
 
   const flyToStop = (map: MapLibreMap, target: Flight, padding?: Padding) => {
     map.flyTo({ ...target, ...(padding === undefined ? {} : { padding }), duration: FLY_DURATION_MS });
@@ -324,9 +326,8 @@ export function MapView({ geometries: roadGeometries, renderTitle }: MapViewProp
     const map = mapRef.current;
     const stop = trip.stops[state.currentStopIndex];
     if (map === null || stop === undefined || size === null) return;
-    const zoom = isMobileWidth(size.width)
-      ? neighbourZoom(trip.stops, state.currentStopIndex, size, cameraPadding(size, { ...state, hasDayChips }), focusZoom(size.width))
-      : focusZoom(size.width);
+    const padding = cameraPadding(size, { ...state, hasDayChips });
+    const zoom = neighbourZoom(trip.stops, state.currentStopIndex, size, padding, focusZoom(size.width));
     flyToStop(map, { center: stop.coords, zoom });
   };
 
@@ -338,8 +339,7 @@ export function MapView({ geometries: roadGeometries, renderTitle }: MapViewProp
     }
     const map = mapRef.current;
     if (map === null || size === null) return;
-    const chapterCount = chapterColors.length;
-    const padding = cameraPadding(size, { ...state, isOverview: true, hasDayChips, chapterCount });
+    const padding = cameraPadding(size, { ...state, isOverview: true, hasDayChips });
     fitTrip(map, bounds, padding, size, true);
   };
 
@@ -347,7 +347,6 @@ export function MapView({ geometries: roadGeometries, renderTitle }: MapViewProp
     <div className="absolute inset-0">
       <div ref={containerRef} className="h-full w-full" />
       <StopTooltip hover={hover} />
-      {renderTitle?.(showOverview)}
       <MapControls onFocusStop={focusCurrentStop} onShowOverview={showOverview} />
     </div>
   );

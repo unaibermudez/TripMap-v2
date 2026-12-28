@@ -21,7 +21,7 @@ export function ChapterStart() {
   return (
     <section
       aria-label={`Capítulo ${chapter.title}`}
-      className="flex flex-col gap-1 border-b px-4 pt-3.5 pb-3.5 md:gap-1.5 md:px-7 md:pt-4 md:pb-4"
+      className="flex flex-col gap-1 border-b px-4 pt-3.5 pb-3.5 md:gap-1.5 md:pt-4 md:pb-4"
       style={{
         backgroundColor: `color-mix(in srgb, ${chapter.color} 10%, transparent)`,
         borderColor: `color-mix(in srgb, ${chapter.color} 30%, transparent)`,
@@ -33,7 +33,7 @@ export function ChapterStart() {
         </span>
         <span className="tracking-normal text-secondary normal-case">{chapterDetail(trip.startDate, segment)}</span>
       </p>
-      <p className="font-serif text-[26px] leading-[1.05] font-medium text-title md:text-[30px]">
+      <p className="font-serif text-[26px] leading-[1.05] font-medium text-title">
         {chapter.title}
       </p>
       {/* El subtítulo solo cuando hay alto de sobra: en una ventana baja

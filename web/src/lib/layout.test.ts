@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
   cameraPadding,
-  desktopTopInset,
   focusZoom,
   growPadding,
   hasHalfSheet,
@@ -9,9 +8,10 @@ import {
   isGalleryWide,
   isSheetCovering,
   isMobileWidth,
-  isWideWidth,
   layoutCssVars,
   overviewFitPadding,
+  panelPhotoHeight,
+  panelWidth,
   OVERVIEW_MAX_ZOOM,
   paddingDelta,
   samePadding,
@@ -32,17 +32,18 @@ describe('isMobileWidth', () => {
   });
 });
 
-describe('isWideWidth', () => {
-  it('desde 1140 px la barra va en la fila del título', () => {
-    expect(isWideWidth(1139)).toBe(false);
-    expect(isWideWidth(1140)).toBe(true);
+describe('el panel de escritorio', () => {
+  it('mide 408 px, y 360 por debajo de 1140', () => {
+    expect(panelWidth(1139)).toBe(360);
+    expect(panelWidth(1140)).toBe(408);
+    expect(panelWidth(1920)).toBe(408);
   });
-});
 
-describe('desktopTopInset', () => {
-  it('en ancho, el título; más estrecho, el título y la barra debajo', () => {
-    expect(desktopTopInset(1440)).toBe(94);
-    expect(desktopTopInset(1024)).toBe(94 + 12 + 46);
+  it('la foto cede alto en ventanas estrechas o bajas', () => {
+    expect(panelPhotoHeight(DESKTOP)).toBe(240);
+    expect(panelPhotoHeight({ width: 1024, height: 768 })).toBe(200);
+    expect(panelPhotoHeight({ width: 1280, height: 720 })).toBe(180);
+    expect(panelPhotoHeight({ width: 1280, height: 640 })).toBe(160);
   });
 });
 
@@ -127,13 +128,14 @@ describe('hoja del viaje compacta', () => {
 });
 
 describe('cameraPadding', () => {
-  it('escritorio: deja fuera la tarjeta, el raíl y el título', () => {
+  it('escritorio: deja fuera el panel, la barra y el raíl', () => {
     expect(cameraPadding(DESKTOP, { isOverview: false, isPanelOpen: false })).toEqual({
-      top: 94,
-      right: 496,
+      top: 70,
+      right: 24,
       bottom: 140,
-      left: 24,
+      left: 432,
     });
+    expect(cameraPadding({ width: 1024, height: 768 }, { isOverview: true, isPanelOpen: false }).left).toBe(384);
   });
 
   it('escritorio: la hoja móvil no cuenta', () => {
@@ -142,17 +144,8 @@ describe('cameraPadding', () => {
     );
   });
 
-  it('escritorio, vista general: a la derecha solo tapan la ficha y la leyenda', () => {
-    expect(cameraPadding(DESKTOP, { isOverview: true, isPanelOpen: false })).toEqual({
-      top: 94,
-      right: 388,
-      bottom: 140,
-      left: 24,
-    });
-  });
-
-  it('escritorio estrecho: arriba deja también la barra', () => {
-    expect(cameraPadding({ width: 1024, height: 768 }, { isOverview: false, isPanelOpen: false }).top).toBe(152);
+  it('portada de escritorio: sin raíl', () => {
+    expect(cameraPadding(DESKTOP, { isOverview: true, isPanelOpen: false, isIntro: true }).bottom).toBe(24);
   });
 
   it('móvil: abajo, la hoja recogida o a media altura', () => {
@@ -173,20 +166,11 @@ describe('cameraPadding', () => {
     expect(cameraPadding({ width: 667, height: 375 }, { isOverview: false, isPanelOpen: true }).bottom).toBe(160);
   });
 
-  it('portada: entre la presentación y la leyenda o, si es un pasillo, encima de la leyenda', () => {
-    const intro = { isOverview: false, isPanelOpen: false, isIntro: true, chapterCount: 6 };
-    expect(cameraPadding(DESKTOP, intro)).toEqual({ top: 24, right: 388, bottom: 24, left: 496 });
-    expect(cameraPadding({ width: 1024, height: 712 }, intro)).toEqual({ top: 70, right: 24, bottom: 313, left: 496 });
-    // A 768 la presentación se estrecha.
-    expect(cameraPadding({ width: 768, height: 712 }, intro).left).toBe(404);
-  });
-
   it('el padding siempre deja hueco de mapa en los tamaños de referencia', () => {
     for (const size of [DESKTOP, PHONE, { width: 1024, height: 768 }]) {
       for (const isOverview of [false, true]) {
         for (const isPanelOpen of [false, true]) {
           const p = cameraPadding(size, { isOverview, isPanelOpen });
-          if (!isMobileWidth(size.width)) expect(p.top).toBeGreaterThanOrEqual(desktopTopInset(size.width));
           expect(size.width - p.left - p.right).toBeGreaterThan(200);
           expect(size.height - p.top - p.bottom).toBeGreaterThan(200);
         }
@@ -264,13 +248,19 @@ describe('layoutCssVars', () => {
 
   it('expone las medidas en px', () => {
     const vars = layoutCssVars(STOP);
-    expect(vars['--card-w']).toBe('448px');
+    expect(vars['--panel-w']).toBe('408px');
+    expect(layoutCssVars({ ...STOP, width: 1024 })['--panel-w']).toBe('360px');
     expect(vars['--rail-h']).toBe('92px');
-    expect(vars['--attrib-bottom']).toBe('124px');
-    expect(vars['--chip-w']).toBe('340px');
     expect(vars['--minimap-w']).toBe('240px');
     expect(vars['--sheet-half']).toBe('min(484px, 100dvh - 304px)');
     expect(vars['--sheet-full']).toBe('calc(100dvh - 56px - var(--safe-b))');
+  });
+
+  it('la atribución va a la derecha del panel y sobre el raíl, que la portada no tiene', () => {
+    const vars = layoutCssVars(STOP);
+    expect(vars['--attrib-left']).toBe('416px');
+    expect(vars['--attrib-bottom']).toBe('124px');
+    expect(layoutCssVars({ ...OVERVIEW, isIntro: true })['--attrib-bottom']).toBe('8px');
   });
 
   it('--sheet-h sigue al panel', () => {
@@ -288,29 +278,6 @@ describe('layoutCssVars', () => {
   it('--sheet-h sigue al dedo mientras se arrastra', () => {
     expect(layoutCssVars(STOP, 312)['--sheet-h']).toBe('312px');
     expect(layoutCssVars({ ...STOP, isPanelOpen: true }, 300)['--sheet-h']).toBe('300px');
-  });
-
-  it('la barra apilada va 12 px bajo el título, de 70 px mientras no se mida', () => {
-    expect(layoutCssVars(STOP)['--title-plate-h']).toBe('70px');
-    expect(layoutCssVars(STOP)['--toolbar-stack-gap']).toBe('12px');
-  });
-
-  it('con la tarjeta, el raíl, la barra y la atribución se paran antes de ella', () => {
-    const vars = layoutCssVars(STOP);
-    expect(vars['--plates-right']).toBe('496px');
-    expect(vars['--attrib-right']).toBe('496px');
-  });
-
-  it('en la vista general el raíl y la barra llegan al margen y la atribución deja sitio a la leyenda', () => {
-    const vars = layoutCssVars(OVERVIEW);
-    expect(vars['--plates-right']).toBe('24px');
-    expect(vars['--attrib-right']).toBe('388px');
-  });
-
-  it('la ficha va 16 px bajo la barra y la leyenda 20 px sobre el raíl', () => {
-    const vars = layoutCssVars(OVERVIEW);
-    expect(vars['--chip-top']).toBe('84px');
-    expect(vars['--legend-bottom']).toBe('136px');
   });
 
   it('en la vista general las placas y el raíl son algo más opacos', () => {

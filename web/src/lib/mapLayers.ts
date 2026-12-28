@@ -152,11 +152,12 @@ export function badgeImages(chapterColors: readonly string[]): { id: string; ima
 
 /**
  * Lo que cambia con la parada actual o al pasar a la vista general o la portada
- * (`summary`), donde solo quedan los puntos.
+ * (`summary`), donde solo quedan los puntos; con `numbered` (escritorio) la
+ * vista general numera además todas las paradas que caben.
  */
-export function tripState(currentIndex: number, summary: boolean) {
+export function tripState(currentIndex: number, summary: boolean, numbered = false) {
   const current: Filter = byIndex('==', summary ? NONE : currentIndex);
-  const others: Filter = summary ? byIndex('<', NONE) : byIndex('!=', currentIndex);
+  const others: Filter = !summary ? byIndex('!=', currentIndex) : numbered ? byIndex('>', NONE) : byIndex('<', NONE);
   return {
     filters: {
       [LAYER.name]: current,
@@ -179,6 +180,7 @@ export function tripLayers(
   chapterColors: readonly string[],
   currentIndex: number,
   summary = false,
+  numbered = false,
 ): LayerSpec[] {
   const color = chapterColor(palette, chapterColors);
   const fills = [...new Set(chapterColors)].flatMap((hex) => [hex, badgeFill(hex)]);
@@ -187,7 +189,7 @@ export function tripLayers(
     label === undefined || output === undefined
       ? ['get', 'color']
       : ['match', ['get', 'color'], label, output, ...rest, ['get', 'color']];
-  const { filters, dotRadius, sortKey } = tripState(currentIndex, summary);
+  const { filters, dotRadius, sortKey } = tripState(currentIndex, summary, numbered);
   const lineLayout = { 'line-cap': 'round', 'line-join': 'round' } as const;
   const number = ['to-string', ['+', ['get', 'index'], 1]] as ['to-string', ['+', ['get', string], number]];
   const numberLayout = {

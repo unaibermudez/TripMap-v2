@@ -19,29 +19,12 @@ export const viewerHeight = (): number => window.innerHeight;
 
 /** Escritorio: separación de las placas con el borde y entre ellas. */
 const MARGIN = 24;
-const CARD_WIDTH = 448;
+/** El panel izquierdo, por debajo de `WIDE_MIN_WIDTH` y desde ahí. */
+const PANEL_WIDTH_NARROW = 360;
+const PANEL_WIDTH = 408;
 const RAIL_HEIGHT = 92;
 /** 44 px de botones más el borde de la placa, que va por dentro de la caja. */
 const TOOLBAR_HEIGHT = 46;
-/** Ancho de la barra con sus textos (desde `wide`), medido en el navegador. */
-const TOOLBAR_WIDTH = 284;
-/** Placa del título: título de 22 px y fechas, medida en el navegador. */
-const TITLE_PLATE_HEIGHT = 70;
-/** Hueco entre el título y la barra cuando esta va debajo. */
-const TOOLBAR_STACK_GAP = 12;
-/**
- * Vista general: la ficha de la parada sustituye a la tarjeta, arriba a la
- * derecha y bajo la barra; la leyenda de capítulos, abajo a la derecha sobre el
- * raíl. Las dos miden lo mismo de ancho.
- */
-const CHIP_WIDTH = 340;
-/** Hueco entre la barra y la ficha: la deja a 84 px del borde, como el diseño. */
-const CHIP_GAP = 14;
-/** Alto de la leyenda, medido en el navegador: la cabecera y una fila por capítulo. */
-const LEGEND_HEAD_HEIGHT = 49;
-const LEGEND_ROW_HEIGHT = 40;
-/** Hueco entre el raíl y la leyenda. */
-const LEGEND_GAP = 20;
 /**
  * Opacidad del fondo de las placas y del raíl. En la vista general suben un
  * poco, como en el diseño, que la pinta sobre Positron.
@@ -50,9 +33,7 @@ const PLATE_ALPHA = 0.9;
 const OVERVIEW_PLATE_ALPHA = 0.92;
 const RAIL_ALPHA = 0.92;
 const OVERVIEW_RAIL_ALPHA = 0.94;
-/** Portada en escritorio: la placa de presentación, arriba a la izquierda. */
-const INTRO_WIDTH = 448;
-/** Hueco entre la atribución y la placa que tiene debajo. */
+/** Hueco entre la atribución y lo que tiene debajo o al lado. */
 const ATTRIBUTION_GAP = 8;
 
 /** Móvil. */
@@ -106,16 +87,16 @@ interface LayoutState {
   isPanelOpen: boolean;
   /** La hoja de móvil a altura completa; solo cuenta con `isPanelOpen`. */
   isSheetFull?: boolean;
-  /** Portada: no hay raíl ni tarjeta, sino la presentación y la leyenda. */
+  /** Portada: no hay raíl. */
   isIntro?: boolean;
   /** La hoja del viaje en móvil (portada y vista general). */
   tripSheet?: TripSheetSize;
   /** `tripCompactHeight` de la ventana, para las variables CSS. */
   compactTrip?: number | undefined;
-  /** En la portada de escritorio, filas de la leyenda. */
-  chapterCount?: number;
   /** En móvil, hay fila de días bajo el buscador. */
   hasDayChips?: boolean;
+  /** Ancho de la ventana: en escritorio decide el del panel. */
+  width?: number;
 }
 
 export type TripSheetSize = 'peek' | 'half' | 'full';
@@ -165,15 +146,16 @@ export function isGalleryWide(width: number, height: number): boolean {
   return !isMobileWidth(width) && height >= GALLERY_WIDE_MIN_HEIGHT;
 }
 
-/** Escritorio con la barra en la fila del título. */
-export function isWideWidth(width: number): boolean {
-  return width >= WIDE_MIN_WIDTH;
+/** El ancho del panel izquierdo del escritorio. */
+export function panelWidth(width: number): number {
+  return width >= WIDE_MIN_WIDTH ? PANEL_WIDTH : PANEL_WIDTH_NARROW;
 }
 
-/** El borde superior del hueco de mapa en escritorio: el título o la barra. */
-export function desktopTopInset(width: number): number {
-  const title = MARGIN + TITLE_PLATE_HEIGHT;
-  return isWideWidth(width) ? title : title + TOOLBAR_STACK_GAP + TOOLBAR_HEIGHT;
+/** El alto de la foto en el panel: menos donde el relato tiene menos sitio. */
+export function panelPhotoHeight({ width, height }: Size): number {
+  if (height < 650) return 160;
+  if (height < 760) return 180;
+  return width < WIDE_MIN_WIDTH ? 200 : 240;
 }
 
 /**
@@ -229,21 +211,6 @@ function mobileBottom(size: Size, state: LayoutState): number {
 }
 
 /**
- * En la portada la presentación tapa la izquierda y la leyenda, abajo a la
- * derecha; no hay raíl ni título aparte. El viaje va entre las dos o, si ahí
- * queda un pasillo (a 1024, 140 px), encima de la leyenda y bajo la barra.
- */
-function introPadding({ width, height }: Size, chapterCount: number): Padding {
-  // El mismo ancho que `TripIntro`, que en ventanas estrechas cede ante la leyenda.
-  const left = Math.min(INTRO_WIDTH, width - CHIP_WIDTH - 3 * MARGIN) + 2 * MARGIN;
-  const between = { top: MARGIN, right: CHIP_WIDTH + 2 * MARGIN, bottom: MARGIN, left };
-  const legend = LEGEND_HEAD_HEIGHT + chapterCount * LEGEND_ROW_HEIGHT;
-  const above = { top: MARGIN + TOOLBAR_HEIGHT, right: MARGIN, bottom: legend + MARGIN, left };
-  const shortSide = ({ top, right, bottom }: Padding) => Math.min(width - left - right, height - top - bottom);
-  return shortSide(above) > shortSide(between) ? above : between;
-}
-
-/**
  * El hueco de mapa que queda libre de placas, como padding de la cámara: así la
  * parada enfocada cae en el centro de lo que se ve, no debajo de la tarjeta.
  */
@@ -259,15 +226,13 @@ export function cameraPadding(size: Size, state: LayoutState): Padding {
     };
   }
 
-  if (state.isIntro === true) return introPadding(size, state.chapterCount ?? 0);
-
-  // En la vista general solo tapa la ficha (y la leyenda, que mide lo mismo).
-  const side = state.isOverview ? CHIP_WIDTH : CARD_WIDTH;
+  // El panel tapa la izquierda, la barra va arriba y el raíl abajo; la portada
+  // no tiene raíl.
   return {
-    top: desktopTopInset(size.width),
-    right: side + 2 * MARGIN,
-    bottom: RAIL_HEIGHT + 2 * MARGIN,
-    left: MARGIN,
+    top: MARGIN + TOOLBAR_HEIGHT,
+    right: MARGIN,
+    bottom: state.isIntro === true ? MARGIN : RAIL_HEIGHT + 2 * MARGIN,
+    left: panelWidth(size.width) + MARGIN,
   };
 }
 
@@ -326,9 +291,6 @@ const px = (value: number): string => `${value}px`;
  * ocupa en móvil lo que hay abajo (tarjetas, hoja de la parada o ficha del viaje): la
  * altura del dedo mientras se arrastra y, si no, la encajada. De ella cuelgan la
  * hoja, los botones del mapa y la atribución.
- *
- * En la vista general no hay tarjeta: el raíl y la barra llegan hasta el margen
- * derecho, y la atribución se para antes de la leyenda.
  */
 export function layoutCssVars(
   state: LayoutState,
@@ -349,26 +311,18 @@ export function layoutCssVars(
     if (!state.isPanelOpen) return px(CARDS_HEIGHT);
     return state.isSheetFull === true ? 'var(--sheet-full)' : 'var(--sheet-half)';
   };
-  const cardGutter = CARD_WIDTH + 2 * MARGIN;
 
   return {
     '--margin': px(MARGIN),
-    '--card-w': px(CARD_WIDTH),
-    '--plates-right': px(state.isOverview ? MARGIN : cardGutter),
+    '--panel-w': px(panelWidth(state.width ?? WIDE_MIN_WIDTH)),
     '--rail-h': px(RAIL_HEIGHT),
     '--toolbar-h': px(TOOLBAR_HEIGHT),
-    '--toolbar-w': px(TOOLBAR_WIDTH),
-    '--title-plate-h': px(TITLE_PLATE_HEIGHT),
-    '--toolbar-stack-gap': px(TOOLBAR_STACK_GAP),
-    '--chip-w': px(CHIP_WIDTH),
-    '--chip-top': px(MARGIN + TOOLBAR_HEIGHT + CHIP_GAP),
-    '--legend-bottom': px(state.isIntro === true ? MARGIN : MARGIN + RAIL_HEIGHT + LEGEND_GAP),
-    '--intro-w': px(INTRO_WIDTH),
     '--minimap-w': px(MINIMAP_WIDTH),
     '--plate-alpha': String(state.isOverview ? OVERVIEW_PLATE_ALPHA : PLATE_ALPHA),
     '--rail-alpha': String(state.isOverview ? OVERVIEW_RAIL_ALPHA : RAIL_ALPHA),
-    '--attrib-bottom': px(state.isIntro === true ? MARGIN : MARGIN + RAIL_HEIGHT + ATTRIBUTION_GAP),
-    '--attrib-right': px(state.isOverview ? CHIP_WIDTH + 2 * MARGIN : cardGutter),
+    '--attrib-left': px(panelWidth(state.width ?? WIDE_MIN_WIDTH) + ATTRIBUTION_GAP),
+    '--attrib-bottom': px(state.isIntro === true ? ATTRIBUTION_GAP : MARGIN + RAIL_HEIGHT + ATTRIBUTION_GAP),
+    '--attrib-right': px(MARGIN),
     '--m-margin': px(MOBILE_MARGIN),
     '--icon-btn': px(ICON_BUTTON),
     '--m-attrib-inset': px(MOBILE_ATTRIBUTION_INSET),
