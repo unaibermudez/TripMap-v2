@@ -650,3 +650,25 @@ describe('setSheetFull', () => {
     }
   });
 });
+
+describe('showNextStopPhotos', () => {
+  it('salta a la primera foto de la siguiente parada que tenga, sin cerrar la galería', () => {
+    const store = makeStore();
+    store.getState().openGallery(2);
+
+    store.getState().showNextStopPhotos();
+
+    expect(store.getState()).toMatchObject({ currentStopIndex: 2, photoIndex: 0, isGalleryOpen: true });
+  });
+
+  it('no hace nada en la última parada con fotos ni con la galería cerrada', () => {
+    const store = makeStore();
+    store.getState().showNextStopPhotos();
+    expect(indexOf(store)).toBe(0);
+
+    store.getState().goToStop(2);
+    store.getState().openGallery();
+    store.getState().showNextStopPhotos();
+    expect(indexOf(store)).toBe(2);
+  });
+});

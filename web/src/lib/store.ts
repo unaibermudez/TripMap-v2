@@ -68,6 +68,8 @@ export interface TripState {
   prevPhoto: () => void;
   openGallery: (index?: number) => void;
   closeGallery: () => void;
+  /** Con la galería abierta, pasa a la primera foto de la siguiente parada que tenga. */
+  showNextStopPhotos: () => void;
 }
 
 export type TripStore = StoreApi<TripState>;
@@ -248,6 +250,11 @@ export function createTripStore(
     closeGallery: () => {
       if (get().isGalleryOpen) set({ isGalleryOpen: false });
     },
+    showNextStopPhotos: () => {
+      const target = selectNextPhotoStopIndex(get());
+      if (!get().isGalleryOpen || target === null) return;
+      set({ currentStopIndex: target, stopStep: 1, photoIndex: 0, photoStep: 1 });
+    },
   }));
 }
 
@@ -259,6 +266,12 @@ export function selectCurrentStop(state: TripState): Stop {
   const stop = state.trip.stops[state.currentStopIndex];
   if (stop === undefined) invariant(`No hay parada en el índice ${state.currentStopIndex}.`);
   return stop;
+}
+
+/** La siguiente parada con fotos, o `null` si no queda ninguna. */
+export function selectNextPhotoStopIndex(state: Pick<TripState, 'trip' | 'currentStopIndex'>): number | null {
+  const index = state.trip.stops.findIndex((stop, i) => i > state.currentStopIndex && stop.photos.length > 0);
+  return index === -1 ? null : index;
 }
 
 /** La foto visible de la parada activa, o `null` si la parada no tiene fotos. */
