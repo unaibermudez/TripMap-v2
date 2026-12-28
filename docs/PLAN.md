@@ -338,6 +338,21 @@ que tiene que quedar presentable por sí mismo.
 - **12.7** Portada: miniaturas en vez de fotos grandes, y el mapa del viaje elegido con la lista (escritorio) o tarjetas (móvil), sin MapLibre.
 - **12.8** El catálogo manda un trazado simplificado de cada viaje, para que la portada dibuje las carreteras.
 
+### M13 · Fotos rápidas, foto en grande y mejoras pequeñas
+
+Aprobado por Unai el 2026-12-28 a partir de los estudios. Se conservan las
+decisiones de M11 y M12, sin librerías nuevas y con 0 € de coste. Cada slice se
+despliega solo.
+
+- **13.1** Fallos: «Mis viajes» legible en móvil, y «atrás» cierra primero la foto y después la hoja, sin cambiar de parada. Cambiar de parada con la hoja abierta no añade entradas al historial.
+- **13.2** Fotos al instante: la miniatura mientras llega la grande, la siguiente precargada cuando la actual ha terminado (no con ahorro de datos ni en 2g o 3g), aviso de error con «Reintentar» y caché de un año para `/assets`.
+- **13.3** Variantes de 800 y 1200 px en JPEG progresivo con `srcset`. El relleno recorre las fotos de los viajes, también las de las semillas; mientras falte una variante se sirve la grande sin `immutable`, y el borrado se lleva las nuevas.
+- **13.4** Foto en grande en móvil, según la maqueta: a sangre, deslizar, pellizcar, doble toque, arrastrar para cerrar y «Siguiente parada» en la última foto. En la hoja, toda la foto es el botón.
+- **13.5** Hoja del móvil: encaje con la velocidad del gesto, transición, arrastre desde el relato y foto que se desliza. «Cómo llegar» abre Google Maps en la parada, en móvil y en escritorio.
+- **13.6** Un solo botón redondo en el mapa del móvil, el de capas: «Viaje» hace de vista general también al volver a tocarlo, y «Centrar» sale solo si se ha movido el mapa. El escritorio conserva los suyos.
+- **13.7** Fecha real en tarjetas y hoja cuando el viaje la tiene, kilómetros por día, «Seguir en…» guardado solo en el navegador y aviso de sin conexión.
+- **13.8** Compartir una parada, con su nombre y su foto en la vista previa del enlace. En los enlaces secretos (`/s/…`) no hay botón de compartir y la vista previa no cambia.
+
 ### Esfuerzo
 
 | M0 | M1 | M2 | M3 | M4 (MVP) | M5 | M6 | M7 | M8 |
