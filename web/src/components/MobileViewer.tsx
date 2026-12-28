@@ -2,7 +2,8 @@ import { useEffect } from 'react';
 import { ACTIVE_CARD_ID, BottomSheet } from '@/components/BottomSheet';
 import { STOP_TITLE_ID } from '@/components/StopMeta';
 import { StopCarousel } from '@/components/StopCarousel';
-import { TRIP_TITLE_ID, TripSheet } from '@/components/TripSheet';
+import { TRIP_TITLE_ID } from '@/components/TripOverview';
+import { TripSheet } from '@/components/TripSheet';
 import { useTripStore, useTripStoreApi } from '@/components/TripStoreProvider';
 import type { TripState } from '@/lib/store';
 

@@ -1,62 +1,10 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect } from 'react';
 import { ViewerAccount, ViewerMenu } from '@/components/SiteHeader';
+import { DayChips } from '@/components/DayChips';
 import { StopSearch } from '@/components/StopSearch';
 import { useTripStore, useTripStoreApi } from '@/components/TripStoreProvider';
 import { useViewportHeight } from '@/components/useIsMobile';
-import { dayGroups } from '@/lib/days';
 import { isSheetCovering } from '@/lib/layout';
-
-const CHIP = 'flex h-11 shrink-0 cursor-pointer items-center';
-const PILL =
-  'flex h-9 items-center rounded-full border border-line bg-plate px-3.5 text-[15px] font-semibold whitespace-nowrap text-title group-aria-pressed:border-title group-aria-pressed:bg-title group-aria-pressed:text-basalt';
-
-/** Los días con paradas, en una fila que se desliza; el activo se trae a la vista. */
-function DayChips() {
-  const tripStore = useTripStoreApi();
-  const trip = useTripStore((state) => state.trip);
-  const active = useTripStore((state) => (state.isOverview ? null : (state.trip.stops[state.currentStopIndex]?.dayStart ?? null)));
-  const groups = useMemo(() => dayGroups(trip), [trip]);
-  const scroller = useRef<HTMLElement>(null);
-
-  useEffect(() => {
-    const element = scroller.current;
-    const chip = element?.querySelector<HTMLElement>('[aria-pressed="true"]');
-    if (!element || !chip) return;
-    element.scrollTo({
-      left: chip.offsetLeft - (element.clientWidth - chip.offsetWidth) / 2,
-      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
-    });
-  }, [active]);
-
-  // Con un solo día la fila no lleva a ningún sitio que no esté ya en el mapa.
-  if (groups.length < 2) return null;
-
-  return (
-    <nav
-      ref={scroller}
-      aria-label="Días del viaje"
-      className="pointer-events-auto relative mt-2 flex gap-2 overflow-x-auto overscroll-x-contain pr-[calc(var(--m-margin)+var(--safe-r))] pl-[calc(var(--m-margin)+var(--safe-l))] [scrollbar-width:none]"
-    >
-      <button type="button" aria-pressed={active === null} onClick={() => tripStore.getState().showOverview()} className={`group ${CHIP}`}>
-        <span className={PILL}>Viaje</span>
-      </button>
-      {groups.map((group) => (
-        <button
-          key={group.day}
-          type="button"
-          aria-pressed={active === group.day}
-          onClick={() => {
-            const first = group.stops[0];
-            if (first !== undefined) tripStore.getState().goToStop(first.index);
-          }}
-          className={`group ${CHIP}`}
-        >
-          <span className={PILL}>{group.label}</span>
-        </button>
-      ))}
-    </nav>
-  );
-}
 
 /**
  * Lo de arriba del visor en móvil: el buscador, con el menú y la cuenta dentro,
@@ -105,7 +53,7 @@ export function MobileTopBar() {
           </button>
           <ViewerAccount />
         </div>
-        <DayChips />
+        <DayChips className="pointer-events-auto mt-2 pr-[calc(var(--m-margin)+var(--safe-r))] pl-[calc(var(--m-margin)+var(--safe-l))]" />
       </div>
       {isSearchOpen && <StopSearch />}
     </>

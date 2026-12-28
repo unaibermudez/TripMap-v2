@@ -10,7 +10,7 @@ const OVERLAY = 'rounded-sm bg-basalt/80';
  * La foto visible de la parada, con su contador, el botón de pantalla completa
  * y el pie. Una parada sin fotos no lleva nada de esto.
  */
-export function StopHero() {
+export function StopHero({ heightClass = 'h-[176px] md:h-[264px]' }: { heightClass?: string | undefined }) {
   const tripStore = useTripStoreApi();
   const stop = useTripStore(selectCurrentStop);
   const photo = useTripStore(selectCurrentPhoto);
@@ -21,7 +21,7 @@ export function StopHero() {
 
   return (
     <figure className="shrink-0">
-      <div className="relative mx-4 h-[176px] overflow-hidden rounded-[14px] bg-basalt md:mx-0 md:h-[264px] md:rounded-none md:bg-raised-2">
+      <div className={`relative mx-4 overflow-hidden rounded-[14px] bg-basalt md:mx-0 md:rounded-none md:bg-raised-2 ${heightClass}`}>
         {/* Con la foto como `key`, al cambiar de parada se monta otra imagen y
             no se queda la anterior a la vista con el pie de la nueva. */}
         <img

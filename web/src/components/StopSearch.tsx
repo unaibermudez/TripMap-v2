@@ -1,9 +1,8 @@
-import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { ACTIVE_CARD_ID } from '@/components/BottomSheet';
-import { DayList } from '@/components/DayList';
+import { SearchResults } from '@/components/SearchResults';
 import { Arrow } from '@/components/StopNav';
-import { useTripStore, useTripStoreApi } from '@/components/TripStoreProvider';
-import { dayGroups, filterDayGroups } from '@/lib/days';
+import { useTripStoreApi } from '@/components/TripStoreProvider';
 
 /**
  * La búsqueda de paradas a pantalla completa. Es un `<dialog>` modal, que deja
@@ -12,12 +11,9 @@ import { dayGroups, filterDayGroups } from '@/lib/days';
  */
 export function StopSearch() {
   const tripStore = useTripStoreApi();
-  const trip = useTripStore((state) => state.trip);
   const [query, setQuery] = useState('');
   const dialogRef = useRef<HTMLDialogElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
-  const groups = useMemo(() => dayGroups(trip), [trip]);
-  const found = filterDayGroups(groups, query);
 
   useLayoutEffect(() => {
     const dialog = dialogRef.current;
@@ -78,10 +74,7 @@ export function StopSearch() {
         />
       </div>
       <div className="thin-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain pb-4">
-        <DayList groups={found} onPick={pick} />
-        <p role="status" className="px-4 pt-4 text-[15px] text-secondary empty:p-0">
-          {found.length === 0 ? `No hay ninguna parada con «${query.trim()}».` : ''}
-        </p>
+        <SearchResults query={query} onPick={pick} />
       </div>
     </dialog>
   );
