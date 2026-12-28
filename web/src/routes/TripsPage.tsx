@@ -174,12 +174,15 @@ function TripRow({ trip, onDelete }: { trip: TripSummary; onDelete: (trip: TripS
         <p className="mt-2 font-mono text-xs text-muted">{tripMeta(trip)}</p>
       </div>
       <div className="relative z-10 flex shrink-0 items-center gap-2">
-        <ButtonLink variant="secondary" to={`/mis-viajes/${trip.id}/editar`} className="hidden sm:inline-flex" aria-label={`Editar ${trip.title}`}>
-          Editar
-        </ButtonLink>
-        <ButtonLink variant="ghost" to={`/mis-viajes/${trip.id}/ver`} className="hidden sm:inline-flex" aria-label={`Ver ${trip.title}`}>
-          Ver
-        </ButtonLink>
+        {/* En móvil van en el menú. El `hidden` va fuera: en el botón perdería contra su `inline-flex`. */}
+        <div className="hidden gap-2 sm:flex">
+          <ButtonLink variant="secondary" to={`/mis-viajes/${trip.id}/editar`} aria-label={`Editar ${trip.title}`}>
+            Editar
+          </ButtonLink>
+          <ButtonLink variant="ghost" to={`/mis-viajes/${trip.id}/ver`} aria-label={`Ver ${trip.title}`}>
+            Ver
+          </ButtonLink>
+        </div>
         <HeaderMenu
           buttonLabel={`Más acciones de ${trip.title}`}
           buttonClassName={buttonClasses('ghost', 'md')}

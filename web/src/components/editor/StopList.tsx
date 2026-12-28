@@ -68,7 +68,7 @@ export function StopList({ chapterId, errors }: StopListProps) {
         })}
       </ol>
       <div>
-        <Button size="sm" variant="ghost" type="button" className="text-accent" onClick={() => addStop(chapterId)}>
+        <Button size="sm" variant="ghost" type="button" className="text-accent!" onClick={() => addStop(chapterId)}>
           <Icon name="plus" size={14} />
           Añadir parada
         </Button>
