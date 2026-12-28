@@ -183,7 +183,7 @@ await exportTemplate({
             dayStart: 7,
             arrivalMode: 'car',
             body: paragraphs(
-              'Tras casi cuatro horas de carretera vacía, con acacias sueltas y montañas en capas, aparece un pueblo erizado de torres. Las familias importantes de los Aït Atta se construyeron cada una su kasba, y se cuentan más de cuarenta. Muchas siguen habitadas y algunas se han convertido en alojamientos.',
+              'Tras 190 kilómetros de carretera vacía, con acacias sueltas y montañas en capas, aparece un pueblo erizado de torres. Las familias importantes de los Aït Atta se construyeron cada una su kasba, y se cuentan más de cuarenta. Muchas siguen habitadas y algunas se han convertido en alojamientos.',
               'No hay monumento que visitar. Se viene a pasear al atardecer por el palmeral, a ver cómo se riega por turnos y a cenar en una terraza bajo un cielo muy oscuro.',
               'Detrás está el Jebel Saghro, un macizo volcánico de agujas y mesetas que los senderistas recorren en invierno, cuando el Alto Atlas tiene nieve. La pista que lo atraviesa hacia el norte pide un todoterreno. Llena el depósito en Rissani o en Alnif: en esta etapa hay pocas gasolineras.',
             ),

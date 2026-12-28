@@ -41,7 +41,7 @@ await exportTemplate({
             arrivalMode: 'car',
             body: paragraphs(
               'El color del lago viene de la harina de roca, un polvo finísimo que los glaciares muelen y que queda flotando en el agua. En la orilla está la iglesia del Buen Pastor, de piedra, construida en 1935 en memoria de los pioneros de la comarca. Es diminuta y sigue teniendo culto.',
-              'Desde 2012 la zona forma parte de una reserva de cielo oscuro de más de 4.300 kilómetros cuadrados. Las farolas del pueblo apuntan al suelo, y en las noches sin luna se ve la Vía Láctea sin esperar a que se acostumbre la vista. En el monte John hay un observatorio con visitas guiadas.',
+              'Desde 2012 la zona forma parte de una reserva de cielo oscuro de más de 4.300 kilómetros cuadrados. Las farolas del pueblo apuntan al suelo, y en las noches sin luna se ve la Vía Láctea a simple vista. En el monte John hay un observatorio con visitas guiadas.',
               'Son tres horas desde Christchurch por la llanura. Entre mediados de noviembre y diciembre florecen los altramuces en las cunetas; son bonitos y también una plaga. Alrededor de la iglesia respeta las vallas, que protegen la vegetación.',
             ),
           },
@@ -146,7 +146,7 @@ await exportTemplate({
             dayStart: 8,
             arrivalMode: 'car',
             body: paragraphs(
-              'El pico Mitre se levanta casi 1.700 metros directamente desde el agua. Es uno de los sitios más lluviosos del país, y cuando llueve bajan cascadas por todas las paredes; las permanentes son dos, Stirling y Bowen. Los barcos llegan hasta el mar de Tasmania y pasan bajo el agua. Desde la orilla se ve la montaña, pero no el fiordo.',
+              'El pico Mitre se levanta casi 1.700 metros directamente desde el agua. Es uno de los sitios más lluviosos del país, y cuando llueve bajan cascadas por todas las paredes; las permanentes son dos, Stirling y Bowen. Los barcos llegan hasta el mar de Tasmania y se acercan hasta debajo de las cascadas. Desde la orilla se ve la montaña, pero no el fiordo.',
               'El camino son dos horas sin paradas desde Te Anau, con el valle de Eglinton, los lagos Espejo y el túnel de Homer, abierto a pico en la roca.',
               'Entre mayo y noviembre hay riesgo de aludes: puede ser obligatorio llevar cadenas, y la carretera se cierra algunos días. Consulta el parte de la NZTA esa misma mañana. No hay gasolina segura en la ruta, así que sal con el depósito lleno. Reserva el barco y evita las horas centrales, cuando llegan los autobuses.',
             ),

@@ -84,7 +84,7 @@ await exportTemplate({
             arrivalMode: 'car',
             body: paragraphs(
               'La carretera estatal 12 enlaza Bryce con Capitol Reef a través de Grand Staircase-Escalante, un territorio enorme de roca clara casi sin pueblos. Pasado Escalante, el asfalto baja en curvas por la piedra desnuda y más adelante recorre el Hogback, una cresta estrecha con caída a los dos lados.',
-              'A media ruta, el sendero de Lower Calf Creek remonta un cañón de paredes rojizas hasta una cascada de 38 metros. El agua resbala por una pared manchada de verde y ocre y cae en una poza rodeada de sombra. Por el camino se ven graneros de los antiguos pueblo y pinturas al otro lado del valle.',
+              'A media ruta, el sendero de Lower Calf Creek remonta un cañón de paredes rojizas hasta una cascada de 38 metros. El agua resbala por una pared manchada de verde y ocre y cae en una poza rodeada de sombra. Por el camino se ven graneros y pinturas de la cultura fremont al otro lado del valle.',
               'Son casi diez kilómetros de ida y vuelta sobre arena, que cansa más de lo que sugiere el desnivel. El aparcamiento es pequeño y se llena pronto. Si no hay sitio o aprieta el calor, los miradores de la carretera compensan de sobra el día.',
             ),
           },

@@ -29,7 +29,7 @@ await exportTemplate({
             body: paragraphs(
               'El castillo ocupa un tapón volcánico, y desde su puerta la Royal Mile baja en línea recta hasta el palacio de Holyrood. A los lados se abren los closes, callejones estrechos entre edificios altos de piedra oscura. Al otro lado de la estación empieza la New Town, de calles rectas y fachadas georgianas; las dos mitades son Patrimonio Mundial desde 1995.',
               'Para verlas juntas hay que subir. Calton Hill está a diez minutos del centro; Arthur\'s Seat, de 251 metros, pide calzado que agarre y un par de horas.',
-              'Las entradas del castillo se agotan en verano y no se venden en la puerta cuando pasa eso, así que cómpralas por internet. Con pasaporte español hace falta una autorización de viaje, la ETA, que se pide antes de volar. Deja el coche de alquiler para la mañana siguiente y recuerda que se conduce por la izquierda.',
+              'Las entradas del castillo se agotan en verano y entonces no quedan en taquilla, así que cómpralas por internet. Con pasaporte español hace falta una autorización de viaje, la ETA, que se pide antes de volar. Deja el coche de alquiler para la mañana siguiente y recuerda que se conduce por la izquierda.',
             ),
           },
           {
