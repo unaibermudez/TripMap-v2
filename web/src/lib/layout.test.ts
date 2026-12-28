@@ -128,11 +128,16 @@ describe('hoja del viaje compacta', () => {
 });
 
 describe('cameraPadding', () => {
+  it('plegado el panel, libera la izquierda y deja sitio a la tarjeta', () => {
+    const padding = cameraPadding({ width: 1440, height: 900 }, { isOverview: false, isPanelOpen: false, isPanelFolded: true });
+    expect(padding).toEqual({ top: 68, right: 76, bottom: 184, left: 24 });
+  });
+
   it('escritorio: deja fuera el panel, los días y la barra de controles', () => {
     expect(cameraPadding(DESKTOP, { isOverview: false, isPanelOpen: false })).toEqual({
       top: 68,
-      right: 24,
-      bottom: 106,
+      right: 76,
+      bottom: 32,
       left: 432,
     });
     expect(cameraPadding({ width: 1024, height: 768 }, { isOverview: true, isPanelOpen: false }).left).toBe(384);
@@ -252,7 +257,6 @@ describe('layoutCssVars', () => {
     const vars = layoutCssVars(STOP);
     expect(vars['--panel-w']).toBe('408px');
     expect(layoutCssVars({ ...STOP, width: 1024 })['--panel-w']).toBe('360px');
-    expect(vars['--toolbar-bottom']).toBe('52px');
     expect(vars['--minimap-w']).toBe('240px');
     expect(vars['--sheet-half']).toBe('min(484px, 100dvh - 304px)');
     expect(vars['--sheet-full']).toBe('calc(100dvh - 56px - var(--safe-b))');
@@ -262,7 +266,11 @@ describe('layoutCssVars', () => {
     const vars = layoutCssVars(STOP);
     expect(vars['--attrib-left']).toBe('416px');
     expect(vars['--attrib-bottom']).toBe('8px');
-    expect(vars['--attrib-right']).toBe('12px');
+    expect(vars['--attrib-right']).toBe('72px');
+  });
+
+  it('con el panel plegado, la atribución va al borde', () => {
+    expect(layoutCssVars({ ...STOP, isPanelFolded: true })['--attrib-left']).toBe('8px');
   });
 
   it('--sheet-h sigue al panel', () => {

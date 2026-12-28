@@ -169,6 +169,87 @@ test.describe('visor de escritorio', () => {
     await page.waitForTimeout(300);
     expect(await scroller.evaluate((element) => element.scrollTop)).toBe(0);
   });
+
+  test('el zoom acerca, aleja y se desactiva en el tope', async ({ page }) => {
+    // Sin animaciones, cada pulsación es un nivel entero.
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await mockApi(page);
+    await open(page);
+    const zoomIn = page.getByRole('button', { name: 'Acercar' });
+    const zoomOut = page.getByRole('button', { name: 'Alejar' });
+    await expect(zoomOut).toHaveAttribute('aria-disabled', 'false');
+
+    const pressUntilDisabled = async (button: typeof zoomIn) => {
+      for (let i = 0; i < 30 && (await button.getAttribute('aria-disabled')) !== 'true'; i++) await button.click();
+      await expect(button).toHaveAttribute('aria-disabled', 'true');
+    };
+    await pressUntilDisabled(zoomOut);
+    await expect(zoomIn).toHaveAttribute('aria-disabled', 'false');
+    await expect(zoomOut).toBeFocused();
+    await zoomIn.click();
+    await expect(zoomOut).toHaveAttribute('aria-disabled', 'false');
+    await pressUntilDisabled(zoomIn);
+  });
+
+  test('plegar con el teclado deja el buscador y una tarjeta, y el panel no se enfoca', async ({ page }) => {
+    await mockApi(page);
+    await page.setViewportSize({ width: 1024, height: 768 });
+    await open(page);
+    const fold = page.getByRole('button', { name: 'Plegar el panel' });
+    const unfold = page.getByRole('button', { name: 'Desplegar el panel' });
+    const card = page.getByRole('navigation', { name: 'Paradas del viaje' });
+    await expect(fold).toHaveAttribute('aria-expanded', 'true');
+
+    await fold.press('Enter');
+    await expect(unfold).toBeFocused();
+    await expect(unfold).toHaveAttribute('aria-expanded', 'false');
+    await expect(page.getByRole('button', { name: 'Paradas', exact: true })).toBeHidden();
+    await expect(page.locator('#stop-panel-body')).toHaveAttribute('inert', '');
+    await expect(searchOf(page)).toBeVisible();
+    await expect(card.getByRole('button', { name: 'Abrir el relato de Þingvellir' })).toBeInViewport({ ratio: 1 });
+    await expect.poll(async () => (await unfold.boundingBox())?.x).toBe(0);
+    // Del buscador se pasa a la pestaña sin desplegar ni pisar lo plegado.
+    await panelOf(page).getByRole('button', { name: 'Menú de TripMap' }).focus();
+    await page.keyboard.press('Tab');
+    await expect(searchOf(page)).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(unfold).toBeFocused();
+    expect(new URL(page.url()).search).toBe('?stop=thingvellir');
+
+    await card.getByRole('button', { name: 'Siguiente parada: Gullfoss' }).press('Enter');
+    await expect(page).toHaveURL(/\?stop=gullfoss$/);
+    await expect(card.getByRole('button', { name: 'Siguiente parada: ' })).toBeFocused();
+    await card.getByRole('button', { name: 'Anterior: Þingvellir' }).press('Enter');
+    await expect(page).toHaveURL(/\?stop=thingvellir$/);
+
+    await card.getByRole('button', { name: 'Abrir el relato de Þingvellir' }).press('Enter');
+    await expect(card).toHaveCount(0);
+    await expect(fold).toHaveAttribute('aria-expanded', 'true');
+    await expect(panelOf(page).getByRole('heading', { level: 2 }).first()).toBeFocused();
+  });
+
+  test('plegado sigue así al cambiar de vista, y buscar despliega', async ({ page }) => {
+    await mockApi(page);
+    await open(page, '');
+    const card = page.getByRole('navigation', { name: 'Paradas del viaje' });
+    await page.getByRole('button', { name: 'Plegar el panel' }).click();
+    // En la portada la tarjeta es la primera parada, sin anterior.
+    await expect(card.getByRole('button', { name: /^Abrir el relato de Aeropuerto/ })).toBeVisible();
+    await expect(card.getByRole('button', { name: 'Anterior' })).toHaveAttribute('aria-disabled', 'true');
+    await daysOf(page).getByRole('button', { name: 'Día 2' }).click();
+    await expect(page.getByRole('button', { name: 'Desplegar el panel' })).toBeVisible();
+    await page.getByRole('button', { name: 'Vista general' }).click();
+    await expect(card).toBeVisible();
+
+    await page.keyboard.press('/');
+    await expect(page.getByRole('button', { name: 'Plegar el panel' })).toBeVisible();
+    await expect(searchOf(page)).toBeFocused();
+    await expect(card).toHaveCount(0);
+
+    await page.getByRole('button', { name: 'Plegar el panel' }).click();
+    await searchOf(page).click();
+    await expect(page.getByRole('button', { name: 'Plegar el panel' })).toBeVisible();
+  });
 });
 
 test.describe('buscador de escritorio: teclado y lectura', () => {
@@ -232,4 +313,31 @@ test.describe('buscador de escritorio: teclado y lectura', () => {
     await page.keyboard.press('Escape');
     await expect.poll(top).toBe(240);
   });
+
+  test('la parada activa, elegida en los resultados, se abre desde arriba', async ({ page }) => {
+    await mockApi(page);
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await open(page);
+    const scroller = page.locator('#stop-panel-content');
+    await scroller.evaluate((element) => element.scrollTo(0, 240));
+    await searchOf(page).fill('Þingvellir');
+    await page.keyboard.press('Enter');
+    await expect(searchOf(page)).toHaveValue('');
+    await expect(panelOf(page).getByRole('heading', { level: 2 }).first()).toBeFocused();
+    expect(await scroller.evaluate((element) => element.scrollTop)).toBe(0);
+  });
+
+  test('en la galería, el minimapa no tapa el hueco de la foto', async ({ page }) => {
+    await mockApi(page);
+    for (const [width, height] of [[1024, 768], [768, 650]] as const) {
+      await page.setViewportSize({ width, height });
+      await open(page);
+      await panelOf(page).getByRole('button', { name: 'Ver las fotos a pantalla completa' }).click();
+      const gallery = page.getByRole('dialog', { name: 'Fotos de Þingvellir' });
+      const slot = await gallery.locator('figure img').locator('..').boundingBox();
+      const minimap = await gallery.getByRole('figure', { name: /^Þingvellir 64/ }).boundingBox();
+      expect(minimap?.y ?? 0, `${width}x${height}`).toBeGreaterThanOrEqual((slot?.y ?? 0) + (slot?.height ?? height));
+    }
+  });
 });
+

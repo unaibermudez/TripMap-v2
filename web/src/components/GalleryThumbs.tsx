@@ -33,7 +33,7 @@ export function GalleryThumbs() {
             // Como en la tarjeta: la activa lleva el anillo del diseño y el foco,
             // además, otro por dentro. El filo de las demás va pegado y tan
             // apagado como su foto (en el diseño la opacidad es del botón entero).
-            className={`relative h-12 w-[72px] shrink-0 cursor-pointer overflow-hidden rounded-[2px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-title focus-visible:after:absolute focus-visible:after:inset-0 focus-visible:after:rounded-[2px] focus-visible:after:shadow-[inset_0_0_0_2px_var(--color-title)] gallery-wide:h-16 gallery-wide:w-24 ${
+            className={`relative h-12 w-[72px] shrink-0 cursor-pointer overflow-hidden rounded-[2px] md:rounded-[10px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-title focus-visible:after:absolute focus-visible:after:inset-0 focus-visible:after:rounded-[2px] md:focus-visible:after:rounded-[10px] focus-visible:after:shadow-[inset_0_0_0_2px_var(--color-title)] gallery-wide:h-16 gallery-wide:w-24 ${
               isActive
                 ? 'outline-2 outline-offset-2 outline-title'
                 : 'outline-1 outline-white/[0.066]'

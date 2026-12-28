@@ -102,7 +102,7 @@ test.describe('visor de Basalto 2', () => {
     await expect(focus.last()).toHaveAttribute('aria-pressed', 'false');
   });
 
-  test('«Vista general» está una sola vez, en la barra del mapa', async ({ page }, testInfo) => {
+  test('«Vista general» está una sola vez, en los controles del mapa', async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== 'escritorio', 'En móvil va en la columna de iconos.');
     await openStop(page);
     // La de móvil está oculta y no cuenta como rol.
@@ -110,7 +110,7 @@ test.describe('visor de Basalto 2', () => {
     await expect(page.getByRole('group', { name: 'Encuadre del mapa' }).getByRole('button', { name: 'Vista general' })).toBeVisible();
   });
 
-  test('los días, la cuenta, la barra y el panel no se solapan de 768 a 1920 px', async ({ page }, testInfo) => {
+  test('los días, la cuenta, los controles y el panel no se solapan de 768 a 1920 px', async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== 'escritorio', 'Lo que flota en escritorio.');
     for (const width of [768, 1024, 1280, 1440, 1920]) {
       await page.setViewportSize({ width, height: 650 });

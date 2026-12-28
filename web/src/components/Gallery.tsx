@@ -99,9 +99,9 @@ function StepButton({ direction, enabled }: StepButtonProps) {
         if (isPrev) state.prevPhoto();
         else state.nextPhoto();
       }}
-      className={`absolute top-[calc(50%-78px)] hidden size-12 items-center justify-center rounded-[3px] border border-white/12 gallery-wide:flex ${
+      className={`absolute top-[calc(50%-78px)] hidden size-12 items-center justify-center rounded-full border border-line bg-plate text-title gallery-wide:flex ${
         isPrev ? 'left-6' : 'right-6'
-      } ${enabled ? 'cursor-pointer hover:border-white/14 hover:bg-[#19242A]' : 'cursor-default'}`}
+      } ${enabled ? 'cursor-pointer hover:bg-raised-2' : 'cursor-default'}`}
     >
       <svg
         width={18}
@@ -165,13 +165,13 @@ function GalleryContent() {
           type="button"
           aria-keyshortcuts="Escape"
           onClick={() => tripStore.getState().closeGallery()}
-          className="flex size-11 shrink-0 cursor-pointer items-center justify-center gap-2.5 rounded-[3px] border border-white/12 text-[13px] leading-[normal] font-medium hover:border-white/14 hover:bg-[#19242A] gallery-wide:w-auto gallery-wide:px-4"
+          className="flex size-11 shrink-0 cursor-pointer items-center justify-center gap-2.5 rounded-[3px] border border-white/12 text-[13px] leading-[normal] font-medium hover:border-white/14 hover:bg-[#19242A] md:rounded-full md:border-title md:bg-title md:text-basalt md:hover:border-white md:hover:bg-white gallery-wide:w-auto gallery-wide:px-4"
         >
           <CloseIcon />
           <span className="sr-only gallery-wide:not-sr-only">Volver al mapa</span>
           <kbd
             aria-hidden="true"
-            className="hidden rounded-[2px] border border-white/16 px-[5px] py-0.5 font-mono text-[10px] text-muted gallery-wide:inline"
+            className="hidden rounded-[2px] border border-basalt/30 px-[5px] py-0.5 font-mono text-[10px] text-basalt/70 gallery-wide:inline"
           >
             Esc
           </kbd>

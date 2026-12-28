@@ -15,7 +15,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { MapControls } from '@/components/MapControls';
 import { type StopHover, StopTooltip } from '@/components/StopTooltip';
 import { basemapById } from '@/lib/basemap';
-import { cameraMove, neighbourZoom, type Flight, type Framing } from '@/lib/camera';
+import { cameraMove, neighbourZoom, zoomEdges, type Flight, type Framing } from '@/lib/camera';
 import {
   cameraPadding,
   focusZoom,
@@ -139,12 +139,14 @@ export function MapView({ geometries: roadGeometries }: MapViewProps) {
   // cuánto tapan las placas (`cameraPadding`).
   const [size, setSize] = useState<Size | null>(null);
   const [hover, setHover] = useState<StopHover | null>(null);
+  const [edges, setEdges] = useState({ atMin: false, atMax: false });
 
   const trip = useTripStore((state) => state.trip);
   const currentStopIndex = useTripStore((state) => state.currentStopIndex);
   const basemapId = useTripStore((state) => state.basemapId);
   const isOverview = useTripStore((state) => state.isOverview);
   const isPanelOpen = useTripStore((state) => state.isPanelOpen);
+  const isPanelFolded = useTripStore((state) => state.isPanelFolded);
   const isIntro = useTripStore((state) => state.isIntro);
   const tripSheet = useTripStore((state) => state.tripSheet);
   // Los días van bajo el buscador solo si hay más de uno (`MobileTopBar`).
@@ -195,6 +197,12 @@ export function MapView({ geometries: roadGeometries }: MapViewProps) {
     const measure = () => setSize({ width: container.clientWidth, height: container.clientHeight });
     measure();
     map.on('resize', measure);
+    const measureZoom = () => {
+      const next = zoomEdges(map.getZoom(), map.getMinZoom(), map.getMaxZoom(), container.clientHeight);
+      setEdges((previous) => (previous.atMin === next.atMin && previous.atMax === next.atMax ? previous : next));
+    };
+    map.on('zoom', measureZoom);
+    map.on('resize', measureZoom);
     // `flyTo` para el movimiento anterior antes de empezar, y eso también
     // dispara `moveend`: el destino se apunta después de llamarlo.
     map.on('moveend', () => {
@@ -283,7 +291,7 @@ export function MapView({ geometries: roadGeometries }: MapViewProps) {
     const stop = trip.stops[currentStopIndex];
     if (map === null || !isStyleReady || size === null || stop === undefined) return;
 
-    const padding = cameraPadding(size, { isOverview, isPanelOpen, tripSheet, hasDayChips });
+    const padding = cameraPadding(size, { isOverview, isPanelOpen, isPanelFolded, tripSheet, hasDayChips });
     const next = { stopIndex: currentStopIndex, isOverview, padding };
     const move = cameraMove({
       previous: framing.current,
@@ -313,7 +321,7 @@ export function MapView({ geometries: roadGeometries }: MapViewProps) {
         map.jumpTo({ padding });
         return;
     }
-  }, [isStyleReady, size, currentStopIndex, isOverview, isPanelOpen, isIntro, tripSheet, hasDayChips, trip, bounds]);
+  }, [isStyleReady, size, currentStopIndex, isOverview, isPanelOpen, isPanelFolded, isIntro, tripSheet, hasDayChips, trip, bounds]);
 
   const flyToStop = (map: MapLibreMap, target: Flight, padding?: Padding) => {
     map.flyTo({ ...target, ...(padding === undefined ? {} : { padding }), duration: FLY_DURATION_MS });
@@ -353,7 +361,13 @@ export function MapView({ geometries: roadGeometries }: MapViewProps) {
     <div className="absolute inset-0">
       <div ref={containerRef} className="h-full w-full" />
       <StopTooltip hover={hover} />
-      <MapControls onFocusStop={focusCurrentStop} onShowOverview={showOverview} />
+      <MapControls
+        onFocusStop={focusCurrentStop}
+        onShowOverview={showOverview}
+        onZoomIn={() => mapRef.current?.zoomIn()}
+        onZoomOut={() => mapRef.current?.zoomOut()}
+        {...edges}
+      />
     </div>
   );
 }

@@ -8,6 +8,8 @@ interface PanelSearchProps {
   onChange: (query: string | null) => void;
   /** Enter: abrir el primer resultado. */
   onSubmit: () => void;
+  /** Pulsar el campo o «/»: se quiere buscar, no solo se pasa con el tabulador. */
+  onActivate: () => void;
   /** Esc: cerrar la búsqueda. */
   onEscape: () => void;
 }
@@ -35,7 +37,7 @@ export function searchKeyDown(event: ReactKeyboardEvent, onEscape: () => void): 
 }
 
 /** El buscador del panel de escritorio, con el menú dentro. «/» lo enfoca. */
-export function PanelSearch({ query, onChange, onSubmit, onEscape }: PanelSearchProps) {
+export function PanelSearch({ query, onChange, onSubmit, onActivate, onEscape }: PanelSearchProps) {
   const title = useTripStore((state) => state.trip.title);
   const isGalleryOpen = useTripStore((state) => state.isGalleryOpen);
   const input = useRef<HTMLInputElement>(null);
@@ -46,10 +48,11 @@ export function PanelSearch({ query, onChange, onSubmit, onEscape }: PanelSearch
       if (event.target instanceof Element && event.target.closest('input, textarea, select, dialog, [role="menu"]')) return;
       event.preventDefault();
       input.current?.focus();
+      onActivate();
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isGalleryOpen]);
+  }, [isGalleryOpen, onActivate]);
 
   return (
     <div className="m-3 mb-0 flex h-[52px] shrink-0 items-center gap-1 rounded-full border border-line bg-plate px-1 shadow-[0_4px_16px_rgb(0_0_0/0.35)] focus-within:outline-2 focus-within:outline-accent">
@@ -71,6 +74,7 @@ export function PanelSearch({ query, onChange, onSubmit, onEscape }: PanelSearch
           autoComplete="off"
           value={query ?? ''}
           onFocus={() => onChange(query ?? '')}
+          onClick={onActivate}
           onChange={(event) => onChange(event.target.value)}
           onKeyDown={(event) => {
             if (event.key === 'Enter') onSubmit();

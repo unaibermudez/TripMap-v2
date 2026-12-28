@@ -24,10 +24,11 @@ const OVERVIEW_AIR = 24;
 /** El panel izquierdo, por debajo de `WIDE_MIN_WIDTH` y desde ahí. */
 const PANEL_WIDTH_NARROW = 360;
 const PANEL_WIDTH = 408;
-/** 44 px de botones más el borde de la placa, que va por dentro de la caja. */
-const TOOLBAR_HEIGHT = 46;
-/** La barra de controles, sobre la atribución aunque esta ocupe dos líneas. */
-const TOOLBAR_BOTTOM = 52;
+/** La columna de controles del escritorio: separación con el borde derecho y con el de abajo. */
+const CONTROLS_INSET = 16;
+const CONTROLS_BOTTOM = 32;
+/** El alto de la tarjeta de la parada, la del carrusel y la del panel plegado. */
+const CARD_HEIGHT = 136;
 /**
  * Opacidad del fondo de las placas. En la vista general sube un poco, como en
  * el diseño, que la pinta sobre Positron.
@@ -86,6 +87,8 @@ export interface Size {
 interface LayoutState {
   isOverview: boolean;
   isPanelOpen: boolean;
+  /** El panel de escritorio plegado. */
+  isPanelFolded?: boolean;
   /** La hoja de móvil a altura completa; solo cuenta con `isPanelOpen`. */
   isSheetFull?: boolean;
   /** Portada: la cámara la encuadra igual que la vista general. */
@@ -227,13 +230,14 @@ export function cameraPadding(size: Size, state: LayoutState): Padding {
     };
   }
 
-  // El panel tapa la izquierda, los días y la cuenta van arriba y la barra de
-  // controles abajo.
+  // Los días y la cuenta van arriba y la columna de controles a la derecha. A la
+  // izquierda, el panel; plegado, solo queda la tarjeta, abajo.
+  const folded = state.isPanelFolded === true;
   return {
     top: MARGIN + TOP_ROW + MARGIN,
-    right: OVERVIEW_AIR,
-    bottom: TOOLBAR_BOTTOM + TOOLBAR_HEIGHT + ATTRIBUTION_GAP,
-    left: panelWidth(size.width) + OVERVIEW_AIR,
+    right: CONTROLS_INSET + ICON_BUTTON + MARGIN,
+    bottom: folded ? CONTROLS_BOTTOM + CARD_HEIGHT + CONTROLS_INSET : CONTROLS_BOTTOM,
+    left: (folded ? 0 : panelWidth(size.width)) + OVERVIEW_AIR,
   };
 }
 
@@ -316,13 +320,12 @@ export function layoutCssVars(
   return {
     '--margin': px(MARGIN),
     '--panel-w': px(panelWidth(state.width ?? WIDE_MIN_WIDTH)),
-    '--toolbar-h': px(TOOLBAR_HEIGHT),
-    '--toolbar-bottom': px(TOOLBAR_BOTTOM),
     '--minimap-w': px(MINIMAP_WIDTH),
     '--plate-alpha': String(state.isOverview ? OVERVIEW_PLATE_ALPHA : PLATE_ALPHA),
-    '--attrib-left': px(panelWidth(state.width ?? WIDE_MIN_WIDTH) + ATTRIBUTION_GAP),
+    '--attrib-left': px((state.isPanelFolded === true ? 0 : panelWidth(state.width ?? WIDE_MIN_WIDTH)) + ATTRIBUTION_GAP),
     '--attrib-bottom': px(ATTRIBUTION_GAP),
-    '--attrib-right': px(MARGIN),
+    // Sin meterse debajo de la columna de controles.
+    '--attrib-right': px(CONTROLS_INSET + ICON_BUTTON + ATTRIBUTION_GAP),
     '--m-margin': px(MOBILE_MARGIN),
     '--icon-btn': px(ICON_BUTTON),
     '--m-attrib-inset': px(MOBILE_ATTRIBUTION_INSET),

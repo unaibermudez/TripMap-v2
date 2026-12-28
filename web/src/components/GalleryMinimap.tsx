@@ -79,9 +79,10 @@ function Minimap() {
 
   return (
     <figure className="absolute right-6 bottom-6 m-0 flex w-[var(--minimap-w)] flex-col gap-2">
+      {/* Con este alto queda por debajo del hueco de la foto en cualquier ventana. */}
       <div
         ref={containerRef}
-        className="gallery-minimap h-[150px] w-[var(--minimap-w)] overflow-hidden rounded-[2px] border border-white/12"
+        className="gallery-minimap h-[120px] w-[var(--minimap-w)] overflow-hidden rounded-[2px] border border-white/12"
       />
       {/* En dos líneas: en 240 px un nombre largo partía las coordenadas. */}
       <figcaption className="flex flex-col gap-0.5 font-mono text-[11px] leading-[normal] text-secondary">
