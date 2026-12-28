@@ -1,18 +1,11 @@
-import { ChapterStart } from '@/components/ChapterStart';
-import { Markdown } from '@/components/Markdown';
-import { STOP_TITLE_ID } from '@/components/StopMeta';
-import { StopHero } from '@/components/StopHero';
-import { Arrow } from '@/components/StopNav';
+import { StopDetail, StopDetailFooter } from '@/components/StopDetail';
 import { STOP_PANEL_CONTENT_ID } from '@/components/StopPanel';
-import { TripEnd } from '@/components/TripEnd';
 import { useTripStore, useTripStoreApi } from '@/components/TripStoreProvider';
-import { useStopSteps } from '@/components/useStopSteps';
-import { readableTextOn } from '@/lib/color';
 import { useViewportHeight } from '@/components/useIsMobile';
 import { useSheetDrag } from '@/components/useSheetDrag';
 import { CARDS_HEIGHT, hasHalfSheet, sheetFullHeight, sheetHalfHeight, viewerHeight, type SheetSize } from '@/lib/layout';
 import { arrivalSummary, sheetEyebrow } from '@/lib/panelText';
-import { selectCurrentChapter, selectCurrentStop, type TripStore } from '@/lib/store';
+import { selectCurrentStop, type TripStore } from '@/lib/store';
 
 /** Las hojas de abajo en móvil: la de la parada y la del viaje. */
 export const SHEET =
@@ -49,11 +42,9 @@ interface BottomSheetProps {
 export function BottomSheet({ distances, onDragHeight }: BottomSheetProps) {
   const tripStore = useTripStoreApi();
   const stop = useTripStore(selectCurrentStop);
-  const chapter = useTripStore(selectCurrentChapter);
   const index = useTripStore((state) => state.currentStopIndex);
   const total = useTripStore((state) => state.trip.stops.length);
   const isFull = useTripStore((state) => state.isSheetFull);
-  const { back, next, showWholeTrip } = useStopSteps();
   const arrival = arrivalSummary(index, stop.arrivalMode, distances[stop.id]);
 
   const viewport = useViewportHeight();
@@ -116,41 +107,10 @@ export function BottomSheet({ distances, onDragHeight }: BottomSheetProps) {
 
       {/* Con la parada como `key`, cada parada se lee desde arriba. */}
       <div key={stop.id} id={STOP_PANEL_CONTENT_ID} className="thin-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain">
-        <ChapterStart />
-        <StopHero />
-        <div className="px-4 pt-4 pb-6 wrap-anywhere">
-          <h2 id={STOP_TITLE_ID} tabIndex={-1} className="text-[19px] leading-[25px] font-semibold text-title outline-none">
-            {stop.title}
-          </h2>
-          <div className="mt-2.5">
-            <Markdown body={stop.body} />
-          </div>
-          <TripEnd />
-        </div>
+        <StopDetail />
       </div>
 
-      <div className="flex shrink-0 gap-2.5 border-t border-hairline px-4 pt-2.5 pb-3.5">
-        {back !== null && (
-          <button
-            type="button"
-            aria-label={back.label}
-            onClick={back.run}
-            className="flex size-12 shrink-0 cursor-pointer items-center justify-center rounded-full bg-raised-2 text-title"
-          >
-            <Arrow direction="prev" size={22} />
-          </button>
-        )}
-        <button
-          type="button"
-          {...(next === null ? {} : { 'aria-label': `Siguiente parada: ${next.name}` })}
-          onClick={next === null ? showWholeTrip : next.run}
-          className="flex h-12 min-w-0 flex-1 cursor-pointer items-center gap-2.5 rounded-full pr-[18px] pl-5 text-left text-base font-semibold"
-          style={{ backgroundColor: chapter.color, color: readableTextOn(chapter.color) }}
-        >
-          <span className="min-w-0 flex-1 truncate">{next === null ? 'Ver el viaje entero' : next.name}</span>
-          <Arrow direction="next" size={22} />
-        </button>
-      </div>
+      <StopDetailFooter />
     </aside>
   );
 }
