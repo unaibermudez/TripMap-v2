@@ -138,7 +138,9 @@ function GalleryContent() {
   const total = stop.photos.length;
 
   return (
-    <div className="relative flex h-full flex-col px-3 pt-3 pb-4 gallery-wide:px-0 gallery-wide:pt-6 gallery-wide:pb-16">
+    // En móvil el visor pinta bajo la muesca (`MobileTopBar`): los márgenes la
+    // esquivan y sin ella se quedan como están.
+    <div className="relative flex h-full flex-col pt-[calc(0.75rem+env(safe-area-inset-top,0px))] pr-[calc(0.75rem+env(safe-area-inset-right,0px))] pb-[calc(1rem+env(safe-area-inset-bottom,0px))] pl-[calc(0.75rem+env(safe-area-inset-left,0px))] gallery-wide:pt-6 gallery-wide:pr-0 gallery-wide:pb-16 gallery-wide:pl-0">
       <header className="flex shrink-0 items-start justify-between gap-3 gallery-wide:mr-6 gallery-wide:ml-24 gallery-wide:h-12 gallery-wide:items-center">
         <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1 leading-[normal] gallery-wide:flex-nowrap gallery-wide:gap-[18px]">
           <span

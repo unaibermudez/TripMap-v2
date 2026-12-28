@@ -71,6 +71,8 @@ export const CARDS_HEIGHT = 160;
 const SHEET_HALF_MAX_HEIGHT = 484;
 /** Por debajo de esto la hoja a media altura no deja sitio a su contenido. */
 const SHEET_HALF_MIN_HEIGHT = 280;
+/** Por debajo de este alto los botones redondos van en fila (`MapControls`). */
+const LOW_HEIGHT = 480;
 /** Encima de la hoja a media altura caben el buscador, los días y los botones. */
 const SHEET_HALF_MAP_ROOM = MOBILE_TOP_WITH_DAYS + BUTTON_COLUMN + 2 * MOBILE_MARGIN;
 /** A altura completa queda una franja de mapa para la atribución. */
@@ -101,11 +103,33 @@ interface LayoutState {
   isIntro?: boolean;
   /** La hoja del viaje en móvil (portada y vista general). */
   tripSheet?: TripSheetSize;
+  /** `tripCompactHeight` de la ventana, para las variables CSS. */
+  compactTrip?: number | undefined;
   /** En móvil, hay fila de días bajo el buscador. */
   hasDayChips?: boolean;
 }
 
 export type TripSheetSize = 'peek' | 'half' | 'full';
+
+/** La hoja del viaje donde no cabe la media altura: asa, título, resumen y acciones. */
+const TRIP_COMPACT_HEIGHT = 152;
+/** Lo mismo en apaisado, con las acciones al lado del título. */
+const TRIP_COMPACT_ROW_HEIGHT = 92;
+const COMPACT_ROW_MIN_WIDTH = 560;
+
+/** Si en la hoja compacta las acciones van en la fila del título. */
+export function isCompactRow({ width, height }: Size): boolean {
+  return height < LOW_HEIGHT && width >= COMPACT_ROW_MIN_WIDTH;
+}
+
+/**
+ * La altura con la que abre la hoja del viaje en una ventana baja, o `undefined`
+ * si cabe la media altura. Sustituye a la recogida y a la media.
+ */
+export function tripCompactHeight(size: Size): number | undefined {
+  if (hasHalfSheet(size.height)) return undefined;
+  return isCompactRow(size) ? TRIP_COMPACT_ROW_HEIGHT : TRIP_COMPACT_HEIGHT;
+}
 
 export interface Padding {
   top: number;
@@ -178,22 +202,21 @@ export function snapSheet(height: number, viewportHeight: number, closedHeight =
 
 /** Si la hoja que hay abajo lo tapa todo: se esconden el buscador, los días y los botones. */
 export function isSheetCovering(state: LayoutState, viewportHeight: number): boolean {
-  const low = !hasHalfSheet(viewportHeight);
-  if (state.isOverview) {
-    const size = state.tripSheet ?? 'half';
-    return size === 'full' || (size === 'half' && low);
-  }
-  return state.isPanelOpen && (state.isSheetFull === true || low);
+  // La del viaje no se despliega sola: en una ventana baja abre compacta.
+  if (state.isOverview) return state.tripSheet === 'full';
+  // La de la parada se abre a propósito: donde no cabe la media, es la completa.
+  return state.isPanelOpen && (state.isSheetFull === true || !hasHalfSheet(viewportHeight));
 }
 
 /**
  * Lo que tapa por abajo en móvil, para la cámara. A altura completa no se ve
- * mapa: cuenta como media, y así pasar de una a otra no la mueve.
+ * mapa: cuenta como media (o compacta), y así pasar de una a otra no la mueve.
  */
-function mobileBottom(viewportHeight: number, state: LayoutState): number {
-  const collapsed = state.isOverview ? TRIP_PEEK_HEIGHT : CARDS_HEIGHT;
-  const open = state.isOverview ? state.tripSheet !== 'peek' : state.isPanelOpen;
-  return open && hasHalfSheet(viewportHeight) ? sheetHalfHeight(viewportHeight) : collapsed;
+function mobileBottom(size: Size, state: LayoutState): number {
+  if (state.isOverview) {
+    return tripCompactHeight(size) ?? (state.tripSheet === 'peek' ? TRIP_PEEK_HEIGHT : sheetHalfHeight(size.height));
+  }
+  return state.isPanelOpen && hasHalfSheet(size.height) ? sheetHalfHeight(size.height) : CARDS_HEIGHT;
 }
 
 /**
@@ -207,7 +230,7 @@ export function cameraPadding(size: Size, state: LayoutState): Padding {
     return {
       top: state.hasDayChips === false ? MOBILE_TOP : MOBILE_TOP_WITH_DAYS,
       right: MOBILE_MARGIN,
-      bottom: mobileBottom(size.height, state),
+      bottom: mobileBottom(size, state),
       left: MOBILE_MARGIN,
     };
   }
@@ -298,8 +321,9 @@ export function layoutCssVars(
   const sheet = (): string => {
     if (dragHeight !== null) return px(dragHeight);
     if (state.isOverview) {
-      if (state.tripSheet === 'peek') return px(TRIP_PEEK_HEIGHT);
-      return state.tripSheet === 'full' ? 'var(--sheet-full)' : 'var(--sheet-half)';
+      if (state.tripSheet === 'full') return 'var(--sheet-full)';
+      if (state.compactTrip !== undefined) return px(state.compactTrip);
+      return state.tripSheet === 'peek' ? px(TRIP_PEEK_HEIGHT) : 'var(--sheet-half)';
     }
     if (!state.isPanelOpen) return px(CARDS_HEIGHT);
     return state.isSheetFull === true ? 'var(--sheet-full)' : 'var(--sheet-half)';

@@ -144,6 +144,15 @@ export function syncStoreWithUrl(store: TripStore): () => void {
 
   window.addEventListener('popstate', onPopState);
 
+  // Recargada con la búsqueda abierta: su entrada ya no tiene nada que cerrar y
+  // dejaría un «atrás» sin efecto. Se desmarca antes de volver, para que un
+  // segundo montaje no retroceda otra vez.
+  if (window.history.state?.search === true) {
+    window.history.replaceState(null, '', currentUrl());
+    skipPop = true;
+    window.history.back();
+  }
+
   return () => {
     window.removeEventListener('popstate', onPopState);
     unsubscribe();

@@ -18,3 +18,7 @@ export function useIsMobile(): boolean {
 export function useViewportHeight(): number {
   return useSyncExternalStore(subscribe, () => window.innerHeight);
 }
+
+export function useViewportWidth(): number {
+  return useSyncExternalStore(subscribe, () => window.innerWidth);
+}

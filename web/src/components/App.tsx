@@ -10,9 +10,9 @@ import { TripIntro } from '@/components/TripIntro';
 import { TripTitle } from '@/components/TripTitle';
 import type { GeometryTable } from '@/lib/route';
 import { keyAction } from '@/lib/keyboard';
-import { isSheetCovering, layoutCssVars } from '@/lib/layout';
+import { isSheetCovering, layoutCssVars, tripCompactHeight } from '@/lib/layout';
 import { useTripStore, useTripStoreApi } from '@/components/TripStoreProvider';
-import { useIsMobile, useViewportHeight } from '@/components/useIsMobile';
+import { useIsMobile, useViewportHeight, useViewportWidth } from '@/components/useIsMobile';
 import { syncStoreWithUrl } from '@/lib/urlSync';
 
 interface AppProps {
@@ -39,7 +39,8 @@ export function App({ geometries, distances, editHref, onDuplicate }: AppProps) 
   const isSheetFull = useTripStore((state) => state.isSheetFull);
   const tripSheet = useTripStore((state) => state.tripSheet);
   const viewport = useViewportHeight();
-  // Donde no cabe la media altura, abierta es completa.
+  const viewportWidth = useViewportWidth();
+  // Donde no cabe la media altura, la hoja de la parada abre completa.
   const covering = isSheetCovering({ isOverview, isPanelOpen, isSheetFull, tripSheet }, viewport);
   const isMobile = useIsMobile();
   // Altura de la hoja de móvil mientras se arrastra. Vive aquí, y no en la
@@ -85,7 +86,8 @@ export function App({ geometries, distances, editHref, onDuplicate }: AppProps) 
             isPanelOpen,
             isSheetFull: isSheetFull || (isMobile && covering),
             isIntro,
-            tripSheet: isMobile && covering ? 'full' : tripSheet,
+            tripSheet,
+            compactTrip: isMobile ? tripCompactHeight({ width: viewportWidth, height: viewport }) : undefined,
           },
           sheetDragHeight,
         ) as CSSProperties
