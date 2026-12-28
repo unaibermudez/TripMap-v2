@@ -37,6 +37,7 @@ export function App({ geometries, distances, editHref, onDuplicate, isCopy = fal
   if (onDuplicate !== undefined) origin = 'template';
   else if (isCopy) origin = 'copy';
   const isPanelOpen = useTripStore((state) => state.isPanelOpen);
+  const isPanelFolded = useTripStore((state) => state.isPanelFolded);
   const isOverview = useTripStore((state) => state.isOverview);
   const isGalleryOpen = useTripStore((state) => state.isGalleryOpen);
   const isSheetFull = useTripStore((state) => state.isSheetFull);
@@ -87,6 +88,7 @@ export function App({ geometries, distances, editHref, onDuplicate, isCopy = fal
           {
             isOverview,
             isPanelOpen,
+            isPanelFolded,
             isSheetFull: isSheetFull || (isMobile && covering),
             tripSheet,
             width: viewportWidth,

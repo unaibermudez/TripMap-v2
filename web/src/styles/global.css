@@ -157,7 +157,7 @@ body {
   color: #fff;
 }
 
-/* Atribución del minimapa de la galería: dentro de sus 240×150, abajo a la
+/* Atribución del minimapa de la galería: dentro de sus 240×120, abajo a la
    derecha y más pequeña que la del mapa grande, pero entera (§2.3). */
 .gallery-minimap .maplibregl-ctrl-bottom-right .maplibregl-ctrl.maplibregl-ctrl-attrib {
   margin: 0;

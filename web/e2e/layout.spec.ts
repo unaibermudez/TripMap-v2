@@ -148,7 +148,7 @@ function overlays(page: Page) {
     // El panel de escritorio o la hoja de la parada.
     tarjeta: page.getByRole('complementary', { name: 'Detalle de la parada' }),
     cuenta: page.getByRole('link', { name: 'Entrar' }),
-    // La barra de escritorio y la columna de iconos de móvil.
+    // La columna de botones redondos.
     controles: page.getByRole('group', { name: 'Encuadre del mapa' }).locator('..'),
     tarjetas: page.getByRole('navigation', { name: 'Paradas del viaje' }),
     // Solo en móvil: el buscador, los días y la hoja del viaje.
@@ -212,7 +212,7 @@ async function boxOf(locator: Locator, nombre: string): Promise<Box> {
 
 /**
  * Vista general en escritorio: el panel, a todo el alto y pegado a la izquierda;
- * los días y la cuenta arriba y la barra abajo, en lo que deja.
+ * los días y la cuenta arriba y la columna de controles abajo, en lo que deja.
  */
 async function expectOverviewLayout(page: Page): Promise<void> {
   const viewport = page.viewportSize();
@@ -225,9 +225,9 @@ async function expectOverviewLayout(page: Page): Promise<void> {
   expect([panel.x, panel.y, panel.height]).toEqual([0, 0, viewport.height]);
   expect(panel.width).toBe(viewport.width < 1140 ? 360 : 408);
 
-  const toolbar = await boxOf(controles, 'barra');
-  expect(toolbar.x + toolbar.width, 'la barra va al margen derecho').toBeCloseTo(right, 0);
-  expect(toolbar.y + toolbar.height).toBeCloseTo(viewport.height - 52, 0);
+  const column = await boxOf(controles, 'controles');
+  expect(column.x + column.width, 'los controles van a la derecha').toBeCloseTo(viewport.width - 16, 0);
+  expect(column.y + column.height).toBeCloseTo(viewport.height - 32, 0);
 
   // Si los días no caben, la fila empieza por la flecha.
   const arrow = page.getByRole('button', { name: 'Días anteriores' });
@@ -239,13 +239,9 @@ async function expectOverviewLayout(page: Page): Promise<void> {
   expect(account.y).toBe(12);
 }
 
-/** El cambio de basemap: conmutador en escritorio, botón de icono en móvil. */
-async function chooseBasemap(page: Page, desktop: boolean, label: 'Mapa' | 'Satélite') {
-  if (desktop) {
-    await page.getByRole('group', { name: 'Tipo de mapa' }).getByRole('button', { name: label }).click();
-  } else {
-    await page.getByRole('button', { name: `Cambiar a ${label.toLowerCase()}` }).click();
-  }
+/** El botón redondo que cambia al otro basemap. */
+async function chooseBasemap(page: Page, label: 'Mapa' | 'Satélite') {
+  await page.getByRole('button', { name: `Cambiar a ${label.toLowerCase()}` }).click();
 }
 
 /** Arrastra con el ratón el asa de la hoja de móvil `dy` px en vertical. */
@@ -722,7 +718,7 @@ test.describe('galería a pantalla completa', () => {
 
     // Con Positron, el minimapa lleva su fondo y su atribución, la de OSM y CARTO.
     if (desktop) {
-      await chooseBasemap(page, desktop, 'Mapa');
+      await chooseBasemap(page, 'Mapa');
       await expect(page.getByRole('link', { name: /CARTO/i })).toBeVisible({ timeout: 30_000 });
       await fullscreen.click();
       await expect(minimap).toBeVisible();
@@ -809,34 +805,18 @@ test.describe('tipo de mapa', () => {
     // existe.
     await openTrip(page);
     const desktop = testInfo.project.name === 'escritorio';
-    const selector = page.getByRole('group', { name: 'Tipo de mapa' });
 
-    // El satélite es el basemap de partida (§2.3). En móvil el botón ofrece el
-    // otro.
-    if (desktop) {
-      await expect(selector.getByRole('button', { name: 'Satélite' })).toHaveAttribute(
-        'aria-pressed',
-        'true',
-      );
-    } else {
-      await expect(page.getByRole('button', { name: 'Cambiar a mapa' })).toBeVisible();
-    }
+    // El satélite es el basemap de partida (§2.3): el botón ofrece el otro.
+    await expect(page.getByRole('button', { name: 'Cambiar a mapa' })).toBeVisible();
 
-    await chooseBasemap(page, desktop, 'Mapa');
+    await chooseBasemap(page, 'Mapa');
 
     // La atribución de OSM/CARTO es la señal de que el style de Positron ha
     // cargado, igual que la de Esri lo es para el satélite.
     await expect(page.getByRole('link', { name: /CARTO/i })).toBeVisible({ timeout: 30_000 });
     await expect(page.getByRole('link', { name: /OpenStreetMap/i })).toBeVisible();
     await expect(page.getByRole('link', { name: /Esri/i })).toHaveCount(0);
-    if (desktop) {
-      await expect(selector.getByRole('button', { name: 'Mapa' })).toHaveAttribute(
-        'aria-pressed',
-        'true',
-      );
-    } else {
-      await expect(page.getByRole('button', { name: 'Cambiar a satélite' })).toBeVisible();
-    }
+    await expect(page.getByRole('button', { name: 'Cambiar a satélite' })).toBeVisible();
     await page.waitForLoadState('networkidle');
 
     await expectMapPainted(page, 'de Positron');
@@ -853,7 +833,7 @@ test.describe('tipo de mapa', () => {
     await expectAttributionClear(page, 'Positron');
     await shoot(page, testInfo, '05-positron');
 
-    await chooseBasemap(page, desktop, 'Satélite');
+    await chooseBasemap(page, 'Satélite');
     await expect(page.getByRole('link', { name: /Esri/i }).first()).toBeVisible({
       timeout: 30_000,
     });
@@ -1134,7 +1114,7 @@ test.describe('vista general', () => {
     await expectNothingOverflows(page);
     await expectAttributionClear(page, 'vista general');
 
-    await chooseBasemap(page, desktop, 'Mapa');
+    await chooseBasemap(page, 'Mapa');
     await expect(page.getByRole('link', { name: /CARTO/i })).toBeVisible({ timeout: 30_000 });
     await page.waitForLoadState('networkidle');
     await expectMapPainted(page, 'de la vista general');
@@ -1204,7 +1184,7 @@ test.describe('capturas de referencia', () => {
     }
 
     await page.getByRole('button', { name: 'Vista general' }).click();
-    await chooseBasemap(page, desktop, 'Mapa');
+    await chooseBasemap(page, 'Mapa');
     await expect(page.getByRole('link', { name: /CARTO/i })).toBeVisible({ timeout: 30_000 });
     await page.waitForLoadState('networkidle');
     await page.waitForTimeout(FLY_SETTLE_MS);

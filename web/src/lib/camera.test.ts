@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cameraMove, neighbourZoom, NEIGHBOUR_MAX_ZOOM, NEIGHBOUR_MIN_ZOOM, type CameraContext, type Framing } from '@/lib/camera';
+import { cameraMove, neighbourZoom, zoomEdges, NEIGHBOUR_MAX_ZOOM, NEIGHBOUR_MIN_ZOOM, type CameraContext, type Framing } from '@/lib/camera';
 import type { Padding } from '@/lib/layout';
 
 const PADDING: Padding = { top: 130, right: 496, bottom: 132, left: 24 };
@@ -166,5 +166,17 @@ describe('neighbourZoom', () => {
 
   it('con una sola parada no hay vecinas', () => {
     expect(zoom(at([0, 0]), 0)).toBe(6);
+  });
+});
+
+describe('zoomEdges', () => {
+  it('avisa en cada tope', () => {
+    expect(zoomEdges(5, 0, 22, 900)).toEqual({ atMin: false, atMax: false });
+    expect(zoomEdges(22, 0, 22, 900)).toEqual({ atMin: false, atMax: true });
+  });
+
+  it('por abajo manda el alto de la ventana: el mundo no puede ser más bajo', () => {
+    expect(zoomEdges(Math.log2(900 / 512), 0, 22, 900).atMin).toBe(true);
+    expect(zoomEdges(0, 0, 22, 400).atMin).toBe(true);
   });
 });

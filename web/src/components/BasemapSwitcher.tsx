@@ -1,38 +1,7 @@
-import { BASEMAP_LIST, otherBasemap } from '@/lib/basemap';
+import { otherBasemap } from '@/lib/basemap';
 import { useTripStore, useTripStoreApi } from '@/components/TripStoreProvider';
 
-/**
- * Conmutador SATÉLITE / MAPA de la barra de escritorio. Como todo lo demás,
- * solo lee del store y dispara una acción suya (§3).
- */
-export function BasemapSwitcher() {
-  const tripStore = useTripStoreApi();
-  const basemapId = useTripStore((state) => state.basemapId);
-
-  return (
-    <div role="group" aria-label="Tipo de mapa" className="ml-1 flex items-center gap-0.5 border-l border-line pl-1.5">
-      {BASEMAP_LIST.map((basemap) => {
-        const active = basemap.id === basemapId;
-
-        return (
-          <button
-            key={basemap.id}
-            type="button"
-            aria-pressed={active}
-            onClick={() => tripStore.getState().setBasemap(basemap.id)}
-            className={`h-9 cursor-pointer rounded-sm px-3 text-[13px] font-medium ${
-              active ? 'bg-white/7 text-title' : 'text-secondary hover:bg-white/5 hover:text-title'
-            }`}
-          >
-            {basemap.label}
-          </button>
-        );
-      })}
-    </div>
-  );
-}
-
-/** Botón redondo de móvil: cambia al otro basemap. */
+/** Botón redondo del mapa: cambia al otro basemap. */
 export function BasemapButton({ className }: { className: string }) {
   const tripStore = useTripStoreApi();
   const basemapId = useTripStore((state) => state.basemapId);
@@ -42,6 +11,7 @@ export function BasemapButton({ className }: { className: string }) {
     <button
       type="button"
       aria-label={`Cambiar a ${target.label.toLowerCase()}`}
+      title={`Cambiar a ${target.label.toLowerCase()}`}
       onClick={() => tripStore.getState().setBasemap(target.id)}
       className={className}
     >

@@ -134,3 +134,12 @@ export function neighbourZoom(
   });
   return Math.min(NEIGHBOUR_MAX_ZOOM, Math.max(NEIGHBOUR_MIN_ZOOM, Math.min(...zooms)));
 }
+
+/**
+ * Si el zoom está en un tope. Además de `minZoom`, MapLibre no deja que el mundo
+ * sea más bajo que la ventana, y ese suelo no lo dice `getMinZoom`.
+ */
+export function zoomEdges(zoom: number, minZoom: number, maxZoom: number, height: number): { atMin: boolean; atMax: boolean } {
+  const floor = Math.max(minZoom, Math.log2(height / WORLD_PX));
+  return { atMin: zoom <= floor + 0.01, atMax: zoom >= maxZoom - 0.01 };
+}

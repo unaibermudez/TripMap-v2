@@ -15,6 +15,8 @@ export interface TripState {
    * panel está siempre abierto (§3.6).
    */
   isPanelOpen: boolean;
+  /** En escritorio, el panel izquierdo plegado. Dura lo que la visita: no va en la URL. */
+  isPanelFolded: boolean;
   /** La hoja desplegada, a altura completa en vez de media. Falso si está recogida. */
   isSheetFull: boolean;
   /** Vista general del viaje entero en vez de la parada activa. */
@@ -42,6 +44,7 @@ export interface TripState {
   next: () => void;
   prev: () => void;
   togglePanel: () => void;
+  setPanelFolded: (isFolded: boolean) => void;
   /** Entre media altura y completa, con la hoja ya desplegada. */
   setSheetFull: (isFull: boolean) => void;
   setTripSheet: (size: TripSheetSize) => void;
@@ -94,6 +97,7 @@ export function createTripStore(
     basemapId: DEFAULT_BASEMAP_ID,
     // Cerrada de entrada: en un móvil el mapa es lo primero que hay que ver.
     isPanelOpen: false,
+    isPanelFolded: false,
     isSheetFull: false,
     isOverview: intro,
     tripSheet: 'half',
@@ -143,6 +147,9 @@ export function createTripStore(
     },
 
     togglePanel: () => set({ isPanelOpen: !get().isPanelOpen, isSheetFull: false }),
+    setPanelFolded: (isFolded) => {
+      if (isFolded !== get().isPanelFolded) set({ isPanelFolded: isFolded });
+    },
     setSheetFull: (isFull) => {
       if (get().isPanelOpen && isFull !== get().isSheetFull) set({ isSheetFull: isFull });
     },
