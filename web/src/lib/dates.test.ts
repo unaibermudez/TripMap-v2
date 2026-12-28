@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import {
   dayToIso,
   formatDateRange,
-  formatDayLabel,
   formatDays,
   formatShortDay,
   formatShortRange,
@@ -100,13 +99,6 @@ describe('formatDays', () => {
     expect(formatDays(undefined, 3)).toBe('Día 3');
     expect(formatDays(undefined, 3, 3)).toBe('Día 3');
     expect(formatDays(undefined, 3, 5, 'short')).toBe('Días 3–5');
-  });
-});
-
-describe('formatDayLabel', () => {
-  it('es el día corto o «Día N»', () => {
-    expect(formatDayLabel('2026-04-29', 2)).toBe('30 abr');
-    expect(formatDayLabel(undefined, 2)).toBe('Día 2');
   });
 });
 

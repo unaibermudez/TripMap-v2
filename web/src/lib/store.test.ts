@@ -36,11 +36,10 @@ function indexOf(store: TripStore): number {
 }
 
 describe('createTripStore', () => {
-  it('empieza en la primera parada y sin arrastrar', () => {
+  it('empieza en la primera parada, con la hoja recogida', () => {
     const store = makeStore();
 
     expect(indexOf(store)).toBe(0);
-    expect(store.getState().isScrubbing).toBe(false);
     expect(store.getState().isPanelOpen).toBe(false);
   });
 
@@ -162,9 +161,9 @@ describe('goToStop y el estado de la parada', () => {
     expect(listener).toHaveBeenCalledTimes(1);
   });
 
-  it('next, prev y goToChapter también lo hacen', () => {
+  it('next, prev y pickStop también lo hacen', () => {
     const store = makeStore();
-    const { setPhoto, openGallery, next, prev, goToChapter, goToStop } = store.getState();
+    const { setPhoto, openGallery, next, prev, pickStop, goToStop } = store.getState();
 
     setPhoto(1);
     openGallery();
@@ -179,7 +178,7 @@ describe('goToStop y el estado de la parada', () => {
 
     goToStop(0);
     store.getState().showOverview();
-    goToChapter('sur');
+    pickStop(2);
     expect(store.getState().isOverview).toBe(false);
   });
 
@@ -210,62 +209,6 @@ describe('goToStop y el estado de la parada', () => {
     expect(listener).not.toHaveBeenCalled();
     expect(store.getState().photoIndex).toBe(1);
     expect(store.getState().isGalleryOpen).toBe(true);
-  });
-});
-
-describe('goToChapter', () => {
-  it('lleva a la primera parada del capítulo', () => {
-    const store = makeStore();
-    const { goToChapter } = store.getState();
-
-    goToChapter('sur');
-    expect(indexOf(store)).toBe(2);
-    goToChapter('norte');
-    expect(indexOf(store)).toBe(0);
-  });
-
-  it('no se mueve si el capítulo no existe', () => {
-    const store = makeStore();
-    const { goToStop, goToChapter } = store.getState();
-
-    goToStop(2);
-    goToChapter('este');
-    expect(indexOf(store)).toBe(2);
-  });
-});
-
-describe('startScrub y endScrub', () => {
-  it('marcan y desmarcan el arrastre', () => {
-    const store = makeStore();
-    const { startScrub, endScrub } = store.getState();
-
-    startScrub();
-    expect(store.getState().isScrubbing).toBe(true);
-    endScrub();
-    expect(store.getState().isScrubbing).toBe(false);
-  });
-
-  it('no avisan dos veces del mismo estado', () => {
-    const store = makeStore();
-    const listener = vi.fn();
-    const { startScrub, endScrub } = store.getState();
-
-    store.subscribe(listener);
-    startScrub();
-    startScrub();
-    endScrub();
-    endScrub();
-    expect(listener).toHaveBeenCalledTimes(2);
-  });
-
-  it('no impiden navegar mientras dura', () => {
-    const store = makeStore();
-    const { startScrub, goToStop } = store.getState();
-
-    startScrub();
-    goToStop(3);
-    expect(indexOf(store)).toBe(3);
-    expect(store.getState().isScrubbing).toBe(true);
   });
 });
 
@@ -663,9 +606,9 @@ describe('portada', () => {
     expect(indexOf(store)).toBe(0);
   });
 
-  it('ir a cualquier parada o capítulo sale de la portada', () => {
+  it('ir a cualquier parada sale de la portada', () => {
     const store = makeStore({ intro: true });
-    store.getState().goToChapter('sur');
+    store.getState().goToStop(2);
     expect(store.getState().isIntro).toBe(false);
     expect(indexOf(store)).toBe(2);
   });

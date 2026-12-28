@@ -1,27 +1,22 @@
 import { describe, expect, it } from 'vitest';
 import {
   chapterDetail,
-  chapterEyebrow,
   chapterStartLabel,
-  chipEyebrow,
   endSummary,
   galleryCounter,
   galleryLabel,
   introStats,
-  legendDetail,
   minimapLabel,
   photoAlt,
   photoLabel,
   stepTargets,
-  stopCounter,
   arrivalSummary,
   cardEyebrow,
   sheetEyebrow,
-  tripProgress,
 } from '@/lib/panelText';
 import type { Trip } from '@/lib/schema';
 import { testStop, testTrip } from '@/lib/testing';
-import { chapterSegments } from '@/lib/timeline';
+import { chapterSegments } from '@/lib/chapterSegments';
 
 /** Tres paradas: dos en "norte" y una en "sur". */
 function makeTrip(): Trip {
@@ -50,13 +45,6 @@ describe('textos de móvil', () => {
     expect(arrivalSummary(2, 'plane', undefined)).toBe('En avión');
     expect(arrivalSummary(0, undefined, undefined)).toBe('Aquí empieza el viaje');
     expect(arrivalSummary(3, undefined, undefined)).toBe('');
-  });
-});
-
-describe('stopCounter y chipEyebrow', () => {
-  it('cuentan con ceros delante', () => {
-    expect(stopCounter(3, 9)).toBe('Parada 04 / 09');
-    expect(chipEyebrow('Círculo Dorado', 3, 9)).toBe('Círculo Dorado · 04 / 09');
   });
 });
 
@@ -120,15 +108,6 @@ describe('textos de la galería', () => {
   });
 });
 
-describe('legendDetail', () => {
-  it('fechas cortas del capítulo y número de paradas', () => {
-    const [norte, sur] = chapterSegments(makeTrip());
-    expect(norte && legendDetail('2026-04-29', norte)).toBe('29 abr – 1 may · 2');
-    expect(sur && legendDetail('2026-04-29', sur)).toBe('1 may · 1');
-    expect(norte && legendDetail(undefined, norte)).toBe('Días 1–3 · 2');
-  });
-});
-
 describe('introStats', () => {
   it('días, paradas y capítulos del viaje', () => {
     expect(introStats(makeTrip())).toEqual([
@@ -149,9 +128,8 @@ describe('introStats', () => {
   });
 });
 
-describe('textos de capítulo, progreso y cierre', () => {
-  it('la línea del capítulo y la cabecera de su primera parada', () => {
-    expect(chapterEyebrow(3, 6, 'Glaciares del sureste')).toBe('Cap. 3 de 6 · Glaciares del sureste');
+describe('textos de capítulo y cierre', () => {
+  it('la cabecera de la primera parada de un capítulo', () => {
     expect(chapterStartLabel(4, 6)).toBe('Empieza el capítulo 4 de 6');
   });
 
@@ -159,13 +137,6 @@ describe('textos de capítulo, progreso y cierre', () => {
     const [norte, sur] = chapterSegments(makeTrip());
     expect(norte && chapterDetail(makeTrip().startDate, norte)).toBe('29 abr – 1 may · 2 paradas');
     expect(sur && chapterDetail(makeTrip().startDate, sur)).toBe('1 may · 1 parada');
-  });
-
-  it('el progreso cuenta la parada actual y no se sale de 0 a 1', () => {
-    expect(tripProgress(0, 4)).toBe(0.25);
-    expect(tripProgress(3, 4)).toBe(1);
-    expect(tripProgress(9, 4)).toBe(1);
-    expect(tripProgress(0, 0)).toBe(0);
   });
 
   it('el cierre resume paradas, días, capítulos y fechas', () => {

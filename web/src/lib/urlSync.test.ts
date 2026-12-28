@@ -105,7 +105,7 @@ describe('navegación discreta', () => {
     expect(currentUrl()).toBe('/?stop=b');
     expect(window.history.length).toBe(length + 1);
 
-    store.getState().goToChapter('sur');
+    store.getState().goToStop(2);
     expect(currentUrl()).toBe('/?stop=c');
     expect(window.history.length).toBe(length + 2);
   });
@@ -125,65 +125,6 @@ describe('navegación discreta', () => {
 
     store.getState().next();
     expect(currentUrl()).toBe('/?otro=1&stop=b');
-  });
-});
-
-describe('arrastre del cursor (§3.2)', () => {
-  it('sigue al cursor sin añadir entradas y deja una sola al soltar', () => {
-    const store = connect('/');
-    const { startScrub, goToStop, endScrub } = store.getState();
-    const length = window.history.length;
-
-    startScrub();
-    goToStop(1);
-    expect(currentUrl()).toBe('/?stop=b');
-    goToStop(2);
-    goToStop(3);
-    expect(currentUrl()).toBe('/?stop=d');
-    expect(window.history.length).toBe(length);
-
-    endScrub();
-    expect(currentUrl()).toBe('/?stop=d');
-    expect(window.history.length).toBe(length + 1);
-  });
-
-  it('al soltar, la entrada anterior es la de antes de arrastrar', async () => {
-    const store = connect('/?stop=b');
-    const { startScrub, goToStop, endScrub } = store.getState();
-
-    startScrub();
-    goToStop(3);
-    endScrub();
-
-    window.history.back();
-    await expect.poll(() => currentUrl()).toBe('/?stop=b');
-    expect(store.getState().currentStopIndex).toBe(1);
-  });
-
-  it('un arrastre que vuelve al punto de partida no deja rastro', () => {
-    const store = connect('/?stop=b');
-    const { startScrub, goToStop, endScrub } = store.getState();
-    const length = window.history.length;
-
-    startScrub();
-    goToStop(3);
-    goToStop(1);
-    endScrub();
-
-    expect(currentUrl()).toBe('/?stop=b');
-    expect(window.history.length).toBe(length);
-  });
-
-  it('soltar sin haberse movido no deja rastro', () => {
-    const store = connect('/');
-    const { startScrub, endScrub } = store.getState();
-    const length = window.history.length;
-
-    startScrub();
-    endScrub();
-
-    expect(currentUrl()).toBe('/');
-    expect(window.history.length).toBe(length);
   });
 });
 
@@ -234,19 +175,6 @@ describe('estado que no es la parada', () => {
     store.getState().goToStop(1);
 
     expect(store.getState().isOverview).toBe(false);
-    expect(currentUrl()).toBe('/?stop=b');
-    expect(window.history.length).toBe(length);
-  });
-
-  it('no lo toca tampoco mientras se arrastra', () => {
-    const store = connect('/?stop=b');
-    const length = window.history.length;
-
-    store.getState().startScrub();
-    store.getState().setPhoto(1);
-    store.getState().showOverview();
-    store.getState().endScrub();
-
     expect(currentUrl()).toBe('/?stop=b');
     expect(window.history.length).toBe(length);
   });

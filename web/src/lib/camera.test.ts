@@ -16,7 +16,6 @@ function context(overrides: Partial<CameraContext>): CameraContext {
     next: framing(1),
     stopCoords: [-21.9, 64.1],
     focusZoom: FOCUS_ZOOM,
-    isScrubbing: false,
     isMoving: false,
     flight: null,
     zoom: 9,
@@ -61,14 +60,6 @@ describe('cameraMove', () => {
       }),
     );
     expect(move).toEqual({ type: 'fly', center: [-21.9, 64.1], zoom: FOCUS_ZOOM });
-  });
-
-  it('mientras se arrastra el cursor salta en vez de volar', () => {
-    expect(cameraMove(context({ isScrubbing: true, zoom: 8 }))).toEqual({
-      type: 'jump',
-      center: [-21.9, 64.1],
-      zoom: 8,
-    });
   });
 
   it('al entrar en la vista general encuadra el viaje animando', () => {

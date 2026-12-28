@@ -11,16 +11,6 @@ export function formatCoords([lng, lat]: Coords): string {
   return `${degrees(lat)} ${ns} · ${degrees(lng)} ${eo}`;
 }
 
-/**
- * "04 / 09" para el índice 3 de 9. Con ceros delante, para que el ancho no
- * baile al pasar de una parada a otra.
- */
-export function formatIndex(index: number, total: number): string {
-  const width = Math.max(2, String(total).length);
-  const pad = (value: number) => String(value).padStart(width, '0');
-  return `${pad(index + 1)} / ${pad(total)}`;
-}
-
 /** "1 / 2" para la primera de dos fotos. */
 export function formatPhotoCounter(index: number, total: number): string {
   return `${index + 1} / ${total}`;

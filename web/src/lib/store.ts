@@ -10,8 +10,6 @@ export interface TripState {
   currentStopIndex: number;
   /** Basemap elegido. El mapa lo lee de aquí como todo lo demás (§3.8). */
   basemapId: BasemapId;
-  /** Cierto mientras se arrastra el cursor de la timeline (§3.2). */
-  isScrubbing: boolean;
   /**
    * Hoja inferior del panel desplegada. Solo la mira el móvil: en escritorio el
    * panel está siempre abierto (§3.6).
@@ -40,12 +38,9 @@ export interface TripState {
   /** Galería a pantalla completa abierta sobre las fotos de la parada activa. */
   isGalleryOpen: boolean;
   goToStop: (index: number) => void;
-  goToChapter: (chapterId: string) => void;
   setBasemap: (id: BasemapId) => void;
   next: () => void;
   prev: () => void;
-  startScrub: () => void;
-  endScrub: () => void;
   togglePanel: () => void;
   /** Entre media altura y completa, con la hoja ya desplegada. */
   setSheetFull: (isFull: boolean) => void;
@@ -71,7 +66,7 @@ export interface TripState {
 export type TripStore = StoreApi<TripState>;
 
 /**
- * El estado central del que leen y en el que escriben mapa, timeline y panel
+ * El estado central del que leen y en el que escriben mapa, días y panel
  * (§3). Todas las formas de navegar acaban en `goToStop`.
  *
  * Es una factoría en vez de un módulo con estado para poder montar un store
@@ -97,7 +92,6 @@ export function createTripStore(
     trip,
     currentStopIndex: 0,
     basemapId: DEFAULT_BASEMAP_ID,
-    isScrubbing: false,
     // Cerrada de entrada: en un móvil el mapa es lo primero que hay que ver.
     isPanelOpen: false,
     isSheetFull: false,
@@ -131,14 +125,6 @@ export function createTripStore(
       });
     },
 
-    goToChapter: (chapterId) => {
-      // Las paradas de un capítulo son contiguas (§4), así que la primera que
-      // aparece es su principio.
-      const index = trip.stops.findIndex((stop) => stop.chapterId === chapterId);
-      if (index === -1) return;
-      get().goToStop(index);
-    },
-
     setBasemap: (id) => {
       // Repetir el basemap activo haría que el mapa recargara el style entero,
       // que es lo único que escucha este trozo de estado.
@@ -154,13 +140,6 @@ export function createTripStore(
     },
     prev: () => {
       if (!get().isIntro) get().goToStop(get().currentStopIndex - 1);
-    },
-
-    startScrub: () => {
-      if (!get().isScrubbing) set({ isScrubbing: true });
-    },
-    endScrub: () => {
-      if (get().isScrubbing) set({ isScrubbing: false });
     },
 
     togglePanel: () => set({ isPanelOpen: !get().isPanelOpen, isSheetFull: false }),

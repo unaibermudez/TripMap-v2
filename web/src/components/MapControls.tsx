@@ -34,10 +34,6 @@ const FOCUS_ICON = (
 );
 const OVERVIEW_ICON = <path d="M1.5 5.5v-4h4M10.5 1.5h4v4M14.5 10.5v4h-4M5.5 14.5h-4v-4" />;
 
-export function OverviewIcon({ size }: { size: number }) {
-  return <Icon size={size}>{OVERVIEW_ICON}</Icon>;
-}
-
 const TOOLBAR_BUTTON =
   'flex h-9 cursor-pointer items-center gap-2 rounded-sm px-3 text-[13px] font-medium hover:bg-white/5 aria-pressed:bg-white/7 aria-pressed:text-title';
 
@@ -72,7 +68,7 @@ export function MapControls({ onFocusStop, onShowOverview }: MapControlsProps) {
           <button
             type="button"
             // El texto visible es el del diseño; el nombre no puede ser igual
-            // que el del cursor de la timeline, que también es «Parada actual».
+            // que el texto visible: es «Centrar en la parada actual».
             aria-label={FOCUS_LABEL}
             aria-pressed={!isOverview}
             onClick={onFocusStop}

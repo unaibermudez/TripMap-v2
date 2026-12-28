@@ -74,15 +74,3 @@ export function legsCollection(
     }),
   };
 }
-
-/**
- * Índice de parada que lleva un feature del mapa. MapLibre entrega las
- * propiedades sin tipar, así que se comprueban antes de navegar con ellas.
- */
-export function stopIndexOf(properties: unknown): number | null {
-  if (typeof properties !== 'object' || properties === null) return null;
-  if (!('index' in properties)) return null;
-
-  const index: unknown = properties.index;
-  return typeof index === 'number' && Number.isInteger(index) && index >= 0 ? index : null;
-}
