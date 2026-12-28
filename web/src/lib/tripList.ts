@@ -128,7 +128,7 @@ export interface ChoiceOption<T extends string> {
 
 export const KIND_OPTIONS: ChoiceOption<TripKind>[] = [
   { value: 'JOURNEY', label: KINDS.JOURNEY, description: 'Lo cuentas tal como fue o va a ser' },
-  { value: 'TEMPLATE', label: KINDS.TEMPLATE, description: 'Otros lo duplican con su fecha' },
+  { value: 'TEMPLATE', label: KINDS.TEMPLATE, description: 'Otros lo copian con sus fechas' },
 ];
 
 export const VISIBILITY_OPTIONS: ChoiceOption<TripVisibility>[] = [

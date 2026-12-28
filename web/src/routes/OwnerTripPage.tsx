@@ -1,4 +1,4 @@
-import { data, isRouteErrorResponse, redirect, useLoaderData, useParams, useRouteError, type LoaderFunctionArgs } from 'react-router';
+import { data, isRouteErrorResponse, redirect, useLoaderData, useLocation, useParams, useRouteError, type LoaderFunctionArgs } from 'react-router';
 import { api } from '@/api/client';
 import { App } from '@/components/App';
 import { ViewerShell } from '@/components/SiteHeader';
@@ -37,6 +37,8 @@ const MY_TRIPS = { to: '/mis-viajes', label: 'Volver a mis viajes' };
 export function OwnerTripPage() {
   const { id = '' } = useParams();
   const loaded = useLoaderData<LoadedTrip | null>();
+  // Lo pone «Copiar y editar» al llegar con la copia recién creada.
+  const isCopy = (useLocation().state as { copied?: boolean } | null)?.copied === true;
 
   if (loaded === null) {
     return (
@@ -51,7 +53,7 @@ export function OwnerTripPage() {
     // La `key` remonta el store al cambiar de viaje: hay un store por viaje.
     <TripStoreProvider key={id} trip={loaded.trip}>
       <ViewerShell>
-        <App geometries={loaded.geometries} distances={loaded.distances} editHref={`/mis-viajes/${id}/editar`} />
+        <App geometries={loaded.geometries} distances={loaded.distances} editHref={`/mis-viajes/${id}/editar`} isCopy={isCopy} />
       </ViewerShell>
     </TripStoreProvider>
   );

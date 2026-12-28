@@ -3,7 +3,7 @@ import { PhotoStrip } from '@/components/PhotoStrip';
 import { StopDetail, StopDetailFooter } from '@/components/StopDetail';
 import { STOP_TITLE_ID } from '@/components/StopMeta';
 import { Arrow } from '@/components/StopNav';
-import { TRIP_TITLE_ID, TripActions, TripDetails, TripHeading } from '@/components/TripOverview';
+import { TRIP_TITLE_ID, TripActions, TripActionsNote, TripDetails, TripHeading, type TripOrigin } from '@/components/TripOverview';
 import { useTripStore, useTripStoreApi } from '@/components/TripStoreProvider';
 import { useViewportHeight, useViewportWidth } from '@/components/useIsMobile';
 import { useKeepFocus } from '@/components/useKeepFocus';
@@ -19,7 +19,7 @@ export const STOP_PANEL_CONTENT_ID = 'stop-panel-content';
 const viewOf = (state: TripState): string => (state.isOverview ? 'trip' : `stop ${state.currentStopIndex}`);
 const focusTargetOf = (state: TripState): string => (state.isOverview ? TRIP_TITLE_ID : STOP_TITLE_ID);
 
-/** «Duplicar» y «Editar», en pequeño, en la cabecera de la parada. */
+/** «Copiar y editar» y «Editar», en pequeño, en la cabecera de la parada. */
 const HEADER_ACTION =
   'flex h-9 shrink-0 cursor-pointer items-center rounded-full bg-raised-2 px-4 text-sm font-semibold text-title no-underline';
 
@@ -27,6 +27,7 @@ interface StopPanelProps {
   distances: Record<string, number>;
   editHref?: string | undefined;
   onDuplicate?: (() => void) | undefined;
+  origin?: TripOrigin;
 }
 
 /**
@@ -35,7 +36,7 @@ interface StopPanelProps {
  * junto y «Anterior» y «Siguiente» fijos abajo. En móvil son las tarjetas y las
  * hojas (`MobileViewer`).
  */
-export function StopPanel({ distances, editHref, onDuplicate }: StopPanelProps) {
+export function StopPanel({ distances, editHref, onDuplicate, origin }: StopPanelProps) {
   const tripStore = useTripStoreApi();
   const stop = useTripStore(selectCurrentStop);
   const index = useTripStore((state) => state.currentStopIndex);
@@ -106,7 +107,7 @@ export function StopPanel({ distances, editHref, onDuplicate }: StopPanelProps) 
           </button>
           {onDuplicate !== undefined && (
             <button type="button" onClick={onDuplicate} className={HEADER_ACTION}>
-              Duplicar
+              Copiar y editar
             </button>
           )}
           {editHref !== undefined && (
@@ -129,11 +130,12 @@ export function StopPanel({ distances, editHref, onDuplicate }: StopPanelProps) 
         {isOverview ? (
           <section aria-labelledby={TRIP_TITLE_ID} className="pb-4">
             <div className="px-4 pt-4 wrap-anywhere">
-              <TripHeading titleClassName="outline-none" />
+              <TripHeading titleClassName="outline-none" origin={origin} />
             </div>
             <div className="flex gap-2.5 px-4 pt-3">
               <TripActions editHref={editHref} onDuplicate={onDuplicate} resumeClassName="" />
             </div>
+            <TripActionsNote origin={origin} />
             <TripDetails currentIndex={isIntro ? undefined : index} />
           </section>
         ) : (

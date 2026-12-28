@@ -252,7 +252,7 @@ test('un filtro sin filas da su estado vacío', async ({ page }) => {
   await expect(row(page, 'Islandia')).toBeVisible();
 });
 
-test('«Para empezar» sale con la lista vacía o con menos de 3 viajes y abre el flujo de duplicar', async ({ page }) => {
+test('«Para empezar» sale con la lista vacía o con menos de 3 viajes y abre «Copiar y editar»', async ({ page }) => {
   const calls = await mockApi(page, [], TEMPLATES);
   await page.goto('/mis-viajes');
   await expect(page.getByRole('heading', { name: 'Todavía no tienes viajes' })).toBeVisible();
@@ -261,15 +261,12 @@ test('«Para empezar» sale con la lista vacía o con menos de 3 viajes y abre e
   await expect(section.getByRole('heading', { name: 'Dolomitas en 5 días' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Crear mi primer viaje' })).toBeVisible();
 
-  await section.getByRole('article').first().getByRole('button', { name: 'Duplicar con mi fecha' }).click();
-  const dialog = page.getByRole('dialog', { name: /^Duplicar/ });
-  await expect(dialog.getByLabel('Nombre del viaje')).toHaveValue('Dolomitas en 5 días');
-  await dialog.getByLabel('Día 1').fill('2027-06-12');
-  await dialog.getByRole('button', { name: 'Crear mi viaje' }).click();
-  await expect(page).toHaveURL(/\/mis-viajes$/);
-  // La lista se recarga sola: el viaje nuevo aparece sin recargar la página.
-  await expect(row(page, 'Mi viaje a las Dolomitas')).toBeVisible();
-  await expect(page.getByRole('heading', { level: 1, name: 'Mis viajes' })).toBeFocused();
+  await section.getByRole('article').first().getByRole('button', { name: 'Copiar y editar' }).click();
+  const dialog = page.getByRole('dialog', { name: /^Tu copia/ });
+  await expect(dialog.getByLabel('Nombre')).toHaveValue('Dolomitas en 5 días');
+  await dialog.getByLabel('¿Qué día empiezas?').fill('2027-06-12');
+  await dialog.getByRole('button', { name: 'Crear mi copia' }).click();
+  await expect(page).toHaveURL(/\/mis-viajes\/[^/]+\/ver$/);
   expect(calls.duplicated).toEqual([{ title: 'Dolomitas en 5 días', startDate: '2027-06-12' }]);
 });
 

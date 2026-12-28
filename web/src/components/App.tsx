@@ -1,5 +1,7 @@
 import { useEffect, useState, type CSSProperties } from 'react';
+import { CopiedNotice } from '@/components/CopiedNotice';
 import { Gallery } from '@/components/Gallery';
+import type { TripOrigin } from '@/components/TripOverview';
 import { MapView } from '@/components/MapView';
 import { MobileTopBar } from '@/components/MobileTopBar';
 import { MobileViewer } from '@/components/MobileViewer';
@@ -21,14 +23,19 @@ interface AppProps {
   editHref?: string;
   /** En un itinerario, la acción de duplicarla. */
   onDuplicate?: () => void;
+  /** La copia recién creada de un itinerario. */
+  isCopy?: boolean;
 }
 
 /**
  * El visor de un viaje. Mapa, timeline y panel viven aquí dentro y se hablan
  * solo a través del store.
  */
-export function App({ geometries, distances, editHref, onDuplicate }: AppProps) {
+export function App({ geometries, distances, editHref, onDuplicate, isCopy = false }: AppProps) {
   const tripStore = useTripStoreApi();
+  let origin: TripOrigin;
+  if (onDuplicate !== undefined) origin = 'template';
+  else if (isCopy) origin = 'copy';
   const isPanelOpen = useTripStore((state) => state.isPanelOpen);
   const isOverview = useTripStore((state) => state.isOverview);
   const isGalleryOpen = useTripStore((state) => state.isGalleryOpen);
@@ -95,7 +102,7 @@ export function App({ geometries, distances, editHref, onDuplicate }: AppProps) 
       {isMobile ? (
         <MobileTopBar />
       ) : (
-        <StopPanel distances={distances} editHref={editHref} onDuplicate={onDuplicate} />
+        <StopPanel distances={distances} editHref={editHref} onDuplicate={onDuplicate} origin={origin} />
       )}
       <MapView geometries={geometries} />
       {isMobile ? (
@@ -103,12 +110,14 @@ export function App({ geometries, distances, editHref, onDuplicate }: AppProps) 
           distances={distances}
           editHref={editHref}
           onDuplicate={onDuplicate}
+          origin={origin}
           dragHeight={sheetDragHeight}
           onDragHeight={setSheetDragHeight}
         />
       ) : (
         !isIntro && <Timeline />
       )}
+      {isCopy && <CopiedNotice />}
       <Gallery />
     </div>
   );

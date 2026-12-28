@@ -1,7 +1,7 @@
 import { ACTIVE_CARD_ID, BottomSheet } from '@/components/BottomSheet';
 import { STOP_TITLE_ID } from '@/components/StopMeta';
 import { StopCarousel } from '@/components/StopCarousel';
-import { TRIP_TITLE_ID } from '@/components/TripOverview';
+import { TRIP_TITLE_ID, type TripOrigin } from '@/components/TripOverview';
 import { TripSheet } from '@/components/TripSheet';
 import { useTripStore } from '@/components/TripStoreProvider';
 import { useKeepFocus } from '@/components/useKeepFocus';
@@ -11,6 +11,7 @@ interface MobileViewerProps {
   distances: Record<string, number>;
   editHref?: string | undefined;
   onDuplicate?: (() => void) | undefined;
+  origin?: TripOrigin;
   dragHeight: number | null;
   onDragHeight: (height: number | null) => void;
 }
@@ -27,14 +28,14 @@ const focusTargetOf = (state: TripState): string => FOCUS_TARGET[viewOf(state)];
  * Lo de abajo en móvil, según el store: las tarjetas, la hoja de la parada o,
  * en la portada y en la vista general, la hoja del viaje.
  */
-export function MobileViewer({ distances, editHref, onDuplicate, dragHeight, onDragHeight }: MobileViewerProps) {
+export function MobileViewer({ distances, editHref, onDuplicate, origin, dragHeight, onDragHeight }: MobileViewerProps) {
   const view = useTripStore(viewOf);
 
   useKeepFocus(viewOf, focusTargetOf);
 
   if (view === 'trip') {
     return (
-      <TripSheet editHref={editHref} onDuplicate={onDuplicate} dragHeight={dragHeight} onDragHeight={onDragHeight} />
+      <TripSheet editHref={editHref} onDuplicate={onDuplicate} origin={origin} dragHeight={dragHeight} onDragHeight={onDragHeight} />
     );
   }
   return view === 'sheet' ? (

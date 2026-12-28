@@ -28,7 +28,7 @@ export function CatalogCard({ entry, kind, onDuplicate }: { entry: CatalogEntry;
         </p>
         {onDuplicate === undefined ? null : (
           <Button variant="secondary" size="sm" onClick={onDuplicate} className="mt-2 self-start">
-            Duplicar con mi fecha
+            Copiar y editar
           </Button>
         )}
       </div>

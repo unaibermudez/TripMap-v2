@@ -248,7 +248,7 @@ function EmptyTrips({ onCreate }: { onCreate: () => void }) {
   );
 }
 
-/** «Para empezar»: itinerarios del catálogo que se duplican con tu fecha. */
+/** «Para empezar»: itinerarios del catálogo que se copian con tu fecha. */
 function Starters({ entries, onDuplicate }: { entries: CatalogEntry[]; onDuplicate: (slug: string) => void }) {
   if (entries.length === 0) return null;
   return (
@@ -313,11 +313,7 @@ function TripsList() {
     };
   }, [wantsStarters]);
 
-  const duplicate = useDuplicate(() => {
-    // El botón de «Para empezar» que abrió el diálogo puede desaparecer al recargar, y el diálogo devuelve el
-    // foco al cerrarse: se pasa al título cuando la lista ya está recargada.
-    void load().then(() => heading.current?.focus());
-  });
+  const duplicate = useDuplicate();
   const visible = trips === null ? [] : filterTrips(trips, filter);
 
   async function confirmDelete(): Promise<void> {
