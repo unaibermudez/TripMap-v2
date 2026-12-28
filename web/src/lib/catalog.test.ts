@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { entryCover, entryStats, entryWhen, type CatalogEntry } from '@/lib/catalog';
 
 function entry(overrides: Partial<CatalogEntry>): CatalogEntry {
-  return { id: 'e', slug: 'e', title: 'E', description: null, startDate: null, days: 8, stops: 22, chapters: 4, trace: [], coverSrc: null, coverWidth: null, coverHeight: null, coverFocus: null, ...overrides };
+  return { id: 'e', slug: 'e', title: 'E', description: null, startDate: null, days: 8, stops: 22, chapters: 4, trace: [], route: [], coverSrc: null, coverWidth: null, coverHeight: null, coverFocus: null, ...overrides };
 }
 
 describe('entryStats', () => {

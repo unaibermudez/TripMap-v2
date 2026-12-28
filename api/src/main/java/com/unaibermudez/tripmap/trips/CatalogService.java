@@ -6,16 +6,20 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Stream;
 import org.locationtech.jts.geom.Point;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.databind.json.JsonMapper;
 
 /**
  * El catálogo de la portada: los viajes que un administrador ha destacado y que
- * son públicos, separados en viajes hechos y plantillas. Cada entrada lleva un
- * trazado simplificado para dibujar su portada sin pedir la geometría entera.
+ * son públicos, separados en viajes hechos y plantillas. Cada entrada lleva las
+ * paradas y el recorrido simplificado para dibujarlo sin pedir la geometría entera.
  */
 @Service
 @Transactional(readOnly = true)
@@ -49,7 +53,11 @@ class CatalogService {
                     description = "Punto de interés de la foto, `x% y%`.") String coverFocus,
             @Schema(requiredMode = RequiredMode.REQUIRED,
                     description = "Posiciones [lng, lat] de las paradas en orden, como mucho "
-                            + MAX_TRACE_POINTS + ".") List<List<Double>> trace) {
+                            + MAX_TRACE_POINTS + ".") List<List<Double>> trace,
+            @Schema(requiredMode = RequiredMode.REQUIRED,
+                    description = "El recorrido como una sola línea [lng, lat] simplificada, por los tramos "
+                            + "guardados y en recta donde no los hay; vacío con menos de dos paradas.")
+            List<List<Double>> route) {
     }
 
     @Schema(name = "Catalog")
@@ -62,24 +70,46 @@ class CatalogService {
 
     private final TripRepository trips;
 
-    CatalogService(TripRepository trips) {
+    private final RouteSegmentRepository routeSegments;
+    private final JsonMapper json;
+
+    CatalogService(TripRepository trips, RouteSegmentRepository routeSegments, JsonMapper json) {
         this.trips = trips;
+        this.routeSegments = routeSegments;
+        this.json = json;
     }
 
     Catalog catalog() {
         List<Trip> featured = trips.findByFeaturedTrueAndVisibility(Trip.Visibility.PUBLIC);
-        List<CatalogEntry> journeys = featured.stream().filter(trip -> trip.getKind() == Trip.Kind.JOURNEY)
+        List<Trip> journeys = featured.stream().filter(trip -> trip.getKind() == Trip.Kind.JOURNEY)
                 .sorted(Comparator.comparing(Trip::getStartDate, Comparator.nullsLast(Comparator.reverseOrder()))
                         .thenComparing(Trip::getUpdatedAt, Comparator.nullsLast(Comparator.<Instant>reverseOrder()))
                         .thenComparing(Trip::getId))
-                .limit(MAX_ENTRIES).map(CatalogService::entry).toList();
-        List<CatalogEntry> templates = featured.stream().filter(trip -> trip.getKind() == Trip.Kind.TEMPLATE)
+                .limit(MAX_ENTRIES).toList();
+        List<Trip> templates = featured.stream().filter(trip -> trip.getKind() == Trip.Kind.TEMPLATE)
                 .sorted(Comparator.comparing(Trip::getTitle, String.CASE_INSENSITIVE_ORDER).thenComparing(Trip::getId))
-                .limit(MAX_ENTRIES).map(CatalogService::entry).toList();
-        return new Catalog(journeys, templates);
+                .limit(MAX_ENTRIES).toList();
+        Map<UUID, List<List<Double>>> routes = routes(Stream.concat(journeys.stream(), templates.stream())
+                .map(Trip::getId).toList());
+        return new Catalog(
+                journeys.stream().map(trip -> entry(trip, routes.getOrDefault(trip.getId(), List.of()))).toList(),
+                templates.stream().map(trip -> entry(trip, routes.getOrDefault(trip.getId(), List.of()))).toList());
     }
 
-    private static CatalogEntry entry(Trip trip) {
+    private Map<UUID, List<List<Double>>> routes(List<UUID> tripIds) {
+        Map<UUID, List<List<Double>>> routes = new HashMap<>();
+        for (RouteSegmentRepository.SimplifiedRoute row : routeSegments.findSimplifiedByTripIds(tripIds)) {
+            if (row.getGeojson() != null) {
+                routes.put(row.getTripId(), json.readValue(row.getGeojson(), GeoJsonLine.class).coordinates());
+            }
+        }
+        return routes;
+    }
+
+    private record GeoJsonLine(String type, List<List<Double>> coordinates) {
+    }
+
+    private static CatalogEntry entry(Trip trip, List<List<Double>> route) {
         List<Stop> stops = trip.getChapters().stream().flatMap(chapter -> chapter.getStops().stream()).toList();
         int days = stops.stream().mapToInt(stop -> stop.getDayEnd() != null ? stop.getDayEnd() : stop.getDayStart())
                 .max().orElse(0);
@@ -88,7 +118,7 @@ class CatalogService {
                 trip.getStartDate(), days, stops.size(), trip.getChapters().size(),
                 cover == null ? null : cover.src(), cover == null ? null : cover.width(),
                 cover == null ? null : cover.height(), cover == null ? null : cover.focus(),
-                trace(stops.stream().map(Stop::getPoint).toList(), MAX_TRACE_POINTS));
+                trace(stops.stream().map(Stop::getPoint).toList(), MAX_TRACE_POINTS), route);
     }
 
     /**

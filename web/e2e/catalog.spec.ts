@@ -10,11 +10,12 @@ const ISLANDIA = {
   stops: 30,
   chapters: 6,
   trace: [[-21.9, 64.1], [-19.0, 63.4], [-15.2, 64.25], [-16.9, 65.7], [-18.1, 65.7], [-21.9, 64.1]],
+  route: [[-21.9, 64.1], [-20.5, 63.8], [-19.0, 63.4], [-15.2, 64.25], [-16.9, 65.7], [-18.1, 65.7], [-21.9, 64.1]],
 };
 
 const TEMPLATES = [
-  { id: 't1', slug: 'dolomitas-5-dias', title: 'Dolomitas en 5 días', description: null, startDate: null, days: 5, stops: 9, chapters: 3, coverSrc: null, coverWidth: null, coverHeight: null, coverFocus: null, trace: [[12.09, 46.69], [12.3, 46.62], [11.67, 46.57], [11.35, 46.5]] },
-  { id: 't2', slug: 'costa-vasca', title: 'Costa Vasca en 3 días', description: null, startDate: null, days: 3, stops: 9, chapters: 2, coverSrc: null, coverWidth: null, coverHeight: null, coverFocus: null, trace: [[-3, 43.3], [-2.5, 43.4], [-1.9, 43.3]] },
+  { id: 't1', slug: 'dolomitas-5-dias', title: 'Dolomitas en 5 días', description: null, startDate: null, days: 5, stops: 9, chapters: 3, coverSrc: null, coverWidth: null, coverHeight: null, coverFocus: null, trace: [[12.09, 46.69], [12.3, 46.62], [11.67, 46.57], [11.35, 46.5]], route: [[12.09, 46.69], [12.3, 46.62], [11.67, 46.57], [11.35, 46.5]] },
+  { id: 't2', slug: 'costa-vasca', title: 'Costa Vasca en 3 días', description: null, startDate: null, days: 3, stops: 9, chapters: 2, coverSrc: null, coverWidth: null, coverHeight: null, coverFocus: null, trace: [[-3, 43.3], [-2.5, 43.4], [-1.9, 43.3]], route: [[-3, 43.3], [-2.5, 43.4], [-1.9, 43.3]] },
 ];
 
 async function mockCatalog(page: Page, catalog: unknown, status = 200): Promise<void> {
@@ -129,6 +130,26 @@ test.describe('la portada es el catálogo', () => {
     await expect(itinerario.getByText('Itinerario', { exact: true })).toBeVisible();
     await expect(itinerario.getByRole('button', { name: 'Copiar y editar' })).toBeVisible();
   });
+
+  for (const { nombre, width, height, dpr, variant } of [
+    { nombre: 'escritorio', width: 1440, height: 900, dpr: 1, variant: 'thumb' },
+    { nombre: 'móvil denso', width: 390, height: 844, dpr: 3, variant: 'thumb' },
+    { nombre: 'escritorio denso', width: 1440, height: 900, dpr: 2, variant: 'large' },
+  ]) {
+    test.describe(nombre, () => {
+      test.use({ viewport: { width, height }, deviceScaleFactor: dpr });
+
+      test(`la tarjeta pide la foto ${variant} en ${nombre}`, async ({ page }) => {
+        const src = '/media/00000000-0000-0000-0000-000000000001/large';
+        await mockCatalog(page, { journeys: [{ ...ISLANDIA, coverSrc: src, coverWidth: 1600, coverHeight: 900, coverFocus: null }], templates: [] });
+        await page.route('**/media/**', (route) => route.fulfill({ status: 200, contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="9"/>' }));
+        await page.goto('/');
+        const img = page.getByRole('region', { name: 'Viajes e itinerarios' }).getByRole('article').locator('img');
+        await img.scrollIntoViewIfNeeded();
+        await expect.poll(() => img.evaluate((el: HTMLImageElement) => new URL(el.currentSrc || el.src).pathname)).toBe(src.replace('large', variant));
+      });
+    });
+  }
 
   test('una tarjeta lleva al visor del viaje', async ({ page }) => {
     await mockCatalog(page, { journeys: [ISLANDIA], templates: TEMPLATES });

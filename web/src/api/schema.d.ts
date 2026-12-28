@@ -768,6 +768,8 @@ export interface components {
             description: string | null;
             /** Format: uuid */
             id: string;
+            /** @description El recorrido como una sola línea [lng, lat] simplificada, por los tramos guardados y en recta donde no los hay; vacío con menos de dos paradas. */
+            route: number[][];
             slug: string;
             /**
              * Format: date

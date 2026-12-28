@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.jayway.jsonpath.DocumentContext;
 import com.jayway.jsonpath.JsonPath;
 import com.unaibermudez.tripmap.TestcontainersConfiguration;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -36,6 +37,9 @@ class CatalogApiTest {
 
     @Autowired
     private TripRepository trips;
+
+    @Autowired
+    private RouteSegmentRepository routeSegments;
 
     @Test
     void theSeededJourneyIsInTheCatalogWithItsFigures() throws Exception {
@@ -126,6 +130,45 @@ class CatalogApiTest {
         assertThat(body.<Integer>read("$.templates[" + at + "].stops")).isEqualTo(3);
         assertThat(body.<Integer>read("$.templates[" + at + "].chapters")).isEqualTo(1);
         assertThat(body.<Object>read("$.templates[" + at + "].coverSrc")).isNull();
+    }
+
+    @Test
+    void theRouteFollowsTheStoredSegmentsSimplifiedAndGoesStraightWithoutThem() throws Exception {
+        String tag = UUID.randomUUID().toString().substring(0, 8);
+        Trip trip = new Trip(AUTHOR_ID, "ruta-" + tag, "Ruta " + tag, Trip.Kind.JOURNEY, Trip.Visibility.PUBLIC);
+        trip.setFeatured(true);
+        Chapter chapter = trip.addChapter(0, "Capítulo", "#c2410c");
+        List<Stop> stops = new ArrayList<>();
+        for (int i = 0; i < 3; i++) {
+            stops.add(chapter.addStop(UUID.randomUUID(), i, "parada-" + i, "Parada " + i, "Parada " + i, "IS",
+                    WGS84.createPoint(new Coordinate(-20 + i, 64)), i + 1));
+        }
+        trips.saveAndFlush(trip);
+        // Solo el primer tramo tiene geometría: sube a una esquina, con un punto de más que no aporta nada.
+        routeSegments.saveAndFlush(new RouteSegment(stops.get(1).getId(),
+                WGS84.createLineString(new Coordinate[] { new Coordinate(-20, 64), new Coordinate(-19.75, 64.25),
+                        new Coordinate(-19.5, 64.500001), new Coordinate(-19, 64) }),
+                RouteSegment.Source.OSRM, "h", Instant.now()));
+        save("una-parada-" + tag, "Una parada " + tag, Trip.Kind.JOURNEY, Trip.Visibility.PUBLIC, true, 1);
+
+        DocumentContext body = JsonPath.parse(
+                mvc.get().uri("/api/v1/public/catalog").exchange().getResponse().getContentAsString());
+        List<String> slugs = body.read("$.journeys[*].slug");
+        List<List<Number>> route = body.read("$.journeys[" + slugs.indexOf("ruta-" + tag) + "].route");
+        assertThat(route.stream().map(p -> List.of(p.get(0).doubleValue(), p.get(1).doubleValue())).toList())
+                .containsExactly(List.of(-20.0, 64.0), List.of(-19.5, 64.5), List.of(-19.0, 64.0),
+                        List.of(-18.0, 64.0));
+        assertThat(body.<List<?>>read("$.journeys[" + slugs.indexOf("una-parada-" + tag) + "].route")).isEmpty();
+    }
+
+    @Test
+    void theSeededRoutesStayUnderTenKilobytesPerTrip() throws Exception {
+        String json = mvc.get().uri("/api/v1/public/catalog").exchange().getResponse().getContentAsString();
+        List<String> slugs = JsonPath.read(json, "$.journeys[*].slug");
+        List<List<Number>> route = JsonPath.read(json,
+                "$.journeys[" + slugs.indexOf("islandia-2026") + "].route");
+        // Sigue la carretera (muchos más puntos que las 30 paradas) sin pesar: unos 18 bytes por punto.
+        assertThat(route.size()).isBetween(100, 550);
     }
 
     @Test
