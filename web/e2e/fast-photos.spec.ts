@@ -19,6 +19,8 @@ for (const stop of stops) stop.photos = [];
 const [first, second] = stops;
 
 interface Media {
+  /** Todas las fotos pedidas, en orden. */
+  requests: string[];
   /** Las grandes pedidas, en orden. */
   larges: string[];
   /** Retiene una grande hasta llamar a lo que devuelve. */
@@ -27,10 +29,11 @@ interface Media {
   fail: (n: number, variant?: 'large' | 'thumb') => () => void;
 }
 
-async function open(page: Page, stop: string): Promise<Media> {
+async function open(page: Page, stop: string, view = trip): Promise<Media> {
   const held = new Map<string, Promise<void>>();
   const failing = new Set<string>();
   const media: Media = {
+    requests: [],
     larges: [],
     hold: (n) => {
       let release = () => {};
@@ -48,11 +51,12 @@ async function open(page: Page, stop: string): Promise<Media> {
     if (path === '/auth/refresh') return route.fulfill({ status: 204 });
     if (path === '/auth/providers') return route.fulfill({ json: { google: false, registration: true } });
     if (path.endsWith('/geometry')) return route.fulfill({ json: islandiaTripGeometry });
-    if (path === '/public/trips/islandia-2026') return route.fulfill({ json: trip });
+    if (path === '/public/trips/islandia-2026') return route.fulfill({ json: view });
     return route.fulfill({ status: 404, json: { status: 404 } });
   });
   await page.route('**/media/**', async (route) => {
     const path = new URL(route.request().url()).pathname;
+    media.requests.push(path);
     if (path.endsWith('/large')) {
       media.larges.push(path);
       await held.get(path);
@@ -208,3 +212,47 @@ for (const [name, connection] of [['ahorro de datos', { saveData: true }], ['2g'
     expect(media.larges).toEqual([large(1)]);
   });
 }
+
+/** Las mismas fotos con el tamaño de una subida de verdad, para que haya intermedias. */
+const bigTrip = structuredClone(trip);
+for (const stop of bigTrip.itinerary.chapters.flatMap((chapter) => chapter.stops)) {
+  stop.photos = stop.photos.map((photo) => ({ ...photo, width: 2048, height: 1536 }));
+}
+const variant = (n: number, name: string) => `/media/${id(n)}/${name}`;
+const full = (media: Media, n: number) => media.requests.filter((path) => path.startsWith(`/media/${id(n)}/`) && !path.endsWith('/thumb'));
+
+for (const [density, mobileVariant] of [[2, 'w800'], [3, 'w1200']] as const) {
+  test.describe(`con densidad ${density}`, () => {
+    test.use({ deviceScaleFactor: density });
+
+    test('pide la variante del hueco, y la precarga es la misma que luego pinta', async ({ page, isMobile }) => {
+      const expected = mobileVariant;
+      const media = await open(page, first?.slug ?? '', bigTrip);
+      if (isMobile) await page.getByRole('button', { name: /^Abrir el relato de / }).click({ timeout: 30_000 });
+
+      await expect.poll(() => full(media, 2), { timeout: 30_000 }).toEqual([variant(2, expected)]);
+      expect(full(media, 1)).toEqual([variant(1, expected)]);
+      await nextStop(page).click();
+      const photo = hero(page).locator(`img[srcset]`);
+      await expect.poll(() => photo.evaluate((img: HTMLImageElement) => new URL(img.currentSrc).pathname)).toBe(variant(2, expected));
+      await page.waitForTimeout(500);
+      expect(full(media, 2)).toEqual([variant(2, expected)]);
+    });
+  });
+}
+
+test.describe('galería de escritorio con densidad 2', () => {
+  test.use({ deviceScaleFactor: 2 });
+
+  test('en la galería de escritorio se pide la grande cuando el hueco lo pide', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'En móvil la galería usa la de la hoja.');
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const media = await open(page, second?.slug ?? '', bigTrip);
+    await expect.poll(() => media.requests, { timeout: 30_000 }).toContain(variant(2, 'w800'));
+    await panel(page).getByRole('button', { name: 'Ver las fotos a pantalla completa' }).click();
+    const gallery = page.getByRole('dialog');
+    await expect
+      .poll(() => gallery.locator('img[srcset]').evaluate((img: HTMLImageElement) => img.currentSrc))
+      .toMatch(/\/large$/);
+  });
+});

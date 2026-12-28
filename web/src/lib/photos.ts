@@ -45,10 +45,40 @@ export function thumbSrc(src: string): string {
   return /^\/media\/[0-9a-f-]{36}\/large$/.test(src) ? src.replace(/\/large$/, '/thumb') : src;
 }
 
+/** Dónde se pinta: la foto de la parada (hoja o panel) o la galería a pantalla completa. */
+export type PhotoSlot = 'hero' | 'gallery';
+
+/** Las intermedias que genera la API, por su lado mayor. */
+const VARIANTS = [800, 1200];
+
+/** El ancho en CSS del hueco, para que el navegador elija. Sigue a las clases de `StopHero` y `Gallery`. */
+function slotSizes(slot: PhotoSlot, width: number, height: number): string {
+  // Panel de 408 px desde 1140 y de 360 por debajo, menos sus márgenes.
+  if (slot === 'hero') return '(min-width: 1140px) 376px, (min-width: 768px) 328px, calc(100vw - 32px)';
+  // En escritorio, entera: ni más ancha que la foto, ni que el hueco, ni que lo que deja su alto.
+  const byHeight = `calc((100vh - 300px) * ${(width / height).toFixed(3)})`;
+  return `(min-width: 768px) and (min-height: 600px) min(${width}px, calc(100vw - 192px), ${byHeight}), calc(100vw - 24px)`;
+}
+
 /**
  * De dónde sale la foto grande. La pintan el visor y la precarga, y tiene que
- * ser la misma petición: si cambia la elección (`srcset`), cambia aquí.
+ * ser la misma petición: si cambia la elección, cambia aquí. Solo las subidas
+ * tienen intermedias, y solo las menores que la foto. `src` va el último: al
+ * asignarlo ya tienen que estar `sizes` y `srcSet`.
  */
-export function photoSource(src: string): { src: string } {
-  return { src: withBase(src) };
+export function photoSource(
+  { src, width, height }: Pick<PhotoDoc, 'src' | 'width' | 'height'>,
+  slot: PhotoSlot,
+): { sizes?: string; srcset?: string; src: string } {
+  const longest = Math.max(width, height);
+  const smaller = thumbSrc(src) === src ? [] : VARIANTS.filter((max) => max < longest);
+  if (smaller.length === 0) return { src: withBase(src) };
+  const candidates = smaller.map(
+    (max) => `${withBase(src.replace(/large$/, `w${max}`))} ${Math.round((width * max) / longest)}w`,
+  );
+  return {
+    sizes: slotSizes(slot, width, height),
+    srcset: [...candidates, `${withBase(src)} ${width}w`].join(', '),
+    src: withBase(src),
+  };
 }
