@@ -146,6 +146,25 @@ test.describe('la portada es el mapa del viaje elegido', () => {
     await expect(map(page)).toHaveAttribute('data-slug', 'costa-vasca');
   });
 
+  test('en móvil, deslizar con el dedo cambia el viaje', async ({ page, isMobile }) => {
+    test.skip(!isMobile, 'Hace falta pantalla táctil.');
+    await mockCatalog(page, todos);
+    await page.goto('/');
+    await expect(map(page)).toHaveAttribute('data-slug', 'islandia-2026');
+    const box = await page.getByTestId('home-carousel').boundingBox();
+    if (box === null) throw new Error('sin carrusel');
+    const cdp = await page.context().newCDPSession(page);
+    const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', x?: number) =>
+      cdp.send('Input.dispatchTouchEvent', { type, touchPoints: x === undefined ? [] : [{ x, y: box.y + 40 }] });
+    await touch('touchStart', box.x + box.width * 0.8);
+    for (let step = 1; step <= 10; step++) await touch('touchMove', box.x + box.width * (0.8 - 0.06 * step));
+    // Quieto antes de soltar: sin impulso, avanza una sola tarjeta por muy cargada que vaya la máquina.
+    await page.waitForTimeout(200);
+    await touch('touchMove', box.x + box.width * 0.2);
+    await touch('touchEnd');
+    await expect(map(page)).toHaveAttribute('data-slug', 'dolomitas-5-dias');
+  });
+
   test('con el teclado: el foco cambia el mapa, Intro pasa a la tarjeta y se abre el viaje', async ({ page }) => {
     await mockCatalog(page, todos);
     await page.goto('/');
