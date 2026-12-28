@@ -120,6 +120,8 @@ async function expectNothingOverflows(page: Page): Promise<void> {
     mapa: page.locator('canvas.maplibregl-canvas'),
     panel: page.getByRole('complementary', { name: 'Detalle de la parada' }),
     timeline: page.getByRole('region', { name: 'Línea de tiempo del viaje' }),
+    // En móvil, con la hoja recogida, abajo van las tarjetas.
+    tarjetas: page.getByRole('navigation', { name: 'Paradas del viaje' }),
     // Tiene que seguir viéndose entera: es la condición de uso del basemap
     // activo (§2.3). Que no la tape ninguna placa lo mira `expectAttributionClear`.
     atribucion: page.locator('.maplibregl-ctrl-attrib-inner'),
@@ -127,10 +129,14 @@ async function expectNothingOverflows(page: Page): Promise<void> {
     presentacion: page.getByRole('region', { name: 'Islandia' }),
   };
   const isIntro = (await regions.presentacion.count()) > 0;
+  const isMobile = viewport.width < 768;
 
   for (const [nombre, locator] of Object.entries(regions)) {
-    const onlyOutsideIntro = nombre === 'panel' || nombre === 'timeline';
+    const onlyOutsideIntro = nombre === 'panel' || nombre === 'timeline' || nombre === 'tarjetas';
     if (nombre === 'presentacion' ? !isIntro : isIntro && onlyOutsideIntro) continue;
+    // En móvil no hay raíl, y el detalle y las tarjetas se turnan.
+    if (nombre === 'timeline' && isMobile) continue;
+    if ((nombre === 'panel' || nombre === 'tarjetas') && (await locator.count()) === 0) continue;
     const box = await locator.boundingBox();
     expect(box, `${nombre} no tiene caja`).not.toBeNull();
     if (box === null) continue;
@@ -156,8 +162,7 @@ function intersects(a: Box, b: Box): boolean {
 
 /**
  * Las placas que flotan sobre el mapa. Las de la otra variante (escritorio o
- * móvil) están ocultas por CSS y no tienen caja, igual que la hoja en
- * escritorio, que es `display: contents`.
+ * móvil) no se montan o están ocultas por CSS, y no tienen caja.
  */
 function overlays(page: Page) {
   return {
@@ -167,8 +172,8 @@ function overlays(page: Page) {
     titulo: page.getByRole('heading', { level: 1 }).locator('xpath=ancestor::header[1]'),
     // La barra de escritorio y la columna de iconos de móvil.
     controles: page.getByRole('group', { name: 'Encuadre del mapa' }).locator('..'),
-    hoja: page.getByRole('button', { name: /^(Recoger|Desplegar) el relato$/ }).locator('..'),
-    // Solo en la vista general de escritorio.
+    tarjetas: page.getByRole('navigation', { name: 'Paradas del viaje' }),
+    // Solo en la vista general y en la portada de escritorio.
     leyenda: page.getByRole('navigation', { name: 'Capítulos' }),
   };
 }
@@ -285,8 +290,8 @@ async function chooseBasemap(page: Page, desktop: boolean, label: 'Mapa' | 'Sat�
 }
 
 /** Arrastra con el ratón el asa de la hoja de móvil `dy` px en vertical. */
-async function dragGrabber(page: Page, name: string, dy: number): Promise<void> {
-  const box = await page.getByRole('button', { name }).boundingBox();
+async function dragGrabber(page: Page, dy: number): Promise<void> {
+  const box = await page.getByRole('button', { name: /^(Ampliar|Reducir) el relato$/ }).boundingBox();
   expect(box).not.toBeNull();
   if (box === null) return;
   const x = box.x + box.width / 2;
@@ -297,6 +302,17 @@ async function dragGrabber(page: Page, name: string, dy: number): Promise<void> 
   await page.mouse.move(x, y + dy, { steps: 4 });
   await page.mouse.up();
 }
+
+const carouselOf = (page: Page) => page.getByRole('navigation', { name: 'Paradas del viaje' });
+
+/** En móvil, abre la hoja tocando la tarjeta activa. */
+async function openSheet(page: Page): Promise<void> {
+  await carouselOf(page).getByRole('button', { name: /^Abrir el relato de / }).click();
+  await expect(page.locator('#stop-panel-content')).toBeVisible();
+}
+
+const sheetHeightOf = async (page: Page): Promise<number> =>
+  (await boxOf(page.getByRole('complementary', { name: 'Detalle de la parada' }), 'hoja')).height;
 
 test.describe('layout del viaje', () => {
   test('en escritorio la pista del capítulo abierto cabe sin desplazarse', async ({
@@ -323,7 +339,7 @@ test.describe('layout del viaje', () => {
     await expectNothingOverflows(page);
     await expectAttributionClear(page, 'inicial');
     if (testInfo.project.name === 'escritorio') await expectCardBesideRail(page);
-    // Solo la tarjeta o la hoja navegan a la siguiente parada.
+    // Solo la tarjeta, la hoja o el carrusel navegan a la siguiente parada.
     await expect(page.getByRole('button', { name: /Siguiente/ })).toHaveCount(1);
     // En la primera parada no hay anterior: la acción secundaria vuelve a la portada.
     await expect(page.getByRole('button', { name: /Anterior/ })).toHaveCount(0);
@@ -371,12 +387,11 @@ test.describe('layout del viaje', () => {
   });
 
   test('la timeline muestra el capítulo activo y navega', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'escritorio', 'en móvil no hay raíl');
     await openTrip(page);
 
     const timeline = page.getByRole('region', { name: 'Línea de tiempo del viaje' });
     const slider = timeline.getByRole('slider', { name: 'Parada actual' });
-
-    const desktop = testInfo.project.name === 'escritorio';
 
     // Las marcas son decorado: el único control de la pista es el slider (§3.5).
     await expect(slider.getByRole('button')).toHaveCount(0);
@@ -385,14 +400,14 @@ test.describe('layout del viaje', () => {
     // bajo la pista. En móvil la pista solo lleva puntos.
     await expect(slider).toHaveAttribute('aria-valuenow', '0');
     await expect(slider).toHaveAttribute('aria-valuetext', 'Aeropuerto de Keflavík');
-    if (desktop) await expect(timeline.getByText('Aeropuerto de Keflavík')).toBeVisible();
+    await expect(timeline.getByText('Aeropuerto de Keflavík')).toBeVisible();
 
     // Cruzar al segundo capítulo: se expande solo, sin estado aparte (§3.5).
     await page.getByRole('button', { name: /Siguiente/ }).click({ clickCount: 6 });
     await expect(slider).toHaveAttribute('aria-valuenow', '6');
     await expect(slider).toHaveAttribute('aria-valuetext', 'Seljalandsfoss');
     await expect(page).toHaveURL(/\?stop=seljalandsfoss$/);
-    if (desktop) await expect(timeline.getByText('Seljalandsfoss')).toBeVisible();
+    await expect(timeline.getByText('Seljalandsfoss')).toBeVisible();
     await expect(slider.getByRole('button')).toHaveCount(0);
     await expect(timeline.getByRole('button', { name: 'Ir al capítulo Círculo Dorado' })).toBeVisible();
 
@@ -414,10 +429,10 @@ test.describe('tarjeta de la parada', () => {
     // La foto lleva `alt=""`: la describe su pie, que da nombre a la figura.
     const hero = panel.getByRole('figure', { name: 'Camino al parque, con la montaña nevada de frente' });
 
-    // En móvil la foto y los datos van en la hoja desplegada.
+    // En móvil la foto y los datos van en la hoja.
     if (!desktop) {
       await expect(hero).toBeHidden();
-      await page.getByRole('button', { name: 'Desplegar el relato' }).click();
+      await openSheet(page);
     }
 
     await expect(hero).toBeVisible();
@@ -427,8 +442,14 @@ test.describe('tarjeta de la parada', () => {
     await expect(
       panel.getByRole('heading', { level: 2, name: 'Caminando entre dos continentes' }),
     ).toBeVisible();
-    await expect(panel.getByText('64,27° N · 21,12° O')).toBeVisible();
-    await expect(panel.getByText(desktop ? 'Llegada en coche' : 'En coche', { exact: true })).toBeVisible();
+    if (desktop) {
+      await expect(panel.getByText('64,27° N · 21,12° O')).toBeVisible();
+      await expect(panel.getByText('Llegada en coche', { exact: true })).toBeVisible();
+    } else {
+      await expect(panel.getByText('Þingvellir', { exact: true })).toBeVisible();
+      await expect(panel.getByText('Día 2 · parada 4 de 30', { exact: true })).toBeVisible();
+      await expect(panel.getByText(/^([\d.,]+ km en coche|En coche)$/)).toBeVisible();
+    }
     await expect(panel.getByRole('button', { name: /Anterior/ })).toHaveAccessibleName(
       'Anterior: Cráter Kerið',
     );
@@ -477,10 +498,10 @@ test.describe('tarjeta de la parada', () => {
 
   test('cada parada se lee desde arriba', async ({ page }, testInfo) => {
     await openTrip(page, '?stop=thingvellir');
-    if (testInfo.project.name !== 'escritorio') {
-      await page.getByRole('button', { name: 'Desplegar el relato' }).click();
-    }
-    const scroller = page.locator('#stop-panel-content > div').last();
+    const mobile = testInfo.project.name !== 'escritorio';
+    if (mobile) await openSheet(page);
+    // En móvil se desplaza el relato entero; en escritorio, bajo la foto.
+    const scroller = mobile ? page.locator('#stop-panel-content') : page.locator('#stop-panel-content > div').last();
     await expect(scroller).toHaveCSS('overflow-y', 'auto');
 
     await scroller.evaluate((element) => element.scrollTo(0, 240));
@@ -492,8 +513,9 @@ test.describe('tarjeta de la parada', () => {
     expect(await scroller.evaluate((element) => element.scrollTop)).toBe(0);
   });
 
-  test('atrás vuelve a la parada anterior sin volver a pedir el viaje', async ({ page }) => {
+  test('atrás vuelve a la parada anterior sin volver a pedir el viaje', async ({ page, isMobile }) => {
     await openTrip(page, '?stop=thingvellir');
+    if (isMobile) await openSheet(page);
     let tripRequests = 0;
     page.on('request', (request) => {
       if (request.url().includes('/api/v1/public/trips/')) tripRequests += 1;
@@ -513,10 +535,12 @@ test.describe('tarjeta de la parada', () => {
 
   test('en la última parada el botón principal pasa a «Ver el viaje entero» sin perder el foco', async ({
     page,
+    isMobile,
   }) => {
     // La última parada (la vuelta al aeropuerto) no tiene fotos: la tarjeta
     // también tiene que verse bien sin ellas.
     await openTrip(page, '?stop=blue-lagoon');
+    if (isMobile) await openSheet(page);
     const next = page.getByRole('button', { name: /Siguiente/ });
     await next.click();
     await expect(page).toHaveURL(/\?stop=keflavik-regreso$/);
@@ -530,7 +554,7 @@ test.describe('tarjeta de la parada', () => {
       'true',
     );
 
-    // El cierre va al final del relato (en móvil, con la hoja desplegada).
+    // El cierre va al final del relato (en móvil, con la hoja abierta).
     await page.getByRole('button', { name: /Abrir el relato de Aeropuerto de Keflavík/ }).click();
     await expect(page.getByRole('region', { name: 'Fin del viaje' })).toContainText(
       '30 paradas en 11 días',
@@ -549,8 +573,8 @@ test.describe('galería a pantalla completa', () => {
     await expectMapPainted(page, 'bajo la galería');
 
     const panel = page.getByRole('complementary', { name: 'Detalle de la parada' });
-    // En móvil la foto va en la hoja desplegada.
-    if (!desktop) await page.getByRole('button', { name: 'Desplegar el relato' }).click();
+    // En móvil la foto va en la hoja.
+    if (!desktop) await openSheet(page);
     const fullscreen = panel.getByRole('button', { name: 'Ver las fotos a pantalla completa' });
     const gallery = page.getByRole('dialog', { name: 'Fotos de Þingvellir' });
     const counter = (n: number) => gallery.getByText(`Foto ${n} de 6`, { exact: true });
@@ -715,7 +739,7 @@ test.describe('galería a pantalla completa', () => {
     await page.setViewportSize(desktop ? { width: 1440, height: 900 } : { width: 390, height: 844 });
     await openTrip(page, '?stop=thingvellir');
     const panel = page.getByRole('complementary', { name: 'Detalle de la parada' });
-    if (!desktop) await page.getByRole('button', { name: 'Desplegar el relato' }).click();
+    if (!desktop) await openSheet(page);
     const fullscreen = panel.getByRole('button', { name: 'Ver las fotos a pantalla completa' });
     const gallery = page.getByRole('dialog', { name: 'Fotos de Þingvellir' });
     const minimap = gallery.getByRole('region', { name: 'Ubicación de Þingvellir en el mapa' });
@@ -760,25 +784,13 @@ test.describe('galería a pantalla completa', () => {
     }
   });
 
-  test('en móvil, pulsar la miniatura de la hoja recogida despliega el relato', async ({ page }) => {
-    test.skip(test.info().project.name !== 'movil', 'la hoja recogida solo existe en móvil');
-    await openTrip(page, '?stop=thingvellir');
-    await page.getByRole('button', { name: 'Abrir el relato de la parada' }).click();
-    await expect(page.getByRole('button', { name: 'Recoger el relato' })).toBeVisible();
-    await expect(
-      page.getByRole('complementary', { name: 'Detalle de la parada' }).getByRole('button', {
-        name: 'Ver las fotos a pantalla completa',
-      }),
-    ).toBeVisible();
-  });
-
   test('en móvil la miniatura activa se ve siempre, y apaisado sigue siendo móvil', async ({
     page,
   }) => {
     test.skip(test.info().project.name !== 'movil', 'la tira solo se desplaza en móvil');
     await page.setViewportSize({ width: 390, height: 844 });
     await openTrip(page, '?stop=thingvellir');
-    await page.getByRole('button', { name: 'Desplegar el relato' }).click();
+    await openSheet(page);
     const fullscreen = page
       .getByRole('complementary', { name: 'Detalle de la parada' })
       .getByRole('button', { name: 'Ver las fotos a pantalla completa' });
@@ -883,7 +895,9 @@ test.describe('tipo de mapa', () => {
 
     // Navegar después del cambio toca el filtro de la parada activa y la source
     // de la ruta recorrida: si no se hubieran vuelto a añadir, reventaría aquí.
-    await page.getByRole('button', { name: /Siguiente/ }).click();
+    // En móvil, con las tarjetas, «Siguiente» es de teclado.
+    if (desktop) await page.getByRole('button', { name: /Siguiente/ }).click();
+    else await page.keyboard.press('ArrowRight');
     await expect(page).toHaveURL(/\?stop=hveragerdi$/);
     await page.waitForTimeout(FLY_SETTLE_MS);
 
@@ -896,87 +910,141 @@ test.describe('tipo de mapa', () => {
       timeout: 30_000,
     });
 
-    await page.getByRole('button', { name: /Siguiente/ }).click();
+    if (desktop) await page.getByRole('button', { name: /Siguiente/ }).click();
+    else await page.keyboard.press('ArrowRight');
     await expect(page).toHaveURL(/\?stop=kerid$/);
+  });
+});
+
+test.describe('tarjetas en móvil', () => {
+  test.skip(({ isMobile }) => isMobile !== true, 'solo aplica a la variante de móvil');
+
+  const scrollToCard = (page: Page, index: number) =>
+    page.getByTestId('stop-carousel').evaluate((scroller, target) => {
+      const card = scroller.children[target] as HTMLElement;
+      scroller.scrollTo({ left: card.offsetLeft - (scroller.clientWidth - card.offsetWidth) / 2, behavior: 'smooth' });
+    }, index);
+  const historyLength = (page: Page) => page.evaluate(() => window.history.length);
+
+  test('deslizar cambia de parada y deja una sola entrada en el historial', async ({ page }, testInfo) => {
+    await openTrip(page, '?stop=thingvellir');
+    const active = carouselOf(page).getByRole('button', { name: /^Abrir el relato de / });
+    await expect(active).toHaveAccessibleName('Abrir el relato de Þingvellir');
+    await expect(active).toContainText('Día 2 · 4 de 30');
+    await expect(active).toContainText('Caminando entre dos continentes');
+    await expect(active).toBeInViewport({ ratio: 1 });
+    await expectNothingOverflows(page);
+    await expectAttributionClear(page, 'tarjetas');
+    await shoot(page, testInfo, '03-tarjetas');
+
+    const before = await historyLength(page);
+    // Tres tarjetas de golpe, como un deslizamiento largo.
+    await scrollToCard(page, 6);
+    await expect(page).toHaveURL(/\?stop=seljalandsfoss$/);
+    await expect(active).toHaveAccessibleName('Abrir el relato de Seljalandsfoss');
+    expect(await historyLength(page)).toBe(before + 1);
+
+    await page.goBack();
+    await expect(page).toHaveURL(/\?stop=thingvellir$/);
+    await expect(active).toHaveAccessibleName('Abrir el relato de Þingvellir');
+    await expect(active).toBeInViewport({ ratio: 1 });
+  });
+
+  test('tocar otra tarjeta va a ella y tocar la activa abre la hoja', async ({ page }) => {
+    await openTrip(page, '?stop=thingvellir');
+    // La siguiente asoma por la derecha.
+    await carouselOf(page).getByRole('button', { name: 'Ir a Gullfoss' }).click({ position: { x: 4, y: 60 } });
+    await expect(page).toHaveURL(/\?stop=gullfoss$/);
+    await expect(page.locator('#stop-panel-content')).toHaveCount(0);
+
+    await openSheet(page);
+    await expect(carouselOf(page)).toHaveCount(0);
+    await page.getByRole('button', { name: 'Cerrar el relato' }).click();
+    await expect(carouselOf(page).getByRole('button', { name: 'Abrir el relato de Gullfoss' })).toBeFocused();
+  });
+
+  test('si la parada cambia por otra vía, el carrusel se coloca sin añadir historial de más', async ({ page }) => {
+    await openTrip(page, '?stop=keflavik');
+    const before = await historyLength(page);
+    for (let i = 0; i < 6; i++) await page.keyboard.press('ArrowRight');
+    await expect(page).toHaveURL(/\?stop=seljalandsfoss$/);
+    await expect(carouselOf(page).getByRole('button', { name: 'Abrir el relato de Seljalandsfoss' })).toBeInViewport({ ratio: 1 });
+    await page.waitForTimeout(FLY_SETTLE_MS);
+    await expect(page).toHaveURL(/\?stop=seljalandsfoss$/);
+    expect(await historyLength(page)).toBe(before + 6);
+  });
+
+  test('anterior y siguiente se alcanzan con el teclado, sin deslizar', async ({ page }) => {
+    await openTrip(page, '?stop=thingvellir');
+    const carousel = carouselOf(page);
+    const next = carousel.getByRole('button', { name: 'Siguiente parada: Gullfoss' });
+    await next.focus();
+    expect((await boxOf(next, 'siguiente')).height).toBeGreaterThanOrEqual(44);
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL(/\?stop=gullfoss$/);
+    await carousel.getByRole('button', { name: 'Anterior: Þingvellir' }).press('Enter');
+    await expect(page).toHaveURL(/\?stop=thingvellir$/);
+    // Solo la tarjeta activa entra en el tabulador.
+    await expect(carousel.locator('[data-testid="stop-carousel"] button[tabindex="0"]')).toHaveCount(1);
+  });
+
+  test('solo se cargan las fotos cercanas a la parada activa', async ({ page }) => {
+    await openTrip(page, '?stop=keflavik');
+    const images = page.getByTestId('stop-carousel').locator('img');
+    await expect(page.getByTestId('stop-carousel').locator('button')).toHaveCount(30);
+    expect(await images.count()).toBeLessThanOrEqual(3);
   });
 });
 
 test.describe('hoja inferior en móvil', () => {
   test.skip(({ isMobile }) => isMobile !== true, 'solo aplica a la variante de móvil');
 
-  test('empieza cerrada y al abrirse no tapa la timeline', async ({ page }, testInfo) => {
+  test('media altura y completa, con la atribución a la vista, y se cierra', async ({ page }, testInfo) => {
     await openTrip(page);
-
+    await openSheet(page);
     const panel = page.getByRole('complementary', { name: 'Detalle de la parada' });
-    const cuerpo = panel.locator('#stop-panel-content');
-
-    // La cabecera y los botones se ven siempre; el cuerpo empieza plegado (§3.6).
-    await expect(
-      panel.getByRole('heading', { name: 'Aterrizamos y recogemos el coche' }),
-    ).toBeVisible();
-    await expect(panel.getByRole('button', { name: /Siguiente/ })).toBeVisible();
-    await expect(cuerpo).toBeHidden();
-
-    const asa = page.getByRole('button', { name: 'Desplegar el relato' });
-    await expect(asa).toHaveAttribute('aria-expanded', 'false');
-    await expect(asa).toHaveAttribute('aria-controls', 'stop-panel-content');
-
-    await asa.click();
-    await expect(cuerpo).toBeVisible();
-    await expect(cuerpo.getByRole('figure', { name: /Jeep con tienda de techo/i })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Recoger el relato' })).toHaveAttribute(
-      'aria-expanded',
-      'true',
-    );
-
+    await expect(panel.getByRole('heading', { level: 2, name: 'Aterrizamos y recogemos el coche' })).toBeFocused();
+    await expect(panel.getByRole('figure', { name: /Jeep con tienda de techo/i })).toBeVisible();
+    const grabber = page.getByRole('button', { name: 'Ampliar el relato' });
+    await expect(grabber).toHaveAttribute('aria-expanded', 'false');
+    await expect(grabber).toHaveAttribute('aria-controls', 'stop-panel-content');
+    const half = await sheetHeightOf(page);
     await expectNothingOverflows(page);
     await expectAttributionClear(page, 'hoja a media altura');
-    await shoot(page, testInfo, '03-hoja-abierta');
+    await shoot(page, testInfo, '03-hoja-media');
 
-    await page.getByRole('button', { name: 'Recoger el relato' }).click();
-    await expect(cuerpo).toBeHidden();
+    await grabber.click();
+    await expect(page.getByRole('button', { name: 'Reducir el relato' })).toHaveAttribute('aria-expanded', 'true');
+    expect(await sheetHeightOf(page)).toBeGreaterThan(half + 100);
+    await expectAttributionClear(page, 'hoja completa');
+    await shoot(page, testInfo, '03-hoja-completa');
+
+    await page.getByRole('button', { name: 'Cerrar el relato' }).click();
+    await expect(panel).toHaveCount(0);
+    await expect(carouselOf(page)).toBeVisible();
   });
 
-  test('la hoja se despliega y se recoge arrastrando el asa', async ({ page }) => {
+  test('se amplía, se reduce y se recoge arrastrando', async ({ page }) => {
     await openTrip(page);
-    const cuerpo = page.locator('#stop-panel-content');
+    await openSheet(page);
+    const half = await sheetHeightOf(page);
 
     // Un arrastre corto no la cambia de sitio.
-    await dragGrabber(page, 'Desplegar el relato', -60);
-    await expect(cuerpo).toBeHidden();
-
-    await dragGrabber(page, 'Desplegar el relato', -250);
-    await expect(cuerpo).toBeVisible();
-
-    await dragGrabber(page, 'Recoger el relato', 250);
-    await expect(cuerpo).toBeHidden();
+    await dragGrabber(page, -40);
+    await expect.poll(() => sheetHeightOf(page)).toBeCloseTo(half, 0);
+    await dragGrabber(page, -220);
+    await expect(page.getByRole('button', { name: 'Reducir el relato' })).toBeVisible();
+    await dragGrabber(page, 220);
+    await expect(page.getByRole('button', { name: 'Ampliar el relato' })).toBeVisible();
+    await dragGrabber(page, 300);
+    await expect(page.locator('#stop-panel-content')).toHaveCount(0);
+    await expect(carouselOf(page)).toBeVisible();
   });
 
-  test('en la vista general, desplegar la hoja abre el relato, como la ficha', async ({ page }) => {
+  test('tras arrastrar con el dedo, el toque y el teclado siguen valiendo', async ({ page }) => {
     await openTrip(page);
-    const cuerpo = page.locator('#stop-panel-content');
-    const todo = page.getByRole('button', { name: 'Vista general' });
-    const ficha = page.getByRole('button', { name: /^Abrir el relato de / });
-
-    for (const open of [
-      () => page.getByRole('button', { name: 'Desplegar el relato' }).click(),
-      () => dragGrabber(page, 'Desplegar el relato', -250),
-    ]) {
-      await todo.click();
-      await expect(ficha).toBeVisible();
-      await open();
-      await expect(todo).toHaveAttribute('aria-pressed', 'false');
-      await expect(ficha).toBeHidden();
-      await expect(cuerpo).toBeVisible();
-      await page.getByRole('button', { name: 'Recoger el relato' }).click();
-      await expect(cuerpo).toBeHidden();
-    }
-  });
-
-  test('tras arrastrar con el dedo, el toque y el teclado siguen alternando', async ({ page }) => {
-    await openTrip(page);
-    const cuerpo = page.locator('#stop-panel-content');
-    const box = await page.getByRole('button', { name: 'Desplegar el relato' }).boundingBox();
+    await openSheet(page);
+    const box = await page.getByRole('button', { name: 'Ampliar el relato' }).boundingBox();
     expect(box).not.toBeNull();
     if (box === null) return;
 
@@ -990,20 +1058,33 @@ test.describe('hoja inferior en móvil', () => {
         touchPoints: type === 'touchEnd' ? [] : [{ x, y: y + dy }],
       });
     await touch('touchStart', 0);
-    for (const dy of [-20, -80, -160, -250]) await touch('touchMove', dy);
+    for (const dy of [-20, -80, -160, -220]) await touch('touchMove', dy);
     // El dedo se para antes de soltar. Soltando en marcha Chrome lanza una
     // inercia, y el toque que llega mientras dura solo la frena: no da `click`.
     await page.waitForTimeout(150);
-    await touch('touchMove', -250);
-    await touch('touchEnd', -250);
-    await expect(cuerpo).toBeVisible();
+    await touch('touchMove', -220);
+    await touch('touchEnd', -220);
+    const shrink = page.getByRole('button', { name: 'Reducir el relato' });
+    await expect(shrink).toBeVisible();
 
-    await page.getByRole('button', { name: 'Recoger el relato' }).tap();
-    await expect(cuerpo).toBeHidden();
+    await shrink.tap();
+    await expect(page.getByRole('button', { name: 'Ampliar el relato' })).toBeVisible();
 
-    await page.getByRole('button', { name: 'Desplegar el relato' }).focus();
+    await page.getByRole('button', { name: 'Ampliar el relato' }).focus();
     await page.keyboard.press('Enter');
-    await expect(cuerpo).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Reducir el relato' })).toBeVisible();
+  });
+
+  test('en la vista general, un capítulo lleva a su primera parada y vuelven las tarjetas', async ({ page }, testInfo) => {
+    await openTrip(page);
+    await page.getByRole('button', { name: 'Vista general' }).click();
+    const legend = page.getByRole('navigation', { name: 'Capítulos' });
+    await expect(legend).toBeVisible();
+    await expect(carouselOf(page)).toHaveCount(0);
+    await shoot(page, testInfo, '06-vista-general-capitulos');
+    await legend.getByRole('button', { name: 'Ir al capítulo Costa Sur' }).click();
+    await expect(page).toHaveURL(/\?stop=seljalandsfoss$/);
+    await expect(carouselOf(page)).toBeVisible();
   });
 });
 
@@ -1032,7 +1113,7 @@ test.describe('portada', () => {
 
     await empezar.click();
     await expect(page).toHaveURL(/\?stop=keflavik$/);
-    await expect(rail).toBeVisible();
+    await expect(desktop ? rail : carouselOf(page)).toBeVisible();
     await expect(empezar).toHaveCount(0);
 
     await page.goBack();
@@ -1085,7 +1166,8 @@ test.describe('vista general', () => {
 
     await expect(todo).toHaveAttribute('aria-pressed', 'false');
     await expect(parada).toHaveAttribute('aria-pressed', 'true');
-    await expect(ficha).toBeHidden();
+    // En móvil la tarjeta activa tiene el mismo nombre que la ficha, que no está.
+    if (desktop) await expect(ficha).toBeHidden();
     await expect(leyenda).toBeHidden();
 
     await todo.click();
@@ -1103,10 +1185,10 @@ test.describe('vista general', () => {
       await expect(siguiente).toHaveCount(0);
       await expectOverviewLayout(page);
     } else {
-      // En móvil la ficha va en la cabecera de la hoja recogida, con la
-      // navegación debajo; la leyenda no tiene diseño de móvil.
-      await expect(leyenda).toBeHidden();
-      await expect(siguiente).toHaveCount(1);
+      // En móvil abajo van la ficha y los capítulos, sin navegación.
+      await expect(leyenda).toBeVisible();
+      await expect(leyenda.getByRole('listitem')).toHaveCount(6);
+      await expect(siguiente).toHaveCount(0);
     }
     await page.waitForTimeout(FLY_SETTLE_MS);
     await expectNothingOverflows(page);
@@ -1134,13 +1216,10 @@ test.describe('vista general', () => {
     ).toBeFocused();
 
     // Siguiente también sale de la vista general, en la parada siguiente.
+    // A altura de media, la hoja deja los botones del mapa a la vista.
     await todo.click();
     await expect(todo).toHaveAttribute('aria-pressed', 'true');
-    if (desktop) {
-      await page.keyboard.press('ArrowRight');
-    } else {
-      await siguiente.click();
-    }
+    await page.keyboard.press('ArrowRight');
     await expect(page).toHaveURL(/\?stop=hveragerdi$/);
     await expect(todo).toHaveAttribute('aria-pressed', 'false');
 
@@ -1177,7 +1256,7 @@ test.describe('capturas de referencia', () => {
 
     // Kerið sigue abierta: la hoja a media altura en móvil.
     if (!desktop) {
-      await page.getByRole('button', { name: 'Desplegar el relato' }).click();
+      await openSheet(page);
       await page.waitForTimeout(500);
       await expectAttributionClear(page, 'kerid, hoja a media altura');
       await shoot(page, testInfo, 'ref-kerid-media');

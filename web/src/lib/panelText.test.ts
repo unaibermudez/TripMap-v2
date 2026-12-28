@@ -14,7 +14,9 @@ import {
   photoLabel,
   stepTargets,
   stopCounter,
-  stopEyebrow,
+  arrivalSummary,
+  cardEyebrow,
+  sheetEyebrow,
   tripProgress,
 } from '@/lib/panelText';
 import type { Trip } from '@/lib/schema';
@@ -37,22 +39,20 @@ function makeTrip(): Trip {
     '2026-04-29',
   );
 }
-describe('stopEyebrow', () => {
-  it('nombre y fecha corta', () => {
-    expect(stopEyebrow('2026-04-29', { name: 'Cráter Kerið', dayStart: 2 })).toBe('Cráter Kerið · 30 abr');
+describe('textos de móvil', () => {
+  it('el día y el número de parada, en la tarjeta y en la hoja', () => {
+    expect(cardEyebrow({ dayStart: 2 }, 2, 14)).toBe('Día 2 · 3 de 14');
+    expect(sheetEyebrow({ dayStart: 2, dayEnd: 3 }, 2, 14)).toBe('Días 2–3 · parada 3 de 14');
   });
 
-  it('con un rango, sin repetir el mes', () => {
-    expect(stopEyebrow('2026-04-29', { name: 'Úthlíð', dayStart: 2, dayEnd: 3 })).toBe(
-      'Úthlíð · 30 abr – 1 may',
-    );
-  });
-
-  it('sin fecha de inicio, el día del viaje', () => {
-    expect(stopEyebrow(undefined, { name: 'Kerið', dayStart: 2 })).toBe('Kerið · Día 2');
-    expect(stopEyebrow(undefined, { name: 'Úthlíð', dayStart: 2, dayEnd: 3 })).toBe('Úthlíð · Días 2–3');
+  it('la llegada, con los kilómetros si se saben', () => {
+    expect(arrivalSummary(2, 'car', 17_200)).toBe('17 km en coche');
+    expect(arrivalSummary(2, 'plane', undefined)).toBe('En avión');
+    expect(arrivalSummary(0, undefined, undefined)).toBe('Aquí empieza el viaje');
+    expect(arrivalSummary(3, undefined, undefined)).toBe('');
   });
 });
+
 describe('stopCounter y chipEyebrow', () => {
   it('cuentan con ceros delante', () => {
     expect(stopCounter(3, 9)).toBe('Parada 04 / 09');

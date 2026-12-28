@@ -29,13 +29,13 @@ export async function loader({ params, request }: LoaderFunctionArgs): Promise<L
 
 export function SharedTripPage() {
   const { token = '' } = useParams();
-  const { trip, geometries } = useLoaderData<LoadedTrip>();
+  const { trip, geometries, distances } = useLoaderData<LoadedTrip>();
 
   return (
     // La `key` remonta el store al cambiar de enlace: hay un store por viaje.
     <TripStoreProvider key={token} trip={trip}>
       <ViewerShell>
-        <App geometries={geometries} />
+        <App geometries={geometries} distances={distances} />
       </ViewerShell>
     </TripStoreProvider>
   );

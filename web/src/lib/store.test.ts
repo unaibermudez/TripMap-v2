@@ -684,23 +684,26 @@ describe('portada', () => {
   });
 });
 
-describe('pistas de uso', () => {
-  it('abrir la hoja da por vista la pista de deslizar, y solo una vez', () => {
+describe('setSheetFull', () => {
+  it('pasa de media a completa solo con la hoja desplegada', () => {
     const store = makeStore();
-    expect(store.getState().seenHints).toEqual([]);
+    store.getState().setSheetFull(true);
+    expect(store.getState().isSheetFull).toBe(false);
     store.getState().togglePanel();
-    expect(store.getState().seenHints).toEqual(['swipe']);
-    store.getState().togglePanel();
-    store.getState().togglePanel();
-    expect(store.getState().seenHints).toEqual(['swipe']);
+    store.getState().setSheetFull(true);
+    expect(store.getState().isSheetFull).toBe(true);
   });
 
-  it('dismissHint apunta una pista sin repetirla', () => {
-    const store = makeStore();
-    store.getState().dismissHint('swipe');
-    const after = store.getState().seenHints;
-    store.getState().dismissHint('swipe');
-    expect(store.getState().seenHints).toBe(after);
-    expect(after).toEqual(['swipe']);
+  it('cambiar de parada no la encoge; recogerla, la vista general y la portada sí', () => {
+    const store = makeStore({ intro: true });
+    for (const close of ['togglePanel', 'showOverview', 'showIntro'] as const) {
+      store.getState().goToStop(1);
+      store.getState().openStory();
+      store.getState().setSheetFull(true);
+      store.getState().goToStop(2);
+      expect(store.getState().isSheetFull).toBe(true);
+      store.getState()[close]();
+      expect(store.getState().isSheetFull).toBe(false);
+    }
   });
 });

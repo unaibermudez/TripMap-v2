@@ -32,7 +32,7 @@ export function BasemapSwitcher() {
   );
 }
 
-/** Botón de icono de la columna de móvil: cambia al otro basemap. */
+/** Botón redondo de móvil: cambia al otro basemap. */
 export function BasemapButton({ className }: { className: string }) {
   const tripStore = useTripStoreApi();
   const basemapId = useTripStore((state) => state.basemapId);

@@ -42,19 +42,21 @@ const TOOLBAR_BUTTON =
 const FRAMING_GROUP = 'Encuadre del mapa';
 const FOCUS_LABEL = 'Centrar en la parada actual';
 
-const ICON_BUTTON =
-  'flex size-[var(--icon-btn)] cursor-pointer items-center justify-center text-ui hover:bg-white/5 aria-pressed:bg-white/7 aria-pressed:text-title';
+const ROUND_BUTTON =
+  'flex size-[var(--icon-btn)] cursor-pointer items-center justify-center rounded-full border border-line bg-plate text-ui shadow-[0_4px_16px_rgb(0_0_0/0.35)] aria-pressed:text-accent';
 
 /**
  * Encuadres del mapa y tipo de mapa. En escritorio, barra a la izquierda de la
- * tarjeta; en móvil, columna de iconos a la derecha. Las dos están en el DOM y
- * el CSS muestra una, así que no hay media query en JS. «Vista general» y
+ * tarjeta; en móvil, botones redondos abajo a la derecha, encima de las tarjetas
+ * o de la hoja (a altura completa no caben). Las dos están en el DOM y el CSS
+ * muestra una, así que no hay media query en JS. «Vista general» y
  * «Parada actual» (de nombre «Centrar en la parada actual») reflejan
  * `isOverview` del store.
  */
 export function MapControls({ onFocusStop, onShowOverview }: MapControlsProps) {
   const isOverview = useTripStore((state) => state.isOverview);
   const isIntro = useTripStore((state) => state.isIntro);
+  const isSheetFull = useTripStore((state) => state.isSheetFull);
 
   return (
     <>
@@ -101,32 +103,32 @@ export function MapControls({ onFocusStop, onShowOverview }: MapControlsProps) {
         <BasemapSwitcher />
       </div>
 
-      <div className="map-plate absolute top-[var(--m-margin)] right-[var(--m-margin)] flex flex-col divide-y divide-line overflow-hidden md:hidden">
-        <div
-          role="group"
-          aria-label={FRAMING_GROUP}
-          className="flex flex-col divide-y divide-line"
-        >
+      <div
+        className={`absolute right-[var(--m-margin)] bottom-[calc(var(--sheet-h)+var(--m-margin))] flex flex-col gap-2.5 md:hidden ${
+          isSheetFull ? 'hidden' : ''
+        }`}
+      >
+        <div role="group" aria-label={FRAMING_GROUP} className="flex flex-col gap-2.5">
           <button
             type="button"
             aria-label={FOCUS_LABEL}
             aria-pressed={!isOverview}
             onClick={onFocusStop}
-            className={ICON_BUTTON}
+            className={ROUND_BUTTON}
           >
-            <Icon size={18}>{FOCUS_ICON}</Icon>
+            <Icon size={20}>{FOCUS_ICON}</Icon>
           </button>
           <button
             type="button"
             aria-label="Vista general"
             aria-pressed={isOverview}
             onClick={onShowOverview}
-            className={ICON_BUTTON}
+            className={ROUND_BUTTON}
           >
-            <Icon size={18}>{OVERVIEW_ICON}</Icon>
+            <Icon size={20}>{OVERVIEW_ICON}</Icon>
           </button>
         </div>
-        <BasemapButton className={ICON_BUTTON} />
+        <BasemapButton className={ROUND_BUTTON} />
       </div>
     </>
   );

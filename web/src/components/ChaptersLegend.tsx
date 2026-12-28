@@ -7,11 +7,11 @@ const TITLE_ID = 'chapters-legend-title';
 
 /**
  * Los capítulos del viaje con su color, sus fechas y cuántas paradas tienen.
- * Solo en escritorio, en la vista general y en la portada, abajo a la derecha:
- * es la clave de los colores de la ruta cuando se ve entera, y cada capítulo es
+ * En la vista general (y en la portada de escritorio); en móvil, dentro de la
+ * hoja de abajo (`inSheet`), y en escritorio, abajo a la derecha. Es la clave de los colores de la ruta cuando se ve entera, y cada capítulo es
  * un botón que lleva a su primera parada.
  */
-export function ChaptersLegend() {
+export function ChaptersLegend({ inSheet = false }: { inSheet?: boolean }) {
   const store = useTripStoreApi();
   const trip = useTripStore((state) => state.trip);
   const isIntro = useTripStore((state) => state.isIntro);
@@ -20,7 +20,11 @@ export function ChaptersLegend() {
   return (
     <nav
       aria-labelledby={TITLE_ID}
-      className="map-plate absolute right-[var(--margin)] bottom-[var(--legend-bottom)] hidden w-[var(--chip-w)] flex-col gap-1.5 px-2 pt-3.5 pb-2 md:flex"
+      className={
+        inSheet
+          ? 'thin-scroll flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto px-2 pt-3 pb-2'
+          : 'map-plate absolute right-[var(--margin)] bottom-[var(--legend-bottom)] hidden w-[var(--chip-w)] flex-col gap-1.5 px-2 pt-3.5 pb-2 md:flex'
+      }
     >
       <div className="flex items-baseline justify-between gap-3 px-2.5 pb-1">
         <h2
@@ -38,7 +42,7 @@ export function ChaptersLegend() {
               type="button"
               aria-label={`Ir al capítulo ${segment.chapter.title}`}
               onClick={() => store.getState().goToChapter(segment.chapter.id)}
-              className="group flex min-h-10 w-full cursor-pointer items-center gap-3 rounded-sm px-2.5 py-1.5 text-left hover:bg-white/[0.07]"
+              className="group flex min-h-11 md:min-h-10 w-full cursor-pointer items-center gap-3 rounded-sm px-2.5 py-1.5 text-left hover:bg-white/[0.07]"
             >
               <span
                 aria-hidden="true"
