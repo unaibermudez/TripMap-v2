@@ -57,7 +57,7 @@ function slotSizes(slot: PhotoSlot, width: number, height: number): string {
   if (slot === 'hero') return '(min-width: 1140px) 376px, (min-width: 768px) 328px, calc(100vw - 32px)';
   // En escritorio, entera: ni más ancha que la foto, ni que el hueco, ni que lo que deja su alto.
   const byHeight = `calc((100vh - 300px) * ${(width / height).toFixed(3)})`;
-  return `(min-width: 768px) and (min-height: 600px) min(${width}px, calc(100vw - 192px), ${byHeight}), calc(100vw - 24px)`;
+  return `(min-width: 768px) and (min-height: 600px) min(${width}px, calc(100vw - 192px), ${byHeight}), min(100vw, calc(100vh * ${(width / height).toFixed(3)}))`;
 }
 
 /**
