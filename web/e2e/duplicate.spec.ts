@@ -167,6 +167,23 @@ test.describe('copiar y editar un itinerario', () => {
     await expect(page).toHaveURL(/\/\?tipo=itinerarios$/);
   });
 
+  test('al cambiar de disposición con el diálogo abierto se conservan el nombre y la fecha', async ({ page }) => {
+    await page.setViewportSize({ width: 1024, height: 768 });
+    await mockApi(page, true);
+    await page.goto('/');
+    await action(page).click();
+    await mine(page).getByLabel('Nombre').fill('Mi viaje a las Dolomitas');
+    await date(page).fill('2027-06-12');
+
+    for (const width of [600, 1024]) {
+      await page.setViewportSize({ width, height: 768 });
+      // El carrusel solo existe en móvil: la disposición ya ha cambiado.
+      await expect(page.getByTestId('home-carousel')).toHaveCount(width < 768 ? 1 : 0);
+      await expect(mine(page).getByLabel('Nombre')).toHaveValue('Mi viaje a las Dolomitas');
+      await expect(date(page)).toHaveValue('2027-06-12');
+    }
+  });
+
   test('mientras se abre la copia no se puede crear otra ni cerrar, y «Atrás» no reabre la hoja', async ({ page }) => {
     const server = await mockApi(page, true);
     let release = () => {};

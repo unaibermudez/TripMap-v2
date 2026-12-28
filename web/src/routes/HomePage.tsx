@@ -20,8 +20,10 @@ import { useProviders } from '@/lib/providers';
 const PREVIEW_MS = 150;
 /** Lo que flota sobre el mapa: en móvil, la cabecera y los filtros arriba y la atribución abajo. */
 const MOBILE_INSETS = { top: 128, right: 20, bottom: 64, left: 20 };
-/** En escritorio, la tarjeta del viaje abajo. */
-const DESKTOP_INSETS = { top: 40, right: 40, bottom: 230, left: 40 };
+/** En escritorio, lo que hay entre la ruta y los bordes; abajo, además, la tarjeta. */
+const DESKTOP_MARGIN = 40;
+/** La separación de la tarjeta con el borde de abajo y con la ruta. */
+const CARD_GAP = 52;
 
 /** El catálogo, o `null` si no se ha podido leer: la portada sigue sirviendo, sin viajes. */
 export async function loader({ request }: LoaderFunctionArgs): Promise<Catalog | null> {
@@ -162,6 +164,18 @@ export function HomePage() {
     timer.current = window.setTimeout(() => setChosen(slug), PREVIEW_MS);
   };
   const scroller = useRef<HTMLDivElement>(null);
+  // La tarjeta cambia de alto con el viaje y con la ventana: el mapa encaja la ruta por encima.
+  const [measured, setMeasured] = useState({ slug: '', height: 0 });
+  const measureCard = useCallback((card: HTMLElement | null) => {
+    if (card === null) return;
+    const measure = () => setMeasured({ slug: card.dataset['slug'] ?? '', height: card.offsetHeight });
+    // Ya en el commit, antes de que se pinte.
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(card);
+    return () => observer.disconnect();
+  }, []);
+  const desktopInsets = { top: DESKTOP_MARGIN, right: DESKTOP_MARGIN, bottom: measured.height + CARD_GAP, left: DESKTOP_MARGIN };
   const select = (slug: string, byKeyboard: boolean) => {
     choose(slug);
     // En móvil el mapa queda arriba, fuera de lo que se ve.
@@ -200,8 +214,7 @@ export function HomePage() {
     </p>
   );
 
-  if (isMobile) {
-    return (
+  const page = isMobile ? (
       <div ref={scroller} className="relative h-full overflow-x-hidden overflow-y-auto">
         <HomeHeader className="absolute inset-x-3 top-3 z-10 bg-plate" />
         <main>
@@ -227,12 +240,8 @@ export function HomePage() {
           </div>
         </main>
         {announce}
-        {duplicate.dialog}
       </div>
-    );
-  }
-
-  return (
+  ) : (
     <div className="flex h-full">
       <div ref={scroller} className="flex w-[360px] shrink-0 flex-col overflow-y-auto border-r border-hairline bg-plate wide:w-[408px]">
         <HomeHeader className="m-3 bg-raised-2" />
@@ -250,11 +259,18 @@ export function HomePage() {
         </main>
       </div>
       <div className="relative min-w-0 flex-1">
-        <HomeMap trip={selected} insets={DESKTOP_INSETS} />
-        {selected === null ? null : <TripFeature trip={selected} onDuplicate={duplicate.request} />}
+        {/* Hasta medir su tarjeta no hay mapa: si no, se pediría una imagen con el hueco de la anterior. */}
+        <HomeMap trip={measured.slug === selected?.entry.slug ? selected : null} insets={desktopInsets} />
+        {selected === null ? null : <TripFeature key={selected.entry.id} ref={measureCard} trip={selected} onDuplicate={duplicate.request} />}
         {announce}
       </div>
-      {duplicate.dialog}
     </div>
+  );
+
+  return (
+    <>
+      {page}
+      {duplicate.dialog}
+    </>
   );
 }
