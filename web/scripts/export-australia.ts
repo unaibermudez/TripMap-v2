@@ -137,7 +137,7 @@ await exportTemplate({
             body: paragraphs(
               'Gariwerd es el nombre aborigen de estas sierras, que se levantan de golpe sobre una llanura de trigo. Halls Gap, el pueblo, está en el valle central, y por la tarde los canguros salen a pastar al campo de deportes como si fuera suyo.',
               'La subida clásica es The Pinnacle desde el aparcamiento de Wonderland: pasa por el Grand Canyon, una garganta con escaleras metálicas, y por la Silent Street, una grieta de medio metro de ancho. Son algo más de cuatro kilómetros entre ida y vuelta, y acaba en un balcón sobre el valle.',
-              'Los incendios del verano de 2024 y 2025 quemaron buena parte del parque; el bosque rebrota y los senderos principales han vuelto a abrir. Las cascadas MacKenzie, en cambio, siguen cerradas por obras hasta el otoño austral de 2027. Consulta la web de Parks Victoria antes de elegir ruta.',
+              'Los incendios del verano austral de 2024 a 2025 quemaron buena parte del parque; el bosque rebrota y los senderos principales han vuelto a abrir. Las cascadas MacKenzie, en cambio, siguen cerradas por obras hasta el otoño austral de 2027. Consulta la web de Parks Victoria antes de elegir ruta.',
             ),
           },
           {
@@ -164,7 +164,7 @@ await exportTemplate({
             arrivalMode: 'car',
             body: paragraphs(
               'En 1851 apareció oro en estas colinas y en pocos años llegaron miles de buscadores de medio mundo. El dinero dejó una ciudad de teatros, bancos y hoteles con soportales, que se conserva bien en Lydiard Street. En 1854 los mineros se rebelaron contra las licencias que les cobraba el Gobierno, en lo que se conoce como la Eureka Stockade.',
-              'La bandera original de aquella revuelta, azul con una cruz blanca, está en la galería de arte de la ciudad. A las afueras, Sovereign Hill reconstruye el pueblo de los años cincuenta del siglo XIX, con talleres en marcha y un arroyo donde se puede cribar arena.',
+              'La bandera original de aquella revuelta, azul con una cruz blanca, se expone en el Eureka Centre, cedida por la galería de arte de la ciudad. A las afueras, Sovereign Hill reconstruye el pueblo de los años cincuenta del siglo XIX, con talleres en marcha y un arroyo donde se puede cribar arena.',
               'Es la escala que parte la vuelta hacia Melbourne, a algo más de cien kilómetros. Para volar temprano al día siguiente, duerme cerca del aeropuerto de Tullamarine y devuelve allí el coche. Entre semana Sovereign Hill recibe grupos escolares; la primera hora de la tarde es más tranquila.',
             ),
           },

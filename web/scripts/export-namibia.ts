@@ -28,7 +28,7 @@ await exportTemplate({
             body: paragraphs(
               'Windhoek está a 1.700 metros, rodeada de lomas secas, y es más pequeña de lo que se espera de una capital. En el centro se levanta la Christuskirche, una iglesia luterana de arenisca de 1910, resto de los años de dominio alemán. Al lado, el Museo de la Independencia cuenta la parte que durante mucho tiempo no se contaba.',
               'La primera tarde se va en lo práctico: recoger el coche, comprar agua y comida y cambiar algo de dinero. Un 4x4 con dos ruedas de repuesto da margen en las pistas de grava, donde los pinchazos son habituales.',
-              'Se conduce por la izquierda. Comprueba en la entrega el gato, las ruedas y la presión recomendada para la grava, y no pases de 80 fuera del asfalto: la mayoría de los accidentes de turistas son vuelcos sin otro coche implicado. Mira también con antelación si necesitas visado.',
+              'Se conduce por la izquierda. Comprueba en la entrega el gato, las ruedas y la presión recomendada para la grava, y no pases de 80 fuera del asfalto: la mayoría de los accidentes de turistas son vuelcos sin otro coche implicado. Con pasaporte español hace falta visado: pídelo por internet antes de volar y llévalo impreso.',
             ),
           },
           {
@@ -70,7 +70,7 @@ await exportTemplate({
             body: paragraphs(
               'Hace siglos el río Tsauchab llegaba hasta aquí y crecían acacias. Las dunas le cortaron el paso, los árboles se secaron y el aire es tan árido que no se han descompuesto. Siguen en pie, negros, sobre un suelo blanco y agrietado, con una pared de arena roja detrás. Eso es Deadvlei.',
               'La duna que lo domina, Big Daddy, supera los trescientos metros y se sube en algo más de una hora por la arista. Sossusvlei, la cuenca vecina, casi siempre está seca; solo se llena algunos años, tras lluvias muy fuertes en las montañas.',
-              'El asfalto termina cinco kilómetros antes, y el resto es arena profunda. En 2026 las normas para hacer ese tramo con coche propio cambiaron varias veces: pregunta en Sesriem y cuenta con el servicio de lanzadera. Desde donde deja hay un kilómetro andando. Lleva mucha agua y vuelve antes del mediodía.',
+              'El asfalto termina cinco kilómetros antes, y el resto es arena profunda. Desde mayo de 2026 se puede hacer ese tramo con un 4x4 propio, pero la norma ha cambiado varias veces: confírmala en Sesriem. La alternativa es la lanzadera. Desde donde te deja hay un kilómetro andando. Lleva mucha agua y vuelve antes del mediodía.',
             ),
           },
         ],
@@ -188,7 +188,7 @@ await exportTemplate({
             body: paragraphs(
               'En la charca de Okaukuejo el safari se hace sentado. Un muro bajo separa el campamento del agua, y en la estación seca pasan por turnos cebras, órices, elefantes y jirafas. De noche la iluminan, y es uno de los mejores lugares de África para ver rinocerontes negros en libertad.',
               'Por el día se recorren las pistas de grava entre charcas. El método es sencillo: elegir una, apagar el motor y esperar. En los alrededores, Nebrownii y Gemsbokvlakte suelen tener movimiento a media mañana, y en la sombra de los arbustos descansan leones.',
-              'Las puertas del parque abren a la salida del sol y cierran al ponerse, y conducir de noche está prohibido. No se baja del coche fuera de los recintos señalizados. Los drones no pueden entrar: se dejan en la puerta. Reserva el alojamiento interior con meses, sobre todo de julio a octubre.',
+              'Las puertas del parque abren a la salida del sol y cierran al ponerse, y conducir de noche está prohibido. No se baja del coche fuera de los recintos señalizados. Los drones no pueden entrar: se dejan en la puerta. Reserva el alojamiento interior con meses de antelación, sobre todo de julio a octubre.',
             ),
           },
           {
