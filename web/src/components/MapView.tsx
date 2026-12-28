@@ -80,14 +80,15 @@ interface TripData {
 }
 
 /**
- * Pone la ruta y las paradas sobre el style que haya cargado. Se llama en cada
- * `style.load`, también después de cambiar de basemap: el style nuevo llega sin
- * nada de esto (§3.8). El estado que necesita lo lee del store en el momento,
- * que es el único que puede haber cambiado mientras el style se descargaba.
- * También se llama al cruzar entre móvil y escritorio, que tienen capas
- * distintas sobre las mismas sources.
+ * Deja sobre el style cargado las capas del modo que toca (móvil o escritorio)
+ * y las pone al día con el store. El modo se decide aquí, una sola vez y con el
+ * ancho que tiene el contenedor ahora: el `size` de React llega un paso por
+ * detrás al cruzar los 768 px, y filtrar según él tocaba capas que no estaban.
+ *
+ * Se llama en cada `style.load` (el style nuevo llega sin nada de esto, §3.8) y
+ * en cada cambio de parada, de vista o de tamaño.
  */
-function addTripLayers(
+function syncTripLayers(
   map: MapLibreMap,
   store: TripStore,
   { legs, stops, chapterColors }: TripData,
@@ -100,20 +101,40 @@ function addTripLayers(
     map.addSource(SOURCE_LEGS, { type: 'geojson', data: legs });
     map.addSource(SOURCE_STOPS, { type: 'geojson', data: stops });
   }
-  if (map.getLayer(isMobile ? MOBILE_LAYER.casing : LAYER.casing) !== undefined) return;
 
-  for (const id of Object.values(isMobile ? LAYER : MOBILE_LAYER)) {
-    if (map.getLayer(id) !== undefined) map.removeLayer(id);
+  if (map.getLayer(isMobile ? MOBILE_LAYER.casing : LAYER.casing) === undefined) {
+    for (const id of Object.values(isMobile ? LAYER : MOBILE_LAYER)) {
+      if (map.getLayer(id) !== undefined) map.removeLayer(id);
+    }
+    if (isMobile) {
+      for (const { id, image, pixelRatio } of badgeImages(chapterColors)) {
+        if (!map.hasImage(id)) map.addImage(id, image, { pixelRatio });
+      }
+    }
+    const layers = isMobile
+      ? mobileTripLayers(palette, chapterColors, currentStopIndex, isOverview || isIntro)
+      : tripLayers(palette, chapterColors, currentStopIndex, isIntro);
+    for (const layer of layers) map.addLayer(layer);
+    // Qué capas del viaje hay puestas: el canvas no lo deja ver desde fuera.
+    map.getContainer().dataset.tripLayers = map
+      .getLayersOrder()
+      .filter((id) => id.startsWith('trip-'))
+      .join(' ');
   }
+
+  // Cambiar de parada solo mueve los filtros: los datos no se tocan. MapLibre
+  // vuelve a teselar la source GeoJSON con cada filtro, de sobra rápido para
+  // cientos de paradas.
   if (isMobile) {
-    for (const { id, image, pixelRatio } of badgeImages(chapterColors)) {
-      if (!map.hasImage(id)) map.addImage(id, image, { pixelRatio });
+    const { filters, dotRadius, sortKey } = mobileState(currentStopIndex, isOverview || isIntro);
+    for (const [layerId, filter] of Object.entries(filters)) map.setFilter(layerId, filter);
+    map.setPaintProperty(MOBILE_LAYER.dots, 'circle-radius', dotRadius);
+    map.setLayoutProperty(MOBILE_LAYER.numbers, 'symbol-sort-key', sortKey);
+  } else {
+    for (const [layerId, filter] of Object.entries(filtersFor(currentStopIndex, isIntro))) {
+      map.setFilter(layerId, filter);
     }
   }
-  const layers = isMobile
-    ? mobileTripLayers(palette, chapterColors, currentStopIndex, isOverview || isIntro)
-    : tripLayers(palette, chapterColors, currentStopIndex, isIntro);
-  for (const layer of layers) map.addLayer(layer);
 }
 
 setWorkerUrl(workerUrl);
@@ -138,6 +159,7 @@ export function MapView({ geometries: roadGeometries, renderTitle }: MapViewProp
   // cortaría a medias; en su lugar se retoma hacia el mismo sitio.
   const flight = useRef<Flight | null>(null);
   const [isStyleReady, setStyleReady] = useState(false);
+  const isStyleLoaded = useRef(false);
   // Tamaño del contenedor del mapa: decide si la interfaz es la de móvil y
   // cuánto tapan las placas (`cameraPadding`).
   const [size, setSize] = useState<Size | null>(null);
@@ -234,12 +256,14 @@ export function MapView({ geometries: roadGeometries, renderTitle }: MapViewProp
 
     // `style.load` salta con el primer style y con cada uno que venga después.
     map.on('style.load', () => {
-      addTripLayers(map, tripStore, { legs, stops, chapterColors });
+      isStyleLoaded.current = true;
+      syncTripLayers(map, tripStore, { legs, stops, chapterColors });
       setStyleReady(true);
     });
 
     return () => {
       mapRef.current = null;
+      isStyleLoaded.current = false;
       setStyleReady(false);
       // `remove` se lleva por delante los listeners y el contexto WebGL.
       map.remove();
@@ -255,32 +279,21 @@ export function MapView({ geometries: roadGeometries, renderTitle }: MapViewProp
     // nuevo entero: no dispara `style.load` y las capas del viaje se quedan
     // colgando de sources que ya no están.
     setStyleReady(false);
+    isStyleLoaded.current = false;
+    delete map.getContainer().dataset.tripLayers;
     map.setStyle(basemapById(basemapId).style, { diff: false });
   }, [basemapId]);
 
+  // Solo para que el efecto vuelva a correr al girar el móvil o cruzar los
+  // 768 px: las capas cambian, el style no.
   const isMobile = size !== null && isMobileWidth(size.width);
 
   useEffect(() => {
     const map = mapRef.current;
-    if (map === null || !isStyleReady) return;
-
-    // Al girar el móvil o cruzar los 768 px se cambian las capas, no el style.
-    addTripLayers(map, tripStore, { legs, stops, chapterColors });
-
-    if (isMobile) {
-      const { filters, dotRadius, sortKey } = mobileState(currentStopIndex, isOverview || isIntro);
-      for (const [layerId, filter] of Object.entries(filters)) map.setFilter(layerId, filter);
-      map.setPaintProperty(MOBILE_LAYER.dots, 'circle-radius', dotRadius);
-      map.setLayoutProperty(MOBILE_LAYER.numbers, 'symbol-sort-key', sortKey);
-      return;
-    }
-
-    // Cambiar de parada solo mueve los filtros: los datos no se tocan. MapLibre
-    // vuelve a teselar la source GeoJSON con cada filtro, de sobra rápido para
-    // cientos de paradas.
-    for (const [layerId, filter] of Object.entries(filtersFor(currentStopIndex, isIntro))) {
-      map.setFilter(layerId, filter);
-    }
+    // La ref y no `isStyleReady`: si en el mismo render cambia el basemap, el
+    // efecto de arriba ya ha pedido el style nuevo y el estado aún no lo sabe.
+    if (map === null || !isStyleLoaded.current) return;
+    syncTripLayers(map, tripStore, { legs, stops, chapterColors });
   }, [isStyleReady, isMobile, currentStopIndex, isIntro, isOverview, tripStore, legs, stops, chapterColors]);
 
   // La cámara sigue al store: la parada activa, la vista general y lo que tapan

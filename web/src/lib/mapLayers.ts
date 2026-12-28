@@ -468,6 +468,8 @@ export function mobileTripLayers(
 
 /** Zona táctil de una parada: un círculo de 44 px de diámetro. */
 const TAP_RADIUS = 22;
+/** Diferencia de distancia que el dedo no distingue. */
+const TAP_TIE = 8;
 
 interface ScreenPoint {
   x: number;
@@ -475,20 +477,19 @@ interface ScreenPoint {
 }
 
 /**
- * La parada que se toca: la más cercana al dedo dentro de la zona táctil. Con
- * dos en el mismo sitio (el viaje pasa dos veces), la más próxima a la actual,
- * que es la que se ve numerada. `stops` son las paradas ya en píxeles.
+ * La parada que se toca: la más cercana al dedo dentro de la zona táctil. Entre
+ * las que están casi a la misma distancia (el viaje pasa dos veces por el
+ * sitio) gana la más próxima a la actual en el orden, que es la activa o la que
+ * enseña el número. `stops` son las paradas ya en píxeles.
  */
 export function tappedStop(point: ScreenPoint, stops: readonly ScreenPoint[], currentIndex: number): number | null {
-  let best: { index: number; distance: number } | null = null;
-  for (const [index, stop] of stops.entries()) {
-    const distance = Math.hypot(stop.x - point.x, stop.y - point.y);
-    if (distance > TAP_RADIUS) continue;
-    const closer =
-      best === null ||
-      distance < best.distance ||
-      (distance === best.distance && Math.abs(index - currentIndex) < Math.abs(best.index - currentIndex));
-    if (closer) best = { index, distance };
-  }
-  return best?.index ?? null;
+  const near = stops
+    .map((stop, index) => ({ index, distance: Math.hypot(stop.x - point.x, stop.y - point.y) }))
+    .filter(({ distance }) => distance <= TAP_RADIUS);
+  const nearest = Math.min(...near.map(({ distance }) => distance));
+  const [winner] = near
+    .filter(({ distance }) => distance <= nearest + TAP_TIE)
+    // Estable: con el mismo salto gana la anterior, como al colocar los números.
+    .sort((a, b) => Math.abs(a.index - currentIndex) - Math.abs(b.index - currentIndex));
+  return winner?.index ?? null;
 }
