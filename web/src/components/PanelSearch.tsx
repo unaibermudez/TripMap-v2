@@ -1,0 +1,92 @@
+import { useEffect, useRef, type FocusEvent } from 'react';
+import { ViewerMenu } from '@/components/SiteHeader';
+import { useTripStore } from '@/components/TripStoreProvider';
+
+interface PanelSearchProps {
+  /** `null` con la búsqueda cerrada. */
+  query: string | null;
+  onChange: (query: string | null) => void;
+  /** Enter: abrir el primer resultado. */
+  onSubmit: () => void;
+}
+
+/**
+ * Cierra la búsqueda cuando el foco sale de ella: del campo, la X y los
+ * resultados, marcados con `data-search`.
+ */
+export function leavesSearch(event: FocusEvent<HTMLElement>): boolean {
+  // Al cambiar de ventana el campo sigue siendo el elemento activo.
+  if (document.activeElement === event.target) return false;
+  return !(event.relatedTarget instanceof Element && event.relatedTarget.closest('[data-search]') !== null);
+}
+
+/** El buscador del panel de escritorio, con el menú dentro. «/» lo enfoca. */
+export function PanelSearch({ query, onChange, onSubmit }: PanelSearchProps) {
+  const title = useTripStore((state) => state.trip.title);
+  const isGalleryOpen = useTripStore((state) => state.isGalleryOpen);
+  const input = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== '/' || event.ctrlKey || event.metaKey || event.altKey || isGalleryOpen) return;
+      if (event.target instanceof Element && event.target.closest('input, textarea, select, dialog, [role="menu"]')) return;
+      event.preventDefault();
+      input.current?.focus();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isGalleryOpen]);
+
+  return (
+    <div className="m-3 mb-0 flex h-[52px] shrink-0 items-center gap-1 rounded-full border border-line bg-plate px-1 shadow-[0_4px_16px_rgb(0_0_0/0.35)] focus-within:outline-2 focus-within:outline-accent">
+      <ViewerMenu />
+      <div
+        data-search=""
+        className="flex min-w-0 flex-1 items-center"
+        onBlur={(event) => {
+          if (leavesSearch(event)) onChange(null);
+        }}
+      >
+        <input
+          ref={input}
+          type="search"
+          aria-label="Buscar una parada"
+          aria-keyshortcuts="/"
+          placeholder={`Buscar en ${title}`}
+          autoComplete="off"
+          value={query ?? ''}
+          onFocus={() => onChange(query ?? '')}
+          onChange={(event) => onChange(event.target.value)}
+          onKeyDown={(event) => {
+            // Las flechas son del cursor, y Esc de la búsqueda: que no lleguen
+            // a los atajos del visor.
+            event.stopPropagation();
+            if (event.key === 'Enter') onSubmit();
+            if (event.key !== 'Escape') return;
+            event.preventDefault();
+            onChange(null);
+            event.currentTarget.blur();
+          }}
+          className="h-11 min-w-0 flex-1 truncate bg-transparent pr-2 text-base text-title outline-none placeholder:text-secondary [&::-webkit-search-cancel-button]:appearance-none"
+        />
+        {query !== null && query !== '' && (
+          <button
+            type="button"
+            aria-label="Vaciar la búsqueda"
+            // Sin robar el foco al campo.
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={() => {
+              onChange('');
+              input.current?.focus();
+            }}
+            className="flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-title"
+          >
+            <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.6">
+              <path d="m3.5 3.5 9 9m0-9-9 9" />
+            </svg>
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}

@@ -8,31 +8,32 @@
 const MOBILE_MAX_WIDTH = 768;
 
 /**
- * Desde este ancho la barra de controles cabe en la fila del título, entre su
- * placa y la tarjeta (24 + 175 + 24 + 413 + 496 ≈ 1132). Por debajo, y hasta
- * móvil, va debajo del título y solo con iconos.
+ * Desde este ancho el panel es el ancho y la barra de controles lleva sus textos.
  */
 const WIDE_MIN_WIDTH = 1140;
 
 /** Alto del visor en móvil, que no tiene cabecera: la ventana entera. */
 export const viewerHeight = (): number => window.innerHeight;
 
-/** Escritorio: separación de las placas con el borde y entre ellas. */
-const MARGIN = 24;
+/** Escritorio: separación de lo que flota con el borde y con el panel. */
+const MARGIN = 12;
+/** La fila de los días y la cuenta, arriba. */
+const TOP_ROW = 44;
+/** Aire entre el viaje y lo que lo rodea en la vista general. */
+const OVERVIEW_AIR = 24;
 /** El panel izquierdo, por debajo de `WIDE_MIN_WIDTH` y desde ahí. */
 const PANEL_WIDTH_NARROW = 360;
 const PANEL_WIDTH = 408;
-const RAIL_HEIGHT = 92;
 /** 44 px de botones más el borde de la placa, que va por dentro de la caja. */
 const TOOLBAR_HEIGHT = 46;
+/** La barra de controles, sobre la atribución aunque esta ocupe dos líneas. */
+const TOOLBAR_BOTTOM = 52;
 /**
- * Opacidad del fondo de las placas y del raíl. En la vista general suben un
- * poco, como en el diseño, que la pinta sobre Positron.
+ * Opacidad del fondo de las placas. En la vista general sube un poco, como en
+ * el diseño, que la pinta sobre Positron.
  */
 const PLATE_ALPHA = 0.9;
 const OVERVIEW_PLATE_ALPHA = 0.92;
-const RAIL_ALPHA = 0.92;
-const OVERVIEW_RAIL_ALPHA = 0.94;
 /** Hueco entre la atribución y lo que tiene debajo o al lado. */
 const ATTRIBUTION_GAP = 8;
 
@@ -87,7 +88,7 @@ interface LayoutState {
   isPanelOpen: boolean;
   /** La hoja de móvil a altura completa; solo cuenta con `isPanelOpen`. */
   isSheetFull?: boolean;
-  /** Portada: no hay raíl. */
+  /** Portada: la cámara la encuadra igual que la vista general. */
   isIntro?: boolean;
   /** La hoja del viaje en móvil (portada y vista general). */
   tripSheet?: TripSheetSize;
@@ -226,13 +227,13 @@ export function cameraPadding(size: Size, state: LayoutState): Padding {
     };
   }
 
-  // El panel tapa la izquierda, la barra va arriba y el raíl abajo; la portada
-  // no tiene raíl.
+  // El panel tapa la izquierda, los días y la cuenta van arriba y la barra de
+  // controles abajo.
   return {
-    top: MARGIN + TOOLBAR_HEIGHT,
-    right: MARGIN,
-    bottom: state.isIntro === true ? MARGIN : RAIL_HEIGHT + 2 * MARGIN,
-    left: panelWidth(size.width) + MARGIN,
+    top: MARGIN + TOP_ROW + MARGIN,
+    right: OVERVIEW_AIR,
+    bottom: TOOLBAR_BOTTOM + TOOLBAR_HEIGHT + ATTRIBUTION_GAP,
+    left: panelWidth(size.width) + OVERVIEW_AIR,
   };
 }
 
@@ -246,7 +247,7 @@ export function focusZoom(width: number): number {
  * ventana baja van en fila.
  */
 export function overviewFitPadding(size: Size, padding: Padding): Padding {
-  if (!isMobileWidth(size.width)) return growPadding(padding, MARGIN);
+  if (!isMobileWidth(size.width)) return growPadding(padding, OVERVIEW_AIR);
   const buttons = size.height < LOW_HEIGHT ? BUTTON_COLUMN : ICON_BUTTON;
   return {
     top: padding.top + MOBILE_MARGIN,
@@ -315,13 +316,12 @@ export function layoutCssVars(
   return {
     '--margin': px(MARGIN),
     '--panel-w': px(panelWidth(state.width ?? WIDE_MIN_WIDTH)),
-    '--rail-h': px(RAIL_HEIGHT),
     '--toolbar-h': px(TOOLBAR_HEIGHT),
+    '--toolbar-bottom': px(TOOLBAR_BOTTOM),
     '--minimap-w': px(MINIMAP_WIDTH),
     '--plate-alpha': String(state.isOverview ? OVERVIEW_PLATE_ALPHA : PLATE_ALPHA),
-    '--rail-alpha': String(state.isOverview ? OVERVIEW_RAIL_ALPHA : RAIL_ALPHA),
     '--attrib-left': px(panelWidth(state.width ?? WIDE_MIN_WIDTH) + ATTRIBUTION_GAP),
-    '--attrib-bottom': px(state.isIntro === true ? ATTRIBUTION_GAP : MARGIN + RAIL_HEIGHT + ATTRIBUTION_GAP),
+    '--attrib-bottom': px(ATTRIBUTION_GAP),
     '--attrib-right': px(MARGIN),
     '--m-margin': px(MOBILE_MARGIN),
     '--icon-btn': px(ICON_BUTTON),

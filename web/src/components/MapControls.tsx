@@ -48,7 +48,7 @@ const ROUND_BUTTON =
   'flex size-[var(--icon-btn)] cursor-pointer items-center justify-center rounded-full border border-line bg-plate text-ui shadow-[0_4px_16px_rgb(0_0_0/0.35)] aria-pressed:text-accent';
 
 /**
- * Encuadres del mapa y tipo de mapa. En escritorio, barra arriba a la derecha; en móvil, botones redondos abajo a la derecha, encima de las tarjetas
+ * Encuadres del mapa y tipo de mapa. En escritorio, barra abajo a la derecha; en móvil, botones redondos abajo a la derecha, encima de las tarjetas
  * o de la hoja (a altura completa no caben). Las dos están en el DOM y el CSS
  * muestra una, así que no hay media query en JS. «Vista general» y
  * «Parada actual» (de nombre «Centrar en la parada actual») reflejan
@@ -62,9 +62,9 @@ export function MapControls({ onFocusStop, onShowOverview }: MapControlsProps) {
   return (
     <>
       <div
-        // Arriba a la derecha, sobre el mapa que deja el panel; solo con iconos
-        // hasta `wide`.
-        className={`map-plate absolute top-[var(--margin)] right-[var(--margin)] hidden h-[var(--toolbar-h)] items-center gap-0.5 p-1 md:flex ${
+        // Abajo a la derecha, por encima de la atribución: arriba van los días y
+        // la cuenta. Solo con iconos hasta `wide`.
+        className={`map-plate absolute right-[var(--margin)] bottom-[var(--toolbar-bottom)] hidden h-[var(--toolbar-h)] items-center gap-0.5 p-1 md:flex ${
           isOverview ? 'text-secondary-strong' : 'text-ui'
         }`}
       >

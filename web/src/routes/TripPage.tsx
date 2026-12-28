@@ -1,7 +1,6 @@
 import { isRouteErrorResponse, useLoaderData, useParams, useRouteError, data, type LoaderFunctionArgs } from 'react-router';
 import { api } from '@/api/client';
 import { App } from '@/components/App';
-import { ViewerShell } from '@/components/SiteHeader';
 import { useDuplicate } from '@/components/DuplicateFlow';
 import { MessagePage } from '@/components/MessagePage';
 import { TripStoreProvider } from '@/components/TripStoreProvider';
@@ -33,9 +32,7 @@ export function TripPage() {
   return (
     // La `key` remonta el store al cambiar de viaje: hay un store por viaje.
     <TripStoreProvider key={slug} trip={trip}>
-      <ViewerShell>
-        <App geometries={geometries} distances={distances} {...(kind === 'TEMPLATE' ? { onDuplicate: () => duplicate.request(slug) } : {})} />
-      </ViewerShell>
+      <App geometries={geometries} distances={distances} {...(kind === 'TEMPLATE' ? { onDuplicate: () => duplicate.request(slug) } : {})} />
       {duplicate.dialog}
     </TripStoreProvider>
   );

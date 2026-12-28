@@ -96,7 +96,7 @@ body {
 }
 
 /* Atribución del basemap: abajo a la izquierda, justo encima de la hoja en
-   móvil y, en escritorio, a la derecha del panel y sobre el raíl. Las variables las pone la raíz de la isla
+   móvil y, en escritorio, a la derecha del panel. Las variables las pone la raíz de la isla
    (`layoutCssVars`), así que se mueve con la hoja. Tiene que verse entera
    en todos los estados (§2.3). */
 .maplibregl-ctrl-bottom-left {

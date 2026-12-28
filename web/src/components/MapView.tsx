@@ -172,7 +172,7 @@ export function MapView({ geometries: roadGeometries }: MapViewProps) {
       style: basemapById(tripStore.getState().basemapId).style,
       center: first?.coords ?? [0, 0],
       zoom: 4.5,
-      // Abajo a la izquierda, sobre el raíl o la hoja: lo coloca el CSS con las
+      // Abajo a la izquierda, junto al panel o sobre la hoja: lo coloca el CSS con las
       // variables del armazón (global.css).
       attributionControl: false,
       // Las flechas navegan por paradas (§3). El canvas las atiende antes que
@@ -182,6 +182,13 @@ export function MapView({ geometries: roadGeometries }: MapViewProps) {
       locale: { 'Map.Title': 'Mapa' },
     });
     map.addControl(new AttributionControl({ compact: false }), 'bottom-left');
+    // Con el foco en el mapa, arriba y abajo lo mueven a él y no al panel.
+    map.getCanvas().addEventListener('keydown', (event) => {
+      if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
+      if (event.altKey || event.ctrlKey || event.metaKey) return;
+      event.preventDefault();
+      map.panBy([0, event.key === 'ArrowUp' ? -100 : 100]);
+    });
     mapRef.current = map;
     framing.current = null;
 
@@ -276,7 +283,7 @@ export function MapView({ geometries: roadGeometries }: MapViewProps) {
     const stop = trip.stops[currentStopIndex];
     if (map === null || !isStyleReady || size === null || stop === undefined) return;
 
-    const padding = cameraPadding(size, { isOverview, isPanelOpen, isIntro, tripSheet, hasDayChips });
+    const padding = cameraPadding(size, { isOverview, isPanelOpen, tripSheet, hasDayChips });
     const next = { stopIndex: currentStopIndex, isOverview, padding };
     const move = cameraMove({
       previous: framing.current,

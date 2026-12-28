@@ -149,11 +149,11 @@ function GuestControls({ section }: { section: HeaderSection | null }) {
   );
 }
 
-/** En el buscador del visor, todo se toca en 44 px y el menú no se sale de una ventana baja. */
+/** En el visor, todo se toca en 44 px y el menú no se sale de una ventana baja. */
 const VIEWER_MENU = 'max-h-[calc(100dvh-5rem)] overflow-y-auto [&_[role=menuitem]]:h-11';
 const VIEWER_BUTTON = 'inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full';
 
-/** El logo del buscador del visor en móvil: el menú con la navegación de la cabecera. */
+/** El logo del buscador del visor: el menú con la navegación de la cabecera. */
 export function ViewerMenu() {
   const signedIn = useAuth((s) => s.status === 'authenticated' && s.user !== null);
   const registration = useProviders()?.registration === true;
@@ -188,8 +188,8 @@ export function ViewerMenu() {
   );
 }
 
-/** La cuenta en el buscador del visor en móvil: «Entrar» o el menú del avatar. */
-export function ViewerAccount() {
+/** La cuenta en el visor: «Entrar» o el menú del avatar. `guestClassName` viste «Entrar» sobre el mapa. */
+export function ViewerAccount({ guestClassName = '' }: { guestClassName?: string } = {}) {
   const status = useAuth((s) => s.status);
   const user = useAuth((s) => s.user);
   if (status === 'unknown') return <div aria-hidden="true" className="h-11 w-16 shrink-0" />;
@@ -205,22 +205,21 @@ export function ViewerAccount() {
     );
   }
   return (
-    <Link to="/login" className="flex h-11 shrink-0 items-center rounded-full px-3 text-[15px] font-semibold text-title no-underline">
+    <Link to="/login" className={`flex h-11 shrink-0 items-center rounded-full px-3 text-[15px] font-semibold text-title no-underline ${guestClassName}`}>
       Entrar
     </Link>
   );
 }
 
 interface SiteHeaderProps {
-  className?: string;
   /** Sustituye a la navegación principal (el editor pone aquí la ruta y el estado). */
   center?: ReactNode;
   /** Sustituye a «Nuevo viaje» (el editor pone aquí Ver, Compartir y Guardar). */
   actions?: ReactNode;
 }
 
-/** Cabecera de todas las páginas, también la del visor del viaje (`ViewerShell`). Mide 56 px. */
-export function SiteHeader({ center, actions, className = '' }: SiteHeaderProps = {}) {
+/** Cabecera de todas las páginas menos el visor del viaje, que lleva `ViewerMenu` y `ViewerAccount`. Mide 56 px. */
+export function SiteHeader({ center, actions }: SiteHeaderProps = {}) {
   const status = useAuth((s) => s.status);
   const user = useAuth((s) => s.user);
   const { pathname } = useLocation();
@@ -228,7 +227,7 @@ export function SiteHeader({ center, actions, className = '' }: SiteHeaderProps 
   const signedIn = status === 'authenticated' && user !== null;
 
   return (
-    <header className={`relative z-20 flex h-14 shrink-0 items-center gap-3 border-b border-hairline bg-basalt px-4 sm:gap-5 sm:px-6 ${className}`}>
+    <header className={`relative z-20 flex h-14 shrink-0 items-center gap-3 border-b border-hairline bg-basalt px-4 sm:gap-5 sm:px-6`}>
       <Logo compact={center !== undefined} />
       {center === undefined ? <MainNav section={section} signedIn={signedIn} /> : <div className="flex min-w-0 flex-1 items-center">{center}</div>}
       {center === undefined ? <div className="flex-1" /> : null}
@@ -253,19 +252,6 @@ export function SiteHeader({ center, actions, className = '' }: SiteHeaderProps 
         )}
       </div>
     </header>
-  );
-}
-
-/**
- * El visor de un viaje: el mismo header que el resto de páginas y, debajo, el visor a pantalla completa.
- * En móvil no hay header: su navegación va en el buscador del visor (`MobileTopBar`).
- */
-export function ViewerShell({ children }: { children: ReactNode }) {
-  return (
-    <div className="flex h-full flex-col bg-basalt">
-      <SiteHeader className="max-md:hidden" />
-      <div className="relative min-h-0 flex-1">{children}</div>
-    </div>
   );
 }
 

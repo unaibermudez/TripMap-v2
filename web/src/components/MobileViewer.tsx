@@ -1,5 +1,5 @@
 import { ACTIVE_CARD_ID, BottomSheet } from '@/components/BottomSheet';
-import { STOP_TITLE_ID } from '@/components/StopMeta';
+import { STOP_TITLE_ID } from '@/components/StopDetail';
 import { StopCarousel } from '@/components/StopCarousel';
 import { TRIP_TITLE_ID, type TripOrigin } from '@/components/TripOverview';
 import { TripSheet } from '@/components/TripSheet';
