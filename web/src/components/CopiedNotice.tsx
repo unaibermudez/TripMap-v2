@@ -12,8 +12,8 @@ export function CopiedNotice() {
   return (
     <div
       role="status"
-      // En móvil, bajo el buscador y los días; en escritorio, sobre el mapa junto al panel.
-      className="pointer-events-none absolute inset-x-3 top-[calc(var(--safe-t)+128px)] z-[4] md:top-4 md:right-auto md:left-[calc(var(--panel-w)+16px)]"
+      // En móvil, bajo el buscador y los días; en escritorio, sobre el mapa, junto al panel y bajo los días.
+      className="pointer-events-none absolute inset-x-3 top-[calc(var(--safe-t)+128px)] z-[4] md:top-[68px] md:right-auto md:left-[calc(var(--panel-w)+16px)]"
     >
       {visible && <p className="rounded-xl bg-title px-3.5 py-3 text-sm font-medium text-basalt shadow-[0_4px_16px_rgb(0_0_0/0.35)]">Copia creada. La tienes en Mis viajes.</p>}
     </div>

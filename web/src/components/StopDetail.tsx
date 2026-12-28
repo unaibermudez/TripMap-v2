@@ -1,14 +1,16 @@
 import type { ReactNode } from 'react';
 import { ChapterStart } from '@/components/ChapterStart';
 import { Markdown } from '@/components/Markdown';
-import { STOP_TITLE_ID } from '@/components/StopMeta';
 import { StopHero, type StopHeroProps } from '@/components/StopHero';
-import { Arrow } from '@/components/StopNav';
+import { Arrow } from '@/components/Arrow';
 import { TripEnd } from '@/components/TripEnd';
 import { useTripStore } from '@/components/TripStoreProvider';
 import { useStopSteps } from '@/components/useStopSteps';
 import { readableTextOn } from '@/lib/color';
 import { selectCurrentChapter, selectCurrentStop } from '@/lib/store';
+
+/** El título del relato, a donde va el foco al cambiar de parada. */
+export const STOP_TITLE_ID = 'stop-title';
 
 interface StopDetailProps extends StopHeroProps {
   /** Entre el capítulo y la foto: en el panel, qué parada es. */

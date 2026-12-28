@@ -1,12 +1,12 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import { CopiedNotice } from '@/components/CopiedNotice';
+import { DesktopTopBar } from '@/components/DesktopTopBar';
 import { Gallery } from '@/components/Gallery';
 import type { TripOrigin } from '@/components/TripOverview';
 import { MapView } from '@/components/MapView';
 import { MobileTopBar } from '@/components/MobileTopBar';
 import { MobileViewer } from '@/components/MobileViewer';
 import { StopPanel } from '@/components/StopPanel';
-import { Timeline } from '@/components/Timeline';
 import type { GeometryTable } from '@/lib/route';
 import { keyAction } from '@/lib/keyboard';
 import { isSheetCovering, layoutCssVars, tripCompactHeight } from '@/lib/layout';
@@ -28,7 +28,7 @@ interface AppProps {
 }
 
 /**
- * El visor de un viaje. Mapa, timeline y panel viven aquí dentro y se hablan
+ * El visor de un viaje. Mapa, días y panel viven aquí dentro y se hablan
  * solo a través del store.
  */
 export function App({ geometries, distances, editHref, onDuplicate, isCopy = false }: AppProps) {
@@ -39,7 +39,6 @@ export function App({ geometries, distances, editHref, onDuplicate, isCopy = fal
   const isPanelOpen = useTripStore((state) => state.isPanelOpen);
   const isOverview = useTripStore((state) => state.isOverview);
   const isGalleryOpen = useTripStore((state) => state.isGalleryOpen);
-  const isIntro = useTripStore((state) => state.isIntro);
   const isSheetFull = useTripStore((state) => state.isSheetFull);
   const tripSheet = useTripStore((state) => state.tripSheet);
   const viewport = useViewportHeight();
@@ -89,7 +88,6 @@ export function App({ geometries, distances, editHref, onDuplicate, isCopy = fal
             isOverview,
             isPanelOpen,
             isSheetFull: isSheetFull || (isMobile && covering),
-            isIntro,
             tripSheet,
             width: viewportWidth,
             compactTrip: isMobile ? tripCompactHeight({ width: viewportWidth, height: viewport }) : undefined,
@@ -102,10 +100,13 @@ export function App({ geometries, distances, editHref, onDuplicate, isCopy = fal
       {isMobile ? (
         <MobileTopBar />
       ) : (
-        <StopPanel distances={distances} editHref={editHref} onDuplicate={onDuplicate} origin={origin} />
+        <>
+          <StopPanel distances={distances} editHref={editHref} onDuplicate={onDuplicate} origin={origin} />
+          <DesktopTopBar />
+        </>
       )}
       <MapView geometries={geometries} />
-      {isMobile ? (
+      {isMobile && (
         <MobileViewer
           distances={distances}
           editHref={editHref}
@@ -114,8 +115,6 @@ export function App({ geometries, distances, editHref, onDuplicate, isCopy = fal
           dragHeight={sheetDragHeight}
           onDragHeight={setSheetDragHeight}
         />
-      ) : (
-        !isIntro && <Timeline />
       )}
       {isCopy && <CopiedNotice />}
       <Gallery />

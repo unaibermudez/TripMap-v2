@@ -1,7 +1,6 @@
 import { data, isRouteErrorResponse, useLoaderData, useParams, useRouteError, type LoaderFunctionArgs } from 'react-router';
 import { api } from '@/api/client';
 import { App } from '@/components/App';
-import { ViewerShell } from '@/components/SiteHeader';
 import { MessagePage } from '@/components/MessagePage';
 import { TripStoreProvider } from '@/components/TripStoreProvider';
 import { tripFromApi, type LoadedTrip } from '@/lib/apiTrip';
@@ -34,9 +33,7 @@ export function SharedTripPage() {
   return (
     // La `key` remonta el store al cambiar de enlace: hay un store por viaje.
     <TripStoreProvider key={token} trip={trip}>
-      <ViewerShell>
-        <App geometries={geometries} distances={distances} />
-      </ViewerShell>
+      <App geometries={geometries} distances={distances} />
     </TripStoreProvider>
   );
 }

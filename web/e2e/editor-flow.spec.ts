@@ -274,12 +274,11 @@ test('M2: de «Mis viajes» a un viaje de 3 capítulos y 10 paradas visto en el 
   await expect(page.getByRole('heading', { name: 'Vuelta a Islandia', level: 1 })).toBeVisible();
   // Sin `?stop=` abre la portada, como lo verá cualquiera.
   await page.getByRole('button', { name: 'Empezar el viaje' }).click();
-  const timeline = page.getByRole('region', { name: 'Línea de tiempo del viaje' });
   const panel = page.getByRole('complementary', { name: 'Detalle de la parada' });
-  // El capítulo abierto es el primero; los otros dos están colapsados en la timeline.
-  await expect(timeline.getByText('Llegada')).toBeVisible();
-  await expect(timeline.getByRole('button', { name: 'Ir al capítulo Costa sur' })).toBeVisible();
-  await expect(timeline.getByRole('button', { name: 'Ir al capítulo Este y norte' })).toBeVisible();
+  // Los ocho días del viaje, en chips sobre el mapa.
+  const days = page.getByRole('navigation', { name: 'Días del viaje' });
+  await expect(days.getByRole('button', { name: 'Día 1' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(days.getByRole('button', { name: 'Día 8' })).toBeVisible();
 
   // Recorrer con la flecha las 10 paradas, en orden, y comprobar que la 10 es la última.
   const titles = (saved?.chapters ?? []).flatMap((c) => c.stops.map((s) => s.title));
@@ -291,5 +290,5 @@ test('M2: de «Mis viajes» a un viaje de 3 capítulos y 10 paradas visto en el 
   await expect(page).toHaveURL(/\?stop=myvatn$/);
   await page.keyboard.press('ArrowRight');
   await expect(panel).toContainText('Lago Myvatn');
-  await expect(timeline.getByText('Este y norte')).toBeVisible();
+  await expect(days.getByRole('button', { name: 'Día 8' })).toHaveAttribute('aria-pressed', 'true');
 });

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ACTIVE_CARD_ID } from '@/components/BottomSheet';
-import { STOP_TITLE_ID } from '@/components/StopMeta';
+import { STOP_TITLE_ID } from '@/components/StopDetail';
 import { useTripStore, useTripStoreApi } from '@/components/TripStoreProvider';
 import { useStopSteps } from '@/components/useStopSteps';
 import { withBase } from '@/lib/assets';

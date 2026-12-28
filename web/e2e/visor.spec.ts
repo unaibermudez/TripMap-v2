@@ -110,19 +110,30 @@ test.describe('visor de Basalto 2', () => {
     await expect(page.getByRole('group', { name: 'Encuadre del mapa' }).getByRole('button', { name: 'Vista general' })).toBeVisible();
   });
 
-  test('el raíl mide 92 px en escritorio y no se solapa con el panel ni con los controles', async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== 'escritorio', 'El raíl flotante es de escritorio.');
+  test('los días, la cuenta, la barra y el panel no se solapan de 768 a 1920 px', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'escritorio', 'Lo que flota en escritorio.');
     for (const width of [768, 1024, 1280, 1440, 1920]) {
-      await page.setViewportSize({ width, height: 800 });
+      await page.setViewportSize({ width, height: 650 });
       await openStop(page);
-      const rail = await page.getByRole('region', { name: 'Línea de tiempo del viaje' }).boundingBox();
-      const card = await page.getByRole('complementary', { name: 'Detalle de la parada' }).boundingBox();
-      const controls = await page.getByRole('group', { name: 'Encuadre del mapa' }).boundingBox();
-      expect(rail?.height, `raíl a ${width}`).toBeCloseTo(92, 0);
-      if (rail === null || card === null || controls === null) throw new Error('faltan placas');
-      expect(card.x + card.width, `raíl contra panel a ${width}`).toBeLessThanOrEqual(rail.x);
-      expect(rail.x + rail.width, `raíl dentro de la ventana a ${width}`).toBeLessThanOrEqual(width);
-      expect(controls.y + controls.height, `controles sobre el raíl a ${width}`).toBeLessThan(rail.y);
+      const boxes = [];
+      for (const locator of [
+        page.getByRole('complementary', { name: 'Detalle de la parada' }),
+        page.getByRole('navigation', { name: 'Días del viaje' }),
+        page.getByRole('link', { name: 'Entrar' }),
+        page.getByRole('group', { name: 'Encuadre del mapa' }).locator('..'),
+      ]) {
+        const box = await locator.boundingBox();
+        if (box === null) throw new Error('faltan placas');
+        expect(box.x + box.width, `dentro de la ventana a ${width}`).toBeLessThanOrEqual(width);
+        expect(box.y + box.height, `dentro de la ventana a ${width}`).toBeLessThanOrEqual(650);
+        boxes.push(box);
+      }
+      for (const [i, a] of boxes.entries()) {
+        for (const b of boxes.slice(i + 1)) {
+          const apart = a.x + a.width <= b.x || b.x + b.width <= a.x || a.y + a.height <= b.y || b.y + b.height <= a.y;
+          expect(apart, `placas solapadas a ${width}`).toBe(true);
+        }
+      }
     }
   });
 

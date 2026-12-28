@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { ACTIVE_CARD_ID } from '@/components/BottomSheet';
 import { SearchResults } from '@/components/SearchResults';
-import { Arrow } from '@/components/StopNav';
+import { Arrow } from '@/components/Arrow';
 import { useTripStoreApi } from '@/components/TripStoreProvider';
 
 /**

@@ -1,12 +1,15 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { leavesSearch, PanelSearch } from '@/components/PanelSearch';
 import { PhotoStrip } from '@/components/PhotoStrip';
+import { SearchResults } from '@/components/SearchResults';
 import { StopDetail, StopDetailFooter } from '@/components/StopDetail';
-import { STOP_TITLE_ID } from '@/components/StopMeta';
-import { Arrow } from '@/components/StopNav';
+import { STOP_TITLE_ID } from '@/components/StopDetail';
+import { Arrow } from '@/components/Arrow';
 import { TRIP_TITLE_ID, TripActions, TripActionsNote, TripDetails, TripHeading, type TripOrigin } from '@/components/TripOverview';
 import { useTripStore, useTripStoreApi } from '@/components/TripStoreProvider';
 import { useViewportHeight, useViewportWidth } from '@/components/useIsMobile';
 import { useKeepFocus } from '@/components/useKeepFocus';
+import { dayGroups, filterDayGroups } from '@/lib/days';
 import { panelScroll } from '@/lib/keyboard';
 import { panelPhotoHeight } from '@/lib/layout';
 import { arrivalSummary, sheetEyebrow } from '@/lib/panelText';
@@ -31,8 +34,9 @@ interface StopPanelProps {
 }
 
 /**
- * El panel izquierdo del escritorio: en la portada y en la vista general, el
- * viaje con sus paradas por día; si no, la parada activa, con todo desplazándose
+ * El panel izquierdo del escritorio: arriba, el buscador; debajo, los resultados
+ * mientras se busca; en la portada y en la vista general, el viaje con sus
+ * paradas por día; si no, la parada activa, con todo desplazándose
  * junto y «Anterior» y «Siguiente» fijos abajo. En móvil son las tarjetas y las
  * hojas (`MobileViewer`).
  */
@@ -40,7 +44,8 @@ export function StopPanel({ distances, editHref, onDuplicate, origin }: StopPane
   const tripStore = useTripStoreApi();
   const stop = useTripStore(selectCurrentStop);
   const index = useTripStore((state) => state.currentStopIndex);
-  const total = useTripStore((state) => state.trip.stops.length);
+  const trip = useTripStore((state) => state.trip);
+  const total = trip.stops.length;
   const isOverview = useTripStore((state) => state.isOverview);
   const isIntro = useTripStore((state) => state.isIntro);
   const width = useViewportWidth();
@@ -53,6 +58,19 @@ export function StopPanel({ distances, editHref, onDuplicate, origin }: StopPane
   const [isNameGone, setNameGone] = useState(false);
 
   useKeepFocus(viewOf, focusTargetOf);
+
+  // La búsqueda es solo de este panel: `null` es cerrada.
+  const [query, setQuery] = useState<string | null>(null);
+  const isSearching = query !== null;
+
+  // Cambiar de parada por fuera (el mapa, los días, «atrás») la cierra.
+  useEffect(() => setQuery(null), [stop.id, isOverview]);
+
+  const pick = (result: number) => {
+    setQuery(null);
+    tripStore.getState().pickStop(result);
+    requestAnimationFrame(() => document.getElementById(STOP_TITLE_ID)?.focus({ preventScroll: true }));
+  };
 
   // Cada parada se lee desde arriba, y al volver a la lista queda a la vista la
   // fila de la que se viene. Sin `key` en el contenido: así la miniatura con el
@@ -67,7 +85,7 @@ export function StopPanel({ distances, editHref, onDuplicate, origin }: StopPane
     const box = element.getBoundingClientRect();
     const target = row.getBoundingClientRect();
     if (target.bottom > box.bottom) element.scrollTop = target.top - box.top - (box.height - target.height) / 2;
-  }, [isOverview, isIntro, stop.id]);
+  }, [isOverview, isIntro, stop.id, isSearching]);
 
   // Con el foco dentro del panel ya desplaza el navegador.
   useEffect(() => {
@@ -76,7 +94,7 @@ export function StopPanel({ distances, editHref, onDuplicate, origin }: StopPane
       const state = tripStore.getState();
       if (element === null || event.defaultPrevented || state.isGalleryOpen) return;
       const { target } = event;
-      if (target instanceof Element && (element.contains(target) || target.closest('input, textarea, select, dialog, [role="menu"]'))) {
+      if (target instanceof Element && (element.contains(target) || target.closest('input, textarea, select, dialog, [role="menu"], .maplibregl-map'))) {
         return;
       }
       const top = panelScroll(event, element.clientHeight);
@@ -93,7 +111,16 @@ export function StopPanel({ distances, editHref, onDuplicate, origin }: StopPane
       aria-label="Detalle de la parada"
       className="absolute inset-y-0 left-0 z-[3] flex w-[var(--panel-w)] flex-col border-r border-line bg-plate"
     >
-      {!isOverview && (
+      <PanelSearch
+        query={query}
+        onChange={setQuery}
+        onSubmit={() => {
+          const first = filterDayGroups(dayGroups(trip), query ?? '')[0]?.stops[0];
+          if (first !== undefined) pick(first.index);
+        }}
+      />
+
+      {!isOverview && !isSearching && (
         <div className={`flex h-14 shrink-0 items-center justify-between gap-3 border-b px-3 ${isNameGone ? 'border-hairline' : 'border-transparent'}`}>
           <button
             type="button"
@@ -127,12 +154,24 @@ export function StopPanel({ distances, editHref, onDuplicate, origin }: StopPane
         }}
         className="thin-scroll relative min-h-0 flex-1 overflow-y-auto overscroll-contain"
       >
-        {isOverview ? (
+        {query !== null ? (
+          <div
+            data-search=""
+            onBlur={(event) => {
+              if (leavesSearch(event)) setQuery(null);
+            }}
+            // Un clic dentro no saca el foco del campo antes de elegir.
+            onMouseDown={(event) => event.preventDefault()}
+            className="pb-4"
+          >
+            <SearchResults query={query} onPick={pick} />
+          </div>
+        ) : isOverview ? (
           <section aria-labelledby={TRIP_TITLE_ID} className="pb-4">
             <div className="px-4 pt-4 wrap-anywhere">
               <TripHeading titleClassName="outline-none" origin={origin} />
             </div>
-            <div className="flex gap-2.5 px-4 pt-3">
+            <div className="flex flex-wrap gap-2.5 px-4 pt-3">
               <TripActions editHref={editHref} onDuplicate={onDuplicate} resumeClassName="" />
             </div>
             <TripActionsNote origin={origin} />
@@ -156,7 +195,7 @@ export function StopPanel({ distances, editHref, onDuplicate, origin }: StopPane
         )}
       </div>
 
-      {!isOverview && <StopDetailFooter />}
+      {!isOverview && !isSearching && <StopDetailFooter />}
     </aside>
   );
 }

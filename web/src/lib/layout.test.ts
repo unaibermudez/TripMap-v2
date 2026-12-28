@@ -128,11 +128,11 @@ describe('hoja del viaje compacta', () => {
 });
 
 describe('cameraPadding', () => {
-  it('escritorio: deja fuera el panel, la barra y el raíl', () => {
+  it('escritorio: deja fuera el panel, los días y la barra de controles', () => {
     expect(cameraPadding(DESKTOP, { isOverview: false, isPanelOpen: false })).toEqual({
-      top: 70,
+      top: 68,
       right: 24,
-      bottom: 140,
+      bottom: 106,
       left: 432,
     });
     expect(cameraPadding({ width: 1024, height: 768 }, { isOverview: true, isPanelOpen: false }).left).toBe(384);
@@ -144,8 +144,10 @@ describe('cameraPadding', () => {
     );
   });
 
-  it('portada de escritorio: sin raíl', () => {
-    expect(cameraPadding(DESKTOP, { isOverview: true, isPanelOpen: false, isIntro: true }).bottom).toBe(24);
+  it('portada de escritorio: el mismo hueco que la vista general', () => {
+    expect(cameraPadding(DESKTOP, { isOverview: true, isPanelOpen: false, isIntro: true })).toEqual(
+      cameraPadding(DESKTOP, { isOverview: true, isPanelOpen: false }),
+    );
   });
 
   it('móvil: abajo, la hoja recogida o a media altura', () => {
@@ -250,17 +252,17 @@ describe('layoutCssVars', () => {
     const vars = layoutCssVars(STOP);
     expect(vars['--panel-w']).toBe('408px');
     expect(layoutCssVars({ ...STOP, width: 1024 })['--panel-w']).toBe('360px');
-    expect(vars['--rail-h']).toBe('92px');
+    expect(vars['--toolbar-bottom']).toBe('52px');
     expect(vars['--minimap-w']).toBe('240px');
     expect(vars['--sheet-half']).toBe('min(484px, 100dvh - 304px)');
     expect(vars['--sheet-full']).toBe('calc(100dvh - 56px - var(--safe-b))');
   });
 
-  it('la atribución va a la derecha del panel y sobre el raíl, que la portada no tiene', () => {
+  it('la atribución va abajo, a la derecha del panel', () => {
     const vars = layoutCssVars(STOP);
     expect(vars['--attrib-left']).toBe('416px');
-    expect(vars['--attrib-bottom']).toBe('124px');
-    expect(layoutCssVars({ ...OVERVIEW, isIntro: true })['--attrib-bottom']).toBe('8px');
+    expect(vars['--attrib-bottom']).toBe('8px');
+    expect(vars['--attrib-right']).toBe('12px');
   });
 
   it('--sheet-h sigue al panel', () => {
@@ -280,11 +282,9 @@ describe('layoutCssVars', () => {
     expect(layoutCssVars({ ...STOP, isPanelOpen: true }, 300)['--sheet-h']).toBe('300px');
   });
 
-  it('en la vista general las placas y el raíl son algo más opacos', () => {
+  it('en la vista general las placas son algo más opacas', () => {
     expect(layoutCssVars(STOP)['--plate-alpha']).toBe('0.9');
-    expect(layoutCssVars(STOP)['--rail-alpha']).toBe('0.92');
     expect(layoutCssVars(OVERVIEW)['--plate-alpha']).toBe('0.92');
-    expect(layoutCssVars(OVERVIEW)['--rail-alpha']).toBe('0.94');
   });
 });
 
