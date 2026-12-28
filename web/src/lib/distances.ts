@@ -1,3 +1,4 @@
+import type { Position } from 'geojson';
 import type { components } from '@/api/schema';
 
 type TripGeometry = components['schemas']['TripGeometry'];
@@ -38,4 +39,39 @@ export function legsFromGeometry(geometry: TripGeometry): Record<string, Leg> {
     legs[properties.stopId] = { distanceM: properties.distanceM, durationS: properties.durationS ?? null };
   }
   return legs;
+}
+
+const EARTH_RADIUS_M = 6_371_008.8;
+
+/** Longitud de una línea `[lng, lat]` por la fórmula del semiverseno, en metros. */
+export function lineMeters(coordinates: readonly Position[]): number {
+  const radians = (degrees: number) => (degrees * Math.PI) / 180;
+  let meters = 0;
+  for (let i = 1; i < coordinates.length; i++) {
+    const [fromLng = 0, fromLat = 0] = coordinates[i - 1] ?? [];
+    const [toLng = 0, toLat = 0] = coordinates[i] ?? [];
+    const h =
+      Math.sin(radians(toLat - fromLat) / 2) ** 2 +
+      Math.cos(radians(fromLat)) * Math.cos(radians(toLat)) * Math.sin(radians(toLng - fromLng) / 2) ** 2;
+    meters += 2 * EARTH_RADIUS_M * Math.asin(Math.min(1, Math.sqrt(h)));
+  }
+  return meters;
+}
+
+/**
+ * Metros de cada tramo por carretera, por id de la parada de llegada: los que
+ * dé la API o, si no vienen (los itinerarios del catálogo), los que mide su
+ * geometría. Solo la de OSRM es una carretera; `arcStopIds` son las llegadas
+ * que el visor dibuja como arco aunque la tengan.
+ */
+export function roadMeters(geometry: TripGeometry, arcStopIds: ReadonlySet<string>): Record<string, number> {
+  const meters: Record<string, number> = {};
+  for (const { properties, geometry: line } of geometry.features) {
+    const { stopId, source, distanceM } = properties;
+    if (distanceM != null) meters[stopId] = distanceM;
+    else if (source === 'OSRM' && !arcStopIds.has(stopId) && line.coordinates.length > 1) {
+      meters[stopId] = lineMeters(line.coordinates);
+    }
+  }
+  return meters;
 }

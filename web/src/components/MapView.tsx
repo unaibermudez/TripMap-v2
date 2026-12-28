@@ -36,10 +36,16 @@ import {
   type StopProperties,
 } from '@/lib/mapData';
 import {
+  badgeImages,
   filtersFor,
+  LAYER,
+  MOBILE_LAYER,
+  mobileState,
+  mobileTripLayers,
   SOURCE_LEGS,
   SOURCE_STOPS,
   STOP_LAYER_IDS,
+  tappedStop,
   tripLayers,
 } from '@/lib/mapLayers';
 import { legGeometries, tripBounds, type GeometryTable } from '@/lib/route';
@@ -78,19 +84,36 @@ interface TripData {
  * `style.load`, también después de cambiar de basemap: el style nuevo llega sin
  * nada de esto (§3.8). El estado que necesita lo lee del store en el momento,
  * que es el único que puede haber cambiado mientras el style se descargaba.
+ * También se llama al cruzar entre móvil y escritorio, que tienen capas
+ * distintas sobre las mismas sources.
  */
 function addTripLayers(
   map: MapLibreMap,
   store: TripStore,
   { legs, stops, chapterColors }: TripData,
 ): void {
-  const { currentStopIndex, basemapId, isIntro } = store.getState();
+  const { currentStopIndex, basemapId, isIntro, isOverview } = store.getState();
+  const { palette } = basemapById(basemapId);
+  const isMobile = isMobileWidth(map.getContainer().clientWidth);
 
-  map.addSource(SOURCE_LEGS, { type: 'geojson', data: legs });
-  map.addSource(SOURCE_STOPS, { type: 'geojson', data: stops });
-  for (const layer of tripLayers(basemapById(basemapId).palette, chapterColors, currentStopIndex, isIntro)) {
-    map.addLayer(layer);
+  if (map.getSource(SOURCE_LEGS) === undefined) {
+    map.addSource(SOURCE_LEGS, { type: 'geojson', data: legs });
+    map.addSource(SOURCE_STOPS, { type: 'geojson', data: stops });
   }
+  if (map.getLayer(isMobile ? MOBILE_LAYER.casing : LAYER.casing) !== undefined) return;
+
+  for (const id of Object.values(isMobile ? LAYER : MOBILE_LAYER)) {
+    if (map.getLayer(id) !== undefined) map.removeLayer(id);
+  }
+  if (isMobile) {
+    for (const { id, image, pixelRatio } of badgeImages(chapterColors)) {
+      if (!map.hasImage(id)) map.addImage(id, image, { pixelRatio });
+    }
+  }
+  const layers = isMobile
+    ? mobileTripLayers(palette, chapterColors, currentStopIndex, isOverview || isIntro)
+    : tripLayers(palette, chapterColors, currentStopIndex, isIntro);
+  for (const layer of layers) map.addLayer(layer);
 }
 
 setWorkerUrl(workerUrl);
@@ -195,6 +218,17 @@ export function MapView({ geometries: roadGeometries, renderTitle }: MapViewProp
     map.on('mouseenter', stopLayers, onStopEnter);
     map.on('mousemove', stopLayers, onStopMove);
     map.on('mouseleave', stopLayers, onStopLeave);
+    // En móvil no hay capa que escuchar: cuenta la parada más cercana al dedo.
+    map.on('click', (event) => {
+      if (!isMobileWidth(container.clientWidth)) return;
+      const state = tripStore.getState();
+      const index = tappedStop(
+        event.point,
+        trip.stops.map((stop) => map.project(stop.coords)),
+        state.currentStopIndex,
+      );
+      if (index !== null) state.goToStop(index);
+    });
     // Si el mapa se mueve, el punto se va de debajo del ratón.
     map.on('movestart', () => setHover(null));
 
@@ -224,9 +258,22 @@ export function MapView({ geometries: roadGeometries, renderTitle }: MapViewProp
     map.setStyle(basemapById(basemapId).style, { diff: false });
   }, [basemapId]);
 
+  const isMobile = size !== null && isMobileWidth(size.width);
+
   useEffect(() => {
     const map = mapRef.current;
     if (map === null || !isStyleReady) return;
+
+    // Al girar el móvil o cruzar los 768 px se cambian las capas, no el style.
+    addTripLayers(map, tripStore, { legs, stops, chapterColors });
+
+    if (isMobile) {
+      const { filters, dotRadius, sortKey } = mobileState(currentStopIndex, isOverview || isIntro);
+      for (const [layerId, filter] of Object.entries(filters)) map.setFilter(layerId, filter);
+      map.setPaintProperty(MOBILE_LAYER.dots, 'circle-radius', dotRadius);
+      map.setLayoutProperty(MOBILE_LAYER.numbers, 'symbol-sort-key', sortKey);
+      return;
+    }
 
     // Cambiar de parada solo mueve los filtros: los datos no se tocan. MapLibre
     // vuelve a teselar la source GeoJSON con cada filtro, de sobra rápido para
@@ -234,7 +281,7 @@ export function MapView({ geometries: roadGeometries, renderTitle }: MapViewProp
     for (const [layerId, filter] of Object.entries(filtersFor(currentStopIndex, isIntro))) {
       map.setFilter(layerId, filter);
     }
-  }, [isStyleReady, currentStopIndex, isIntro]);
+  }, [isStyleReady, isMobile, currentStopIndex, isIntro, isOverview, tripStore, legs, stops, chapterColors]);
 
   // La cámara sigue al store: la parada activa, la vista general y lo que tapan
   // las placas en cada momento.

@@ -1,9 +1,9 @@
 import type { Position } from 'geojson';
 import type { TripGeometry, TripView } from '@/api/client';
 import type { ItineraryDocument } from '@/lib/editor';
-import { legsFromGeometry } from '@/lib/distances';
+import { roadMeters } from '@/lib/distances';
 import { loadTrip, TripDataError } from '@/lib/loader';
-import type { GeometryTable } from '@/lib/route';
+import { isArcMode, type GeometryTable } from '@/lib/route';
 import type { Trip, TripInput } from '@/lib/schema';
 
 export interface LoadedTrip {
@@ -71,7 +71,7 @@ function viewerInput({ title, description, startDate }: TripHeader, itinerary: I
 /** Pasa la respuesta pública de la API al modelo del visor, que además valida el resultado. */
 export function tripFromApi(view: TripView, geometry: TripGeometry): LoadedTrip {
   const { input, slugById } = viewerInput(view, view.itinerary);
-  return { trip: loadTrip(input), geometries: geometryTable(geometry, slugById), distances: distanceTable(geometry, slugById), kind: view.kind };
+  return { trip: loadTrip(input), geometries: geometryTable(geometry, slugById), distances: distanceTable(geometry, view.itinerary, slugById), kind: view.kind };
 }
 
 /** La geometría de la API, indexada por el slug de la parada de llegada. */
@@ -95,12 +95,19 @@ function geometryTable(geometry: TripGeometry, slugById: ReadonlyMap<string, str
 export function tripFromItinerary(header: TripHeader, itinerary: ItineraryDocument, geometry: TripGeometry): LoadedTrip | null {
   if (itinerary.chapters.every((chapter) => chapter.stops.length === 0)) return null;
   const { input, slugById } = viewerInput(header, itinerary);
-  return { trip: loadTrip(input), geometries: geometryTable(geometry, slugById), distances: distanceTable(geometry, slugById), kind: 'JOURNEY' };
+  return { trip: loadTrip(input), geometries: geometryTable(geometry, slugById), distances: distanceTable(geometry, itinerary, slugById), kind: 'JOURNEY' };
 }
 
-function distanceTable(geometry: TripGeometry, slugById: ReadonlyMap<string, string>): Record<string, number> {
+function distanceTable(
+  geometry: TripGeometry,
+  itinerary: ItineraryDocument,
+  slugById: ReadonlyMap<string, string>,
+): Record<string, number> {
+  const arcStopIds = new Set(
+    itinerary.chapters.flatMap((chapter) => chapter.stops).filter((stop) => isArcMode(stop.arrivalMode)).map((stop) => stop.id),
+  );
   const distances: Record<string, number> = {};
-  for (const [stopId, { distanceM }] of Object.entries(legsFromGeometry(geometry))) {
+  for (const [stopId, distanceM] of Object.entries(roadMeters(geometry, arcStopIds))) {
     const slug = slugById.get(stopId);
     if (slug !== undefined) distances[slug] = distanceM;
   }

@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { formatDistance, formatDuration, legLabel, legsFromGeometry } from '@/lib/distances';
+import {
+  formatDistance,
+  formatDuration,
+  legLabel,
+  legsFromGeometry,
+  lineMeters,
+  roadMeters,
+} from '@/lib/distances';
 
 describe('formatDistance', () => {
   it('lleva un decimal con coma por debajo de 10 km', () => {
@@ -44,5 +51,37 @@ describe('legsFromGeometry', () => {
       features: [feature('a', { distanceM: 1500, durationS: 120 }), feature('b', {}), feature('c', { distanceM: null, durationS: null })],
     });
     expect(legs).toEqual({ a: { distanceM: 1500, durationS: 120 } });
+  });
+});
+
+describe('lineMeters', () => {
+  it('suma los segmentos de la línea', () => {
+    // Un grado de latitud son unos 111,2 km.
+    expect(lineMeters([[0, 0], [0, 1], [0, 2]])).toBeCloseTo(222_390, -2);
+    expect(lineMeters([[0, 0]])).toBe(0);
+  });
+});
+
+describe('roadMeters', () => {
+  const feature = (stopId: string, source: 'OSRM' | 'SPLINE' | 'ARC', distanceM?: number) => ({
+    type: 'Feature' as const,
+    properties: { stopId, source, ...(distanceM === undefined ? {} : { distanceM }) },
+    geometry: { type: 'LineString' as const, coordinates: [[0, 0], [0, 1]] },
+  });
+
+  it('respeta la distancia de la API y mide la geometría de carretera si no viene', () => {
+    const meters = roadMeters(
+      { type: 'FeatureCollection', features: [feature('a', 'OSRM', 500), feature('b', 'OSRM')] },
+      new Set(),
+    );
+
+    expect(meters.a).toBe(500);
+    expect(meters.b).toBeCloseTo(111_195, -2);
+  });
+
+  it('no inventa kilómetros en rectas, curvas ni arcos', () => {
+    const features = [feature('spline', 'SPLINE'), feature('arc', 'ARC'), feature('train', 'OSRM')];
+
+    expect(roadMeters({ type: 'FeatureCollection', features }, new Set(['train']))).toEqual({});
   });
 });
