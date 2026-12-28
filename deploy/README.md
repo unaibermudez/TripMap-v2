@@ -114,7 +114,7 @@ Verificación de la dirección y recuperación de contraseña, por SMTP con Rese
 
 Si se cambia de proveedor, basta con cambiar las cuatro variables, el DNS y la política de privacidad (`web/src/routes/PrivacyPage.tsx`). Antes de Resend se usó Brevo, que reescribía los enlaces.
 
-La exigencia de correo verificado (`tripmap.mail.require-verified-email`) sigue apagada en `application-prod.yaml` hasta comprobarlo.
+En producción hace falta el correo verificado para publicar viajes y subir fotos (`tripmap.mail.require-verified-email` en `application-prod.yaml`). Si los correos dejan de llegar, las cuentas nuevas con contraseña no pueden hacer ninguna de las dos cosas.
 
 ## IP del cliente y límite de peticiones
 

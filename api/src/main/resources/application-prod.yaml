@@ -4,9 +4,9 @@ tripmap:
     # TRIPMAP_REGISTRATION_ENABLED=true.
     enabled: false
   mail:
-    # Apagado hasta comprobar en producción que los correos llegan: sin ellos
-    # ninguna cuenta con contraseña podría verificar su email.
-    require-verified-email: false
+    # Necesita que los correos lleguen: sin ellos ninguna cuenta con contraseña
+    # podría verificar su email.
+    require-verified-email: true
     # Nunca en producción: la API no arranca si se activa.
     log-links: false
     # TRIPMAP_JWT_ISSUER ya es https://<dominio> en el compose de producción.
