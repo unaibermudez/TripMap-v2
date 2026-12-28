@@ -20,16 +20,13 @@ export function withStopId(search: string, stopId: string | null): string {
 
 /**
  * Conecta el store con `?stop=<id>` en los dos sentidos (§3.2): la navegación
- * discreta empuja al historial, el arrastre de la timeline no, y el botón de
- * atrás vuelve a la parada de la entrada anterior.
+ * empuja al historial y el botón de atrás vuelve a la parada de la entrada anterior.
  *
  * Devuelve la función que deshace la conexión.
  */
 export function syncStoreWithUrl(store: TripStore): () => void {
   // Mientras se aplica lo que dice la URL no se vuelve a escribir en ella.
   let applyingUrl = false;
-  // URL de antes de empezar a arrastrar, para poder devolvérsela al historial.
-  let scrubStartUrl: string | null = null;
 
   const currentUrl = (): string =>
     `${window.location.pathname}${window.location.search}${window.location.hash}`;
@@ -104,31 +101,12 @@ export function syncStoreWithUrl(store: TripStore): () => void {
     }
 
     const moved = state.currentStopIndex !== previous.currentStopIndex;
-    const released = previous.isScrubbing && !state.isScrubbing;
     // Entrar o salir de la portada también es navegar, aunque no cambie la
     // parada: la portada no lleva `?stop=`.
     const introChanged = state.isIntro !== previous.isIntro;
-    if (!moved && !released && !introChanged) return;
+    if (!moved && !introChanged) return;
 
     const url = urlWith(state.isIntro ? null : idAt(state.currentStopIndex));
-
-    if (released) {
-      const start = scrubStartUrl;
-      scrubStartUrl = null;
-      // `scrubStartUrl` solo se rellena si el cursor llegó a moverse.
-      if (start === null || start === url) return;
-      // El arrastre ha ido pisando la entrada actual: se le devuelve su URL y
-      // se empuja la parada final, que es la única que deja rastro.
-      window.history.replaceState(null, '', start);
-      window.history.pushState(null, '', url);
-      return;
-    }
-
-    if (state.isScrubbing) {
-      scrubStartUrl ??= currentUrl();
-      window.history.replaceState(null, '', url);
-      return;
-    }
 
     if (url === currentUrl()) return;
     window.history.pushState(null, '', url);

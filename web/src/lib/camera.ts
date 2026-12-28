@@ -28,7 +28,6 @@ export interface CameraContext {
    * manda sobre el que tuviera el mapa.
    */
   frameZoom?: number | undefined;
-  isScrubbing: boolean;
   isMoving: boolean;
   /** El vuelo a una parada que está en marcha, si lo hay. */
   flight: Flight | null;
@@ -54,7 +53,6 @@ export function cameraMove({
   stopCoords,
   focusZoom,
   frameZoom,
-  isScrubbing,
   isMoving,
   flight,
   zoom,
@@ -65,11 +63,9 @@ export function cameraMove({
     previous.isOverview !== next.isOverview;
   if (!viewChanged && samePadding(previous.padding, next.padding)) return { type: 'none' };
 
-  // Lo primero salta: no hay nada de donde venir. Mientras se arrastra el
-  // cursor de la timeline el vuelo no daría tiempo a terminar antes del
-  // siguiente cambio (§3.3). Y si solo ha cambiado lo que tapan las placas
-  // (la hoja, el tamaño), se reencuadra en el sitio.
-  const animate = previous !== null && viewChanged && !isScrubbing;
+  // Lo primero salta: no hay nada de donde venir. Y si solo ha cambiado lo que
+  // tapan las placas (la hoja, el tamaño), se reencuadra en el sitio.
+  const animate = previous !== null && viewChanged;
 
   if (next.isOverview) return { type: 'fit', animate: animate || isMoving };
 

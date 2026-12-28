@@ -291,7 +291,6 @@ export function MapView({ geometries: roadGeometries }: MapViewProps) {
       stopCoords: stop.coords,
       focusZoom: focusZoom(size.width),
       frameZoom: neighbourZoom(trip.stops, currentStopIndex, size, padding, focusZoom(size.width)),
-      isScrubbing: tripStore.getState().isScrubbing,
       isMoving: map.isMoving(),
       flight: flight.current,
       zoom: map.getZoom(),

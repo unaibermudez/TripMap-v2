@@ -7,8 +7,8 @@ function subscribe(onChange: () => void): () => void {
 }
 
 /**
- * Si toca la interfaz de móvil. Las tarjetas y la hoja no son el raíl y la
- * tarjeta de escritorio con otro CSS: se monta una cosa o la otra.
+ * Si toca la interfaz de móvil. Las tarjetas y la hoja no son el panel de
+ * escritorio con otro CSS: se monta una cosa o la otra.
  */
 export function useIsMobile(): boolean {
   return useSyncExternalStore(subscribe, () => isMobileWidth(window.innerWidth));

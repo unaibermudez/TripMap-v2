@@ -116,11 +116,6 @@ export function formatDays(
   return style === 'short' ? formatShortRange(start, end) : formatDateRange(start, end);
 }
 
-/** El día suelto de una etiqueta de la timeline: "30 abr" o "Día 2". */
-export function formatDayLabel(startDate: string | undefined, day: number): string {
-  return startDate === undefined ? `Día ${day}` : formatShortDay(dayToIso(startDate, day));
-}
-
 /**
  * Del primer día al último del viaje. Se buscan los extremos en vez de mirar
  * la primera y la última parada por si los días no vienen en orden.

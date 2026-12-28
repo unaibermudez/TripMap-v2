@@ -1,12 +1,12 @@
 import { useMemo } from 'react';
 import { chapterDetail, chapterStartLabel } from '@/lib/panelText';
-import { chapterSegments } from '@/lib/timeline';
+import { chapterSegments } from '@/lib/chapterSegments';
 import { useTripStore } from '@/components/TripStoreProvider';
 
 /**
  * Cabecera que marca la entrada en un capítulo: solo en su primera parada, en
  * el color del capítulo, con su nombre, su subtítulo, sus fechas y cuántas
- * paradas tiene. Así el cambio de capítulo se nota sin mirar el raíl.
+ * paradas tiene. Así el cambio de capítulo se nota al leer.
  */
 export function ChapterStart() {
   const trip = useTripStore((state) => state.trip);

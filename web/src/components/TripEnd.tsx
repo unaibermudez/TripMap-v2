@@ -5,7 +5,7 @@ import { useTripStore, useTripStoreApi } from '@/components/TripStoreProvider';
 /**
  * El cierre del viaje, debajo del relato de la última parada: cuánto se ha
  * recorrido y a dónde ir ahora. La acción principal, ver el viaje entero, la
- * lleva el botón de siempre (`StopNav`); aquí va la otra, volver a empezar.
+ * lleva el botón de siempre (`StopDetailFooter`); aquí va la otra, volver a empezar.
  */
 export function TripEnd() {
   const tripStore = useTripStoreApi();

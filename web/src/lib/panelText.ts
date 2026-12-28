@@ -1,24 +1,13 @@
 import { formatDays, tripDateRange, tripDayCount } from '@/lib/dates';
 import { formatDistance } from '@/lib/distances';
-import { formatIndex } from '@/lib/format';
 import type { Photo, Stop, Trip } from '@/lib/schema';
-import type { ChapterSegment } from '@/lib/timeline';
+import type { ChapterSegment } from '@/lib/chapterSegments';
 import { travelModeHeading, travelModeLabel } from '@/lib/travel';
 
 /**
- * Los textos de la tarjeta de la parada, la hoja de móvil y la vista general.
- * Solo componen lo que ya formatean `dates` y `format`.
+ * Los textos del panel, las hojas de móvil, la galería y la vista general.
+ * Solo componen lo que ya formatean `dates`, `distances` y `travel`.
  */
-
-/** "Parada 04 / 09": el contador de la tarjeta de escritorio. */
-export function stopCounter(index: number, total: number): string {
-  return `Parada ${formatIndex(index, total)}`;
-}
-
-/** "Círculo Dorado · 04 / 09": la ficha de la vista general. */
-export function chipEyebrow(chapterTitle: string, index: number, total: number): string {
-  return `${chapterTitle} · ${formatIndex(index, total)}`;
-}
 
 interface StepTarget {
   /** El nombre de la parada vecina o, en los extremos, el del principio o el fin. */
@@ -76,14 +65,6 @@ export function photoAlt(photo: Pick<Photo, 'caption'>, stopName: string): strin
   return photo.caption ? '' : `Foto de ${stopName}`;
 }
 
-/** "29 abr – 1 may · 6" (o "Días 1–3 · 6"): las fechas del capítulo y cuántas paradas tiene. */
-export function legendDetail(
-  startDate: string | undefined,
-  { chapter, stopCount }: ChapterSegment,
-): string {
-  return `${formatDays(startDate, chapter.dayStart, chapter.dayEnd, 'short')} · ${stopCount}`;
-}
-
 /** Las cifras de la portada: días, paradas y capítulos, en singular o plural. */
 export function introStats(
   trip: Pick<Trip, 'stops' | 'chapters'>,
@@ -99,11 +80,6 @@ export function introStats(
   ];
 }
 
-/** "Cap. 3 de 6 · Glaciares del sureste": la línea de arriba de la tarjeta. */
-export function chapterEyebrow(number: number, count: number, title: string): string {
-  return `Cap. ${number} de ${count} · ${title}`;
-}
-
 /** "Empieza el capítulo 4 de 6": la cabecera de la primera parada de un capítulo. */
 export function chapterStartLabel(number: number, count: number): string {
   return `Empieza el capítulo ${number} de ${count}`;
@@ -113,11 +89,6 @@ export function chapterStartLabel(number: number, count: number): string {
 export function chapterDetail(startDate: string | undefined, { chapter, stopCount }: ChapterSegment): string {
   const stops = stopCount === 1 ? '1 parada' : `${stopCount} paradas`;
   return `${formatDays(startDate, chapter.dayStart, chapter.dayEnd, 'short')} · ${stops}`;
-}
-
-/** Cuánto del viaje se lleva recorrido al estar en la parada `index`, de 0 a 1. */
-export function tripProgress(index: number, total: number): number {
-  return total <= 0 ? 0 : Math.min(1, Math.max(0, (index + 1) / total));
 }
 
 /** El cierre del viaje: "30 paradas en 11 días" y "6 capítulos · 29 abr – 9 may 2026". */

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { legsCollection, stopIndexOf, stopsCollection } from '@/lib/mapData';
+import { legsCollection, stopsCollection } from '@/lib/mapData';
 import { legGeometries } from '@/lib/route';
 import type { Trip } from '@/lib/schema';
 import { testStop, testTrip } from '@/lib/testing';
@@ -99,26 +99,3 @@ describe('legsCollection', () => {
     }
   });
 });
-
-describe('stopIndexOf', () => {
-  it('lee el índice de las propiedades de un feature', () => {
-    const feature = stopsCollection(makeTrip()).features[2];
-
-    expect(stopIndexOf(feature?.properties)).toBe(2);
-  });
-
-  it('acepta el índice 0', () => {
-    expect(stopIndexOf({ index: 0 })).toBe(0);
-  });
-
-  it('rechaza lo que no sea un índice de parada', () => {
-    expect(stopIndexOf(undefined)).toBeNull();
-    expect(stopIndexOf(null)).toBeNull();
-    expect(stopIndexOf({})).toBeNull();
-    expect(stopIndexOf({ index: '2' })).toBeNull();
-    expect(stopIndexOf({ index: 1.5 })).toBeNull();
-    expect(stopIndexOf({ index: -1 })).toBeNull();
-    expect(stopIndexOf({ index: Number.NaN })).toBeNull();
-  });
-});
-
