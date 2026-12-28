@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { api } from '@/api/client';
 import type { components } from '@/api/schema';
+import { forgetNext } from '@/lib/intent';
 import { createAuthMiddleware, createSession, isSessionRejected, type RefreshResult } from '@/lib/session';
 
 export type User = components['schemas']['MeView'];
@@ -177,6 +178,7 @@ export async function deleteAccount(email: string, password: string): Promise<Au
   if (response.status !== 204) return { ok: false, status: response.status, body: error };
   session.clear();
   signedOut();
+  forgetNext();
   return { ok: true };
 }
 
@@ -184,6 +186,7 @@ export async function deleteAccount(email: string, password: string): Promise<Au
 export function clearLocalSession(): void {
   session.clear();
   signedOut();
+  forgetNext();
 }
 
 export async function logout(): Promise<void> {
@@ -192,5 +195,6 @@ export async function logout(): Promise<void> {
   } finally {
     session.clear();
     signedOut();
+    forgetNext();
   }
 }

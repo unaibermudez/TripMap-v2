@@ -49,6 +49,8 @@ function DuplicateContent({ intent: { slug, startDate: initialDate }, onClose }:
   const [fields, setFields] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // Con la copia hecha, el diálogo sigue en pantalla mientras carga: ni se cierra ni se reenvía.
+  const [created, setCreated] = useState(false);
   const formId = useId();
 
   useEffect(() => {
@@ -88,12 +90,16 @@ function DuplicateContent({ intent: { slug, startDate: initialDate }, onClose }:
         const problem = parseProblem(body);
         setFields(problem.fields);
         setError(problemMessage(problem, 'No se ha podido crear la copia.'));
+        setBusy(false);
         return;
       }
+      setCreated(true);
+      // La intención ya está cumplida: «Atrás» no debe volver a abrir la hoja.
+      const { pathname, search, hash } = window.location;
+      window.history.replaceState(window.history.state, '', `${pathname}${withCopyIntent(search, null)}${hash}`);
       void navigate(`/mis-viajes/${data.id}/ver`, { state: { copied: true } });
     } catch {
       setError('No se ha podido conectar. Inténtalo de nuevo.');
-    } finally {
       setBusy(false);
     }
   }
@@ -143,7 +149,7 @@ function DuplicateContent({ intent: { slug, startDate: initialDate }, onClose }:
     <Dialog
       sheet
       open
-      onClose={onClose}
+      {...(created ? {} : { onClose })}
       title={`Tu copia de ${template.title}`}
       description={`${stops === 1 ? 'La parada, con su texto y sus fotos' : `Las ${stops} paradas, con sus textos y fotos`}. Solo la ves tú.`}
       actions={
@@ -254,7 +260,7 @@ function GuestContent({ slug, title, startDate, onClose, dateField, schedule }: 
         {schedule}
       </div>
       {providers?.registration === false && (
-        <p className="shrink-0 border-l-[3px] border-warn pl-3 text-sm">
+        <p className="shrink-0 border-l-[3px] border-warn pl-3 text-sm [@media(max-height:600px)]:order-first">
           <strong className="block font-semibold text-title">Ahora mismo no se pueden crear cuentas.</strong>
           Mira tus fechas y guárdate el enlace. Si ya tienes cuenta, entra y la copia se crea con ellas.
         </p>
