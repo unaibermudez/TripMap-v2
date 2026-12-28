@@ -32,6 +32,9 @@ class S3PhotoStorageTest {
                 storage.put("photos/a/large.jpg", new byte[] { 1, 2, 3 });
                 assertThat(storage.get("photos/a/large.jpg")).containsExactly(1, 2, 3);
 
+                assertThat(storage.exists("photos/a/large.jpg")).isTrue();
+                assertThat(storage.exists("photos/a/w800.jpg")).isFalse();
+
                 storage.delete("photos/a/large.jpg");
                 assertThatThrownBy(() -> storage.get("photos/a/large.jpg")).isInstanceOf(NoSuchKeyException.class);
             }

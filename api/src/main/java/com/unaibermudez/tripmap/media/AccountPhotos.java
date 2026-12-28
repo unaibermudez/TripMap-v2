@@ -50,8 +50,7 @@ class AccountPhotos implements AccountDataContributor {
         List<UUID> ids = jdbc.queryForList("SELECT id FROM photo WHERE owner_id = ?", UUID.class, event.userId());
         for (UUID id : ids) {
             try {
-                storage.delete(PhotoService.key(id, "large"));
-                storage.delete(PhotoService.key(id, "thumb"));
+                PhotoService.deleteFiles(storage, id);
                 jdbc.update("DELETE FROM photo WHERE id = ?", id);
             } catch (RuntimeException e) {
                 log.warn("No se han podido borrar los ficheros de la foto {} de una cuenta borrada", id, e);

@@ -42,3 +42,5 @@ databaseChangeLog:
       file: db/changelog/11.1-recarga-dolomitas.sql
   - include:
       file: db/changelog/11.2-recarga-textos.sql
+  - include:
+      file: db/changelog/13.3-photo-variants.sql

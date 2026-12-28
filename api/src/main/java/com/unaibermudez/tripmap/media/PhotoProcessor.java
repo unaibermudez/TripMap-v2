@@ -18,7 +18,9 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
+import java.util.HashMap;
 import java.util.Iterator;
+import java.util.Map;
 import java.util.Set;
 import javax.imageio.IIOImage;
 import javax.imageio.ImageIO;
@@ -30,20 +32,22 @@ import javax.imageio.stream.ImageOutputStream;
 import org.springframework.stereotype.Component;
 
 /**
- * De la foto original a lo que se guarda: dos JPEG derechos y sin ningún
- * metadato (se vuelven a codificar desde los píxeles), y aparte la fecha y la
- * posición que traía.
+ * De la foto original a lo que se guarda: JPEG derechos y sin ningún metadato
+ * (se vuelven a codificar desde los píxeles), y aparte la fecha y la posición
+ * que traía.
  */
 @Component
 class PhotoProcessor {
 
     static final int LARGE = 2048;
     static final int THUMB = 480;
+    /** Las intermedias para pantallas pequeñas: nombre y lado mayor. */
+    private static final Map<String, Integer> SIZES = Map.of("w800", 800, "w1200", 1200);
     private static final long MAX_PIXELS = 40_000_000;
     private static final Set<String> FORMATS = Set.of("jpeg", "png");
 
-    record Processed(byte[] large, byte[] thumb, int width, int height, LocalDateTime takenAt, Double lat,
-            Double lng) {
+    record Processed(byte[] large, byte[] thumb, Map<String, byte[]> variants, int width, int height,
+            LocalDateTime takenAt, Double lat, Double lng) {
     }
 
     /**
@@ -58,9 +62,26 @@ class PhotoProcessor {
         var taken = exif == null ? null : exif.getDateOriginal(java.util.TimeZone.getTimeZone(ZoneOffset.UTC));
         GpsDirectory gps = metadata.getFirstDirectoryOfType(GpsDirectory.class);
         GeoLocation location = gps == null ? null : gps.getGeoLocation();
-        return new Processed(jpeg(large), jpeg(shrink(large, THUMB)), large.getWidth(), large.getHeight(),
+        return new Processed(jpeg(large, false), jpeg(shrink(large, THUMB), false), variantsOf(large),
+                large.getWidth(), large.getHeight(),
                 taken == null ? null : LocalDateTime.ofInstant(taken.toInstant(), ZoneOffset.UTC),
                 location == null ? null : location.getLatitude(), location == null ? null : location.getLongitude());
+    }
+
+    /** Las intermedias de una grande ya guardada, para las fotos que se subieron sin ellas. */
+    synchronized Map<String, byte[]> variants(byte[] large) {
+        return variantsOf(decode(large));
+    }
+
+    /** Solo las menores que la grande: una foto nunca se amplía ni se guarda dos veces igual. */
+    private static Map<String, byte[]> variantsOf(BufferedImage large) {
+        Map<String, byte[]> variants = new HashMap<>();
+        SIZES.forEach((name, max) -> {
+            if (Math.max(large.getWidth(), large.getHeight()) > max) {
+                variants.put(name, jpeg(shrink(large, max), true));
+            }
+        });
+        return variants;
     }
 
     /** Las dimensiones se miran antes de descomprimir: un PNG pequeño puede declarar gigas. */
@@ -150,13 +171,16 @@ class PhotoProcessor {
         return target;
     }
 
-    private static byte[] jpeg(BufferedImage image) {
+    private static byte[] jpeg(BufferedImage image, boolean progressive) {
         ImageWriter writer = ImageIO.getImageWritersByFormatName("jpeg").next();
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         try (ImageOutputStream stream = ImageIO.createImageOutputStream(out)) {
             ImageWriteParam params = writer.getDefaultWriteParam();
             params.setCompressionMode(ImageWriteParam.MODE_EXPLICIT);
             params.setCompressionQuality(0.82f);
+            if (progressive) {
+                params.setProgressiveMode(ImageWriteParam.MODE_DEFAULT);
+            }
             writer.setOutput(stream);
             writer.write(null, new IIOImage(image, null, null), params);
         } catch (IOException e) {

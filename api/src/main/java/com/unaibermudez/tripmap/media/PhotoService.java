@@ -3,6 +3,7 @@ package com.unaibermudez.tripmap.media;
 import com.unaibermudez.tripmap.identity.CurrentUser;
 import com.unaibermudez.tripmap.platform.QuotaService;
 import com.unaibermudez.tripmap.trips.SharedTrips;
+import java.util.List;
 import java.util.UUID;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -14,6 +15,12 @@ class PhotoService {
     /** {@code src} es la foto grande, lista para el documento del itinerario. */
     record UploadedPhoto(UUID id, String src, int width, int height) {
     }
+
+    /**
+     * Todos los ficheros de una foto. {@code large} va la primera: se borra antes que las demás, y
+     * el relleno cuenta con ello para saber si la foto desapareció mientras las generaba.
+     */
+    static final List<String> VARIANTS = List.of("large", "thumb", "w800", "w1200");
 
     private final SharedTrips trips;
     private final PhotoProcessor processor;
@@ -49,8 +56,13 @@ class PhotoService {
                     photo.takenAt(), photo.lat(), photo.lng());
             storage.put(key(id, "large"), photo.large());
             storage.put(key(id, "thumb"), photo.thumb());
+            photo.variants().forEach((variant, jpeg) -> storage.put(key(id, variant), jpeg));
         });
         return new UploadedPhoto(id, "/media/" + id + "/large", photo.width(), photo.height());
+    }
+
+    static void deleteFiles(PhotoStorage storage, UUID id) {
+        VARIANTS.forEach(variant -> storage.delete(key(id, variant)));
     }
 
     static String key(UUID id, String variant) {
