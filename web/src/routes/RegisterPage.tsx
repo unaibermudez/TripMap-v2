@@ -77,7 +77,11 @@ export function RegisterPage() {
             error={fields['password']}
           />
           <p className="text-sm text-muted">
-            Al crear la cuenta, tus datos se tratan como explica la{' '}
+            Al crear la cuenta aceptas las{' '}
+            <Link to="/condiciones" className="text-accent underline">
+              condiciones de uso
+            </Link>{' '}
+            y tus datos se tratan como explica la{' '}
             <Link to="/privacidad" className="text-accent underline">
               política de privacidad
             </Link>

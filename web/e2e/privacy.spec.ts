@@ -21,10 +21,22 @@ for (const from of ['/', '/registro']) {
   });
 }
 
-test('se lee sin sesión y no desborda en un móvil estrecho', async ({ page }) => {
-  await page.setViewportSize({ width: 360, height: 800 });
-  await page.goto('/privacidad');
+for (const from of ['/', '/registro']) {
+  test(`se llega a las condiciones de uso desde ${from}`, async ({ page }) => {
+    await page.goto(from);
+    await page.getByRole('link', { name: /condiciones de uso/i }).click();
 
-  await expect(page.getByRole('heading', { level: 2, name: 'Tus derechos' })).toBeVisible();
-  expect(await page.evaluate(() => { const s = document.querySelector('main')!.parentElement!; return s.scrollWidth - s.clientWidth; })).toBeLessThanOrEqual(0);
-});
+    await expect(page).toHaveURL(/\/condiciones$/);
+    await expect(page.getByRole('heading', { level: 1, name: 'Condiciones de uso' })).toBeVisible();
+  });
+}
+
+for (const [path, heading] of [['/privacidad', 'Tus derechos'], ['/condiciones', 'Qué no puedes subir']] as const) {
+  test(`${path} se lee sin sesión y no desborda en un móvil estrecho`, async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 800 });
+    await page.goto(path);
+
+    await expect(page.getByRole('heading', { level: 2, name: heading })).toBeVisible();
+    expect(await page.evaluate(() => { const s = document.querySelector('main')!.parentElement!; return s.scrollWidth - s.clientWidth; })).toBeLessThanOrEqual(0);
+  });
+}

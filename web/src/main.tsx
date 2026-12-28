@@ -18,6 +18,7 @@ import { AdminPage } from '@/routes/AdminPage';
 import { ForgotPasswordPage } from '@/routes/ForgotPasswordPage';
 import { LoginPage } from '@/routes/LoginPage';
 import { PrivacyPage } from '@/routes/PrivacyPage';
+import { TermsPage } from '@/routes/TermsPage';
 import { ResetPasswordPage } from '@/routes/ResetPasswordPage';
 import { VerifyEmailPage } from '@/routes/VerifyEmailPage';
 import { RegisterPage } from '@/routes/RegisterPage';
@@ -31,6 +32,7 @@ const router = createBrowserRouter([
   { path: '/verificar-email', element: <VerifyEmailPage />, HydrateFallback: () => null },
   { path: '/registro', element: <RegisterPage />, HydrateFallback: () => null },
   { path: '/privacidad', element: <PrivacyPage />, HydrateFallback: () => null },
+  { path: '/condiciones', element: <TermsPage />, HydrateFallback: () => null },
   {
     path: '/creditos',
     HydrateFallback: () => <LoadingPage label="Cargando los créditos…" />,
