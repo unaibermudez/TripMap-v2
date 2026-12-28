@@ -6,7 +6,7 @@ spring:
   application:
     name: tripmap
   mail:
-    # SMTP del proveedor (Brevo, deploy/README.md). Sin host el envío es simulado.
+    # SMTP del proveedor (Resend, deploy/README.md). Sin host el envío es simulado.
     host: ${TRIPMAP_SMTP_HOST:}
     port: 587
     username: ${TRIPMAP_SMTP_USERNAME:}

@@ -95,24 +95,24 @@ Con el registro cerrado (`TRIPMAP_REGISTRATION_ENABLED=false`), Google no crea c
 
 ## Correo
 
-Verificación de la dirección y recuperación de contraseña, por SMTP con Brevo (plan gratuito). Opcional: sin configurar, el envío es simulado y solo queda en el log.
+Verificación de la dirección y recuperación de contraseña, por SMTP con Resend (plan gratuito: 100 correos al día y 3.000 al mes). Opcional: sin configurar, el envío es simulado y solo queda en el log.
 
-1. En Brevo, añade el dominio en *Senders, Domains & Dedicated IPs* y crea en el DNS los registros que pide (código de Brevo, dos CNAME de DKIM y DMARC; en Cloudflare, sin proxy).
-2. Crea el remitente con una dirección de ese dominio.
-3. En *Seguridad*, *IP autorizadas*, añade la IP elástica de la instancia: desde otra, el acceso SMTP responde `525 Unauthorized IP address`.
-4. En *SMTP & API*, genera una clave SMTP. En `/opt/tripmap/.env`:
+1. En Resend, añade el dominio con la región de Irlanda (`eu-west-1`) y crea en el DNS los registros que muestra, en Cloudflare sin proxy. Van en `send.<dominio>` y `resend._domainkey.<dominio>`: los MX de la raíz, que son los del reenvío de correo, no se tocan.
+2. Deja desactivado el seguimiento de aperturas y de clics del dominio (es el valor por defecto): el de clics reescribe los enlaces, también los que llevan token, y la política de privacidad dice que no se usa.
+3. Crea una clave de API con permiso solo de envío, limitada al dominio. Solo se ve al crearla.
+4. En `/opt/tripmap/.env`:
 
    ```
-   TRIPMAP_SMTP_HOST=smtp-relay.brevo.com
-   TRIPMAP_SMTP_USERNAME=<login SMTP que muestra Brevo>
-   TRIPMAP_SMTP_PASSWORD=<clave SMTP>
-   TRIPMAP_MAIL_FROM=<remitente>
+   TRIPMAP_SMTP_HOST=smtp.resend.com
+   TRIPMAP_SMTP_USERNAME=resend
+   TRIPMAP_SMTP_PASSWORD=<clave de API>
+   TRIPMAP_MAIL_FROM=<remitente del dominio>
    ```
 
    La clave no se sube a git. Reinicia la app con `docker compose up -d app`.
-5. Pide restablecer la contraseña de una cuenta propia y comprueba que el correo llega. Los envíos fallidos se reintentan y quedan en el log como «Trabajo … (identity.email) fallido».
+5. Pide restablecer la contraseña de una cuenta propia y comprueba que el correo llega y que su enlace apunta al dominio de TripMap. Los envíos fallidos se reintentan y quedan en el log como «Trabajo … (identity.email) fallido».
 
-**Pega conocida:** Brevo reescribe los enlaces de los correos, también los que llevan token, y no hemos encontrado cómo desactivarlo en su plan gratuito. Antes de abrir el registro hay que cambiar a un proveedor que no lo haga; basta con cambiar las cuatro variables, el DNS y la política de privacidad (`web/src/routes/PrivacyPage.tsx`).
+Si se cambia de proveedor, basta con cambiar las cuatro variables, el DNS y la política de privacidad (`web/src/routes/PrivacyPage.tsx`). Antes de Resend se usó Brevo, que reescribía los enlaces.
 
 La exigencia de correo verificado (`tripmap.mail.require-verified-email`) sigue apagada en `application-prod.yaml` hasta comprobarlo.
 
