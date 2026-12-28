@@ -32,7 +32,9 @@ async function mockApi(page: Page, { signedIn = false, trip = islandiaTripView }
 
 async function open(page: Page, query = '?stop=thingvellir'): Promise<void> {
   await page.goto(`/t/islandia-2026${query}`);
-  await expect(panelOf(page)).toBeVisible({ timeout: 30_000 });
+  // El panel se pinta antes de que el visor escuche el teclado: la atribución llega con el style del
+  // mapa, ya con todo montado. Sin esperarla, la primera tecla se puede perder.
+  await expect(page.getByRole('link', { name: /Esri/i }).first()).toBeVisible({ timeout: 30_000 });
 }
 
 const panelOf = (page: Page) => page.getByRole('complementary', { name: 'Detalle de la parada' });

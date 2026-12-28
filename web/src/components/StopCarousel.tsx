@@ -54,7 +54,8 @@ export function StopCarousel({ distances }: StopCarouselProps) {
     const boxes = boxesOf(element);
     const box = boxes[index];
     if (box === undefined) return;
-    const left = centeredScroll(box, element.clientWidth);
+    // Sin pasar del final: si no, a la última no se llegaría nunca.
+    const left = Math.min(centeredScroll(box, element.clientWidth), element.scrollWidth - element.clientWidth);
     // Ya está (se ha llegado deslizando): no habría `scroll` que lo diera por hecho.
     if (Math.abs(left - element.scrollLeft) < 2) {
       target.current = null;
@@ -92,12 +93,13 @@ export function StopCarousel({ distances }: StopCarouselProps) {
 
   const settle = () => {
     if (touching.current) return;
-    const index = centered();
+    // Chrome, si se salta con otro desplazamiento en marcha, puede dejar la fila en otro sitio: se
+    // repite hasta llegar (`place` suelta el destino cuando está).
     if (target.current !== null) {
-      if (index === target.current) target.current = null;
+      place(target.current, false);
       return;
     }
-    tripStore.getState().goToStop(index);
+    tripStore.getState().goToStop(centered());
   };
 
   const scheduleSettle = () => {
