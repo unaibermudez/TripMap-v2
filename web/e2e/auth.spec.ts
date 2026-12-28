@@ -187,6 +187,16 @@ test('si no se puede saber si el registro está abierto, se da por cerrado y se 
   await expect(page).toHaveURL(/\/mis-viajes$/);
 });
 
+test('al salir se olvida a dónde volver tras Google', async ({ page }) => {
+  await mockApi(page, { signedIn: true });
+  await page.goto('/mis-viajes');
+  await page.getByRole('button', { name: 'Cuenta', exact: true }).click();
+  await page.evaluate(() => sessionStorage.setItem('tripmap_next', '/condiciones'));
+  await page.getByRole('menuitem', { name: 'Salir' }).click();
+  await expect(page).toHaveURL(/localhost:\d+\/$/);
+  await expect.poll(() => page.evaluate(() => sessionStorage.getItem('tripmap_next'))).toBeNull();
+});
+
 test('la vuelta de Google lleva a donde se estaba, y solo dentro de la aplicación', async ({ page }) => {
   await mockApi(page, { signedIn: true });
   await page.goto('/privacidad');

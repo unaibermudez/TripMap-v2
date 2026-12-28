@@ -166,6 +166,44 @@ test.describe('copiar y editar un itinerario', () => {
     await expect(page).toHaveURL(/\/\?tipo=itinerarios$/);
   });
 
+  test('mientras se abre la copia no se puede crear otra ni cerrar, y «Atrás» no reabre la hoja', async ({ page }) => {
+    const server = await mockApi(page, true);
+    let release = () => {};
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    await page.route('**/api/v1/trips/new-1', async (route) => {
+      await gate;
+      await route.fulfill({ json: NEW_TRIP });
+    });
+    await page.goto('/privacidad');
+    await page.goto('/?copiar=dolomitas-5-dias&desde=2027-06-12');
+    const create = mine(page).getByRole('button', { name: 'Crear mi copia' });
+    const loading = page.waitForRequest('**/api/v1/trips/new-1');
+    await create.click();
+    await loading;
+
+    // Red lenta: el diálogo sigue ahí mientras carga la copia. `force`, porque el botón está desactivado.
+    await create.click({ force: true });
+    await page.keyboard.press('Escape');
+    await expect(create).toBeDisabled();
+    release();
+
+    await expect(page).toHaveURL(/\/mis-viajes\/new-1\/ver$/);
+    expect(server.posts).toHaveLength(1);
+    await expect(page.getByText('Copia creada.', { exact: false })).toBeVisible({ timeout: 30_000 });
+    await page.goBack();
+    await expect(page).toHaveURL(/localhost:\d+\/$/);
+    await expect(action(page)).toBeVisible();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+  });
+
+  test('con el registro cerrado, a 320×568 el aviso se ve entero sin desplazar', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await mockApi(page, false);
+    await page.goto('/?copiar=dolomitas-5-dias&desde=2027-06-12');
+    const notice = guest(page).getByText('Ahora mismo no se pueden crear cuentas.').locator('..');
+    await expect(notice).toBeInViewport({ ratio: 1 });
+  });
+
   test('tras volver de Google se reabre con la fecha puesta', async ({ page }) => {
     const server = await mockApi(page, true);
     await page.goto('/privacidad');
