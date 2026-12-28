@@ -49,7 +49,8 @@ export function usePhotoGestures(
 ) {
   const { photoKey, view } = options;
   const [controls, setControls] = useState(true);
-  const [zoomed, setZoomed] = useState(false);
+  /** La foto ampliada: con su clave, al pasar a otra ya no lo está desde el primer pintado. */
+  const [zoomedKey, setZoomedKey] = useState<string | null>(null);
   const [dismissing, setDismissing] = useState(false);
   const latest = useRef(options);
   const pointers = useRef(new Map<number, Point>());
@@ -67,7 +68,7 @@ export function usePhotoGestures(
     if (box === null) return;
     box.style.transition = animate && !reducedMotion() ? 'transform .2s ease-out' : 'none';
     box.style.transform = next === NO_ZOOM ? '' : `translate(${next.x}px, ${next.y}px) scale(${next.scale})`;
-    setZoomed(next.scale > 1);
+    setZoomedKey(next.scale > 1 ? latest.current.photoKey : null);
   };
 
   const moveTrack = (x: number, animate: boolean) => {
@@ -127,10 +128,14 @@ export function usePhotoGestures(
     slide.current = null;
     forget();
     moveTrack(0, false);
+    // Todas las cajas: la que se deja sigue montada de vecina, con lo que se le hubiera puesto.
+    for (const box of refs.track.current?.querySelectorAll<HTMLElement>('[data-slide]') ?? []) {
+      Object.assign(box.style, { transition: 'none', transform: '', translate: '', scale: '' });
+    }
+    // Si el zoom los había escondido, que no se queden así.
+    if (zoom.current.scale > 1) setControls(true);
     resetDismiss(false);
     applyZoom(NO_ZOOM, false);
-    // Si el zoom los había escondido, que no se queden así.
-    if (zoomed) setControls(true);
   }, [photoKey, view.width, view.height]);
 
   useEffect(
@@ -275,7 +280,7 @@ export function usePhotoGestures(
 
   return {
     controls: controls && !dismissing,
-    zoomed,
+    zoomed: zoomedKey === photoKey,
     handlers: {
       onPointerDown,
       onPointerMove,
