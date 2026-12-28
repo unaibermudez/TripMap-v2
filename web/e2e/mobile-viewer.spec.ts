@@ -1,5 +1,10 @@
 import { test as base, expect, type Locator, type Page } from '@playwright/test';
+import dolomitas from '../../api/src/main/resources/seed/dolomitas-5-dias.json' with { type: 'json' };
+import type { TripGeometry, TripView } from '../src/api/client';
 import { islandiaTripGeometry, islandiaTripView } from '../src/fixtures/islandiaApi';
+import { tripFromApi } from '../src/lib/apiTrip';
+import { cameraPadding, overviewFitPadding, overviewMaxZoom } from '../src/lib/layout';
+import { legGeometries, tripBounds } from '../src/lib/route';
 
 /** El visor en móvil: el buscador, los días, la hoja del viaje y las ventanas bajas. */
 const oneDay = structuredClone(islandiaTripView);
@@ -11,6 +16,25 @@ for (const chapter of oneDay.itinerary.chapters) {
   }
 }
 
+/** La plantilla de Dolomitas, un viaje pequeño, con un enlace largo en la primera parada. */
+const LINK = `https://example.com/${'a'.repeat(80)}`;
+const smallTrip = {
+  ...islandiaTripView,
+  slug: 'dolomitas',
+  title: dolomitas.trip.title,
+  description: dolomitas.trip.description,
+  kind: 'TEMPLATE',
+  startDate: null,
+  itinerary: {
+    chapters: dolomitas.itinerary.chapters.map((chapter, c) => ({
+      ...chapter,
+      id: `c${c}`,
+      stops: chapter.stops.map((stop, s) => (c === 0 && s === 0 ? { ...stop, body: `${stop.body}\n\n${LINK}` } : stop)),
+    })),
+  },
+} as unknown as TripView;
+const noRoads: TripGeometry = { type: 'FeatureCollection', features: [] };
+
 async function mockApi(page: Page, signedIn = false): Promise<void> {
   await page.route('**/api/v1/**', async (route) => {
     const path = new URL(route.request().url()).pathname.replace('/api/v1', '');
@@ -20,6 +44,8 @@ async function mockApi(page: Page, signedIn = false): Promise<void> {
         : route.fulfill({ status: 204 });
     }
     if (path === '/me') return route.fulfill({ json: { id: 'u1', email: 'ana@example.com', emailVerified: true, roles: ['USER'] } });
+    if (path === '/public/trips/dolomitas') return route.fulfill({ json: smallTrip });
+    if (path === '/public/trips/dolomitas/geometry') return route.fulfill({ json: noRoads });
     if (path.endsWith('/geometry')) return route.fulfill({ json: islandiaTripGeometry });
     if (path === '/public/trips/islandia-2026') return route.fulfill({ json: islandiaTripView });
     if (path === '/public/trips/un-dia') return route.fulfill({ json: oneDay });
@@ -54,7 +80,9 @@ const historyLength = (page: Page) => page.evaluate(() => window.history.length)
 async function open(page: Page, query = '?stop=thingvellir', signedIn = false): Promise<void> {
   await mockApi(page, signedIn);
   await page.goto(`/t/islandia-2026${query}`);
-  await expect(searchButton(page)).toBeVisible();
+  // Con SwiftShader, el primer contexto WebGL bloquea el hilo más que el plazo
+  // de una aserción: lo primero que se espera tiene margen.
+  await expect(searchButton(page)).toBeVisible({ timeout: 30_000 });
 }
 
 test('sin cabecera ni placas, el mapa ocupa la ventana y todo se toca en 44 px', async ({ page }) => {
@@ -117,10 +145,60 @@ test('un día lleva a su primera parada y queda marcado y a la vista', async ({ 
   await expect(sheet(page)).toBeVisible();
 });
 
+/** Web Mercator en fracciones del mundo, como la cámara. */
+function mercator([lng, lat]: readonly [number, number]): [number, number] {
+  const sin = Math.sin((lat * Math.PI) / 180);
+  return [(lng + 180) / 360, 0.5 - Math.log((1 + sin) / (1 - sin)) / (4 * Math.PI)];
+}
+
+test('un viaje pequeño llena en la portada el hueco entre los días y la hoja', async ({ page }) => {
+  const size = { width: 390, height: 844 };
+  await page.setViewportSize(size);
+  await mockApi(page);
+  await page.goto('/t/dolomitas');
+  await expect(page.locator('[data-trip-layers]')).toBeAttached({ timeout: 30_000 });
+
+  // Dónde tiene que caer cada parada si el viaje llena el hueco: se toca la del
+  // extremo oeste, que con el mapa alejado no estaría ahí.
+  const { trip } = tripFromApi(smallTrip, noRoads);
+  const [west, south, east, north] = tripBounds(trip, legGeometries(trip, {}));
+  const padding = overviewFitPadding(size, cameraPadding(size, { isOverview: true, isPanelOpen: false, isIntro: true, tripSheet: 'half' }));
+  const free = { width: size.width - padding.left - padding.right, height: size.height - padding.top - padding.bottom };
+  const [left, bottom] = mercator([west, south]);
+  const [right, top] = mercator([east, north]);
+  const scale = Math.min(free.width / (right - left), free.height / (bottom - top), 512 * 2 ** overviewMaxZoom(size.width));
+  const target = trip.stops.reduce((a, b) => (b.coords[0] < a.coords[0] ? b : a));
+  const [x, y] = mercator(target.coords);
+  expect((right - left) * scale).toBeGreaterThan(free.width * 0.8);
+
+  await expect(async () => {
+    await page.mouse.click(
+      padding.left + free.width / 2 + (x - (left + right) / 2) * scale,
+      padding.top + free.height / 2 + (y - (top + bottom) / 2) * scale,
+    );
+    await expect(page).toHaveURL(new RegExp(`stop=${target.id}$`), { timeout: 1_000 });
+  }).toPass({ timeout: 30_000 });
+});
+
+test('a 320 px no se corta «Empezar el viaje» ni un enlace largo se sale de la hoja', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await mockApi(page);
+  await page.goto('/t/dolomitas');
+  const start = page.getByRole('button', { name: 'Empezar el viaje' });
+  await expect(start).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole('button', { name: 'Duplicar' })).toBeInViewport({ ratio: 1 });
+  expect(await start.locator('span').evaluate((span) => span.scrollWidth - span.clientWidth)).toBe(0);
+
+  await start.click();
+  await card(page, 'Lago di Braies').click();
+  await expect(page.getByText(LINK)).toBeAttached();
+  expect(await page.locator('#stop-panel-content').evaluate((panel) => panel.scrollWidth - panel.clientWidth)).toBe(0);
+});
+
 test('con un solo día no hay fila de días', async ({ page }) => {
   await mockApi(page);
   await page.goto('/t/un-dia?stop=thingvellir');
-  await expect(page.getByRole('button', { name: /^Buscar en / })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Buscar en / })).toBeVisible({ timeout: 30_000 });
   await expect(days(page)).toHaveCount(0);
 });
 

@@ -95,6 +95,11 @@ export const NEIGHBOUR_MIN_ZOOM = 3;
 export const NEIGHBOUR_MAX_ZOOM = 12;
 /** Aire entre una vecina y el borde del hueco, para que se vea su marcador. */
 const NEIGHBOUR_MARGIN = 32;
+/**
+ * Medio hueco mínimo: en apaisado, entre los días y las tarjetas quedan unas
+ * decenas de píxeles, y ajustarse a ellas alejaría el mapa hasta medio continente.
+ */
+const NEIGHBOUR_MIN_HALF = 48;
 /** Lado del mundo en píxeles a zoom 0 (MapLibre). */
 const WORLD_PX = 512;
 
@@ -120,8 +125,8 @@ export function neighbourZoom(
   const neighbours = [stops[index - 1], stops[index + 1]].filter((other) => other !== undefined);
   if (stop === undefined || neighbours.length === 0) return fallback;
 
-  const halfWidth = Math.max(1, (size.width - padding.left - padding.right) / 2 - NEIGHBOUR_MARGIN);
-  const halfHeight = Math.max(1, (size.height - padding.top - padding.bottom) / 2 - NEIGHBOUR_MARGIN);
+  const halfWidth = Math.max(NEIGHBOUR_MIN_HALF, (size.width - padding.left - padding.right) / 2 - NEIGHBOUR_MARGIN);
+  const halfHeight = Math.max(NEIGHBOUR_MIN_HALF, (size.height - padding.top - padding.bottom) / 2 - NEIGHBOUR_MARGIN);
   const [x, y] = mercator(stop.coords);
 
   const zooms = neighbours.map((other) => {

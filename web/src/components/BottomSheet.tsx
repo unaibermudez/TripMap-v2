@@ -118,7 +118,7 @@ export function BottomSheet({ distances, onDragHeight }: BottomSheetProps) {
       <div key={stop.id} id={STOP_PANEL_CONTENT_ID} className="thin-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain">
         <ChapterStart />
         <StopHero />
-        <div className="px-4 pt-4 pb-6">
+        <div className="px-4 pt-4 pb-6 wrap-anywhere">
           <h2 id={STOP_TITLE_ID} tabIndex={-1} className="text-[19px] leading-[25px] font-semibold text-title outline-none">
             {stop.title}
           </h2>

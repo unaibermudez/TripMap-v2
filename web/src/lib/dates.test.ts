@@ -127,11 +127,6 @@ describe('tripDateRange', () => {
     expect(tripDateRange({ startDate: '2026-05-01', stops: [{ dayStart: 1 }] })).toBe('1 may 2026');
   });
 
-  it('admite el formato corto, sin año, para el título en móvil', () => {
-    const stops = [{ dayStart: 1 }, { dayStart: 2, dayEnd: 3 }];
-    expect(tripDateRange({ startDate, stops }, 'short')).toBe('29 abr – 1 may');
-  });
-
   it('sin fecha de inicio da el rango de días', () => {
     expect(tripDateRange({ stops: [{ dayStart: 1 }, { dayStart: 2, dayEnd: 4 }] })).toBe('Días 1–4');
   });

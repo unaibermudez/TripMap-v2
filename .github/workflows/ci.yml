@@ -156,6 +156,8 @@ jobs:
         with:
           name: e2e-output-${{ matrix.shard }}
           path: web/e2e/.output
+          # `.output` es oculta y sin esto no se sube nada.
+          include-hidden-files: true
           if-no-files-found: ignore
 
   # Check único para la protección de rama, si algún día se activa: siempre

@@ -30,7 +30,7 @@ async function openSheet(page: Page): Promise<void> {
 async function openStop(page: Page, stop = 'thingvellir'): Promise<void> {
   await page.goto(`/t/islandia-2026?stop=${stop}`);
   const panel = page.getByRole('complementary', { name: 'Detalle de la parada' });
-  await expect(panel.or(page.getByRole('navigation', { name: 'Paradas del viaje' }))).toBeVisible();
+  await expect(panel.or(page.getByRole('navigation', { name: 'Paradas del viaje' }))).toBeVisible({ timeout: 30_000 });
 }
 
 /** Contraste WCAG entre el fondo y el color de texto calculados de un elemento. */

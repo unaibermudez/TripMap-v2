@@ -20,10 +20,9 @@ export function Timeline() {
   return (
     <section
       aria-label="Línea de tiempo del viaje"
-      // En móvil va dentro de la hoja, que ya pone el fondo; en escritorio es
-      // una placa abajo, de margen a margen hasta la tarjeta (en la vista
-      // general, hasta el margen derecho).
-      className="flex h-[var(--m-rail-h)] shrink-0 overflow-hidden border-b border-hairline md:border-b-0 md:absolute md:right-[var(--plates-right)] md:bottom-[var(--margin)] md:left-[var(--margin)] md:h-[var(--rail-h)] md:map-plate md:[--plate-alpha:var(--rail-alpha)]"
+      // Una placa abajo, de margen a margen hasta la tarjeta (en la vista
+      // general, hasta el margen derecho). En móvil no hay línea de tiempo.
+      className="map-plate absolute right-[var(--plates-right)] bottom-[var(--margin)] left-[var(--margin)] flex h-[var(--rail-h)] shrink-0 overflow-hidden border-b-0 [--plate-alpha:var(--rail-alpha)]"
     >
       {segments.map((segment, index) =>
         index === activeIndex ? (
@@ -33,7 +32,6 @@ export function Timeline() {
             key={segment.chapter.id}
             segment={segment}
             side={index < activeIndex ? 'past' : 'future'}
-            adjacent={Math.abs(index - activeIndex) === 1}
           />
         ),
       )}

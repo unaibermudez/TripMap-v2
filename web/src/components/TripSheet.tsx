@@ -22,7 +22,7 @@ import { selectCurrentChapter, selectCurrentStop } from '@/lib/store';
 export const TRIP_TITLE_ID = 'trip-sheet-title';
 const CONTENT_ID = 'trip-sheet-content';
 const SECONDARY_ACTION =
-  'flex h-12 shrink-0 cursor-pointer items-center justify-center rounded-full bg-raised-2 px-5 text-base font-semibold text-title no-underline';
+  'flex h-12 shrink-0 cursor-pointer items-center justify-center rounded-full bg-raised-2 px-5 text-base font-semibold text-title no-underline max-[340px]:px-3';
 
 interface TripSheetProps {
   editHref?: string | undefined;
@@ -94,7 +94,7 @@ export function TripSheet({ editHref, onDuplicate, dragHeight, onDragHeight }: T
       <button
         type="button"
         onClick={resume}
-        className={`flex h-12 min-w-0 cursor-pointer items-center justify-center rounded-full px-6 text-base font-semibold ${inRow ? 'max-w-[240px]' : ''}`}
+        className={`flex h-12 min-w-0 cursor-pointer items-center justify-center rounded-full px-6 text-base font-semibold max-[340px]:px-3 ${inRow ? 'max-w-[240px]' : ''}`}
         style={{ backgroundColor: color, color: readableTextOn(color) }}
       >
         <span className="truncate">{isIntro ? 'Empezar el viaje' : `Seguir en ${stop.name}`}</span>
@@ -148,7 +148,7 @@ export function TripSheet({ editHref, onDuplicate, dragHeight, onDragHeight }: T
         {/* Compacta, lo demás no cabe: no se pinta a medias. */}
         {!isCompact && (
           <>
-            {trip.summary !== undefined && <p className="px-4 pt-4 text-base leading-[1.5] text-ui">{trip.summary}</p>}
+            {trip.summary !== undefined && <p className="px-4 pt-4 text-base leading-[1.5] wrap-anywhere text-ui">{trip.summary}</p>}
             <p className="px-4 pt-3 text-[13px] leading-[18px] text-secondary">
               {tripDateRange(trip)} · {chapters === 1 ? '1 capítulo' : `${chapters} capítulos`}
             </p>

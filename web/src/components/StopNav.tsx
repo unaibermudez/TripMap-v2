@@ -39,10 +39,10 @@ const OVERVIEW_ICON = (
 
 /** El botón principal: relleno con el color del capítulo y el texto que más contrasta con él. */
 const PRIMARY =
-  'flex h-[52px] min-w-0 flex-1 shrink-0 cursor-pointer md:flex-none items-center justify-between gap-3 rounded-[4px] px-4 text-left hover:brightness-110 md:h-14 md:px-5';
+  'flex h-14 min-w-0 flex-none cursor-pointer items-center justify-between gap-3 rounded-[4px] px-5 text-left hover:brightness-110';
 const PRIMARY_LABEL =
   'text-[11px] leading-[1.3] font-medium tracking-[0.06em] uppercase';
-const PRIMARY_NAME = 'truncate text-[15px] leading-[1.25] font-semibold md:text-base';
+const PRIMARY_NAME = 'truncate text-base leading-[1.25] font-semibold';
 
 const KBD =
   'rounded-sm border border-line px-1.5 py-px font-mono text-xs leading-none text-secondary-strong';
@@ -61,7 +61,7 @@ export function StopNav({ className = '' }: { className?: string }) {
 
   return (
     <div
-      className={`mt-auto flex shrink-0 gap-2 border-t border-hairline px-4 pt-2 pb-3 md:flex-col md:gap-1.5 md:px-5 md:pt-4 md:pb-3 ${className}`}
+      className={`mt-auto flex shrink-0 flex-col gap-1.5 border-t border-hairline px-5 pt-4 pb-3 ${className}`}
     >
       {next !== null ? (
         <button
@@ -79,7 +79,7 @@ export function StopNav({ className = '' }: { className?: string }) {
           <span className="flex items-center gap-2.5">
             <kbd
               aria-hidden="true"
-              className="hidden rounded-[3px] border border-current/35 px-1.5 py-px font-mono text-xs leading-none md:inline"
+              className="rounded-[3px] border border-current/35 px-1.5 py-px font-mono text-xs leading-none"
             >
               →
             </kbd>
@@ -98,7 +98,7 @@ export function StopNav({ className = '' }: { className?: string }) {
         </button>
       )}
 
-      <div className="hidden items-center justify-between gap-3 md:flex">
+      <div className="flex items-center justify-between gap-3">
         {back === null ? (
           <span />
         ) : (

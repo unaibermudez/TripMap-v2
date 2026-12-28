@@ -31,7 +31,7 @@ export function OverviewChip() {
       type="button"
       aria-label={`Abrir el relato de ${stop.name}`}
       onClick={onClick}
-      className="flex w-full cursor-pointer items-center gap-3.5 px-4 pt-3.5 pb-3 text-left md:rounded-lg md:border md:border-line md:bg-plate/96 md:py-2.5 md:pr-4 md:pl-2.5 md:hover:bg-raised"
+      className="flex w-full cursor-pointer items-center gap-3.5 rounded-lg border border-line bg-plate/96 py-2.5 pr-4 pl-2.5 text-left hover:bg-raised"
     >
       {photo !== null && (
         <img

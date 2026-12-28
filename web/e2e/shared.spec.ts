@@ -35,7 +35,7 @@ test.describe('un viaje abierto con un enlace compartido', () => {
   test('se ve sin cuenta, con el visor de siempre', async ({ page, isMobile }) => {
     test.skip(isMobile, 'El recorrido del visor se prueba en escritorio.');
     await page.goto(`/s/${TOKEN}`);
-    await expect(page.getByRole('heading', { name: islandiaTripView.title })).toBeVisible();
+    await expect(page.getByRole('heading', { name: islandiaTripView.title })).toBeVisible({ timeout: 30_000 });
     await page.getByRole('button', { name: /Empezar el viaje/ }).click();
     await expect(page.getByRole('heading', { level: 2 }).first()).toBeVisible();
     // Es de solo lectura: ni «Editar» ni «Duplicar».

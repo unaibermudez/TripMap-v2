@@ -141,6 +141,13 @@ body {
   }
 }
 
+/* En móvil va sobre el mapa claro o la nieve: el fondo más opaco mantiene AA. */
+@media (width < 48rem) {
+  .maplibregl-ctrl-bottom-left .maplibregl-ctrl.maplibregl-ctrl-attrib {
+    background-color: rgb(12 18 21 / 0.85);
+  }
+}
+
 /* Subrayados, como en el diseño: MapLibre los deja sin subrayar. */
 .maplibregl-ctrl-attrib a {
   color: var(--color-ui);
