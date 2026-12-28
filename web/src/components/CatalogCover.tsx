@@ -1,9 +1,12 @@
 import { mapCover } from '@/lib/catalogCover';
 import type { EntryCover } from '@/lib/catalog';
+import { thumbSrc } from '@/lib/photos';
 
 interface CatalogCoverProps {
   /** Posiciones `[lng, lat]` de las paradas, en orden. */
   trace: number[][];
+  /** El recorrido simplificado; vacío con menos de dos paradas. */
+  route: number[][];
   kind: 'journey' | 'template';
   /** La foto del viaje; sin ella (un itinerario) se pinta una imagen de satélite de la zona con la ruta encima. */
   cover: EntryCover | null;
@@ -14,24 +17,28 @@ interface CatalogCoverProps {
  * proveedor que el visor) con la ruta dibujada encima y un velo oscuro para que se lea. Es decorativa: el
  * nombre del viaje ya está en el texto de al lado.
  */
-export function CatalogCover({ trace, kind, cover }: CatalogCoverProps) {
+export function CatalogCover({ trace, route, kind, cover }: CatalogCoverProps) {
   if (cover !== null) {
     return (
-      <img
-        src={cover.src}
-        alt=""
-        width={cover.width}
-        height={cover.height}
-        loading="lazy"
-        decoding="async"
-        className="block size-full bg-raised object-cover"
-        style={cover.focus === null ? undefined : { objectPosition: cover.focus }}
-      />
+      // La miniatura (480 px) basta salvo en pantallas anchas y densas, donde la tarjeta pide el doble.
+      <picture className="contents">
+        <source media="(min-width: 64rem) and (min-resolution: 1.5dppx)" srcSet={cover.src} />
+        <img
+          src={thumbSrc(cover.src)}
+          alt=""
+          width={cover.width}
+          height={cover.height}
+          loading="lazy"
+          decoding="async"
+          className="block size-full bg-raised object-cover"
+          style={cover.focus === null ? undefined : { objectPosition: cover.focus }}
+        />
+      </picture>
     );
   }
 
   const [width, height] = [800, 600];
-  const map = mapCover(trace, width, height);
+  const map = mapCover(route.length > 0 ? route : trace, width, height);
   return (
     <svg
       viewBox={`0 0 ${width} ${height}`}

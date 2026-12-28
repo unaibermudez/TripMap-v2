@@ -9,7 +9,7 @@ export function CatalogCard({ entry, kind, onDuplicate }: { entry: CatalogEntry;
   return (
     <article className="group flex flex-col overflow-hidden rounded-lg border border-hairline bg-plate transition-colors hover:border-line">
       <Link to={`/t/${entry.slug}`} tabIndex={-1} aria-hidden="true" className="relative block aspect-[16/10] overflow-hidden bg-raised">
-        <CatalogCover trace={entry.trace} kind={kind} cover={entryCover(entry)} />
+        <CatalogCover trace={entry.trace} route={entry.route} kind={kind} cover={entryCover(entry)} />
         <span className="absolute top-3 left-3 rounded-sm bg-basalt/70">
           <Chip tone={kind === 'journey' ? 'accent' : 'warn'}>{kind === 'journey' ? 'Viaje hecho' : 'Itinerario'}</Chip>
         </span>

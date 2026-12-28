@@ -133,6 +133,17 @@
             "format" : "uuid",
             "type" : "string"
           },
+          "route" : {
+            "description" : "El recorrido como una sola línea [lng, lat] simplificada, por los tramos guardados y en recta donde no los hay; vacío con menos de dos paradas.",
+            "items" : {
+              "items" : {
+                "format" : "double",
+                "type" : "number"
+              },
+              "type" : "array"
+            },
+            "type" : "array"
+          },
           "slug" : {
             "type" : "string"
           },
@@ -160,7 +171,7 @@
             "type" : "array"
           }
         },
-        "required" : [ "chapters", "coverFocus", "coverHeight", "coverSrc", "coverWidth", "days", "description", "id", "slug", "startDate", "stops", "title", "trace" ],
+        "required" : [ "chapters", "coverFocus", "coverHeight", "coverSrc", "coverWidth", "days", "description", "id", "route", "slug", "startDate", "stops", "title", "trace" ],
         "type" : "object"
       },
       "ChapterDoc" : {
