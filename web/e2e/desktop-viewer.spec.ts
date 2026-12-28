@@ -168,3 +168,66 @@ test.describe('visor de escritorio', () => {
     expect(await scroller.evaluate((element) => element.scrollTop)).toBe(0);
   });
 });
+
+test.describe('buscador de escritorio: teclado y lectura', () => {
+  test.skip(({ isMobile }) => isMobile === true, 'en móvil es un diálogo');
+
+  test('Esc cierra la búsqueda desde un resultado o la X, sin salir de la vista general', async ({ page }) => {
+    await mockApi(page);
+    await open(page);
+    await page.getByRole('button', { name: 'Vista general' }).click();
+    const title = panelOf(page).getByRole('heading', { level: 1 });
+
+    for (const tabs of [1, 2]) {
+      await searchOf(page).fill('foss');
+      // El primer tabulador llega a la X y el segundo, al primer resultado.
+      for (let i = 0; i < tabs; i++) await page.keyboard.press('Tab');
+      await expect(searchOf(page)).not.toBeFocused();
+      await page.keyboard.press('Escape');
+      await expect(searchOf(page)).toHaveValue('');
+      await expect(title).toBeFocused();
+      await expect(page.getByRole('button', { name: 'Vista general' })).toHaveAttribute('aria-pressed', 'true');
+      await expect(page).toHaveURL(/\?stop=thingvellir$/);
+    }
+  });
+
+  test('con el foco en un resultado, ← y → no cambian de parada', async ({ page }) => {
+    await mockApi(page);
+    await open(page);
+    await searchOf(page).fill('foss');
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('ArrowLeft');
+    await page.keyboard.press('ArrowLeft');
+    await expect(searchOf(page)).toHaveValue('foss');
+    await expect(page).toHaveURL(/\?stop=thingvellir$/);
+  });
+
+  test('si «atrás» cambia la parada con el foco en el campo, Enter no hace nada', async ({ page }) => {
+    await mockApi(page);
+    await open(page);
+    await page.keyboard.press('ArrowRight');
+    await expect(page).toHaveURL(/\?stop=gullfoss$/);
+    await searchOf(page).focus();
+    await page.goBack();
+    await expect(page).toHaveURL(/\?stop=thingvellir$/);
+    await expect(searchOf(page)).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(panelOf(page).getByRole('heading', { level: 2, name: 'Caminando entre dos continentes' })).toBeVisible();
+    await expect(page).toHaveURL(/\?stop=thingvellir$/);
+  });
+
+  test('al cerrar la búsqueda el panel sigue por donde se leía', async ({ page }) => {
+    await mockApi(page);
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await open(page);
+    const scroller = page.locator('#stop-panel-content');
+    const top = () => scroller.evaluate((element) => element.scrollTop);
+    await scroller.evaluate((element) => element.scrollTo(0, 240));
+    await searchOf(page).fill('foss');
+    await expect.poll(top).toBe(0);
+    await page.keyboard.press('Escape');
+    await expect.poll(top).toBe(240);
+  });
+});

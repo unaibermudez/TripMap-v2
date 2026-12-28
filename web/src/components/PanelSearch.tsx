@@ -1,4 +1,4 @@
-import { useEffect, useRef, type FocusEvent } from 'react';
+import { useEffect, useRef, type FocusEvent, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { ViewerMenu } from '@/components/SiteHeader';
 import { useTripStore } from '@/components/TripStoreProvider';
 
@@ -8,6 +8,8 @@ interface PanelSearchProps {
   onChange: (query: string | null) => void;
   /** Enter: abrir el primer resultado. */
   onSubmit: () => void;
+  /** Esc: cerrar la búsqueda. */
+  onEscape: () => void;
 }
 
 /**
@@ -20,8 +22,20 @@ export function leavesSearch(event: FocusEvent<HTMLElement>): boolean {
   return !(event.relatedTarget instanceof Element && event.relatedTarget.closest('[data-search]') !== null);
 }
 
+/**
+ * El teclado de todo lo marcado con `data-search`: Esc cierra la búsqueda y
+ * ← → no cambian de parada con ella abierta. Ninguna llega a los atajos del visor.
+ */
+export function searchKeyDown(event: ReactKeyboardEvent, onEscape: () => void): void {
+  if (event.key !== 'Escape' && event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+  event.stopPropagation();
+  if (event.key !== 'Escape') return;
+  event.preventDefault();
+  onEscape();
+}
+
 /** El buscador del panel de escritorio, con el menú dentro. «/» lo enfoca. */
-export function PanelSearch({ query, onChange, onSubmit }: PanelSearchProps) {
+export function PanelSearch({ query, onChange, onSubmit, onEscape }: PanelSearchProps) {
   const title = useTripStore((state) => state.trip.title);
   const isGalleryOpen = useTripStore((state) => state.isGalleryOpen);
   const input = useRef<HTMLInputElement>(null);
@@ -46,6 +60,7 @@ export function PanelSearch({ query, onChange, onSubmit }: PanelSearchProps) {
         onBlur={(event) => {
           if (leavesSearch(event)) onChange(null);
         }}
+        onKeyDown={(event) => searchKeyDown(event, onEscape)}
       >
         <input
           ref={input}
@@ -58,14 +73,10 @@ export function PanelSearch({ query, onChange, onSubmit }: PanelSearchProps) {
           onFocus={() => onChange(query ?? '')}
           onChange={(event) => onChange(event.target.value)}
           onKeyDown={(event) => {
-            // Las flechas son del cursor, y Esc de la búsqueda: que no lleguen
-            // a los atajos del visor.
-            event.stopPropagation();
             if (event.key === 'Enter') onSubmit();
-            if (event.key !== 'Escape') return;
-            event.preventDefault();
-            onChange(null);
-            event.currentTarget.blur();
+            // Nada de lo que se teclea en el campo es un atajo («/», Re Pág…).
+            // Esc, ← y → siguen hasta el contenedor, que los para.
+            if (!['Escape', 'ArrowLeft', 'ArrowRight'].includes(event.key)) event.stopPropagation();
           }}
           className="h-11 min-w-0 flex-1 truncate bg-transparent pr-2 text-base text-title outline-none placeholder:text-secondary [&::-webkit-search-cancel-button]:appearance-none"
         />
