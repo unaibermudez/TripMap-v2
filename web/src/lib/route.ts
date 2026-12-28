@@ -20,6 +20,11 @@ const ARC_POINTS = 64;
  */
 const ARC_MODES: ReadonlySet<TravelMode> = new Set(['plane', 'train', 'boat']);
 
+/** El tramo se dibuja como arco, así que no hay carretera que medir. */
+export function isArcMode(mode: TravelMode | null | undefined): boolean {
+  return mode != null && ARC_MODES.has(mode);
+}
+
 function arcCoordinates(from: Stop, to: Stop): Position[] {
   const arc = greatCircle(from.coords, to.coords, { npoints: ARC_POINTS });
   if (arc.geometry.type !== 'LineString') {
@@ -32,7 +37,7 @@ function arcCoordinates(from: Stop, to: Stop): Position[] {
 }
 
 function legCoordinates(from: Stop, to: Stop, geometries: GeometryTable): Position[] {
-  if (to.arrivalMode !== undefined && ARC_MODES.has(to.arrivalMode)) return arcCoordinates(from, to);
+  if (isArcMode(to.arrivalMode)) return arcCoordinates(from, to);
 
   const roadRoute = geometries[to.id];
   if (roadRoute !== undefined) return roadRoute;

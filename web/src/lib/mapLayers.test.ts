@@ -1,7 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { basemapById, LABEL_FONT_STACK } from '@/lib/basemap';
+import { contrastRatio } from '@/lib/color';
 import {
+  badgeFill,
+  badgeImages,
+  BADGE_TEXT,
+  circleImage,
   filtersFor,
+  MOBILE_LAYER,
+  mobileState,
+  mobileTripLayers,
+  tappedStop,
   LAYER,
   minimapLayers,
   SOURCE_MINIMAP,
@@ -236,5 +245,85 @@ describe('filtersFor en la portada (preview)', () => {
     expect(matching(filters[LAYER.pendingStops], 5)).toEqual([]);
     expect(matching(filters[LAYER.currentStop], 5)).toEqual([0]);
     expect(matching(filters[LAYER.label], 5)).toEqual([0]);
+  });
+});
+
+describe('capas de móvil', () => {
+  const layers = mobileTripLayers(basemapById('satellite').palette, CHAPTER_COLORS, 2);
+
+  it('pinta la ruta entera en el color del capítulo, sin filtro ni punteado', () => {
+    const legs = layerById(layers, MOBILE_LAYER.legs);
+    if (legs.type !== 'line') throw new Error('La ruta tiene que ser line.');
+
+    expect(legs.filter).toBeUndefined();
+    expect(legs.paint?.['line-dasharray']).toBeUndefined();
+  });
+
+  it('no comparte ids con escritorio y deja la activa arriba del todo', () => {
+    const desktop: string[] = Object.values(LAYER);
+
+    for (const layer of layers) expect(desktop).not.toContain(layer.id);
+    expect(layers.at(-1)?.id).toBe(MOBILE_LAYER.current);
+  });
+
+  it('con una parada activa numera las demás y marca la actual', () => {
+    const { filters } = mobileState(2, false);
+
+    expect(matching(filters[MOBILE_LAYER.numbers], 4)).toEqual([0, 1, 3]);
+    expect(matching(filters[MOBILE_LAYER.current], 4)).toEqual([2]);
+  });
+
+  it('en la vista general y la portada solo deja puntos', () => {
+    const { filters, dotRadius } = mobileState(2, true);
+
+    for (const filter of Object.values(filters)) expect(matching(filter, 4)).toEqual([]);
+    expect(dotRadius).toBeGreaterThan(mobileState(2, false).dotRadius);
+  });
+
+  it('el número blanco pasa AA sobre cualquier color de capítulo', () => {
+    const steps = ['00', '33', '66', '80', '99', 'CC', 'FF'];
+    for (const r of steps) {
+      for (const g of steps) {
+        for (const b of steps) {
+          const fill = badgeFill(`#${r}${g}${b}`);
+          expect(contrastRatio(fill, BADGE_TEXT), fill).toBeGreaterThanOrEqual(4.5);
+        }
+      }
+    }
+  });
+
+  it('dibuja un círculo con borde blanco y esquinas transparentes', () => {
+    const { width, data } = circleImage('#102030', { diameter: 24, border: 2 });
+    const pixel = (x: number, y: number) => [...data.slice((y * width + x) * 4, (y * width + x) * 4 + 4)];
+
+    expect(pixel(0, 0)[3]).toBe(0);
+    expect(pixel(width / 2, width / 2)).toEqual([16, 32, 48, 255]);
+    expect(pixel(width / 2, 2)).toEqual([255, 255, 255, 255]);
+  });
+
+  it('registra una imagen por color más la de la activa', () => {
+    expect(badgeImages(['#E2B35C', '#E2B35C', '#7FB8A4'])).toHaveLength(3);
+  });
+});
+
+describe('tappedStop', () => {
+  const stops = [
+    { x: 0, y: 0 },
+    { x: 30, y: 0 },
+    { x: 0, y: 0 },
+  ];
+
+  it('elige la más cercana dentro de los 44 px', () => {
+    expect(tappedStop({ x: 20, y: 0 }, stops, 0)).toBe(1);
+    expect(tappedStop({ x: 30, y: 22 }, stops, 0)).toBe(1);
+  });
+
+  it('no elige nada fuera de la zona táctil', () => {
+    expect(tappedStop({ x: 30, y: 23 }, stops, 0)).toBeNull();
+  });
+
+  it('con dos en el mismo sitio gana la más próxima a la actual', () => {
+    expect(tappedStop({ x: 1, y: 1 }, stops, 2)).toBe(2);
+    expect(tappedStop({ x: 1, y: 1 }, stops, 0)).toBe(0);
   });
 });
