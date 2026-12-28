@@ -319,6 +319,25 @@ hasta ahora; sin librerías nuevas.
 - **11.2** Buscador, días y portada. La cabecera del sitio, la placa del título y el raíl de capítulos se sustituyen en el visor móvil por un buscador flotante (con el menú y la cuenta dentro) y una fila de días con paradas. El buscador abre a pantalla completa la lista de paradas por día y filtra sin tildes por nombre y título. La portada y la vista general son la misma hoja, con título, resumen, «Empezar el viaje», «Duplicar» o «Editar», descripción y paradas por día.
 - **11.3** Mapa y repaso. En móvil, paradas numeradas y ruta en el color de su capítulo; repaso de contraste, textos, zonas táctiles (44 px), móviles pequeños y apaisado, y viajes largos.
 
+### M12. Escritorio alineado con el móvil, portada y «Copiar y editar»
+
+Elegido por Unai el 2026-12-28 sobre maquetas: en escritorio, panel a la izquierda
+como el de Google Maps con las piezas del visor móvil (dirección A); en la portada,
+el mapa con la ruta del viaje elegido (portada 1); y «Duplicar» pasa a llamarse
+«Copiar y editar». Lo que flota sobre un mapa o vive en el visor es píldora o
+círculo; formularios y páginas siguen con radio de 4 px. El visor móvil no cambia,
+salvo el texto de ese botón. Sin librerías nuevas. Cada slice se despliega solo, así
+que tiene que quedar presentable por sí mismo.
+
+- **12.1** Mapa en escritorio: tope de zoom de la vista general como en móvil, ruta entera en color y paradas numeradas; el clic elige la parada más cercana y al pasar el ratón sale su nombre.
+- **12.2** Piezas comunes, sin cambio visual: `StopDetail`, `TripOverview`, `SearchResults` y `DayChips` salen de los componentes del móvil.
+- **12.3** Panel izquierdo (408 px, 360 por debajo de 1140): portada y vista general en una sola vista, y la parada con foto y relato que se desplazan juntos. Sustituye a la tarjeta, la portada y la ficha del título.
+- **12.4** Chips de día sobre el mapa, con flechas para el ratón, y fuera la cabecera del sitio, el raíl de capítulos y la leyenda. Se borra el código que queda sin uso.
+- **12.5** Buscador en el panel, con `/` para enfocarlo; controles redondos abajo a la derecha, zoom y panel plegable con la tarjeta del móvil.
+- **12.6** «Copiar y editar»: nombre y texto de apoyo; al terminar se abre la copia; al volver del login se recupera la intención; sin cuenta se ven las fechas y, si el registro está cerrado, se dice antes de pedir nada.
+- **12.7** Portada: miniaturas en vez de fotos grandes, y el mapa del viaje elegido con la lista (escritorio) o tarjetas (móvil), sin MapLibre.
+- **12.8** El catálogo manda un trazado simplificado de cada viaje, para que la portada dibuje las carreteras.
+
 ### Esfuerzo
 
 | M0 | M1 | M2 | M3 | M4 (MVP) | M5 | M6 | M7 | M8 |
@@ -1057,3 +1076,6 @@ que entra está en este plan; esto es lo que se descarta y por qué:
 - **4.5 (copias en B2, activadas)** (2026-12-28) Copias externas en Backblaze B2, región EU Central, y alarma de la copia local en marcha. Primera subida hecha y ensayo de restauración correcto. La retención baja de 6 meses a 7 diarias y 4 semanales, para que lo que alguien borre no se quede medio año en las copias; como cada una lleva los volcados de los 7 días anteriores, la política de privacidad dice unas 5 semanas y nombra a Backblaze.
 - **4.6 (condiciones de uso)** (2026-12-28) Página `/condiciones`, enlazada desde el pie de la portada, el registro y el acceso con Google, que la primera vez crea la cuenta sin pasar por el registro. Los avisos de contenido van a `avisos@unaibermudez.dev`. Describe lo que hace el código: al borrar un itinerario, sus duplicados conservan los textos y pierden las fotos (`PhotoSweeper`). Avisar de una retirada, de un cambio importante o del cierre se hace a mano.
 - **4.6 (correo verificado)** (2026-12-28) `require-verified-email` activo en `prod`: sin confirmar el correo no se publica ni se suben fotos. Las cuentas que ya había están verificadas. El registro se abre después, con `TRIPMAP_REGISTRATION_ENABLED=true` en el `.env` de la instancia.
+- **11.1** (2026-12-28, PR #85) Carrusel de tarjetas, hoja de parada a media altura y completa, botones redondos y cámara que encuadra la parada con sus vecinas, por debajo de 768 px.
+- **11.2** (2026-12-28, PR #86) Buscador flotante, chips de día y hoja del viaje para la portada y la vista general. **Corregido en la revisión:** en visores bajos la hoja tapaba el mapa y el buscador.
+- **11.3** (2026-12-28, PR #87 y #88) Paradas numeradas, ruta en el color del capítulo y kilómetros de llegada; repaso de contraste, móviles pequeños, apaisado y viajes largos, y encuadre de los viajes pequeños al abrir. **Corregido en la revisión:** el mapa fallaba al cruzar los 768 px con capas sin crear. Los e2e del visor esperan 30 s en la primera aserción, porque SwiftShader bloquea el hilo al crear el contexto WebGL en la CI. **Pendiente:** con texto al 200 % las tarjetas recortan el nombre y el título; sin probar en un teléfono real.
