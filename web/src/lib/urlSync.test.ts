@@ -359,3 +359,48 @@ describe('syncStoreWithUrl con portada', () => {
     expect(currentUrl()).toBe('/');
   });
 });
+
+describe('la búsqueda en el historial', () => {
+  it('abrirla añade una entrada con la misma URL y «atrás» la cierra sin moverse', async () => {
+    const store = connect('/?stop=b');
+    store.getState().showOverview();
+    const length = window.history.length;
+
+    store.getState().openSearch();
+    expect(window.history.length).toBe(length + 1);
+    expect(currentUrl()).toBe('/?stop=b');
+
+    window.history.back();
+    await expect.poll(() => store.getState().isSearchOpen).toBe(false);
+    expect(store.getState().isOverview).toBe(true);
+  });
+
+  it('cerrarla desde la pantalla deshace la entrada sin salir de la vista general', async () => {
+    const store = connect('/?stop=b');
+    store.getState().showOverview();
+    let pops = 0;
+    const count = () => pops++;
+    window.addEventListener('popstate', count);
+
+    store.getState().openSearch();
+    store.getState().closeSearch();
+    await expect.poll(() => pops).toBe(1);
+    window.removeEventListener('popstate', count);
+
+    expect(store.getState().isOverview).toBe(true);
+    expect(currentUrl()).toBe('/?stop=b');
+  });
+
+  it('elegir otra parada deja una sola entrada nueva', async () => {
+    const store = connect('/?stop=b');
+    store.getState().openSearch();
+    const length = window.history.length;
+    store.getState().pickStop(3);
+
+    expect(window.history.length).toBe(length);
+    expect(currentUrl()).toBe('/?stop=d');
+    window.history.back();
+    await expect.poll(() => currentUrl()).toBe('/?stop=b');
+    expect(store.getState().currentStopIndex).toBe(1);
+  });
+});

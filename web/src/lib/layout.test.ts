@@ -4,7 +4,9 @@ import {
   desktopTopInset,
   focusZoom,
   growPadding,
+  hasHalfSheet,
   isGalleryWide,
+  isSheetCovering,
   isMobileWidth,
   isWideWidth,
   layoutCssVars,
@@ -14,6 +16,7 @@ import {
   sheetHalfHeight,
   sheetFullHeight,
   snapSheet,
+  TRIP_PEEK_HEIGHT,
 } from '@/lib/layout';
 
 const DESKTOP = { width: 1440, height: 900 };
@@ -41,33 +44,63 @@ describe('desktopTopInset', () => {
 });
 
 describe('alturas de la hoja', () => {
-  it('a media altura son 484 px si caben con 200 px de mapa encima', () => {
+  it('a media altura son 484 px si encima caben el buscador, los días y los botones', () => {
     expect(sheetHalfHeight(844)).toBe(484);
-    expect(sheetHalfHeight(684)).toBe(484);
   });
 
-  it('se encoge en pantallas bajas para dejar 200 px de mapa', () => {
-    expect(sheetHalfHeight(584)).toBe(384);
+  it('se encoge para que quepan', () => {
+    expect(sheetHalfHeight(640)).toBe(336);
   });
 
-  it('completa deja 56 px de mapa y nunca es menor que media', () => {
-    expect(sheetFullHeight(788)).toBe(732);
-    expect(sheetFullHeight(200)).toBe(sheetHalfHeight(200));
+  it('completa deja 56 px de mapa', () => {
+    expect(sheetFullHeight(844)).toBe(788);
   });
 
-  it('nunca baja de las tarjetas', () => {
-    expect(sheetHalfHeight(300)).toBe(160);
+  it('en ventanas bajas no hay media: es la completa', () => {
+    for (const height of [375, 553]) {
+      expect(hasHalfSheet(height)).toBe(false);
+      expect(sheetHalfHeight(height)).toBe(sheetFullHeight(height));
+    }
+    expect(hasHalfSheet(640)).toBe(true);
   });
 });
 
 describe('snapSheet', () => {
   it('encaja en la altura más cercana: recogida, media o completa', () => {
-    expect(snapSheet(0, 788)).toBe('closed');
-    expect(snapSheet(321, 788)).toBe('closed');
-    expect(snapSheet(323, 788)).toBe('half');
-    expect(snapSheet(484, 788)).toBe('half');
-    expect(snapSheet(607, 788)).toBe('half');
-    expect(snapSheet(609, 788)).toBe('full');
+    expect(snapSheet(0, 844)).toBe('closed');
+    expect(snapSheet(321, 844)).toBe('closed');
+    expect(snapSheet(323, 844)).toBe('half');
+    expect(snapSheet(636, 844)).toBe('half');
+    expect(snapSheet(637, 844)).toBe('full');
+  });
+
+  it('recogida puede ser la cabecera de la ficha del viaje', () => {
+    expect(snapSheet(300, 844, TRIP_PEEK_HEIGHT)).toBe('half');
+    expect(snapSheet(280, 844, TRIP_PEEK_HEIGHT)).toBe('closed');
+  });
+
+  it('sin media altura, recogida o completa', () => {
+    expect(snapSheet(200, 375)).toBe('closed');
+    expect(snapSheet(260, 375)).toBe('full');
+    expect(snapSheet(319, 375)).toBe('full');
+  });
+});
+
+describe('isSheetCovering', () => {
+  const stop = { isOverview: false, isPanelOpen: true };
+  it('la parada tapa a altura completa, o abierta donde no cabe la media', () => {
+    expect(isSheetCovering(stop, 844)).toBe(false);
+    expect(isSheetCovering({ ...stop, isSheetFull: true }, 844)).toBe(true);
+    expect(isSheetCovering(stop, 375)).toBe(true);
+    expect(isSheetCovering({ ...stop, isPanelOpen: false }, 375)).toBe(false);
+  });
+
+  it('la ficha del viaje, igual', () => {
+    const trip = { isOverview: true, isPanelOpen: false };
+    expect(isSheetCovering(trip, 844)).toBe(false);
+    expect(isSheetCovering(trip, 375)).toBe(true);
+    expect(isSheetCovering({ ...trip, tripSheet: 'peek' }, 375)).toBe(false);
+    expect(isSheetCovering({ ...trip, tripSheet: 'full' }, 844)).toBe(true);
   });
 });
 
@@ -102,7 +135,7 @@ describe('cameraPadding', () => {
 
   it('móvil: abajo, la hoja recogida o a media altura', () => {
     expect(cameraPadding(PHONE, { isOverview: false, isPanelOpen: false })).toEqual({
-      top: 54,
+      top: 116,
       right: 12,
       bottom: 160,
       left: 12,
@@ -110,7 +143,12 @@ describe('cameraPadding', () => {
     expect(cameraPadding(PHONE, { isOverview: false, isPanelOpen: true }).bottom).toBe(484);
     // A altura completa no se ve mapa: cuenta como media y la cámara no se mueve.
     expect(cameraPadding(PHONE, { isOverview: false, isPanelOpen: true, isSheetFull: true }).bottom).toBe(484);
-    expect(cameraPadding(PHONE, { isOverview: true, isPanelOpen: false }).bottom).toBe(320);
+    expect(cameraPadding(PHONE, { isOverview: true, isPanelOpen: false }).bottom).toBe(484);
+    expect(cameraPadding(PHONE, { isOverview: true, isPanelOpen: false, tripSheet: 'peek' }).bottom).toBe(100);
+    // Sin fila de días solo queda el buscador arriba.
+    expect(cameraPadding(PHONE, { isOverview: false, isPanelOpen: false, hasDayChips: false }).top).toBe(76);
+    // Apaisado no hay media altura: detrás de la completa vale la recogida.
+    expect(cameraPadding({ width: 667, height: 375 }, { isOverview: false, isPanelOpen: true }).bottom).toBe(160);
   });
 
   it('el padding siempre deja hueco de mapa en los tamaños de referencia', () => {
@@ -178,14 +216,20 @@ describe('layoutCssVars', () => {
     expect(vars['--attrib-bottom']).toBe('124px');
     expect(vars['--chip-w']).toBe('340px');
     expect(vars['--minimap-w']).toBe('240px');
-    expect(vars['--sheet-half']).toBe('max(160px, min(484px, 100dvh - 56px - 200px))');
-    expect(vars['--sheet-full']).toBe('max(var(--sheet-half), 100dvh - 56px - 56px)');
+    expect(vars['--sheet-half']).toBe('min(484px, 100dvh - 304px)');
+    expect(vars['--sheet-full']).toBe('calc(100dvh - 56px - var(--safe-b))');
   });
 
   it('--sheet-h sigue al panel', () => {
     expect(layoutCssVars(STOP)['--sheet-h']).toBe('160px');
     expect(layoutCssVars({ ...STOP, isPanelOpen: true, isSheetFull: true })['--sheet-h']).toBe('var(--sheet-full)');
     expect(layoutCssVars({ ...STOP, isPanelOpen: true })['--sheet-h']).toBe('var(--sheet-half)');
+  });
+
+  it('en la vista general manda la ficha del viaje', () => {
+    expect(layoutCssVars(OVERVIEW)['--sheet-h']).toBe('var(--sheet-half)');
+    expect(layoutCssVars({ ...OVERVIEW, tripSheet: 'peek' })['--sheet-h']).toBe('100px');
+    expect(layoutCssVars({ ...OVERVIEW, tripSheet: 'full' })['--sheet-h']).toBe('var(--sheet-full)');
   });
 
   it('--sheet-h sigue al dedo mientras se arrastra', () => {
@@ -221,10 +265,6 @@ describe('layoutCssVars', () => {
     expect(layoutCssVars(STOP)['--rail-alpha']).toBe('0.92');
     expect(layoutCssVars(OVERVIEW)['--plate-alpha']).toBe('0.92');
     expect(layoutCssVars(OVERVIEW)['--rail-alpha']).toBe('0.94');
-  });
-
-  it('en la vista general de móvil abajo van la ficha y los capítulos', () => {
-    expect(layoutCssVars(OVERVIEW)['--sheet-h']).toBe('var(--sheet-overview)');
   });
 });
 

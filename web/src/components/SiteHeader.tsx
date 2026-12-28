@@ -13,14 +13,20 @@ const NAV_LINK =
 const AVATAR =
   'inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full border border-line bg-raised-2 text-[13px] leading-none font-semibold text-title hover:border-secondary';
 
+function LogoMark() {
+  return (
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d="M5 18c4 0 3-6 7-6s3-6 7-6" className="stroke-accent" strokeWidth="1.8" strokeLinecap="round" />
+      <circle cx="5" cy="18" r="2.2" className="fill-title" />
+      <circle cx="19" cy="6" r="2.2" className="fill-title" />
+    </svg>
+  );
+}
+
 function Logo({ compact }: { compact: boolean }) {
   return (
     <Link to="/" className="flex shrink-0 items-center gap-2 no-underline">
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-        <path d="M5 18c4 0 3-6 7-6s3-6 7-6" className="stroke-accent" strokeWidth="1.8" strokeLinecap="round" />
-        <circle cx="5" cy="18" r="2.2" className="fill-title" />
-        <circle cx="19" cy="6" r="2.2" className="fill-title" />
-      </svg>
+      <LogoMark />
       <span className={`font-serif text-[21px] leading-none text-title ${compact ? 'hidden md:inline' : ''}`}>TripMap</span>
     </Link>
   );
@@ -41,12 +47,21 @@ function MainNav({ section, signedIn }: { section: HeaderSection | null; signedI
   );
 }
 
-function AccountMenu({ user, section, withExtras }: { user: User; section: HeaderSection | null; withExtras: boolean }) {
+interface AccountMenuProps {
+  user: User;
+  section: HeaderSection | null;
+  withExtras: boolean;
+  buttonClassName?: string;
+  menuClassName?: string;
+}
+
+function AccountMenu({ user, section, withExtras, buttonClassName = AVATAR, menuClassName = '' }: AccountMenuProps) {
   const navigate = useNavigate();
   return (
     <HeaderMenu
       buttonLabel="Cuenta"
-      buttonClassName={AVATAR}
+      buttonClassName={buttonClassName}
+      menuClassName={menuClassName}
       button={avatarInitial(user.email)}
       heading={
         <>
@@ -128,15 +143,77 @@ function GuestControls({ section }: { section: HeaderSection | null }) {
   );
 }
 
+/** En el buscador del visor, todo se toca en 44 px y el menú no se sale de una ventana baja. */
+const VIEWER_MENU = 'max-h-[calc(100dvh-5rem)] overflow-y-auto [&_[role=menuitem]]:h-11';
+const VIEWER_BUTTON = 'inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full';
+
+/** El logo del buscador del visor en móvil: el menú con la navegación de la cabecera. */
+export function ViewerMenu() {
+  const signedIn = useAuth((s) => s.status === 'authenticated' && s.user !== null);
+  return (
+    <HeaderMenu
+      buttonLabel="Menú de TripMap"
+      buttonClassName={VIEWER_BUTTON}
+      button={<LogoMark />}
+      align="left"
+      menuClassName={VIEWER_MENU}
+    >
+      <MenuLink to="/">
+        <Icon name="map" />
+        Inicio
+      </MenuLink>
+      <MenuLink to={EXPLORE}>
+        <Icon name="compass" />
+        Explorar
+      </MenuLink>
+      {signedIn ? (
+        <MenuLink to={NEW_TRIP}>
+          <Icon name="plus" />
+          Nuevo viaje
+        </MenuLink>
+      ) : (
+        <MenuLink to="/registro">
+          <Icon name="user" />
+          Crear cuenta
+        </MenuLink>
+      )}
+    </HeaderMenu>
+  );
+}
+
+/** La cuenta en el buscador del visor en móvil: «Entrar» o el menú del avatar. */
+export function ViewerAccount() {
+  const status = useAuth((s) => s.status);
+  const user = useAuth((s) => s.user);
+  if (status === 'unknown') return <div aria-hidden="true" className="h-11 w-16 shrink-0" />;
+  if (status === 'authenticated' && user !== null) {
+    return (
+      <AccountMenu
+        user={user}
+        section={null}
+        withExtras={false}
+        buttonClassName={`${VIEWER_BUTTON} border border-line bg-raised-2 text-[15px] font-semibold text-title`}
+        menuClassName={VIEWER_MENU}
+      />
+    );
+  }
+  return (
+    <Link to="/login" className="flex h-11 shrink-0 items-center rounded-full px-3 text-[15px] font-semibold text-title no-underline">
+      Entrar
+    </Link>
+  );
+}
+
 interface SiteHeaderProps {
+  className?: string;
   /** Sustituye a la navegación principal (el editor pone aquí la ruta y el estado). */
   center?: ReactNode;
   /** Sustituye a «Nuevo viaje» (el editor pone aquí Ver, Compartir y Guardar). */
   actions?: ReactNode;
 }
 
-/** Cabecera de todas las páginas, también la del visor del viaje (`ViewerShell`). Mide `SITE_HEADER_HEIGHT`. */
-export function SiteHeader({ center, actions }: SiteHeaderProps = {}) {
+/** Cabecera de todas las páginas, también la del visor del viaje (`ViewerShell`). Mide 56 px. */
+export function SiteHeader({ center, actions, className = '' }: SiteHeaderProps = {}) {
   const status = useAuth((s) => s.status);
   const user = useAuth((s) => s.user);
   const { pathname } = useLocation();
@@ -144,7 +221,7 @@ export function SiteHeader({ center, actions }: SiteHeaderProps = {}) {
   const signedIn = status === 'authenticated' && user !== null;
 
   return (
-    <header className="relative z-20 flex h-14 shrink-0 items-center gap-3 border-b border-hairline bg-basalt px-4 sm:gap-5 sm:px-6">
+    <header className={`relative z-20 flex h-14 shrink-0 items-center gap-3 border-b border-hairline bg-basalt px-4 sm:gap-5 sm:px-6 ${className}`}>
       <Logo compact={center !== undefined} />
       {center === undefined ? <MainNav section={section} signedIn={signedIn} /> : <div className="flex min-w-0 flex-1 items-center">{center}</div>}
       {center === undefined ? <div className="flex-1" /> : null}
@@ -172,11 +249,14 @@ export function SiteHeader({ center, actions }: SiteHeaderProps = {}) {
   );
 }
 
-/** El visor de un viaje: el mismo header que el resto de páginas y, debajo, el visor a pantalla completa. */
+/**
+ * El visor de un viaje: el mismo header que el resto de páginas y, debajo, el visor a pantalla completa.
+ * En móvil no hay header: su navegación va en el buscador del visor (`MobileTopBar`).
+ */
 export function ViewerShell({ children }: { children: ReactNode }) {
   return (
     <div className="flex h-full flex-col bg-basalt">
-      <SiteHeader />
+      <SiteHeader className="max-md:hidden" />
       <div className="relative min-h-0 flex-1">{children}</div>
     </div>
   );

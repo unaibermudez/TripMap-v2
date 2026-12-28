@@ -52,7 +52,25 @@ export function syncStoreWithUrl(store: TripStore): () => void {
     }
   };
 
+  // La búsqueda abierta ocupa una entrada propia del historial, con la misma
+  // URL, para que «atrás» la cierre. Al cerrarla desde la pantalla hay que
+  // deshacerla, y ese `popstate` no es una navegación.
+  let skipPop = false;
+
   const onPopState = (): void => {
+    if (skipPop) {
+      skipPop = false;
+      return;
+    }
+    if (store.getState().isSearchOpen) {
+      applyingUrl = true;
+      try {
+        store.getState().closeSearch();
+      } finally {
+        applyingUrl = false;
+      }
+      return;
+    }
     const stopId = readStopId(window.location.search);
     // Una entrada sin parada es la portada, si la app la tiene.
     if (stopId === null && store.getState().hasIntro) {
@@ -69,6 +87,21 @@ export function syncStoreWithUrl(store: TripStore): () => void {
 
   const unsubscribe = store.subscribe((state, previous) => {
     if (applyingUrl) return;
+
+    if (state.isSearchOpen !== previous.isSearchOpen) {
+      if (state.isSearchOpen) {
+        window.history.pushState({ search: true }, '', currentUrl());
+        return;
+      }
+      const target = urlWith(state.isIntro ? null : idAt(state.currentStopIndex));
+      // Elegir otra parada gasta la entrada de la búsqueda en ella.
+      if (target !== currentUrl()) window.history.replaceState(null, '', target);
+      else {
+        skipPop = true;
+        window.history.back();
+      }
+      return;
+    }
 
     const moved = state.currentStopIndex !== previous.currentStopIndex;
     const released = previous.isScrubbing && !state.isScrubbing;

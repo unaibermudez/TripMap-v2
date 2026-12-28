@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
 import { BasemapButton, BasemapSwitcher } from '@/components/BasemapSwitcher';
 import { useTripStore } from '@/components/TripStoreProvider';
+import { useViewportHeight } from '@/components/useIsMobile';
+import { isSheetCovering } from '@/lib/layout';
 
 interface MapControlsProps {
   onFocusStop: () => void;
@@ -56,7 +58,8 @@ const ROUND_BUTTON =
 export function MapControls({ onFocusStop, onShowOverview }: MapControlsProps) {
   const isOverview = useTripStore((state) => state.isOverview);
   const isIntro = useTripStore((state) => state.isIntro);
-  const isSheetFull = useTripStore((state) => state.isSheetFull);
+  const viewport = useViewportHeight();
+  const covered = useTripStore((state) => isSheetCovering(state, viewport));
 
   return (
     <>
@@ -104,11 +107,13 @@ export function MapControls({ onFocusStop, onShowOverview }: MapControlsProps) {
       </div>
 
       <div
-        className={`absolute right-[var(--m-margin)] bottom-[calc(var(--sheet-h)+var(--m-margin))] flex flex-col gap-2.5 md:hidden ${
-          isSheetFull ? 'hidden' : ''
+        // En una ventana baja la columna no cabe entre los días y lo de abajo:
+        // van en fila.
+        className={`absolute right-[calc(var(--m-margin)+var(--safe-r))] bottom-[calc(var(--sheet-h)+var(--safe-b)+var(--m-margin))] flex flex-col gap-2.5 md:hidden [@media(max-height:479px)]:flex-row ${
+          covered ? 'hidden' : ''
         }`}
       >
-        <div role="group" aria-label={FRAMING_GROUP} className="flex flex-col gap-2.5">
+        <div role="group" aria-label={FRAMING_GROUP} className="flex flex-col gap-2.5 [@media(max-height:479px)]:flex-row">
           <button
             type="button"
             aria-label={FOCUS_LABEL}

@@ -181,6 +181,8 @@ test.describe('visor de Basalto 2', () => {
         for (const element of document.querySelectorAll('header, aside, section, button, h1, h2')) {
           const box = element.getBoundingClientRect();
           if (box.width === 0 || getComputedStyle(element).visibility === 'hidden') continue;
+          // La fila de días se desliza en horizontal a propósito.
+          if (element.closest('nav[aria-label="Días del viaje"]') !== null) continue;
           if (box.left < -1 || box.right > window.innerWidth + 1) {
             bad.push(`${element.tagName} ${element.getAttribute('aria-label') ?? element.textContent?.slice(0, 20)}`);
           }

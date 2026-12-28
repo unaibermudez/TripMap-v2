@@ -101,10 +101,17 @@ body {
    de la tarjeta o, en la vista general, de la leyenda. Tiene que verse entera
    en todos los estados (§2.3). */
 .maplibregl-ctrl-bottom-left {
-  left: var(--m-attrib-inset);
+  left: calc(var(--m-attrib-inset) + var(--safe-l, 0px));
   /* Sin meterse debajo de los botones redondos del mapa. */
-  right: calc(var(--icon-btn) + 2 * var(--m-margin));
-  bottom: calc(var(--sheet-h) + var(--m-attrib-gap));
+  right: calc(var(--icon-btn) + 2 * var(--m-margin) + var(--safe-r, 0px));
+  bottom: calc(var(--sheet-h) + var(--safe-b, 0px) + var(--m-attrib-gap));
+}
+
+/* En una ventana baja los botones van en fila: tres, con sus dos huecos. */
+@media (width < 48rem) and (height < 480px) {
+  .maplibregl-ctrl-bottom-left {
+    right: calc(3 * var(--icon-btn) + 20px + 2 * var(--m-margin) + var(--safe-r, 0px));
+  }
 }
 
 @media (width >= 48rem) {

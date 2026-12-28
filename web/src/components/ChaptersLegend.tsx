@@ -7,11 +7,11 @@ const TITLE_ID = 'chapters-legend-title';
 
 /**
  * Los capítulos del viaje con su color, sus fechas y cuántas paradas tienen.
- * En la vista general (y en la portada de escritorio); en móvil, dentro de la
- * hoja de abajo (`inSheet`), y en escritorio, abajo a la derecha. Es la clave de los colores de la ruta cuando se ve entera, y cada capítulo es
- * un botón que lleva a su primera parada.
+ * En la vista general y en la portada de escritorio, abajo a la derecha. Es la
+ * clave de los colores de la ruta cuando se ve entera, y cada capítulo es un
+ * botón que lleva a su primera parada.
  */
-export function ChaptersLegend({ inSheet = false }: { inSheet?: boolean }) {
+export function ChaptersLegend() {
   const store = useTripStoreApi();
   const trip = useTripStore((state) => state.trip);
   const isIntro = useTripStore((state) => state.isIntro);
@@ -20,11 +20,7 @@ export function ChaptersLegend({ inSheet = false }: { inSheet?: boolean }) {
   return (
     <nav
       aria-labelledby={TITLE_ID}
-      className={
-        inSheet
-          ? 'thin-scroll flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto px-2 pt-3 pb-2'
-          : 'map-plate absolute right-[var(--margin)] bottom-[var(--legend-bottom)] hidden w-[var(--chip-w)] flex-col gap-1.5 px-2 pt-3.5 pb-2 md:flex'
-      }
+      className="map-plate absolute right-[var(--margin)] bottom-[var(--legend-bottom)] hidden w-[var(--chip-w)] flex-col gap-1.5 px-2 pt-3.5 pb-2 md:flex"
     >
       <div className="flex items-baseline justify-between gap-3 px-2.5 pb-1">
         <h2

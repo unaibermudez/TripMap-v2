@@ -15,11 +15,8 @@ const MOBILE_MAX_WIDTH = 768;
 const WIDE_MIN_WIDTH = 1140;
 
 /** Escritorio: separación de las placas con el borde y entre ellas. */
-/** Alto del header compartido (`SiteHeader`): el visor ocupa la ventana menos esta barra. */
-export const SITE_HEADER_HEIGHT = 56;
-
-/** Alto del visor en la ventana actual. */
-export const viewerHeight = (): number => window.innerHeight - SITE_HEADER_HEIGHT;
+/** Alto del visor en móvil, que no tiene cabecera: la ventana entera. */
+export const viewerHeight = (): number => window.innerHeight;
 
 const MARGIN = 24;
 const CARD_WIDTH = 448;
@@ -52,29 +49,34 @@ const RAIL_ALPHA = 0.92;
 const OVERVIEW_RAIL_ALPHA = 0.94;
 /** Portada en escritorio: la placa de presentación, arriba a la izquierda. */
 const INTRO_WIDTH = 448;
-/** Portada en móvil: la presentación ocupa el sitio de la hoja, con esta altura. */
-export const MOBILE_INTRO_HEIGHT = 380;
 /** Hueco entre la atribución y la placa que tiene debajo. */
 const ATTRIBUTION_GAP = 8;
 
 /** Móvil. */
 const MOBILE_MARGIN = 12;
 const MOBILE_RAIL_HEIGHT = 44;
-/** Los botones redondos del mapa; la placa del título deja libre esa columna. */
+/** Los botones redondos del mapa. */
 export const ICON_BUTTON = 48;
-/** Placa del título en una línea: título de 22 px y fechas. */
-const MOBILE_TITLE_PLATE_HEIGHT = 42;
+/** El buscador flotante. */
+const SEARCH_HEIGHT = 52;
+/** Lo que ocupa arriba el buscador, y con él la fila de días (12 + 52 + 8 + 44). */
+const MOBILE_TOP = MOBILE_MARGIN + SEARCH_HEIGHT + MOBILE_MARGIN;
+const MOBILE_TOP_WITH_DAYS = MOBILE_MARGIN + SEARCH_HEIGHT + 8 + 44;
+/** La columna de los tres botones redondos, con sus huecos de 10 px. */
+const BUTTON_COLUMN = 3 * ICON_BUTTON + 2 * 10;
 const MOBILE_ATTRIBUTION_GAP = 6;
 const MOBILE_ATTRIBUTION_INSET = 8;
 /** El carrusel de tarjetas: 4 px arriba, la tarjeta (136) y 20 px abajo. */
 export const CARDS_HEIGHT = 160;
 const SHEET_HALF_MAX_HEIGHT = 484;
-/** Lo que se deja de mapa por encima de la hoja a media altura. */
-const SHEET_HALF_MAP_ROOM = 200;
+/** Por debajo de esto la hoja a media altura no deja sitio a su contenido. */
+const SHEET_HALF_MIN_HEIGHT = 280;
+/** Encima de la hoja a media altura caben el buscador, los días y los botones. */
+const SHEET_HALF_MAP_ROOM = MOBILE_TOP_WITH_DAYS + BUTTON_COLUMN + 2 * MOBILE_MARGIN;
 /** A altura completa queda una franja de mapa para la atribución. */
 const SHEET_FULL_MAP_ROOM = 56;
-/** Vista general en móvil: la ficha de la parada y los capítulos. */
-const MOBILE_OVERVIEW_HEIGHT = 320;
+/** La hoja del viaje recogida: el asa, el título y el resumen. */
+export const TRIP_PEEK_HEIGHT = 100;
 
 /**
  * Zoom de una parada: el de la vista regional del diseño en cada tamaño,
@@ -97,7 +99,13 @@ interface LayoutState {
   isSheetFull?: boolean;
   /** Portada: no hay raíl ni tarjeta, sino la presentación y la leyenda. */
   isIntro?: boolean;
+  /** La hoja del viaje en móvil (portada y vista general). */
+  tripSheet?: TripSheetSize;
+  /** En móvil, hay fila de días bajo el buscador. */
+  hasDayChips?: boolean;
 }
+
+export type TripSheetSize = 'peek' | 'half' | 'full';
 
 export interface Padding {
   top: number;
@@ -135,39 +143,57 @@ export function desktopTopInset(width: number): number {
   return isWideWidth(width) ? title : title + TOOLBAR_STACK_GAP + TOOLBAR_HEIGHT;
 }
 
-/** La hoja a media altura: 484 px, salvo que no quede el mapa mínimo encima. */
-export function sheetHalfHeight(viewportHeight: number): number {
-  return Math.max(CARDS_HEIGHT, Math.min(SHEET_HALF_MAX_HEIGHT, viewportHeight - SHEET_HALF_MAP_ROOM));
+/**
+ * Si la ventana da para una hoja a media altura. En un móvil apaisado o muy
+ * bajo no: la hoja solo está recogida o completa.
+ */
+export function hasHalfSheet(viewportHeight: number): boolean {
+  return viewportHeight - SHEET_HALF_MAP_ROOM >= SHEET_HALF_MIN_HEIGHT;
 }
 
 export function sheetFullHeight(viewportHeight: number): number {
-  return Math.max(sheetHalfHeight(viewportHeight), viewportHeight - SHEET_FULL_MAP_ROOM);
+  return viewportHeight - SHEET_FULL_MAP_ROOM;
 }
 
-/** Recogida (las tarjetas), a media altura o completa. */
+/** La hoja a media altura: 484 px o lo que quepa; donde no cabe, es la completa. */
+export function sheetHalfHeight(viewportHeight: number): number {
+  return hasHalfSheet(viewportHeight)
+    ? Math.min(SHEET_HALF_MAX_HEIGHT, viewportHeight - SHEET_HALF_MAP_ROOM)
+    : sheetFullHeight(viewportHeight);
+}
+
+/** Recogida (las tarjetas o la cabecera de la ficha del viaje), a media altura o completa. */
 export type SheetSize = 'closed' | 'half' | 'full';
 
 /**
  * La altura en la que se queda la hoja al soltarla: la más cercana de las tres.
  * Un arrastre corto no la mueve de sitio.
  */
-export function snapSheet(height: number, viewportHeight: number): SheetSize {
+export function snapSheet(height: number, viewportHeight: number, closedHeight = CARDS_HEIGHT): SheetSize {
   const half = sheetHalfHeight(viewportHeight);
-  if (height < (CARDS_HEIGHT + half) / 2) return 'closed';
+  if (height < (closedHeight + half) / 2) return 'closed';
+  if (!hasHalfSheet(viewportHeight)) return 'full';
   return height > (half + sheetFullHeight(viewportHeight)) / 2 ? 'full' : 'half';
 }
 
-const overviewHeight = (viewportHeight: number): number =>
-  Math.min(MOBILE_OVERVIEW_HEIGHT, viewportHeight - SHEET_HALF_MAP_ROOM);
+/** Si la hoja que hay abajo lo tapa todo: se esconden el buscador, los días y los botones. */
+export function isSheetCovering(state: LayoutState, viewportHeight: number): boolean {
+  const low = !hasHalfSheet(viewportHeight);
+  if (state.isOverview) {
+    const size = state.tripSheet ?? 'half';
+    return size === 'full' || (size === 'half' && low);
+  }
+  return state.isPanelOpen && (state.isSheetFull === true || low);
+}
 
 /**
  * Lo que tapa por abajo en móvil, para la cámara. A altura completa no se ve
  * mapa: cuenta como media, y así pasar de una a otra no la mueve.
  */
 function mobileBottom(viewportHeight: number, state: LayoutState): number {
-  if (state.isIntro === true) return MOBILE_INTRO_HEIGHT;
-  if (state.isOverview) return overviewHeight(viewportHeight);
-  return state.isPanelOpen ? sheetHalfHeight(viewportHeight) : CARDS_HEIGHT;
+  const collapsed = state.isOverview ? TRIP_PEEK_HEIGHT : CARDS_HEIGHT;
+  const open = state.isOverview ? state.tripSheet !== 'peek' : state.isPanelOpen;
+  return open && hasHalfSheet(viewportHeight) ? sheetHalfHeight(viewportHeight) : collapsed;
 }
 
 /**
@@ -179,7 +205,7 @@ export function cameraPadding(size: Size, state: LayoutState): Padding {
     // Simétrico a los lados: los botones del mapa van abajo, en una esquina, y
     // así la parada queda centrada como en el diseño.
     return {
-      top: MOBILE_MARGIN + MOBILE_TITLE_PLATE_HEIGHT,
+      top: state.hasDayChips === false ? MOBILE_TOP : MOBILE_TOP_WITH_DAYS,
       right: MOBILE_MARGIN,
       bottom: mobileBottom(size.height, state),
       left: MOBILE_MARGIN,
@@ -253,7 +279,7 @@ const px = (value: number): string => `${value}px`;
 
 /**
  * Las medidas como variables CSS, para la raíz del visor. `--sheet-h` es lo que
- * ocupa en móvil lo que hay abajo (tarjetas, hoja, vista general o portada): la
+ * ocupa en móvil lo que hay abajo (tarjetas, hoja de la parada o ficha del viaje): la
  * altura del dedo mientras se arrastra y, si no, la encajada. De ella cuelgan la
  * hoja, los botones del mapa y la atribución.
  *
@@ -264,16 +290,17 @@ export function layoutCssVars(
   state: LayoutState,
   dragHeight: number | null = null,
 ): Record<string, string> {
-  // Las mismas cuentas que `sheetHalfHeight` y `sheetFullHeight`: el visor mide
-  // `100dvh` menos el header, igual que el mapa.
-  const viewer = `100dvh - ${px(SITE_HEADER_HEIGHT)}`;
-  const half = `max(${px(CARDS_HEIGHT)}, min(${px(SHEET_HALF_MAX_HEIGHT)}, ${viewer} - ${px(SHEET_HALF_MAP_ROOM)}))`;
-  const full = `max(var(--sheet-half), ${viewer} - ${px(SHEET_FULL_MAP_ROOM)})`;
-  const overview = `min(${px(MOBILE_OVERVIEW_HEIGHT)}, ${viewer} - ${px(SHEET_HALF_MAP_ROOM)})`;
+  // Las mismas cuentas que `sheetHalfHeight` y `sheetFullHeight`: en móvil el
+  // visor mide `100dvh`, igual que el mapa. Donde no cabe la media, quien llama
+  // pide la completa.
+  const half = `min(${px(SHEET_HALF_MAX_HEIGHT)}, 100dvh - ${px(SHEET_HALF_MAP_ROOM)})`;
+  const full = `calc(100dvh - ${px(SHEET_FULL_MAP_ROOM)} - var(--safe-b))`;
   const sheet = (): string => {
-    if (state.isIntro === true) return px(MOBILE_INTRO_HEIGHT);
     if (dragHeight !== null) return px(dragHeight);
-    if (state.isOverview) return 'var(--sheet-overview)';
+    if (state.isOverview) {
+      if (state.tripSheet === 'peek') return px(TRIP_PEEK_HEIGHT);
+      return state.tripSheet === 'full' ? 'var(--sheet-full)' : 'var(--sheet-half)';
+    }
     if (!state.isPanelOpen) return px(CARDS_HEIGHT);
     return state.isSheetFull === true ? 'var(--sheet-full)' : 'var(--sheet-half)';
   };
@@ -304,7 +331,10 @@ export function layoutCssVars(
     '--m-attrib-gap': px(MOBILE_ATTRIBUTION_GAP),
     '--sheet-half': half,
     '--sheet-full': full,
-    '--sheet-overview': overview,
+    '--safe-t': 'env(safe-area-inset-top, 0px)',
+    '--safe-b': 'env(safe-area-inset-bottom, 0px)',
+    '--safe-l': 'env(safe-area-inset-left, 0px)',
+    '--safe-r': 'env(safe-area-inset-right, 0px)',
     '--sheet-h': sheet(),
   };
 }

@@ -126,6 +126,9 @@ export function MapView({ geometries: roadGeometries, renderTitle }: MapViewProp
   const isOverview = useTripStore((state) => state.isOverview);
   const isPanelOpen = useTripStore((state) => state.isPanelOpen);
   const isIntro = useTripStore((state) => state.isIntro);
+  const tripSheet = useTripStore((state) => state.tripSheet);
+  // Los días van bajo el buscador solo si hay más de uno (`MobileTopBar`).
+  const hasDayChips = useTripStore((state) => new Set(state.trip.stops.map((stop) => stop.dayStart)).size > 1);
   // El style que tiene puesto el mapa. El constructor ya pone el primero, así
   // que la comparación evita un `setStyle` de más al montar.
   const appliedBasemapId = useRef(basemapId);
@@ -240,7 +243,7 @@ export function MapView({ geometries: roadGeometries, renderTitle }: MapViewProp
     const stop = trip.stops[currentStopIndex];
     if (map === null || !isStyleReady || size === null || stop === undefined) return;
 
-    const padding = cameraPadding(size, { isOverview, isPanelOpen, isIntro });
+    const padding = cameraPadding(size, { isOverview, isPanelOpen, isIntro, tripSheet, hasDayChips });
     const next = { stopIndex: currentStopIndex, isOverview, padding };
     const move = cameraMove({
       previous: framing.current,
@@ -273,7 +276,7 @@ export function MapView({ geometries: roadGeometries, renderTitle }: MapViewProp
         map.jumpTo({ padding });
         return;
     }
-  }, [isStyleReady, size, currentStopIndex, isOverview, isPanelOpen, isIntro, trip, bounds]);
+  }, [isStyleReady, size, currentStopIndex, isOverview, isPanelOpen, isIntro, tripSheet, hasDayChips, trip, bounds]);
 
   const flyToStop = (map: MapLibreMap, target: Flight, padding?: Padding) => {
     map.flyTo({ ...target, ...(padding === undefined ? {} : { padding }), duration: FLY_DURATION_MS });
@@ -293,7 +296,7 @@ export function MapView({ geometries: roadGeometries, renderTitle }: MapViewProp
     const stop = trip.stops[state.currentStopIndex];
     if (map === null || stop === undefined || size === null) return;
     const zoom = isMobileWidth(size.width)
-      ? neighbourZoom(trip.stops, state.currentStopIndex, size, cameraPadding(size, state), focusZoom(size.width))
+      ? neighbourZoom(trip.stops, state.currentStopIndex, size, cameraPadding(size, { ...state, hasDayChips }), focusZoom(size.width))
       : focusZoom(size.width);
     flyToStop(map, { center: stop.coords, zoom });
   };
@@ -306,11 +309,7 @@ export function MapView({ geometries: roadGeometries, renderTitle }: MapViewProp
     }
     const map = mapRef.current;
     if (map === null || size === null) return;
-    const padding = cameraPadding(size, {
-      isOverview: true,
-      isPanelOpen: state.isPanelOpen,
-      isIntro: state.isIntro,
-    });
+    const padding = cameraPadding(size, { ...state, isOverview: true, hasDayChips });
     fitTrip(map, bounds, padding, size.width, true);
   };
 

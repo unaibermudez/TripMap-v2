@@ -13,3 +13,8 @@ function subscribe(onChange: () => void): () => void {
 export function useIsMobile(): boolean {
   return useSyncExternalStore(subscribe, () => isMobileWidth(window.innerWidth));
 }
+
+/** El alto de la ventana: en móvil decide si la hoja tiene media altura. */
+export function useViewportHeight(): number {
+  return useSyncExternalStore(subscribe, () => window.innerHeight);
+}

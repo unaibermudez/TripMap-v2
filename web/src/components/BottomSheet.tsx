@@ -1,4 +1,3 @@
-import { useRef, type MouseEvent, type PointerEvent } from 'react';
 import { ChapterStart } from '@/components/ChapterStart';
 import { Markdown } from '@/components/Markdown';
 import { STOP_TITLE_ID } from '@/components/StopMeta';
@@ -9,22 +8,22 @@ import { TripEnd } from '@/components/TripEnd';
 import { useTripStore, useTripStoreApi } from '@/components/TripStoreProvider';
 import { useStopSteps } from '@/components/useStopSteps';
 import { readableTextOn } from '@/lib/color';
-import { sheetFullHeight, sheetHalfHeight, snapSheet, viewerHeight, type SheetSize } from '@/lib/layout';
+import { useViewportHeight } from '@/components/useIsMobile';
+import { useSheetDrag } from '@/components/useSheetDrag';
+import { CARDS_HEIGHT, hasHalfSheet, sheetFullHeight, sheetHalfHeight, viewerHeight, type SheetSize } from '@/lib/layout';
 import { arrivalSummary, sheetEyebrow } from '@/lib/panelText';
 import { selectCurrentChapter, selectCurrentStop, type TripStore } from '@/lib/store';
 
-/** Lo que tiene que moverse el dedo para que un toque cuente como arrastre. */
-const DRAG_THRESHOLD_PX = 4;
+/** Las hojas de abajo en móvil: la de la parada y la del viaje. */
+export const SHEET =
+  'absolute inset-x-0 bottom-0 z-[3] flex h-[calc(var(--sheet-h)+var(--safe-b))] flex-col overflow-hidden rounded-t-[22px] border-t border-line bg-plate pr-[var(--safe-r)] pb-[var(--safe-b)] pl-[var(--safe-l)]';
+/** Se ve de 26 px y se toca en 44: el `after` baja sobre la cabecera. */
+export const GRABBER =
+  "relative flex h-[26px] w-full cursor-grab items-center justify-center after:absolute after:inset-x-16 after:top-0 after:h-11 after:content-['']";
+export const GRABBER_BAR = 'h-1 w-10 rounded-sm bg-white/[0.28]';
 
 /** La tarjeta activa del carrusel: donde vuelve el foco al cerrar la hoja. */
 export const ACTIVE_CARD_ID = 'active-stop-card';
-
-interface Drag {
-  pointerId: number;
-  startY: number;
-  startHeight: number;
-  moved: boolean;
-}
 
 function setSize(store: TripStore, size: SheetSize) {
   const state = store.getState();
@@ -55,65 +54,16 @@ export function BottomSheet({ distances, onDragHeight }: BottomSheetProps) {
   const total = useTripStore((state) => state.trip.stops.length);
   const isFull = useTripStore((state) => state.isSheetFull);
   const { back, next, showWholeTrip } = useStopSteps();
-  const drag = useRef<Drag | null>(null);
-  // El `click` que sigue al `pointerup` de un arrastre con ratón no debe hacer
-  // nada. Con el dedo ese `click` no llega, así que se olvida en el siguiente
-  // `pointerdown`.
-  const swallowClick = useRef(false);
   const arrival = arrivalSummary(index, stop.arrivalMode, distances[stop.id]);
 
-  const heightAt = (current: Drag, clientY: number): number =>
-    Math.min(sheetFullHeight(viewerHeight()), Math.max(0, current.startHeight - (clientY - current.startY)));
-
-  const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
-    swallowClick.current = false;
-    if (!event.isPrimary || event.button !== 0) return;
-    const height = viewerHeight();
-    // Captura en lo que se ha tocado: el asa está en el borde de la hoja y el
-    // primer movimiento ya se sale de ella, y el `click` de un botón sigue
-    // llegando al botón.
-    (event.target as Element).setPointerCapture(event.pointerId);
-    drag.current = {
-      pointerId: event.pointerId,
-      startY: event.clientY,
-      startHeight: isFull ? sheetFullHeight(height) : sheetHalfHeight(height),
-      moved: false,
-    };
-  };
-
-  const onPointerMove = (event: PointerEvent<HTMLDivElement>) => {
-    const current = drag.current;
-    if (current === null || current.pointerId !== event.pointerId) return;
-    if (!current.moved) {
-      if (Math.abs(event.clientY - current.startY) < DRAG_THRESHOLD_PX) return;
-      current.moved = true;
-    }
-    onDragHeight(heightAt(current, event.clientY));
-  };
-
-  const onPointerUp = (event: PointerEvent<HTMLDivElement>) => {
-    const current = drag.current;
-    if (current === null || current.pointerId !== event.pointerId) return;
-    drag.current = null;
-    if (!current.moved) return;
-
-    swallowClick.current = true;
-    onDragHeight(null);
-    setSize(tripStore, snapSheet(heightAt(current, event.clientY), viewerHeight()));
-  };
-
-  // El sistema se ha quedado el gesto (una llamada): la hoja vuelve a donde
-  // estaba.
-  const onPointerCancel = () => {
-    drag.current = null;
-    onDragHeight(null);
-  };
-
-  const onClickCapture = (event: MouseEvent<HTMLDivElement>) => {
-    // `detail` 0 es un click de teclado (Intro, espacio): siempre vale.
-    if (swallowClick.current && event.detail !== 0) event.stopPropagation();
-    swallowClick.current = false;
-  };
+  const viewport = useViewportHeight();
+  const hasHalf = hasHalfSheet(viewport);
+  const dragHandlers = useSheetDrag({
+    height: () => (isFull ? sheetFullHeight(viewerHeight()) : sheetHalfHeight(viewerHeight())),
+    closedHeight: CARDS_HEIGHT,
+    onDragHeight,
+    onSnap: (size) => setSize(tripStore, size),
+  });
 
   const close = () => {
     tripStore.getState().togglePanel();
@@ -125,27 +75,26 @@ export function BottomSheet({ distances, onDragHeight }: BottomSheetProps) {
       aria-label="Detalle de la parada"
       // Por encima de los controles de MapLibre (z-index 2): la atribución nunca
       // pinta sobre la hoja.
-      className="absolute inset-x-0 bottom-0 z-[3] flex h-[var(--sheet-h)] flex-col overflow-hidden rounded-t-[22px] border-t border-line bg-plate"
+      className={SHEET}
     >
-      <div
-        onPointerDown={onPointerDown}
-        onPointerMove={onPointerMove}
-        onPointerUp={onPointerUp}
-        onPointerCancel={onPointerCancel}
-        onClickCapture={onClickCapture}
-        className="shrink-0 cursor-grab touch-none select-none"
-      >
-        <button
-          type="button"
-          aria-expanded={isFull}
-          aria-controls={STOP_PANEL_CONTENT_ID}
-          aria-label={isFull ? 'Reducir el relato' : 'Ampliar el relato'}
-          onClick={() => tripStore.getState().setSheetFull(!isFull)}
-          // Se ve de 26 px y se toca en 44: el `after` baja sobre la cabecera.
-          className="relative flex h-[26px] w-full cursor-grab items-center justify-center after:absolute after:inset-x-16 after:top-0 after:h-11 after:content-['']"
-        >
-          <span className="h-1 w-10 rounded-sm bg-white/[0.28]" />
-        </button>
+      <div {...dragHandlers} className="shrink-0 cursor-grab touch-none select-none">
+        {/* Sin media altura no hay nada que ampliar: el asa solo se arrastra. */}
+        {hasHalf ? (
+          <button
+            type="button"
+            aria-expanded={isFull}
+            aria-controls={STOP_PANEL_CONTENT_ID}
+            aria-label={isFull ? 'Reducir el relato' : 'Ampliar el relato'}
+            onClick={() => tripStore.getState().setSheetFull(!isFull)}
+            className={GRABBER}
+          >
+            <span className={GRABBER_BAR} />
+          </button>
+        ) : (
+          <div aria-hidden="true" className={GRABBER}>
+            <span className={GRABBER_BAR} />
+          </div>
+        )}
         <div className="flex items-start gap-3 px-4 pb-3.5">
           <div className="min-w-0 flex-1">
             <p className="truncate font-serif text-[26px] leading-[1.2] font-medium text-title">{stop.name}</p>

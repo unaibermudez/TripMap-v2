@@ -27,13 +27,16 @@ interface HeaderMenuProps {
   /** Las entradas: `MenuLink`, `MenuAction` y `MenuSeparator`. */
   children: ReactNode;
   className?: string;
+  /** Con qué borde del botón se alinea el menú; por defecto, el derecho. */
+  align?: 'left' | 'right';
+  menuClassName?: string;
 }
 
 /**
  * Botón con un menú desplegable accesible: `menu`/`menuitem`, foco a la primera entrada al abrir y de
  * vuelta al botón al cerrar con Escape o al elegir una; se cierra al hacer clic fuera y al navegar.
  */
-export function HeaderMenu({ button, buttonLabel, buttonClassName, heading, children, className }: HeaderMenuProps) {
+export function HeaderMenu({ button, buttonLabel, buttonClassName, heading, children, className, align = 'right', menuClassName = '' }: HeaderMenuProps) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -104,7 +107,7 @@ export function HeaderMenu({ button, buttonLabel, buttonClassName, heading, chil
       {open ? (
         <div
           id={id}
-          className="absolute top-[calc(100%+6px)] right-0 z-30 w-62 max-w-[calc(100vw-1rem)] rounded-lg border border-line bg-raised p-1.5 shadow-[0_18px_40px_rgb(0_0_0/0.45)]"
+          className={`absolute top-[calc(100%+6px)] ${align === 'left' ? 'left-0' : 'right-0'} ${menuClassName} z-30 w-62 max-w-[calc(100vw-1rem)] rounded-lg border border-line bg-raised p-1.5 shadow-[0_18px_40px_rgb(0_0_0/0.45)]`}
           onKeyDown={onMenuKeyDown}
           onClick={(event) => {
             if (event.target instanceof Element && event.target.closest('[role="menuitem"]') !== null) close(true);

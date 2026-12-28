@@ -309,14 +309,17 @@ test('un viaje público ajeno se lee pero el editor dice «Sin permiso»', async
   await expect(page.getByRole('button', { name: 'Guardar', exact: true })).toHaveCount(0);
 });
 
-test('el dueño ve en el visor un viaje privado sin fotos y con un capítulo de una parada', async ({ page }) => {
+test('el dueño ve en el visor un viaje privado sin fotos y con un capítulo de una parada', async ({ page, isMobile }) => {
   await mockApi(page);
   await page.goto('/mis-viajes/t1/ver');
   await expect(page.getByRole('heading', { name: 'Islandia corta', level: 1 })).toBeVisible();
+  const edit = page.getByRole('link', { name: 'Editar' });
+  // En móvil «Editar» está en la hoja del viaje, no en la parada.
+  if (isMobile) await expect(edit).toHaveAttribute('href', '/mis-viajes/t1/editar');
   // Desde la portada, → empieza el viaje y otra vez pasa a la segunda parada.
   await page.keyboard.press('ArrowRight');
   await expect(page).toHaveURL(/\?stop=reikiavik$/);
-  await expect(page.getByRole('link', { name: 'Editar' })).toHaveAttribute('href', '/mis-viajes/t1/editar');
+  if (!isMobile) await expect(edit).toHaveAttribute('href', '/mis-viajes/t1/editar');
   await page.keyboard.press('ArrowRight');
   await expect(page).toHaveURL(/\?stop=vik$/);
 });
