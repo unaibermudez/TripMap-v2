@@ -1,25 +1,15 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback } from 'react';
 import { ACTIVE_CARD_ID } from '@/components/BottomSheet';
 import { StopCardBody } from '@/components/StopCardBody';
 import { STOP_TITLE_ID } from '@/components/StopDetail';
 import { useTripStore, useTripStoreApi } from '@/components/TripStoreProvider';
+import { useSnapCarousel } from '@/components/useSnapCarousel';
 import { useStopSteps } from '@/components/useStopSteps';
-import { centeredCard, centeredScroll, isPhotoNear, type CardBox } from '@/lib/carousel';
-
-/** Sin más desplazamiento durante este rato, el dedo ha terminado de deslizar. */
-const SETTLE_MS = 120;
-/** Saltos más largos que esto van sin animación: pasarían por medio viaje. */
-const SMOOTH_MAX_CARDS = 3;
+import { isPhotoNear } from '@/lib/carousel';
 
 /** Visible solo al recibir el foco: quien desliza no lo necesita. */
 const STEP =
   'sr-only focus:not-sr-only focus:absolute focus:-top-14 focus:flex focus:h-11 focus:items-center focus:rounded-full focus:border focus:border-line focus:bg-plate focus:px-4 focus:text-sm focus:font-semibold focus:text-title';
-
-const boxesOf = (scroller: HTMLElement): CardBox[] =>
-  Array.from(scroller.children, (child) => {
-    const card = child as HTMLElement;
-    return { left: card.offsetLeft, width: card.offsetWidth };
-  });
 
 interface StopCarouselProps {
   distances: Record<string, number>;
@@ -37,83 +27,8 @@ export function StopCarousel({ distances }: StopCarouselProps) {
   const stops = useTripStore((state) => state.trip.stops);
   const current = useTripStore((state) => state.currentStopIndex);
   const { back, next, showWholeTrip } = useStopSteps();
-  const scroller = useRef<HTMLDivElement>(null);
-  // La tarjeta a la que se está yendo por código; `null` si manda el dedo.
-  const target = useRef<number | null>(null);
-  const touching = useRef(false);
-  const timer = useRef<number | undefined>(undefined);
-  const mounted = useRef(false);
-  // La tarjeta que hay en el centro ahora, para cargar su foto mientras pasa.
-  const [seen, setSeen] = useState(current);
-
-  const place = useCallback((index: number, animate: boolean) => {
-    const element = scroller.current;
-    if (element === null) return;
-    const boxes = boxesOf(element);
-    const box = boxes[index];
-    if (box === undefined) return;
-    // Sin pasar del final: si no, a la última no se llegaría nunca.
-    const left = Math.min(centeredScroll(box, element.clientWidth), element.scrollWidth - element.clientWidth);
-    // Ya está (se ha llegado deslizando): no habría `scroll` que lo diera por hecho.
-    if (Math.abs(left - element.scrollLeft) < 2) {
-      target.current = null;
-      return;
-    }
-    const from = centeredCard(boxes, element.scrollLeft, element.clientWidth);
-    const smooth =
-      animate &&
-      Math.abs(index - from) <= SMOOTH_MAX_CARDS &&
-      !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    target.current = index;
-    element.scrollTo({ left, behavior: smooth ? 'smooth' : 'instant' });
-  }, []);
-
-  useLayoutEffect(() => {
-    place(current, mounted.current);
-    mounted.current = true;
-    setSeen(current);
-  }, [current, place]);
-
-  // Al girar el móvil cambian las medidas: se recoloca sin cambiar de parada.
-  useEffect(() => {
-    const onResize = () => place(tripStore.getState().currentStopIndex, false);
-    window.addEventListener('resize', onResize);
-    return () => {
-      window.removeEventListener('resize', onResize);
-      window.clearTimeout(timer.current);
-    };
-  }, [place, tripStore]);
-
-  const centered = (): number => {
-    const element = scroller.current;
-    return element === null ? current : centeredCard(boxesOf(element), element.scrollLeft, element.clientWidth);
-  };
-
-  const settle = () => {
-    if (touching.current) return;
-    // Chrome, si se salta con otro desplazamiento en marcha, puede dejar la fila en otro sitio: se
-    // repite hasta llegar (`place` suelta el destino cuando está).
-    if (target.current !== null) {
-      place(target.current, false);
-      return;
-    }
-    tripStore.getState().goToStop(centered());
-  };
-
-  const scheduleSettle = () => {
-    window.clearTimeout(timer.current);
-    timer.current = window.setTimeout(settle, SETTLE_MS);
-  };
-
-  // En cuanto alguien toca, el desplazamiento es suyo.
-  const takeOver = () => {
-    target.current = null;
-  };
-
-  const release = () => {
-    touching.current = false;
-    scheduleSettle();
-  };
+  const goTo = useCallback((index: number) => tripStore.getState().goToStop(index), [tripStore]);
+  const { scroller, seen, handlers } = useSnapCarousel(current, goTo);
 
   const openStory = () => {
     tripStore.getState().openStory();
@@ -140,18 +55,7 @@ export function StopCarousel({ distances }: StopCarouselProps) {
       <div
         ref={scroller}
         data-testid="stop-carousel"
-        onScroll={() => {
-          setSeen(centered());
-          scheduleSettle();
-        }}
-        onPointerDown={takeOver}
-        onWheel={takeOver}
-        onTouchStart={() => {
-          takeOver();
-          touching.current = true;
-        }}
-        onTouchEnd={release}
-        onTouchCancel={release}
+        {...handlers}
         // El relleno deja centrar la primera y la última, y asomar las vecinas.
         className="flex h-full snap-x snap-mandatory gap-2.5 overflow-x-auto overscroll-x-contain px-[26px] pt-1 pb-5 [scrollbar-width:none]"
       >
