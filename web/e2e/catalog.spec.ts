@@ -206,6 +206,26 @@ test.describe('la portada es el mapa del viaje elegido', () => {
     expect(await map(page).boundingBox()).toEqual(before);
   });
 
+  for (const [width, height] of [[844, 390], [768, 650], [1440, 900]] as const) {
+    test(`en escritorio la tarjeta no tapa la ruta a ${width}×${height}`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      // Rutas de norte a sur: llenan el alto que les dejan, que es donde la tarjeta puede taparlas.
+      const tall = { trace: [[12, 44], [12.2, 46], [12.1, 48]], route: [] };
+      await mockCatalog(page, { journeys: [{ ...ISLANDIA, ...tall }], templates: [{ ...TEMPLATES[0], ...tall }] });
+      await page.goto('/');
+      for (const title of ['Islandia 2026', 'Dolomitas']) {
+        await row(page, title).click();
+        await expect(card(page).getByRole('heading', { level: 2 })).toContainText(title);
+        await expect
+          .poll(async () => {
+            const [drawn, over] = [await route(page).boundingBox(), await card(page).boundingBox()];
+            return (over?.y ?? 0) - ((drawn?.y ?? 0) + (drawn?.height ?? 0));
+          })
+          .toBeGreaterThan(0);
+      }
+    });
+  }
+
   test('si el catálogo falla, la portada ofrece reintentar', async ({ page }) => {
     await mockCatalog(page, { status: 500, title: 'Internal Server Error' }, 500);
     await page.goto('/');

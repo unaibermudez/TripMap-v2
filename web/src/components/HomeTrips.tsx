@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type Ref } from 'react';
 import { Link } from 'react-router';
 import { buttonClasses } from '@/lib/buttonClass';
 import { useSnapCarousel } from '@/components/useSnapCarousel';
@@ -128,11 +128,11 @@ function CardActions({ trip: { entry, kind }, onDuplicate, active = true, classN
 }
 
 /** La tarjeta del viaje elegido, sobre el mapa de escritorio. */
-export function TripFeature({ trip, onDuplicate }: CardProps) {
+export function TripFeature({ trip, onDuplicate, ref }: CardProps & { ref: Ref<HTMLElement> }) {
   const { entry, kind } = trip;
   return (
-    <article aria-labelledby="home-feature-title" className="absolute bottom-9 left-6 flex w-[min(470px,calc(100%-3rem))] gap-4 rounded-2xl border border-line bg-plate p-4 wide:bottom-6">
-      <Thumb key={entry.id} entry={entry} className="size-[132px] rounded-[10px] max-lg:size-24" />
+    <article ref={ref} data-slug={entry.slug} aria-labelledby="home-feature-title" className="absolute bottom-9 left-6 flex w-[min(470px,calc(100%-3rem))] gap-4 rounded-2xl border border-line bg-plate p-4 wide:bottom-6">
+      <Thumb key={entry.id} entry={entry} className="size-[132px] rounded-[10px] max-lg:size-24 [@media(max-height:600px)]:hidden" />
       <div className="min-w-0">
         <h2 id="home-feature-title" className="font-serif text-[28px] leading-tight font-medium text-title">
           {entry.title}
@@ -140,7 +140,7 @@ export function TripFeature({ trip, onDuplicate }: CardProps) {
         <p className="text-sm text-muted">
           {kind === 'journey' ? entryWhen(entry) : <Kind kind={kind} />} · {counts(entry)}
         </p>
-        {entry.description === null ? null : <p className="mt-1.5 line-clamp-2 text-[13px] text-body">{entry.description}</p>}
+        {entry.description === null ? null : <p className="mt-1.5 line-clamp-2 text-[13px] text-body [@media(max-height:600px)]:hidden">{entry.description}</p>}
         <CardActions trip={trip} onDuplicate={onDuplicate} className="mt-2.5" />
       </div>
     </article>
