@@ -5,8 +5,11 @@ import { thumbSrc } from '@/lib/photos';
 interface CatalogCoverProps {
   /** Posiciones `[lng, lat]` de las paradas, en orden. */
   trace: number[][];
-  /** El recorrido simplificado; vacío con menos de dos paradas. */
-  route: number[][];
+  /**
+   * El recorrido simplificado; vacío con menos de dos paradas. Puede faltar aunque la API lo declare: un
+   * catálogo de antes en la caché HTTP recién desplegado, o la API vuelta atrás.
+   */
+  route?: number[][] | undefined;
   kind: 'journey' | 'template';
   /** La foto del viaje; sin ella (un itinerario) se pinta una imagen de satélite de la zona con la ruta encima. */
   cover: EntryCover | null;
@@ -38,7 +41,7 @@ export function CatalogCover({ trace, route, kind, cover }: CatalogCoverProps) {
   }
 
   const [width, height] = [800, 600];
-  const map = mapCover(route.length > 0 ? route : trace, width, height);
+  const map = mapCover(route !== undefined && route.length > 0 ? route : trace, width, height);
   return (
     <svg
       viewBox={`0 0 ${width} ${height}`}
