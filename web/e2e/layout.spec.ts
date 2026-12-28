@@ -269,6 +269,22 @@ async function openSheet(page: Page): Promise<void> {
 const sheetHeightOf = async (page: Page): Promise<number> =>
   (await boxOf(page.getByRole('complementary', { name: 'Detalle de la parada' }), 'hoja')).height;
 
+/** Un dedo de verdad, con sus eventos táctiles y el desplazamiento del navegador. */
+async function swipeLeft(page: Page, row: Locator): Promise<void> {
+  const box = await row.boundingBox();
+  if (box === null) throw new Error('sin carrusel');
+  const cdp = await page.context().newCDPSession(page);
+  const y = box.y + box.height / 2;
+  const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', x?: number) =>
+    cdp.send('Input.dispatchTouchEvent', { type, touchPoints: x === undefined ? [] : [{ x, y }] });
+  await touch('touchStart', box.x + box.width * 0.8);
+  for (let step = 1; step <= 10; step++) await touch('touchMove', box.x + box.width * (0.8 - 0.06 * step));
+  // Quieto antes de soltar: sin impulso, avanza una sola tarjeta por muy cargada que vaya la máquina.
+  await page.waitForTimeout(200);
+  await touch('touchMove', box.x + box.width * 0.2);
+  await touch('touchEnd');
+}
+
 test.describe('layout del viaje', () => {
   test('el mapa se pinta y nada se desborda', async ({ page }, testInfo) => {
     await openTrip(page);
@@ -851,6 +867,8 @@ test.describe('tarjetas en móvil', () => {
   const scrollToCard = (page: Page, index: number) =>
     page.getByTestId('stop-carousel').evaluate((scroller, target) => {
       const card = scroller.children[target] as HTMLElement;
+      // Solo elige lo que mueve la persona: esto es una rueda o un trackpad.
+      scroller.dispatchEvent(new WheelEvent('wheel', { deltaX: 100, bubbles: true }));
       scroller.scrollTo({ left: card.offsetLeft - (scroller.clientWidth - card.offsetWidth) / 2, behavior: 'smooth' });
     }, index);
   const historyLength = (page: Page) => page.evaluate(() => window.history.length);
@@ -916,6 +934,30 @@ test.describe('tarjetas en móvil', () => {
     await page.waitForTimeout(FLY_SETTLE_MS);
     await expect(page).toHaveURL(/\?stop=gullfoss$/);
     await expect(carouselOf(page).getByRole('button', { name: 'Abrir el relato de Gullfoss' })).toBeInViewport({ ratio: 1 });
+  });
+
+  test('un desplazamiento que no hace la persona no cambia de parada, tampoco tras tocar', async ({ page }) => {
+    await openTrip(page, '?stop=gullfoss');
+    const active = carouselOf(page).getByRole('button', { name: 'Abrir el relato de Gullfoss' });
+    await expect(active).toBeInViewport({ ratio: 1 });
+    // Lo que hace Chrome con un salto en marcha que se creía cancelado: sigue hasta la otra tarjeta.
+    await page.getByTestId('stop-carousel').evaluate((scroller) => {
+      scroller.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+      const [, gullfoss, uthlid] = scroller.children as unknown as HTMLElement[];
+      scroller.scrollBy({ left: uthlid!.offsetLeft - gullfoss!.offsetLeft, behavior: 'instant' });
+    });
+    await page.waitForTimeout(FLY_SETTLE_MS);
+    await expect(page).toHaveURL(/\?stop=gullfoss$/);
+    await expect(active).toBeInViewport({ ratio: 1 });
+  });
+
+  test('deslizar con el dedo cambia de parada, también tras colocarse el carrusel solo', async ({ page }) => {
+    await openTrip(page, '?stop=thingvellir');
+    await page.keyboard.press('ArrowRight');
+    await expect(page).toHaveURL(/\?stop=gullfoss$/);
+    await expect(carouselOf(page).getByRole('button', { name: 'Abrir el relato de Gullfoss' })).toBeInViewport({ ratio: 1 });
+    await swipeLeft(page, page.getByTestId('stop-carousel'));
+    await expect(page).toHaveURL(/\?stop=uthlid$/);
   });
 
   test('si un salto del carrusel acaba en otro sitio, lo repite', async ({ page }) => {

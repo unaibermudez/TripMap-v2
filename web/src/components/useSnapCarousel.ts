@@ -1,10 +1,12 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type TouchEvent, type WheelEvent } from 'react';
 import { centeredCard, centeredScroll, type CardBox } from '@/lib/carousel';
 
 /** Sin más desplazamiento durante este rato, el dedo ha terminado de deslizar. */
 const SETTLE_MS = 120;
 /** Saltos más largos que esto van sin animación: pasarían por medio viaje. */
 const SMOOTH_MAX_CARDS = 3;
+/** Menos recorrido que esto es un toque, no un arrastre. */
+const SWIPE_PX = 5;
 
 const boxesOf = (scroller: HTMLElement): CardBox[] =>
   Array.from(scroller.children, (child) => {
@@ -14,15 +16,18 @@ const boxesOf = (scroller: HTMLElement): CardBox[] =>
 
 /**
  * Una fila de tarjetas con *scroll snap* nativo y una activa. Deslizar la cambia al pararse
- * (`onSettle`); si `current` cambia por otra vía, la fila se coloca, y ese desplazamiento propio no
- * vuelve a llamar a `onSettle`. `seen` es la tarjeta del centro mientras pasa.
+ * (`onSettle`); si `current` cambia por otra vía, la fila se coloca. Solo elige lo que ha movido la
+ * persona (arrastre horizontal, rueda o flechas): cualquier otro desplazamiento vuelve a la activa.
+ * `seen` es la tarjeta del centro mientras pasa.
  */
 export function useSnapCarousel(current: number, onSettle: (index: number) => void) {
   const scroller = useRef<HTMLDivElement>(null);
-  // La tarjeta a la que se está yendo por código; `null` si manda el dedo.
-  const target = useRef<number | null>(null);
-  const touching = useRef(false);
+  const byHand = useRef(false);
+  // Dónde empezó el toque; `null` sin dedo encima.
+  const touch = useRef<{ x: number; y: number } | null>(null);
   const timer = useRef<number | undefined>(undefined);
+  // La última elegida deslizando: que `current` llegue a ella no es un cambio por otra vía.
+  const chosen = useRef<number | null>(null);
   const mounted = useRef(false);
   const latest = useRef(current);
   const [seen, setSeen] = useState(current);
@@ -35,34 +40,31 @@ export function useSnapCarousel(current: number, onSettle: (index: number) => vo
     if (box === undefined) return;
     // Sin pasar del final: si no, a la última no se llegaría nunca.
     const left = Math.min(centeredScroll(box, element.clientWidth), element.scrollWidth - element.clientWidth);
-    // Ya está (se ha llegado deslizando): no habría `scroll` que lo diera por hecho.
-    if (Math.abs(left - element.scrollLeft) < 2) {
-      // Salvo que haya en marcha un salto a otra tarjeta: la posición aún no lo cuenta y puede
-      // seguir hasta ella pese al `scrollTo`. Con el destino puesto, `settle` la trae de vuelta.
-      const jumping = target.current !== null && target.current !== index;
-      target.current = jumping ? index : null;
-      if (jumping) element.scrollTo({ left, behavior: 'instant' });
-      return;
-    }
     const from = centeredCard(boxes, element.scrollLeft, element.clientWidth);
     const smooth =
       animate &&
+      Math.abs(left - element.scrollLeft) >= 2 &&
       Math.abs(index - from) <= SMOOTH_MAX_CARDS &&
       !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    target.current = index;
+    // Aunque parezca que ya está: la posición puede no contar aún un salto en marcha.
     element.scrollTo({ left, behavior: smooth ? 'smooth' : 'instant' });
   }, []);
 
   useLayoutEffect(() => {
     latest.current = current;
+    if (current !== chosen.current) byHand.current = false;
+    chosen.current = null;
     place(current, mounted.current);
     mounted.current = true;
     setSeen(current);
   }, [current, place]);
 
-  // Al girar el móvil cambian las medidas: se recoloca sin cambiar de tarjeta.
+  // Al girar el móvil cambian las medidas: se recoloca sin cambiar de tarjeta. A medio deslizar no:
+  // manda la persona (en el móvil, la barra del navegador también cambia el alto).
   useEffect(() => {
-    const onResize = () => place(latest.current, false);
+    const onResize = () => {
+      if (!byHand.current || (touch.current === null && timer.current === undefined)) place(latest.current, false);
+    };
     window.addEventListener('resize', onResize);
     return () => {
       window.removeEventListener('resize', onResize);
@@ -76,14 +78,18 @@ export function useSnapCarousel(current: number, onSettle: (index: number) => vo
   };
 
   const settle = () => {
-    if (touching.current) return;
-    // Chrome, si se salta con otro desplazamiento en marcha, puede dejar la fila en otro sitio: se
-    // repite hasta llegar (`place` suelta el destino cuando está).
-    if (target.current !== null) {
-      place(target.current, false);
+    timer.current = undefined;
+    // Oculto (la portada de móvil en una ventana ancha) no hay tarjeta a la vista que elegir.
+    if (touch.current !== null || scroller.current?.clientWidth === 0) return;
+    // También lo de un salto que Chrome deja a medias o en otro sitio: se repite hasta llegar.
+    if (!byHand.current) {
+      place(latest.current, false);
       return;
     }
-    onSettle(centered());
+    const index = centered();
+    if (index === latest.current) return;
+    chosen.current = index;
+    onSettle(index);
   };
 
   const scheduleSettle = () => {
@@ -91,13 +97,8 @@ export function useSnapCarousel(current: number, onSettle: (index: number) => vo
     timer.current = window.setTimeout(settle, SETTLE_MS);
   };
 
-  // En cuanto alguien toca, el desplazamiento es suyo.
-  const takeOver = () => {
-    target.current = null;
-  };
-
   const release = () => {
-    touching.current = false;
+    touch.current = null;
     scheduleSettle();
   };
 
@@ -109,11 +110,21 @@ export function useSnapCarousel(current: number, onSettle: (index: number) => vo
         setSeen(centered());
         scheduleSettle();
       },
-      onPointerDown: takeOver,
-      onWheel: takeOver,
-      onTouchStart: () => {
-        takeOver();
-        touching.current = true;
+      onWheel: (event: WheelEvent) => {
+        if (event.shiftKey || Math.abs(event.deltaX) > Math.abs(event.deltaY)) byHand.current = true;
+      },
+      onKeyDown: (event: KeyboardEvent) => {
+        if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') byHand.current = true;
+      },
+      onTouchStart: (event: TouchEvent) => {
+        const finger = event.touches[0];
+        if (finger !== undefined) touch.current = { x: finger.clientX, y: finger.clientY };
+      },
+      onTouchMove: (event: TouchEvent) => {
+        const finger = event.touches[0];
+        if (finger === undefined || touch.current === null) return;
+        const dx = Math.abs(finger.clientX - touch.current.x);
+        if (dx > SWIPE_PX && dx > Math.abs(finger.clientY - touch.current.y)) byHand.current = true;
       },
       onTouchEnd: release,
       onTouchCancel: release,
