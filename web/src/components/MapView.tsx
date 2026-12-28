@@ -20,9 +20,8 @@ import { cameraMove, neighbourZoom, type Flight, type Framing } from '@/lib/came
 import {
   cameraPadding,
   focusZoom,
-  growPadding,
   isMobileWidth,
-  overviewMargin,
+  overviewFitPadding,
   overviewMaxZoom,
   paddingDelta,
   type Padding,
@@ -55,20 +54,19 @@ import { useTripStore, useTripStoreApi } from '@/components/TripStoreProvider';
 const FLY_DURATION_MS = 1500;
 
 /**
- * Encuadra el viaje entero con `padding` libre alrededor, sin acercarse más que
- * `overviewMaxZoom` (un viaje corto no debe quedar más cerca que una parada).
- * `fitBounds` suma su padding al de la cámara: se le pasa la diferencia.
+ * Encuadra el viaje entero en el hueco que deja `padding`, sin acercarse más que
+ * `overviewMaxZoom`. `fitBounds` suma su padding al de la cámara: se le pasa la diferencia.
  */
 function fitTrip(
   map: MapLibreMap,
   bounds: LngLatBounds,
   padding: Padding,
-  width: number,
+  size: Size,
   animate: boolean,
 ): void {
   map.fitBounds(bounds, {
-    padding: paddingDelta(growPadding(padding, overviewMargin(width)), map.getPadding()),
-    maxZoom: overviewMaxZoom(width),
+    padding: paddingDelta(overviewFitPadding(size, padding), map.getPadding()),
+    maxZoom: overviewMaxZoom(size.width),
     ...(animate ? { duration: FLY_DURATION_MS } : { animate: false }),
   });
 }
@@ -203,6 +201,8 @@ export function MapView({ geometries: roadGeometries, renderTitle }: MapViewProp
       // Las flechas navegan por paradas (§3). El canvas las atiende antes que
       // nadie en cuanto tiene el foco, así que aquí se desactivan.
       keyboard: false,
+      // El nombre del mapa para lectores de pantalla: MapLibre lo trae en inglés.
+      locale: { 'Map.Title': 'Mapa' },
     });
     map.addControl(new AttributionControl({ compact: false }), 'bottom-left');
     mapRef.current = map;
@@ -267,6 +267,7 @@ export function MapView({ geometries: roadGeometries, renderTitle }: MapViewProp
       setStyleReady(false);
       // `remove` se lleva por delante los listeners y el contexto WebGL.
       map.remove();
+      delete container.dataset.tripLayers;
     };
   }, [tripStore, trip, legs, stops, chapterColors]);
 
@@ -324,7 +325,7 @@ export function MapView({ geometries: roadGeometries, renderTitle }: MapViewProp
       case 'none':
         return;
       case 'fit':
-        fitTrip(map, bounds, padding, size.width, move.animate);
+        fitTrip(map, bounds, padding, size, move.animate);
         return;
       case 'fly':
         flyToStop(map, { center: move.center, zoom: move.zoom }, padding);
@@ -370,7 +371,7 @@ export function MapView({ geometries: roadGeometries, renderTitle }: MapViewProp
     const map = mapRef.current;
     if (map === null || size === null) return;
     const padding = cameraPadding(size, { ...state, isOverview: true, hasDayChips });
-    fitTrip(map, bounds, padding, size.width, true);
+    fitTrip(map, bounds, padding, size, true);
   };
 
   return (

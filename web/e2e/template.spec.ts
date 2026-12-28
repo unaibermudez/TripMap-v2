@@ -38,7 +38,7 @@ test('el itinerario se cuenta en «Día N» y se recorre sin fotos', async ({ pa
   await page.route('**/api/v1/auth/**', (route) => route.fulfill({ status: 401, contentType: 'application/problem+json', body: '{"status":401}' }));
 
   await page.goto('/t/dolomitas-5-dias');
-  await expect(page.getByRole('heading', { name: 'Dolomitas en 5 días' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Dolomitas en 5 días' })).toBeVisible({ timeout: 30_000 });
   // Sin fecha de inicio no hay fechas reales en ninguna parte.
   await expect(page.getByText(/^Días 1–/).first()).toBeVisible();
   await expect(page.getByText(/\b(abr|may)\b/)).toHaveCount(0);

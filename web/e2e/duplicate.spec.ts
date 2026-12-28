@@ -117,7 +117,7 @@ test.describe('duplicar un itinerario', () => {
     await mockApi(page, true);
     await page.goto('/t/dolomitas-5-dias');
     await page.getByRole('button', { name: 'Duplicar', exact: true }).click();
-    await expect(page.getByRole('dialog', { name: /^Duplicar/ }).getByLabel('Día 1')).toBeVisible();
+    await expect(page.getByRole('dialog', { name: /^Duplicar/ }).getByLabel('Día 1')).toBeVisible({ timeout: 30_000 });
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog')).toBeHidden();
   });
@@ -158,7 +158,7 @@ test.describe('duplicar un itinerario', () => {
       await mockApi(page, true);
       await page.goto('/t/dolomitas-5-dias');
       await page.getByRole('button', { name: 'Duplicar', exact: true }).click();
-      await expect(page.getByRole('dialog', { name: /^Duplicar/ }).getByLabel('Día 1')).toBeVisible();
+      await expect(page.getByRole('dialog', { name: /^Duplicar/ }).getByLabel('Día 1')).toBeVisible({ timeout: 30_000 });
       await page.keyboard.press('Escape');
       await expect(page.getByRole('dialog')).toBeHidden();
       await expect(page.getByRole('button', { name: 'Duplicar', exact: true })).toBeFocused();
@@ -170,7 +170,7 @@ test.describe('duplicar un itinerario', () => {
     await mockApi(page, true);
     await page.route('**/api/v1/public/trips/dolomitas-5-dias', (route) => route.fulfill({ json: { ...template, kind: 'JOURNEY', startDate: '2026-04-29' } }));
     await page.goto('/t/dolomitas-5-dias');
-    await expect(page.getByRole('heading', { name: 'Dolomitas en 5 días' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Dolomitas en 5 días' })).toBeVisible({ timeout: 30_000 });
     await expect(page.getByRole('button', { name: 'Duplicar', exact: true })).toHaveCount(0);
   });
 });

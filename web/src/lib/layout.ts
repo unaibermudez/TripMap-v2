@@ -14,10 +14,10 @@ const MOBILE_MAX_WIDTH = 768;
  */
 const WIDE_MIN_WIDTH = 1140;
 
-/** Escritorio: separación de las placas con el borde y entre ellas. */
 /** Alto del visor en móvil, que no tiene cabecera: la ventana entera. */
 export const viewerHeight = (): number => window.innerHeight;
 
+/** Escritorio: separación de las placas con el borde y entre ellas. */
 const MARGIN = 24;
 const CARD_WIDTH = 448;
 const RAIL_HEIGHT = 92;
@@ -54,7 +54,6 @@ const ATTRIBUTION_GAP = 8;
 
 /** Móvil. */
 const MOBILE_MARGIN = 12;
-const MOBILE_RAIL_HEIGHT = 44;
 /** Los botones redondos del mapa. */
 export const ICON_BUTTON = 48;
 /** El buscador flotante. */
@@ -88,6 +87,13 @@ const FOCUS_ZOOM_DESKTOP = 7.35;
 const FOCUS_ZOOM_MOBILE = 6.2;
 /** La vista general nunca se acerca más que esto por debajo del zoom de parada. */
 const OVERVIEW_ZOOM_OUT = 1;
+/**
+ * En móvil el viaje tiene que llenar el hueco, por pequeño que sea: el tope solo
+ * frena a un viaje de una parada o de un solo pueblo (unos 20 km de ancho).
+ */
+const OVERVIEW_MAX_ZOOM_MOBILE = 11;
+/** Aire bajo el viaje en móvil: la atribución y medio marcador. */
+const MOBILE_OVERVIEW_BOTTOM = 40;
 
 export interface Size {
   width: number;
@@ -260,14 +266,25 @@ export function focusZoom(width: number): number {
   return isMobileWidth(width) ? FOCUS_ZOOM_MOBILE : FOCUS_ZOOM_DESKTOP;
 }
 
-/** Aire extra alrededor del viaje entero en la vista general. */
-export function overviewMargin(width: number): number {
-  return isMobileWidth(width) ? MOBILE_MARGIN : MARGIN;
+/**
+ * El padding con el que se encuadra el viaje entero: el de la cámara más aire.
+ * En móvil, además, se deja libre el lado de los botones redondos, que en una
+ * ventana baja van en fila.
+ */
+export function overviewFitPadding(size: Size, padding: Padding): Padding {
+  if (!isMobileWidth(size.width)) return growPadding(padding, MARGIN);
+  const buttons = size.height < LOW_HEIGHT ? BUTTON_COLUMN : ICON_BUTTON;
+  return {
+    top: padding.top + MOBILE_MARGIN,
+    right: padding.right + buttons + MOBILE_MARGIN,
+    bottom: padding.bottom + MOBILE_OVERVIEW_BOTTOM,
+    left: padding.left + MOBILE_MARGIN,
+  };
 }
 
-/** Lo más cerca que llega la vista general: siempre más lejos que una parada. */
+/** Lo más cerca que llega la vista general. En escritorio, más lejos que una parada. */
 export function overviewMaxZoom(width: number): number {
-  return focusZoom(width) - OVERVIEW_ZOOM_OUT;
+  return isMobileWidth(width) ? OVERVIEW_MAX_ZOOM_MOBILE : FOCUS_ZOOM_DESKTOP - OVERVIEW_ZOOM_OUT;
 }
 
 /**
@@ -349,7 +366,6 @@ export function layoutCssVars(
     '--attrib-bottom': px(state.isIntro === true ? MARGIN : MARGIN + RAIL_HEIGHT + ATTRIBUTION_GAP),
     '--attrib-right': px(state.isOverview ? CHIP_WIDTH + 2 * MARGIN : cardGutter),
     '--m-margin': px(MOBILE_MARGIN),
-    '--m-rail-h': px(MOBILE_RAIL_HEIGHT),
     '--icon-btn': px(ICON_BUTTON),
     '--m-attrib-inset': px(MOBILE_ATTRIBUTION_INSET),
     '--m-attrib-gap': px(MOBILE_ATTRIBUTION_GAP),

@@ -106,20 +106,19 @@ export function ChapterTrack({ segment }: ChapterTrackProps) {
   };
 
   return (
-    // En escritorio el capítulo abierto reserva sitio para todas sus paradas:
-    // así encogen antes los capítulos colapsados y la pista no desborda.
+    // El capítulo abierto reserva sitio para todas sus paradas: así encogen antes los capítulos colapsados y la pista no desborda.
     <div
-      className="flex min-w-0 flex-1 items-stretch max-md:gap-3 max-md:pl-4 md:min-w-[max(24rem,calc(164px+26px+var(--track-px)))]"
+      className="flex min-w-[max(24rem,calc(164px+26px+var(--track-px)))] flex-1 items-stretch"
       style={{ '--track-px': `${stopCount * MIN_SLOT_PX}px` } as CSSProperties}
     >
-      <div className="flex max-w-36 shrink-0 flex-col justify-center gap-1 md:w-[164px] md:max-w-none md:px-[18px]">
+      <div className="flex w-[164px] shrink-0 flex-col justify-center gap-1 px-[18px]">
         <span
-          className="truncate text-xs font-semibold md:line-clamp-2 md:text-sm md:leading-[1.25] md:whitespace-normal"
+          className="line-clamp-2 text-sm leading-[1.25] font-semibold"
           style={{ color: chapter.color }}
         >
           {chapter.title}
         </span>
-        <span className="truncate font-mono text-[11px] text-muted max-md:hidden">
+        <span className="truncate font-mono text-[11px] text-muted">
           {formatDays(startDate, chapter.dayStart, chapter.dayEnd, 'short')}
         </span>
       </div>
@@ -128,7 +127,7 @@ export function ChapterTrack({ segment }: ChapterTrackProps) {
       <div
         ref={scrollerRef}
         data-testid="timeline-scroller"
-        className="min-w-0 flex-1 overflow-x-auto overflow-y-hidden [scrollbar-width:none] md:mr-[22px] md:ml-1 [&::-webkit-scrollbar]:hidden"
+        className="min-w-0 flex-1 overflow-x-auto overflow-y-hidden [scrollbar-width:none] mr-[22px] ml-1 [&::-webkit-scrollbar]:hidden"
       >
         <div
           ref={trackRef}

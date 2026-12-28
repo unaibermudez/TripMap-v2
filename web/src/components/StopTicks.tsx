@@ -16,10 +16,10 @@ const LABEL_SHIFT = {
 } as const;
 
 /**
- * Centro vertical de línea y marcas. En escritorio el diseño pone la línea de
- * 2px a 41px del interior de 82px, un píxel por debajo de la mitad.
+ * Centro vertical de línea y marcas. El diseño pone la línea de 2px a 41px del
+ * interior de 82px, un píxel por debajo de la mitad.
  */
-const MIDLINE = 'top-1/2 -translate-y-1/2 md:top-[calc(50%+1px)]';
+const MIDLINE = 'top-[calc(50%+1px)] -translate-y-1/2';
 
 interface StopTicksProps {
   /** Solo las paradas del capítulo abierto, en orden. */
@@ -64,7 +64,7 @@ export function StopTicks({
           key={day.localIndex}
           className={`absolute top-[14px] ${
             day.localIndex === 0 ? '' : '-translate-x-[3px]'
-          } border-l border-white/[0.22] pl-[7px] font-mono text-[10px] leading-none tracking-[0.1em] whitespace-nowrap text-muted uppercase max-md:hidden`}
+          } border-l border-white/[0.22] pl-[7px] font-mono text-[10px] leading-none tracking-[0.1em] whitespace-nowrap text-muted uppercase`}
           // La primera va pegada al borde: desplazada, el scroller recortaría su raya.
           style={{ left: `${(day.localIndex / count) * 100}%` }}
         >
@@ -89,7 +89,7 @@ export function StopTicks({
       ))}
 
       <span
-        className={`absolute top-[58px] truncate text-xs leading-none font-semibold whitespace-nowrap max-md:hidden ${
+        className={`absolute top-[58px] truncate text-xs leading-none font-semibold whitespace-nowrap ${
           hovered === undefined ? 'text-title' : 'text-secondary-strong'
         }`}
         style={{
@@ -116,7 +116,7 @@ function Tick({ left, state, color }: TickProps) {
   if (state === 'current') {
     return (
       <span
-        className={`${base} size-3.5 border-2 border-basalt md:size-4`}
+        className={`${base} size-4 border-2 border-basalt`}
         style={{ left, backgroundColor: color, boxShadow: `0 0 0 1.5px ${color}` }}
       />
     );
@@ -125,7 +125,7 @@ function Tick({ left, state, color }: TickProps) {
   if (state === 'visited') {
     return (
       <span
-        className={`${base} size-2 md:size-2.5`}
+        className={`${base} size-2.5`}
         style={{ left, backgroundColor: color }}
       />
     );
@@ -133,7 +133,7 @@ function Tick({ left, state, color }: TickProps) {
 
   return (
     <span
-      className={`${base} size-2 border-[1.5px] border-[rgba(244,247,248,0.7)] bg-basalt md:size-2.5 md:border-2`}
+      className={`${base} size-2.5 border-2 border-[rgba(244,247,248,0.7)] bg-basalt`}
       style={{ left }}
     />
   );

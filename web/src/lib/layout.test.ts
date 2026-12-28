@@ -11,6 +11,7 @@ import {
   isMobileWidth,
   isWideWidth,
   layoutCssVars,
+  overviewFitPadding,
   overviewMaxZoom,
   paddingDelta,
   samePadding,
@@ -192,10 +193,36 @@ describe('focusZoom', () => {
   });
 });
 
-describe('overviewMaxZoom', () => {
-  it('la vista general nunca se acerca más que una parada', () => {
-    for (const width of [390, 1024, 1440]) {
+describe('encuadre de la vista general', () => {
+  it('en escritorio no se acerca más que una parada y deja el mismo aire por los cuatro lados', () => {
+    for (const width of [1024, 1440]) {
       expect(overviewMaxZoom(width)).toBeLessThan(focusZoom(width));
+    }
+    expect(overviewFitPadding(DESKTOP, { top: 94, right: 388, bottom: 140, left: 24 })).toEqual({
+      top: 118,
+      right: 412,
+      bottom: 164,
+      left: 48,
+    });
+  });
+
+  it('en móvil un viaje pequeño llena el hueco', () => {
+    expect(overviewMaxZoom(390)).toBeGreaterThanOrEqual(10);
+    expect(overviewMaxZoom(390)).toBeLessThanOrEqual(12);
+  });
+
+  it('en móvil deja libres los botones redondos, en columna o en fila', () => {
+    const padding = cameraPadding(PHONE, { isOverview: true, isPanelOpen: false });
+    expect(overviewFitPadding(PHONE, padding)).toEqual({ top: 128, right: 72, bottom: 524, left: 24 });
+    expect(overviewFitPadding({ width: 667, height: 375 }, padding).right).toBe(188);
+  });
+
+  it('en los móviles de referencia queda sitio para el viaje', () => {
+    for (const [width, height] of [[320, 568], [360, 640], [390, 844], [430, 932], [667, 375]] as const) {
+      const size = { width, height };
+      const p = overviewFitPadding(size, cameraPadding(size, { isOverview: true, isPanelOpen: false }));
+      expect(size.width - p.left - p.right).toBeGreaterThan(200);
+      expect(size.height - p.top - p.bottom).toBeGreaterThan(100);
     }
   });
 });

@@ -125,13 +125,10 @@ export function formatDayLabel(startDate: string | undefined, day: number): stri
  * Del primer día al último del viaje. Se buscan los extremos en vez de mirar
  * la primera y la última parada por si los días no vienen en orden.
  */
-export function tripDateRange(
-  trip: {
-    startDate?: string | undefined;
-    stops: readonly { dayStart: number; dayEnd?: number | undefined }[];
-  },
-  style: DayRangeStyle = 'full',
-): string {
+export function tripDateRange(trip: {
+  startDate?: string | undefined;
+  stops: readonly { dayStart: number; dayEnd?: number | undefined }[];
+}): string {
   let first: number | undefined;
   let last: number | undefined;
   for (const stop of trip.stops) {
@@ -140,7 +137,7 @@ export function tripDateRange(
     if (last === undefined || stopEnd > last) last = stopEnd;
   }
   if (first === undefined || last === undefined) throw new Error('El viaje no tiene paradas.');
-  return formatDays(trip.startDate, first, last, style);
+  return formatDays(trip.startDate, first, last);
 }
 
 /** Cuántos días dura el viaje, contando el primero y el último. */

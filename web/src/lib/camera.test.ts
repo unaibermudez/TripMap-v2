@@ -162,6 +162,13 @@ describe('neighbourZoom', () => {
     expect(zoom(at([-120, 40], [140, -35]), 0)).toBe(NEIGHBOUR_MIN_ZOOM);
   });
 
+  it('en apaisado, con casi nada de hueco, no se aleja hasta medio continente', () => {
+    const landscape = (stops: { coords: [number, number] }[]) =>
+      neighbourZoom(stops, 0, { width: 667, height: 375 }, { top: 128, right: 12, bottom: 160, left: 12 }, 6);
+    // Medio hueco mínimo: 48 px para 1° en vertical.
+    expect(landscape(at([0, 0], [0, 1]))).toBeCloseTo(Math.log2(48 / (512 / 360)), 2);
+  });
+
   it('cruza el antimeridiano por el lado corto', () => {
     expect(zoom(at([179.5, 0], [-179.5, 0]), 0)).toBeCloseTo(zoom(at([0, 0], [1, 0]), 0), 6);
   });
