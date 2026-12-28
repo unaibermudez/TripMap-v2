@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { leavesSearch, PanelSearch } from '@/components/PanelSearch';
+import { leavesSearch, PanelSearch, searchKeyDown } from '@/components/PanelSearch';
 import { PhotoStrip } from '@/components/PhotoStrip';
 import { SearchResults } from '@/components/SearchResults';
 import { StopDetail, StopDetailFooter } from '@/components/StopDetail';
@@ -62,6 +62,20 @@ export function StopPanel({ distances, editHref, onDuplicate, origin }: StopPane
   // La búsqueda es solo de este panel: `null` es cerrada.
   const [query, setQuery] = useState<string | null>(null);
   const isSearching = query !== null;
+  // Por dónde se leía al abrirla, para volver ahí si la parada no ha cambiado.
+  const reading = useRef<{ view: string; top: number } | null>(null);
+  const view = `${isOverview} ${stop.id}`;
+
+  const changeQuery = (next: string | null) => {
+    if (query === null && next !== null) reading.current = { view, top: scroller.current?.scrollTop ?? 0 };
+    setQuery(next);
+  };
+
+  // Esc quita el foco de la búsqueda: al título, no al `body`.
+  const escapeSearch = () => {
+    setQuery(null);
+    requestAnimationFrame(() => document.getElementById(focusTargetOf(tripStore.getState()))?.focus({ preventScroll: true }));
+  };
 
   // Cambiar de parada por fuera (el mapa, los días, «atrás») la cierra.
   useEffect(() => setQuery(null), [stop.id, isOverview]);
@@ -80,6 +94,13 @@ export function StopPanel({ distances, editHref, onDuplicate, origin }: StopPane
     if (element === null) return;
     element.scrollTop = 0;
     setNameGone(false);
+    if (isSearching) return;
+    const saved = reading.current;
+    reading.current = null;
+    if (saved?.view === view) {
+      element.scrollTop = saved.top;
+      return;
+    }
     const row = isOverview && !isIntro ? element.querySelector('[aria-current]') : null;
     if (row === null) return;
     const box = element.getBoundingClientRect();
@@ -113,9 +134,12 @@ export function StopPanel({ distances, editHref, onDuplicate, origin }: StopPane
     >
       <PanelSearch
         query={query}
-        onChange={setQuery}
+        onChange={changeQuery}
+        onEscape={escapeSearch}
         onSubmit={() => {
-          const first = filterDayGroups(dayGroups(trip), query ?? '')[0]?.stops[0];
+          // Sin texto no hay un «primero»: sería la primera parada del viaje.
+          if (query === null || query.trim() === '') return;
+          const first = filterDayGroups(dayGroups(trip), query)[0]?.stops[0];
           if (first !== undefined) pick(first.index);
         }}
       />
@@ -160,6 +184,7 @@ export function StopPanel({ distances, editHref, onDuplicate, origin }: StopPane
             onBlur={(event) => {
               if (leavesSearch(event)) setQuery(null);
             }}
+            onKeyDown={(event) => searchKeyDown(event, escapeSearch)}
             // Un clic dentro no saca el foco del campo antes de elegir.
             onMouseDown={(event) => event.preventDefault()}
             className="pb-4"
