@@ -29,6 +29,7 @@ interface Server {
 
 async function mockApi(page: Page, signedIn: boolean): Promise<Server> {
   const server: Server = { registration: false, posts: [], reply: 'created' };
+  await page.route('**/services.arcgisonline.com/**', (route) => route.fulfill({ status: 200, contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"/>' }));
   await page.route('**/api/v1/**', async (route) => {
     const request = route.request();
     const path = new URL(request.url()).pathname.replace('/api/v1', '');

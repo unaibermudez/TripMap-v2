@@ -1,8 +1,7 @@
-export type HeaderSection = 'explorar' | 'mis-viajes';
+export type HeaderSection = 'mis-viajes';
 
-/** Qué entrada de la navegación principal corresponde a la ruta: la portada es Explorar; el resto de páginas, ninguna. */
+/** Qué entrada de la navegación principal corresponde a la ruta: la portada no lleva esta cabecera y las demás páginas, ninguna. */
 export function currentSection(pathname: string): HeaderSection | null {
-  if (pathname === '/') return 'explorar';
   if (pathname === '/mis-viajes' || pathname.startsWith('/mis-viajes/')) return 'mis-viajes';
   return null;
 }

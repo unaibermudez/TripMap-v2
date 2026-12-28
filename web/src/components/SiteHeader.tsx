@@ -24,7 +24,7 @@ function LogoMark() {
   );
 }
 
-function Logo({ compact }: { compact: boolean }) {
+export function Logo({ compact = false }: { compact?: boolean }) {
   return (
     <Link to="/" className="flex shrink-0 items-center gap-2 no-underline">
       <LogoMark />
@@ -36,7 +36,7 @@ function Logo({ compact }: { compact: boolean }) {
 function MainNav({ section, signedIn }: { section: HeaderSection | null; signedIn: boolean }) {
   return (
     <nav aria-label="Principal" className="hidden h-full items-center sm:flex">
-      <Link to={EXPLORE} className={NAV_LINK} aria-current={section === 'explorar' ? 'page' : undefined}>
+      <Link to={EXPLORE} className={NAV_LINK}>
         Explorar
       </Link>
       {signedIn ? (
@@ -73,7 +73,7 @@ function AccountMenu({ user, section, withExtras, buttonClassName = AVATAR, menu
     >
       {withExtras ? (
         <>
-          <MenuLink to={EXPLORE} className="sm:hidden" aria-current={section === 'explorar' ? 'page' : undefined}>
+          <MenuLink to={EXPLORE} className="sm:hidden">
             <Icon name="compass" />
             Explorar
           </MenuLink>
@@ -114,7 +114,7 @@ function AccountMenu({ user, section, withExtras, buttonClassName = AVATAR, menu
   );
 }
 
-function GuestControls({ section }: { section: HeaderSection | null }) {
+function GuestControls() {
   const registration = useProviders()?.registration === true;
   return (
     <>
@@ -134,7 +134,7 @@ function GuestControls({ section }: { section: HeaderSection | null }) {
         buttonClassName="inline-flex size-8 cursor-pointer items-center justify-center rounded-sm text-body hover:bg-raised hover:text-title"
         button={<Icon name="menu" size={20} />}
       >
-        <MenuLink to={EXPLORE} aria-current={section === 'explorar' ? 'page' : undefined}>
+        <MenuLink to={EXPLORE}>
           <Icon name="compass" />
           Explorar
         </MenuLink>
@@ -248,7 +248,7 @@ export function SiteHeader({ center, actions }: SiteHeaderProps = {}) {
             <AccountMenu user={user} section={section} withExtras={actions === undefined} />
           </>
         ) : (
-          <GuestControls section={section} />
+          <GuestControls />
         )}
       </div>
     </header>

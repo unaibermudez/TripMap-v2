@@ -293,6 +293,20 @@ test('si el catálogo falla, la página sigue sin «Para empezar»', async ({ pa
   await expect(page.getByRole('region', { name: 'Para empezar' })).toHaveCount(0);
 });
 
+// Las paradas son dos (una recta) y el recorrido, cuatro puntos (con curvas): se distingue cuál se pinta.
+for (const { nombre, route, dibujo } of [
+  { nombre: 'con recorrido lo dibuja en vez de las paradas', route: [[-3, 43.3], [-2.6, 43.6], [-2.2, 43.1], [-1.9, 43.3]], dibujo: /^M[\d.,]+ L[\d.,]+( Q[\d., ]+){2} L[\d.,]+$/ },
+  { nombre: 'sin el campo route dibuja las paradas', route: undefined, dibujo: /^M[\d.,]+ L[\d.,]+$/ },
+]) {
+  test(`una tarjeta sin foto ${nombre}`, async ({ page }) => {
+    await mockApi(page, [], [{ ...TEMPLATES[1], route }]);
+    await page.route('**/arcgisonline.com/**', (r) => r.fulfill({ status: 200, contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="8" height="6"/>' }));
+    await page.goto('/mis-viajes');
+    const card = page.getByRole('region', { name: 'Para empezar' }).getByRole('article');
+    await expect(card.locator('svg path').last()).toHaveAttribute('d', dibujo);
+  });
+}
+
 for (const width of [360, 390]) {
   test(`a ${width} px los filtros, el subtítulo y «Para empezar» no desbordan`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
