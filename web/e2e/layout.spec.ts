@@ -419,20 +419,20 @@ test.describe('tarjeta de la parada', () => {
 
   test('atrás vuelve a la parada anterior sin volver a pedir el viaje', async ({ page, isMobile }) => {
     await openTrip(page, '?stop=thingvellir');
-    if (isMobile) await openSheet(page);
     let tripRequests = 0;
     page.on('request', (request) => {
       if (request.url().includes('/api/v1/public/trips/')) tripRequests += 1;
     });
 
-    const next = page.getByRole('button', { name: /Siguiente/ });
-    await next.click();
+    // Con la hoja del móvil abierta, cambiar de parada no añade entradas.
+    await page.keyboard.press('ArrowRight');
     await expect(page).toHaveURL(/\?stop=gullfoss$/);
-    await next.click();
+    await page.keyboard.press('ArrowRight');
     await expect(page).not.toHaveURL(/\?stop=gullfoss$/);
 
     await page.goBack();
     await expect(page).toHaveURL(/\?stop=gullfoss$/);
+    if (isMobile) await openSheet(page);
     await expect(page.getByRole('heading', { level: 2, name: 'La cascada gigante' }).last()).toBeVisible();
     expect(tripRequests).toBe(0);
   });
@@ -646,9 +646,10 @@ test.describe('galería a pantalla completa', () => {
     await thumbs.nth(2).click();
     await expect(counter(3)).toBeVisible();
 
-    // Pasar fotos no es navegar: ni URL ni historial.
+    // Pasar fotos no es navegar: ni URL ni historial, salvo la entrada de la
+    // propia galería, para que «atrás» la cierre.
     expect(page.url()).toBe(url);
-    expect(await page.evaluate(() => window.history.length)).toBe(historyLength);
+    expect(await page.evaluate(() => window.history.length)).toBe(historyLength + 1);
 
     // Esc tiene un solo camino: el listener de App cierra la galería en el
     // store y cancela la tecla, así que el navegador no pide cerrar el diálogo
@@ -673,7 +674,7 @@ test.describe('galería a pantalla completa', () => {
       panel.getByRole('figure', { name: 'La falla entre placas, con el lago y las montañas detrás' }),
     ).toBeVisible();
     expect(page.url()).toBe(url);
-    expect(await page.evaluate(() => window.history.length)).toBe(historyLength);
+    expect(await page.evaluate(() => window.history.length)).toBe(historyLength + 1);
 
     // Cerrada, las flechas vuelven a mover de parada.
     await page.keyboard.press('ArrowRight');

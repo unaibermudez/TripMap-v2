@@ -9,7 +9,7 @@ import { MobileViewer } from '@/components/MobileViewer';
 import { StopPanel } from '@/components/StopPanel';
 import type { GeometryTable } from '@/lib/route';
 import { keyAction } from '@/lib/keyboard';
-import { isSheetCovering, layoutCssVars, tripCompactHeight } from '@/lib/layout';
+import { isMobileWidth, isSheetCovering, layoutCssVars, tripCompactHeight } from '@/lib/layout';
 import { useTripStore, useTripStoreApi } from '@/components/TripStoreProvider';
 import { useIsMobile, useViewportHeight, useViewportWidth } from '@/components/useIsMobile';
 import { syncStoreWithUrl } from '@/lib/urlSync';
@@ -53,7 +53,7 @@ export function App({ geometries, distances, editHref, onDuplicate, isCopy = fal
   const [sheetDragHeight, setSheetDragHeight] = useState<number | null>(null);
 
   // `?stop=<id>` en los dos sentidos (§3.2). La URL se aplica al montar.
-  useEffect(() => syncStoreWithUrl(tripStore), [tripStore]);
+  useEffect(() => syncStoreWithUrl(tripStore, () => isMobileWidth(window.innerWidth)), [tripStore]);
 
   // Un único listener para toda la página: qué hace cada tecla depende del
   // estado (galería abierta, vista general) y eso lo decide `keyAction`.

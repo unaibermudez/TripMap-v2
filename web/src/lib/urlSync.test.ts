@@ -155,18 +155,6 @@ describe('estado que no es la parada', () => {
     expect(window.history.length).toBe(length);
   });
 
-  it('abrir y cerrar la galería no toca el historial', () => {
-    const store = connect('/?stop=b');
-    const length = window.history.length;
-
-    store.getState().openGallery(1);
-    expect(store.getState().isGalleryOpen).toBe(true);
-    store.getState().closeGallery();
-
-    expect(currentUrl()).toBe('/?stop=b');
-    expect(window.history.length).toBe(length);
-  });
-
   it('salir de la vista general eligiendo la parada activa no toca el historial', () => {
     const store = connect('/?stop=b');
     const length = window.history.length;
@@ -330,7 +318,7 @@ describe('la búsqueda en el historial', () => {
     disconnect = syncStoreWithUrl(store);
     await expect.poll(() => pops).toBe(1);
     window.removeEventListener('popstate', count);
-    expect(window.history.state?.search).toBeUndefined();
+    expect(window.history.state?.layers).toBeUndefined();
     expect(currentUrl()).toBe('/?stop=b');
     expect(store.getState().currentStopIndex).toBe(1);
   });
@@ -346,5 +334,163 @@ describe('la búsqueda en el historial', () => {
     window.history.back();
     await expect.poll(() => currentUrl()).toBe('/?stop=b');
     expect(store.getState().currentStopIndex).toBe(1);
+  });
+});
+
+describe('lo abierto encima en el historial', () => {
+  let mobile = true;
+
+  function connectLayers(url: string): TripStore {
+    window.history.replaceState(null, '', url);
+    const store = makeStore();
+    disconnect = syncStoreWithUrl(store, () => mobile);
+    return store;
+  }
+
+  const layers = (): unknown => window.history.state?.layers ?? [];
+
+  /** Hace algo que retrocede y espera a que llegue el `popstate`. */
+  async function popping(change: () => void): Promise<void> {
+    const popped = new Promise((resolve) => window.addEventListener('popstate', resolve, { once: true }));
+    change();
+    await popped;
+  }
+
+  const back = () => popping(() => window.history.back());
+  const forward = () => popping(() => window.history.forward());
+
+  /** En la parada b (la de las fotos), con una entrada anterior en a. */
+  function onB(): TripStore {
+    const store = connectLayers('/?stop=a');
+    store.getState().next();
+    return store;
+  }
+
+  beforeEach(() => {
+    mobile = true;
+  });
+
+  it('la hoja y la galería añaden su entrada y «atrás» cierra de arriba abajo sin moverse', async () => {
+    const store = onB();
+    store.getState().openStory();
+    store.getState().openGallery(1);
+    expect(layers()).toEqual(['sheet', 'gallery']);
+
+    await back();
+    expect(store.getState().isGalleryOpen).toBe(false);
+    expect(store.getState().isPanelOpen).toBe(true);
+    await back();
+    expect(store.getState().isPanelOpen).toBe(false);
+    expect(currentUrl()).toBe('/?stop=b');
+    await back();
+    expect(store.getState().currentStopIndex).toBe(0);
+  });
+
+  it('cerrar desde la pantalla deshace la entrada', async () => {
+    const store = onB();
+    store.getState().openStory();
+    store.getState().openGallery();
+
+    await popping(() => store.getState().closeGallery());
+    expect(layers()).toEqual(['sheet']);
+    await popping(() => store.getState().togglePanel());
+    expect(layers()).toEqual([]);
+    expect(currentUrl()).toBe('/?stop=b');
+    await back();
+    expect(currentUrl()).toBe('/?stop=a');
+  });
+
+  it('cambiar de parada con la hoja abierta sustituye, y «atrás» se queda en la nueva', async () => {
+    const store = onB();
+    store.getState().openStory();
+    const length = window.history.length;
+    store.getState().next();
+
+    expect(window.history.length).toBe(length);
+    expect(currentUrl()).toBe('/?stop=c');
+    await back();
+    expect(store.getState().isPanelOpen).toBe(false);
+    expect(currentUrl()).toBe('/?stop=c');
+  });
+
+  it('volver con la hoja hasta la parada anterior no deja un «atrás» sin efecto', async () => {
+    window.history.pushState(null, '', '/fuera');
+    window.history.pushState(null, '', '/?stop=a');
+    const store = makeStore();
+    disconnect = syncStoreWithUrl(store, () => true);
+    store.getState().next();
+    store.getState().openStory();
+    store.getState().prev();
+
+    await back();
+    await expect.poll(() => window.history.state?.from).toBeUndefined();
+    expect(currentUrl()).toBe('/?stop=a');
+    await back();
+    expect(window.location.pathname).toBe('/fuera');
+  });
+
+  it('«adelante» vuelve a abrir lo cerrado', async () => {
+    const store = onB();
+    store.getState().openStory();
+    await back();
+
+    await forward();
+    expect(store.getState().isPanelOpen).toBe(true);
+    expect(layers()).toEqual(['sheet']);
+    expect(currentUrl()).toBe('/?stop=b');
+  });
+
+  it('al recargar con la hoja y la galería abiertas se deshacen sus entradas, también si se monta dos veces', async () => {
+    const before = onB();
+    before.getState().openStory();
+    before.getState().next();
+    before.getState().prev();
+    before.getState().openGallery();
+    disconnect?.();
+
+    const store = makeStore();
+    await popping(() => {
+      syncStoreWithUrl(store, () => true)();
+      disconnect = syncStoreWithUrl(store, () => true);
+    });
+    expect(layers()).toEqual([]);
+    expect(currentUrl()).toBe('/?stop=b');
+    await back();
+    expect(currentUrl()).toBe('/?stop=a');
+  });
+
+  it('buscar con la hoja abierta y elegir otra parada deja una sola entrada nueva', async () => {
+    const store = onB();
+    store.getState().openStory();
+    store.getState().openSearch();
+
+    await popping(() => store.getState().pickStop(3));
+    expect(currentUrl()).toBe('/?stop=d');
+    expect(layers()).toEqual([]);
+    await back();
+    expect(currentUrl()).toBe('/?stop=b');
+  });
+
+  it('en escritorio el panel no cuenta, y la galería sí', async () => {
+    mobile = false;
+    const store = onB();
+    const length = window.history.length;
+    store.getState().openStory();
+    expect(window.history.length).toBe(length);
+
+    store.getState().openGallery();
+    await back();
+    expect(store.getState().isGalleryOpen).toBe(false);
+    expect(store.getState().currentStopIndex).toBe(1);
+  });
+
+  it('al ensanchar la ventana con la hoja abierta se deshace su entrada', async () => {
+    const store = onB();
+    store.getState().openStory();
+
+    mobile = false;
+    await popping(() => window.dispatchEvent(new Event('resize')));
+    expect(layers()).toEqual([]);
+    expect(currentUrl()).toBe('/?stop=b');
   });
 });
