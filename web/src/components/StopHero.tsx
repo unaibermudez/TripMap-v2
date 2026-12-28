@@ -1,4 +1,4 @@
-import { withBase } from '@/lib/assets';
+import { PhotoImage } from '@/components/PhotoImage';
 import { formatPhotoCounter } from '@/lib/format';
 import { photoAlt } from '@/lib/panelText';
 import { selectCurrentPhoto, selectCurrentStop } from '@/lib/store';
@@ -34,14 +34,7 @@ export function StopHero({ height, wholePhoto = false }: StopHeroProps) {
       >
         {/* Con la foto como `key`, al cambiar de parada se monta otra imagen y
             no se queda la anterior a la vista con el pie de la nueva. */}
-        <img
-          key={photo.src}
-          src={withBase(photo.src)}
-          alt={photoAlt(photo, stop.name)}
-          decoding="async"
-          className="block size-full object-cover"
-          style={{ objectPosition: photo.focus }}
-        />
+        <PhotoImage key={photo.src} photo={photo} alt={photoAlt(photo, stop.name)} fit="object-cover" />
         {total > 1 && (
           <span
             className={`${OVERLAY} absolute bottom-3 left-3 px-[7px] py-1 font-mono text-[11px] leading-[1.3] text-ui`}
