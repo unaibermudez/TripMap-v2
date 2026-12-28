@@ -2,6 +2,9 @@ import { useEffect, useRef, type CSSProperties } from 'react';
 import { GalleryMinimap } from '@/components/GalleryMinimap';
 import { GalleryThumbs } from '@/components/GalleryThumbs';
 import { PhotoImage } from '@/components/PhotoImage';
+import { OPEN_PHOTOS, PhotoViewer } from '@/components/PhotoViewer';
+import { useViewportHeight, useViewportWidth } from '@/components/useIsMobile';
+import { isGalleryWide } from '@/lib/layout';
 import { formatDateRange } from '@/lib/dates';
 import { galleryCounter, galleryLabel, photoAlt } from '@/lib/panelText';
 import { selectCurrentChapter, selectCurrentPhoto, selectCurrentStop } from '@/lib/store';
@@ -18,6 +21,8 @@ export function Gallery() {
   const isOpen = useTripStore((state) => state.isGalleryOpen);
   const stop = useTripStore(selectCurrentStop);
   const dialogRef = useRef<HTMLDialogElement>(null);
+  // El mismo criterio que la variante `gallery-wide`: móvil y móvil apaisado llevan el otro visor.
+  const isWide = isGalleryWide(useViewportWidth(), useViewportHeight());
 
   // El puente con el DOM, como el de MapView: el diálogo se abre y se cierra con
   // métodos, así que sigue a `isGalleryOpen`.
@@ -25,7 +30,13 @@ export function Gallery() {
     const dialog = dialogRef.current;
     if (dialog === null) return;
     if (isOpen && !dialog.open) dialog.showModal();
-    if (!isOpen && dialog.open) dialog.close();
+    if (!isOpen && dialog.open) {
+      dialog.close();
+      // Si el botón que abrió ya no está (se ha cambiado de parada), el foco va al de ahora.
+      if (document.activeElement === document.body) {
+        document.querySelector<HTMLElement>(OPEN_PHOTOS)?.focus({ preventScroll: true });
+      }
+    }
   }, [isOpen]);
 
   return (
@@ -46,11 +57,11 @@ export function Gallery() {
       onClose={(event) => {
         if (!event.currentTarget.open) tripStore.getState().closeGallery();
       }}
-      // En escritorio el mapa se adivina detrás, como en el diseño; en móvil, que
-      // no lo tiene, el fondo es opaco.
-      className="m-0 size-full max-h-none max-w-none overflow-hidden border-0 bg-transparent p-0 text-ui backdrop:bg-[#080c0e] gallery-wide:backdrop:bg-[rgba(8,12,14,0.9)]"
+      // En escritorio el mapa se adivina detrás, como en el diseño; en móvil el
+      // fondo lo pone el visor, que lo aclara al arrastrar para cerrar.
+      className="m-0 size-full max-h-none max-w-none overflow-hidden border-0 bg-transparent p-0 text-ui backdrop:bg-transparent gallery-wide:backdrop:bg-[rgba(8,12,14,0.9)]"
     >
-      {isOpen && <GalleryContent />}
+      {isOpen && (isWide ? <GalleryContent /> : <PhotoViewer />)}
     </dialog>
   );
 }

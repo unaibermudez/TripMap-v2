@@ -20,6 +20,9 @@ interface PhotoImageProps {
   photo: Photo;
   alt: string;
   fit: 'object-cover' | 'object-contain';
+  /** Un indicador si la foto tarda más de 300 ms. */
+  spinner?: boolean;
+  onLoad?: () => void;
 }
 
 /**
@@ -27,7 +30,7 @@ interface PhotoImageProps {
  * `data-photo-box` y `tabIndex={-1}`), con la miniatura debajo mientras llega. Se monta con la foto como `key`: la carga y el error
  * son de esa foto. Sin miniatura se pinta como cualquier imagen.
  */
-export function PhotoImage({ photo, alt, fit }: PhotoImageProps) {
+export function PhotoImage({ photo, alt, fit, spinner = false, onLoad }: PhotoImageProps) {
   const tripStore = useTripStoreApi();
   const [status, setStatus] = useState<'loading' | 'loaded' | 'failed'>('loading');
   const [attempt, setAttempt] = useState(0);
@@ -50,6 +53,7 @@ export function PhotoImage({ photo, alt, fit }: PhotoImageProps) {
         onLoad={() => {
           setStatus('loaded');
           preloadNeighbour(tripStore.getState());
+          onLoad?.();
         }}
         onError={() => setStatus('failed')}
         className={`${box} ${
@@ -57,6 +61,7 @@ export function PhotoImage({ photo, alt, fit }: PhotoImageProps) {
         } ${status === 'failed' ? 'invisible' : ''}`}
         style={style}
       />
+      {spinner && status === 'loading' && <span aria-hidden="true" className="photo-spinner" />}
       {/* Por encima del botón de la galería, que puede cubrir la foto entera. En
           la hoja y el panel va arriba: el centro sigue abriendo la galería. */}
       <div

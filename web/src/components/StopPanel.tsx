@@ -229,7 +229,7 @@ export function StopPanel({ distances, editHref, onDuplicate, origin }: StopPane
             ) : (
               <StopDetail
                 height={panelPhotoHeight({ width, height })}
-                wholePhoto
+                expandIcon
                 header={
                   <div className="px-4 pt-2 pb-3 wrap-anywhere">
                     <p ref={name} className="font-serif text-[26px] leading-[1.2] font-medium text-title">

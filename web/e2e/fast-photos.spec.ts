@@ -76,6 +76,11 @@ async function openStop(page: Page, isMobile: boolean, stop = first?.slug ?? '')
 
 const panel = (page: Page) => page.getByRole('complementary', { name: 'Detalle de la parada' });
 const hero = (page: Page) => panel(page).locator('figure');
+/** En escritorio, con las miniaturas; en móvil, con las flechas del teclado. */
+async function goToPhoto(page: Page, isMobile: boolean, n: number) {
+  if (isMobile) await page.keyboard.press(n === 1 ? 'ArrowLeft' : 'ArrowRight');
+  else await page.getByRole('dialog').getByRole('button', { name: new RegExp(`^Foto ${n}`) }).click();
+}
 const nextStop = (page: Page) => panel(page).getByRole('button', { name: `Siguiente parada: ${second?.name}` });
 const opacity = (page: Page, src: string) =>
   hero(page).locator(`img[src="${src}"]`).evaluate((img) => getComputedStyle(img).opacity);
@@ -125,10 +130,10 @@ test('en la galería el error no quita el contador ni el paso de fotos', async (
   media.fail(3);
   await panel(page).getByRole('button', { name: 'Ver las fotos a pantalla completa' }).click({ timeout: 30_000 });
   const gallery = page.getByRole('dialog');
-  await gallery.getByRole('button', { name: /^Foto 2/ }).click();
+  await goToPhoto(page, isMobile, 2);
   await expect(gallery.getByText('No se ha podido cargar la foto')).toBeVisible();
   await expect(gallery.getByText('Foto 2 de 2')).toBeVisible();
-  await gallery.getByRole('button', { name: /^Foto 1/ }).click();
+  await goToPhoto(page, isMobile, 1);
   await expect(gallery.getByText('No se ha podido cargar la foto')).toHaveCount(0);
   await expect(gallery.getByText('Pie 2')).toBeVisible();
 });
