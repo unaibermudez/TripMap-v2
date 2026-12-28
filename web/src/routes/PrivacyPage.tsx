@@ -3,7 +3,7 @@ import { Link } from 'react-router';
 import { PageShell } from '@/components/SiteHeader';
 
 const CONTACT = 'privacidad@unaibermudez.dev';
-const UPDATED = '23 de diciembre de 2026';
+const UPDATED = '28 de diciembre de 2026';
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -88,8 +88,8 @@ export function PrivacyPage() {
               <strong className="text-title">Amazon Web Services:</strong> el servidor, la base de datos y las fotos, en París.
             </li>
             <li>
-              <strong className="text-title">Brevo:</strong> envía los correos de la cuenta. Recibe tu dirección y el contenido del mensaje, y
-              registra si se abre y si se pulsa el enlace.
+              <strong className="text-title">Resend:</strong> envía los correos de la cuenta. Recibe tu dirección y el contenido del mensaje, y los
+              guarda en Estados Unidos durante 30 días. No registra si abres el correo ni si pulsas el enlace.
             </li>
             <li>
               <strong className="text-title">Google:</strong> solo si eliges entrar con tu cuenta de Google.
