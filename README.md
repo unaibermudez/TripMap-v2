@@ -19,10 +19,11 @@ Según la bitácora del plan:
 - **Catálogo** en la portada con viajes hechos e itinerarios plantilla, y duplicar una plantilla como punto de partida.
 - **Fotos** en S3, con variantes webp sin EXIF, y propuestas de paradas a partir de las fotos (agrupado por posición y hora, y geocodificación inversa).
 - **Rutas por carretera** calculadas en el servidor a través de la cola de trabajos.
-- **Copia nocturna** de la base de datos, con una copia externa a Backblaze B2 preparada (apagada hasta configurar sus credenciales).
-- Rediseño visual «Basalto 2» en curso (hito M9).
+- **Copia nocturna** de la base de datos, con una copia externa cifrada en Backblaze B2 y un aviso si alguna no llega.
+- **Correo** con Resend: verificación de la dirección y recuperación de contraseña. En producción hay que verificar el correo para publicar un viaje o subir fotos.
+- Rediseño visual «Basalto 2» en toda la interfaz (hito M9).
 
-Pendiente: el envío real de correo. Hoy es simulado (solo se escribe en el log), así que la verificación de email y la recuperación de contraseña no llegan a nadie.
+Pendiente: abrir el registro. Está cerrado en producción hasta probar el alta completa; el catálogo se puede ver sin cuenta.
 
 ## Arquitectura
 
@@ -64,11 +65,12 @@ flowchart LR
     S3 -.->|"URLs firmadas"| B
 
     APP -->|"OIDC con PKCE"| G["Google"]
+    APP -->|"correo, SMTP"| R["Resend"]
     APP -.->|"rutas, desde la cola, 1 req/s"| O["OSRM público"]
     APP -.->|"geocodificación, 1 req/s y caché"| N["Nominatim público"]
 ```
 
-El navegador solo habla con Caddy. La SPA y la API salen del mismo jar, así que no hay CORS y la cookie de refresh puede ser `SameSite=Strict`. La cola de trabajos es una tabla de Postgres (`FOR UPDATE SKIP LOCKED`): los trabajos se encolan en la misma transacción que el cambio que los origina. OSRM y Nominatim son servicios públicos; si fallan, el tramo se dibuja con el spline. El correo aún no es un servicio externo: el envío es simulado.
+El navegador solo habla con Caddy. La SPA y la API salen del mismo jar, así que no hay CORS y la cookie de refresh puede ser `SameSite=Strict`. La cola de trabajos es una tabla de Postgres (`FOR UPDATE SKIP LOCKED`): los trabajos se encolan en la misma transacción que el cambio que los origina. OSRM y Nominatim son servicios públicos; si fallan, el tramo se dibuja con el spline. El correo sale por SMTP a través de Resend; en local solo se escribe en el log.
 
 ### Despliegue
 
