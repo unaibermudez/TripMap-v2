@@ -322,6 +322,13 @@ describe('tappedStop', () => {
     expect(tappedStop({ x: 30, y: 23 }, stops, 0)).toBeNull();
   });
 
+  it('con dos pasadas a pocos píxeles gana la numerada aunque quede algo más lejos', () => {
+    const passes = [{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 5, y: 0 }];
+
+    expect(tappedStop({ x: 0, y: 0 }, passes, 2)).toBe(2);
+    expect(tappedStop({ x: 5, y: 0 }, passes, 1)).toBe(0);
+  });
+
   it('con dos en el mismo sitio gana la más próxima a la actual', () => {
     expect(tappedStop({ x: 1, y: 1 }, stops, 2)).toBe(2);
     expect(tappedStop({ x: 1, y: 1 }, stops, 0)).toBe(0);
