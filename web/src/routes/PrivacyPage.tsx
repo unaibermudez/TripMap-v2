@@ -1,30 +1,9 @@
-import type { ReactNode } from 'react';
 import { Link } from 'react-router';
+import { ExternalLink, List, Section } from '@/components/LegalText';
 import { PageShell } from '@/components/SiteHeader';
 
 const CONTACT = 'privacidad@unaibermudez.dev';
 const UPDATED = '28 de diciembre de 2026';
-
-function Section({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <section className="flex flex-col gap-3">
-      <h2 className="font-serif text-2xl font-medium text-title">{title}</h2>
-      {children}
-    </section>
-  );
-}
-
-function List({ children }: { children: ReactNode }) {
-  return <ul className="flex list-disc flex-col gap-2 pl-5">{children}</ul>;
-}
-
-function ExternalLink({ href, children }: { href: string; children: ReactNode }) {
-  return (
-    <a href={href} className="text-accent underline">
-      {children}
-    </a>
-  );
-}
 
 /** Si cambia lo que se guarda, un proveedor o un plazo, se cambia aquí, y también la fecha. */
 export function PrivacyPage() {

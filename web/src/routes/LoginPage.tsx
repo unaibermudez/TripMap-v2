@@ -74,6 +74,18 @@ export function LoginPage() {
           <a href="/oauth2/authorization/google" className={buttonClasses('secondary', 'lg')}>
             Continuar con Google
           </a>
+          {/* La primera vez, Google crea la cuenta sin pasar por el registro. */}
+          <p className="text-sm text-muted">
+            Si es tu primera vez, se crea una cuenta: aceptas las{' '}
+            <Link to="/condiciones" className="text-accent underline">
+              condiciones de uso
+            </Link>{' '}
+            y tus datos se tratan como explica la{' '}
+            <Link to="/privacidad" className="text-accent underline">
+              política de privacidad
+            </Link>
+            .
+          </p>
           <div className="flex items-center gap-3 text-sm text-muted" aria-hidden="true">
             <span className="h-px flex-1 bg-hairline" />o con tu correo<span className="h-px flex-1 bg-hairline" />
           </div>
