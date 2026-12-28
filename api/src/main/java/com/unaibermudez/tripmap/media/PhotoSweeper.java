@@ -91,8 +91,7 @@ class PhotoSweeper {
     /** Primero los ficheros: si fallan, la fila se queda y se reintenta en el siguiente barrido. */
     private boolean delete(Candidate photo) {
         try {
-            storage.delete(PhotoService.key(photo.id(), "large"));
-            storage.delete(PhotoService.key(photo.id(), "thumb"));
+            PhotoService.deleteFiles(storage, photo.id());
         } catch (RuntimeException e) {
             log.warn("No se han podido borrar los ficheros de la foto {}", photo.id(), e);
             return false;

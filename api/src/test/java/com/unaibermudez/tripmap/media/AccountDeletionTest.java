@@ -4,9 +4,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.jayway.jsonpath.JsonPath;
 import com.unaibermudez.tripmap.TestcontainersConfiguration;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
+import javax.imageio.ImageIO;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -17,6 +21,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.jose.jws.SignatureAlgorithm;
 import org.springframework.security.oauth2.jwt.JwsHeader;
@@ -81,8 +86,9 @@ class AccountDeletionTest {
         jdbc.update("""
                 INSERT INTO photo (id, trip_id, owner_id, width, height, bytes, gps_lat, gps_lng)
                 VALUES (?, ?::uuid, ?, 10, 10, 100, 43.26, -2.93)""", id, tripId, who.id());
-        storage.put(PhotoService.key(id, "large"), new byte[] { 1 });
-        storage.put(PhotoService.key(id, "thumb"), new byte[] { 1 });
+        for (String variant : List.of("large", "thumb", "w800", "w1200")) {
+            storage.put(PhotoService.key(id, variant), new byte[] { 1 });
+        }
         return id;
     }
 
@@ -157,14 +163,44 @@ class AccountDeletionTest {
         assertThat(count("share_link", "trip_id", UUID.fromString(trip))).isZero();
         assertThat(count("user_quota", "user_id", me.id())).isZero();
         assertThat(count("photo", "id", mine)).isZero();
-        org.assertj.core.api.Assertions.assertThatThrownBy(() -> storage.get(PhotoService.key(mine, "large")))
-                .isInstanceOf(RuntimeException.class);
+        for (String variant : List.of("large", "thumb", "w800", "w1200")) {
+            assertThat(storage.exists(PhotoService.key(mine, variant))).as(variant).isFalse();
+            assertThat(storage.exists(PhotoService.key(theirs, variant))).as(variant).isTrue();
+        }
         // Lo de otra persona sigue intacto.
         assertThat(count("trip", "owner_id", other.id())).isEqualTo(1);
         assertThat(count("photo", "id", theirs)).isEqualTo(1);
         assertThat(storage.get(PhotoService.key(theirs, "large"))).isNotEmpty();
         // El token aún no ha caducado, pero la cuenta ya no existe.
         assertThat(delete(me, confirm(me, PASSWORD))).hasStatus(HttpStatus.UNAUTHORIZED);
+    }
+
+    /** De la subida real al borrado: se generan las cuatro, la cuota cuenta dos y no queda ninguna. */
+    @Test
+    void anUploadedPhotoHasItsVariantsOutsideTheQuotaAndTheyGoWithTheAccount() throws Exception {
+        Account me = account(true);
+        jdbc.update("UPDATE app_user SET email_verified_at = now() WHERE id = ?", me.id());
+        String trip = createTrip(me, "Con foto");
+        ByteArrayOutputStream jpeg = new ByteArrayOutputStream();
+        ImageIO.write(new BufferedImage(2400, 1600, BufferedImage.TYPE_INT_RGB), "jpg", jpeg);
+
+        MvcTestResult uploaded = mvc.post().uri("/api/v1/trips/{id}/photos", trip).multipart()
+                .file(new MockMultipartFile("file", "a.jpg", "image/jpeg", jpeg.toByteArray()))
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + me.token()).exchange();
+
+        assertThat(uploaded).hasStatus(HttpStatus.CREATED);
+        UUID id = UUID.fromString(JsonPath.read(uploaded.getResponse().getContentAsString(), "$.id"));
+        assertThat(ImageIO.read(new ByteArrayInputStream(storage.get(PhotoService.key(id, "w800")))).getWidth())
+                .isEqualTo(800);
+        assertThat(jdbc.queryForObject("SELECT bytes FROM photo WHERE id = ?", Long.class, id)).isEqualTo(
+                (long) storage.get(PhotoService.key(id, "large")).length
+                        + storage.get(PhotoService.key(id, "thumb")).length);
+
+        assertThat(delete(me, confirm(me, PASSWORD))).hasStatus(HttpStatus.NO_CONTENT);
+
+        for (String variant : List.of("large", "thumb", "w800", "w1200")) {
+            assertThat(storage.exists(PhotoService.key(id, variant))).as(variant).isFalse();
+        }
     }
 
     @Test

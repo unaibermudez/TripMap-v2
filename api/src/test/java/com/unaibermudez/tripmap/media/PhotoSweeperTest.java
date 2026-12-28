@@ -39,8 +39,9 @@ class PhotoSweeperTest {
         jdbc.update("""
                 INSERT INTO photo (id, trip_id, owner_id, width, height, bytes, created_at)
                 VALUES (?, ?, ?, 10, 10, 100, ?)""", id, tripId, OWNER, Timestamp.from(createdAt));
-        storage.put(PhotoService.key(id, "large"), new byte[] { 1 });
-        storage.put(PhotoService.key(id, "thumb"), new byte[] { 1 });
+        for (String variant : List.of("large", "thumb", "w800", "w1200")) {
+            storage.put(PhotoService.key(id, variant), new byte[] { 1 });
+        }
         return id;
     }
 
@@ -69,9 +70,11 @@ class PhotoSweeperTest {
             assertThat(exists(tripless)).isFalse();
             assertThat(exists(recent)).isTrue();
             assertThat(exists(used)).isTrue();
-            org.assertj.core.api.Assertions.assertThatThrownBy(() -> storage.get(PhotoService.key(unused, "large")))
-                    .isInstanceOf(RuntimeException.class);
-            assertThat(storage.get(PhotoService.key(used, "large"))).isNotEmpty();
+            for (String variant : List.of("large", "thumb", "w800", "w1200")) {
+                assertThat(storage.exists(PhotoService.key(unused, variant))).as(variant).isFalse();
+                assertThat(storage.exists(PhotoService.key(tripless, variant))).as(variant).isFalse();
+                assertThat(storage.exists(PhotoService.key(used, variant))).as(variant).isTrue();
+            }
         } finally {
             jdbc.update("UPDATE stop SET photos = ?::jsonb WHERE id = ?", before, stop);
             jdbc.update("DELETE FROM photo WHERE id IN (?, ?)", used, recent);

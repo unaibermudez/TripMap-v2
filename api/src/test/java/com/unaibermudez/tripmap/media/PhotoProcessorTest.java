@@ -49,6 +49,33 @@ class PhotoProcessorTest {
     }
 
     @Test
+    void makesProgressiveVariantsOnlyWhenTheyAreSmallerThanThePhoto() throws Exception {
+        var photo = processor.process(image("png", 3000, 4000));
+
+        assertThat(photo.variants()).containsOnlyKeys("w800", "w1200");
+        var w800 = ImageIO.read(new ByteArrayInputStream(photo.variants().get("w800")));
+        assertThat(w800.getWidth()).isEqualTo(600);
+        assertThat(w800.getHeight()).isEqualTo(800);
+        assertThat(progressive(photo.variants().get("w800"))).isTrue();
+        assertThat(progressive(photo.variants().get("w1200"))).isTrue();
+        assertThat(progressive(photo.large())).isFalse();
+        assertThat(progressive(photo.thumb())).isFalse();
+        assertThat(processor.variants(photo.large())).containsOnlyKeys("w800", "w1200");
+        assertThat(processor.process(image("png", 1200, 900)).variants()).containsOnlyKeys("w800");
+        assertThat(processor.process(image("png", 800, 600)).variants()).isEmpty();
+    }
+
+    /** Un JPEG progresivo lleva el marcador SOF2. */
+    private static boolean progressive(byte[] jpeg) {
+        for (int i = 0; i < jpeg.length - 1; i++) {
+            if (jpeg[i] == (byte) 0xFF && jpeg[i + 1] == (byte) 0xC2) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    @Test
     void turnsThePhotoUprightAndDropsAllMetadata() throws Exception {
         var photo = processor.process(withOrientation(image("jpg", 800, 400), 6));
 

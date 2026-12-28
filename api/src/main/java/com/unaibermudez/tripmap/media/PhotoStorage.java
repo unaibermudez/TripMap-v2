@@ -7,5 +7,7 @@ interface PhotoStorage {
 
     byte[] get(String key);
 
+    boolean exists(String key);
+
     void delete(String key);
 }

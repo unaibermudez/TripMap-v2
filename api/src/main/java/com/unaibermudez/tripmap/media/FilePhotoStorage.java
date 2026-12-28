@@ -35,6 +35,11 @@ class FilePhotoStorage implements PhotoStorage {
     }
 
     @Override
+    public boolean exists(String key) {
+        return Files.exists(root.resolve(key));
+    }
+
+    @Override
     public void delete(String key) {
         try {
             Files.deleteIfExists(root.resolve(key));

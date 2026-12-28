@@ -47,6 +47,30 @@ class MediaApiTest {
     }
 
     @Test
+    void aMissingVariantServesTheLargeOneForAShortWhileAndNeverAsImmutable() throws Exception {
+        UUID id = UUID.randomUUID();
+        byte[] large = jpeg();
+        storage.put(PhotoService.key(id, "large"), large);
+
+        for (String variant : new String[] { "w800", "w1200" }) {
+            var response = mvc.get().uri("/media/{id}/{variant}", id, variant).exchange().getResponse();
+            assertThat(response.getStatus()).isEqualTo(200);
+            assertThat(response.getContentAsByteArray()).isEqualTo(large);
+            assertThat(response.getHeader(HttpHeaders.CACHE_CONTROL)).contains("max-age=300", "private")
+                    .doesNotContain("immutable");
+        }
+
+        storage.put(PhotoService.key(id, "w800"), new byte[] { 7 });
+        var response = mvc.get().uri("/media/{id}/w800", id).exchange().getResponse();
+        assertThat(response.getContentAsByteArray()).containsExactly(7);
+        assertThat(response.getHeader(HttpHeaders.CACHE_CONTROL)).contains("max-age=31536000", "immutable");
+        assertThat(mvc.get().uri("/media/{id}/w800", UUID.randomUUID()).exchange().getResponse().getStatus())
+                .isEqualTo(404);
+        assertThat(mvc.get().uri("/media/{id}/w160", id).exchange().getResponse().getStatus()).isEqualTo(404);
+        assertThat(mvc.get().uri("/media/{id}/thumb", id).exchange().getResponse().getStatus()).isEqualTo(404);
+    }
+
+    @Test
     void unknownPhotosAndVariantsAreNotFound() throws Exception {
         UUID id = UUID.randomUUID();
         storage.put(PhotoService.key(id, "large"), jpeg());
