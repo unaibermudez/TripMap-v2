@@ -189,8 +189,9 @@ describe('layoutCssVars', () => {
     expect(layoutCssVars({ ...STOP, isPanelOpen: true }, 300)['--sheet-h']).toBe('300px');
   });
 
-  it('--toolbar-stack-top pone la barra 12 px bajo el título', () => {
-    expect(layoutCssVars(STOP)['--toolbar-stack-top']).toBe('106px');
+  it('la barra apilada va 12 px bajo el título, de 70 px mientras no se mida', () => {
+    expect(layoutCssVars(STOP)['--title-plate-h']).toBe('70px');
+    expect(layoutCssVars(STOP)['--toolbar-stack-gap']).toBe('12px');
   });
 
   it('con la tarjeta, el raíl, la barra y la atribución se paran antes de ella', () => {

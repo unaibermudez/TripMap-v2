@@ -61,12 +61,13 @@ export function MapControls({ onFocusStop, onShowOverview }: MapControlsProps) {
       <div
         // Bajo el título y solo con iconos hasta `wide`; desde ahí, en la fila
         // del título, a la izquierda de la tarjeta (en la vista general, que no
-        // tiene tarjeta, contra el margen derecho).
+        // tiene tarjeta, contra el margen derecho). `--title-h` es el alto real
+        // de la placa del título, que mide `TripTitle`.
         // En la portada no hay título encima: va siempre arriba a la derecha.
         className={`map-plate absolute hidden h-[var(--toolbar-h)] items-center gap-0.5 p-1 md:flex ${
           isIntro
             ? 'top-[var(--margin)] right-[var(--margin)]'
-            : 'top-[var(--toolbar-stack-top)] left-[var(--margin)] wide:top-[var(--margin)] wide:right-[var(--plates-right)] wide:left-auto'
+            : 'top-[calc(var(--margin)+var(--title-h,var(--title-plate-h))+var(--toolbar-stack-gap))] left-[var(--margin)] wide:top-[var(--margin)] wide:right-[var(--plates-right)] wide:left-auto'
         } ${
           isOverview ? 'text-secondary-strong' : 'text-ui'
         }`}
