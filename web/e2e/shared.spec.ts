@@ -46,7 +46,9 @@ test.describe('un viaje abierto con un enlace compartido', () => {
   test('en móvil se ve sin cabecera, con la hoja del viaje de solo lectura', async ({ page, isMobile }) => {
     test.skip(!isMobile, 'La hoja del viaje es de móvil.');
     await page.goto(`/s/${TOKEN}`);
-    await expect(page.getByRole('heading', { level: 1, name: islandiaTripView.title })).toBeVisible();
+    // Con SwiftShader, el primer contexto WebGL de una página puede bloquear el hilo principal más de
+    // 10 s (también en una página en blanco): se espera como en `openTrip` de layout.spec.
+    await expect(page.getByRole('heading', { level: 1, name: islandiaTripView.title })).toBeVisible({ timeout: 30_000 });
     await expect(page.getByRole('banner')).toHaveCount(0);
     await expect(page.getByRole('link', { name: 'Entrar' })).toHaveAttribute('href', '/login');
     await expect(page.getByRole('link', { name: 'Editar' })).toHaveCount(0);
