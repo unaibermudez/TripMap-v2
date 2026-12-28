@@ -10,12 +10,15 @@ export interface StopHover {
 /**
  * El nombre y la fecha de la parada que hay bajo el ratón, encima del
  * marcador: el mapa dice qué es cada punto antes de pulsarlo. La parada actual
- * ya lleva su nombre en el mapa y no lo repite.
+ * ya lleva su nombre en el mapa y no lo repite, salvo en la vista general y la
+ * portada, que solo pintan puntos.
  */
 export function StopTooltip({ hover }: { hover: StopHover | null }) {
   const startDate = useTripStore((state) => state.trip.startDate);
   const stop = useTripStore((state) =>
-    hover === null || hover.index === state.currentStopIndex ? undefined : state.trip.stops[hover.index],
+    hover === null || (hover.index === state.currentStopIndex && !state.isOverview && !state.isIntro)
+      ? undefined
+      : state.trip.stops[hover.index],
   );
   if (hover === null || stop === undefined) return null;
 

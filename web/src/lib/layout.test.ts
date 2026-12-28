@@ -12,7 +12,7 @@ import {
   isWideWidth,
   layoutCssVars,
   overviewFitPadding,
-  overviewMaxZoom,
+  OVERVIEW_MAX_ZOOM,
   paddingDelta,
   samePadding,
   sheetHalfHeight,
@@ -173,6 +173,14 @@ describe('cameraPadding', () => {
     expect(cameraPadding({ width: 667, height: 375 }, { isOverview: false, isPanelOpen: true }).bottom).toBe(160);
   });
 
+  it('portada: entre la presentación y la leyenda o, si es un pasillo, encima de la leyenda', () => {
+    const intro = { isOverview: false, isPanelOpen: false, isIntro: true, chapterCount: 6 };
+    expect(cameraPadding(DESKTOP, intro)).toEqual({ top: 24, right: 388, bottom: 24, left: 496 });
+    expect(cameraPadding({ width: 1024, height: 712 }, intro)).toEqual({ top: 70, right: 24, bottom: 313, left: 496 });
+    // A 768 la presentación se estrecha.
+    expect(cameraPadding({ width: 768, height: 712 }, intro).left).toBe(404);
+  });
+
   it('el padding siempre deja hueco de mapa en los tamaños de referencia', () => {
     for (const size of [DESKTOP, PHONE, { width: 1024, height: 768 }]) {
       for (const isOverview of [false, true]) {
@@ -194,10 +202,7 @@ describe('focusZoom', () => {
 });
 
 describe('encuadre de la vista general', () => {
-  it('en escritorio no se acerca más que una parada y deja el mismo aire por los cuatro lados', () => {
-    for (const width of [1024, 1440]) {
-      expect(overviewMaxZoom(width)).toBeLessThan(focusZoom(width));
-    }
+  it('en escritorio deja el mismo aire por los cuatro lados', () => {
     expect(overviewFitPadding(DESKTOP, { top: 94, right: 388, bottom: 140, left: 24 })).toEqual({
       top: 118,
       right: 412,
@@ -206,9 +211,9 @@ describe('encuadre de la vista general', () => {
     });
   });
 
-  it('en móvil un viaje pequeño llena el hueco', () => {
-    expect(overviewMaxZoom(390)).toBeGreaterThanOrEqual(10);
-    expect(overviewMaxZoom(390)).toBeLessThanOrEqual(12);
+  it('un viaje pequeño llena el hueco', () => {
+    expect(OVERVIEW_MAX_ZOOM).toBeGreaterThanOrEqual(10);
+    expect(OVERVIEW_MAX_ZOOM).toBeLessThanOrEqual(12);
   });
 
   it('en móvil deja libres los botones redondos, en columna o en fila', () => {

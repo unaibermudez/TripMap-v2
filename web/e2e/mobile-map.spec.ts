@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { islandiaTripGeometry, islandiaTripView } from '../src/fixtures/islandiaApi';
 import { neighbourZoom } from '../src/lib/camera';
 import { cameraPadding, focusZoom } from '../src/lib/layout';
-import { LAYER, MOBILE_LAYER } from '../src/lib/mapLayers';
+import { LAYER } from '../src/lib/mapLayers';
 
 const stops = islandiaTripView.itinerary.chapters.flatMap((chapter) => chapter.stops);
 const coords = stops.map((stop) => ({ coords: stop.coords as [number, number] }));
@@ -37,8 +37,7 @@ function mercator([lng, lat]: [number, number]): [number, number] {
   return [(lng + 180) / 360, 0.5 - Math.log((1 + sin) / (1 - sin)) / (4 * Math.PI)];
 }
 
-test('tocar cerca de una parada lleva a ella', async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== 'movil', 'La zona táctil es de móvil.');
+test('tocar o pulsar cerca de una parada lleva a ella', async ({ page, isMobile }) => {
   const current = 1;
   const target = 2;
   await openStop(page, current);
@@ -53,25 +52,32 @@ test('tocar cerca de una parada lleva a ella', async ({ page }, testInfo) => {
   const y = box.y + (padding.top + box.height - padding.bottom) / 2 + (toY - fromY) * 512 * 2 ** zoom;
 
   // A 18 px del centro: fuera del círculo, dentro de los 44 px.
+  if (!isMobile) {
+    await expect(async () => {
+      await page.mouse.move(x, y + 17);
+      await page.mouse.move(x, y + 18);
+      await expect(page.getByRole('tooltip')).toContainText(stops[target]!.name, { timeout: 1_000 });
+    }).toPass();
+    await expect(page.locator('.maplibregl-canvas')).toHaveCSS('cursor', 'pointer');
+  }
   await expect(async () => {
     await page.mouse.click(x, y + 18);
     await expect(page).toHaveURL(new RegExp(`stop=${stops[target]?.slug}$`), { timeout: 1_000 });
   }).toPass();
 });
 
-/** Espera a que estén puestas las capas de un modo y ninguna del otro. */
-async function expectLayers(page: Page, mode: 'mobile' | 'desktop'): Promise<void> {
-  const layers: Record<string, string> = mode === 'mobile' ? MOBILE_LAYER : LAYER;
+/** Espera a que estén puestas todas las capas del viaje, y solo esas. */
+async function expectLayers(page: Page): Promise<void> {
   // El orden de apilado lo prueba Vitest: aquí solo cuáles hay.
   await expect
     .poll(
       async () => (await page.locator('[data-trip-layers]').getAttribute('data-trip-layers', { timeout: 1_000 }).catch(() => null))?.split(' ').sort(),
       { timeout: 30_000 },
     )
-    .toEqual(Object.values(layers).sort());
+    .toEqual(Object.values(LAYER).sort());
 }
 
-test('cruzar los 768 px cambia las capas sin recargar', async ({ page }, testInfo) => {
+test('cruzar los 768 px conserva las capas sin recargar', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'movil', 'Parte del tamaño de móvil.');
   const mobile = { width: 390, height: 844 };
   const desktop = { width: 1200, height: 800 };
@@ -82,25 +88,25 @@ test('cruzar los 768 px cambia las capas sin recargar', async ({ page }, testInf
   await page.evaluate(() => {
     document.body.dataset.sameDocument = 'si';
   });
-  await expectLayers(page, 'mobile');
+  await expectLayers(page);
 
   // Cambio de mapa justo antes de cruzar: el style aún se está cargando.
   await toggleMobile.click();
   await page.setViewportSize(desktop);
-  await expectLayers(page, 'desktop');
+  await expectLayers(page);
 
   await basemap('Satélite').click();
   await page.setViewportSize(mobile);
-  await expectLayers(page, 'mobile');
+  await expectLayers(page);
 
   // Y justo después de cruzar.
   await page.setViewportSize(desktop);
   await basemap('Mapa').click();
-  await expectLayers(page, 'desktop');
+  await expectLayers(page);
 
   await page.setViewportSize(mobile);
   await toggleMobile.click();
-  await expectLayers(page, 'mobile');
+  await expectLayers(page);
 
   await expect(page.locator('body')).toHaveAttribute('data-same-document', 'si');
   await expect(page).toHaveURL(new RegExp(`stop=${stops[1]?.slug}$`));

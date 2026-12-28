@@ -6,18 +6,14 @@ import {
   badgeImages,
   BADGE_TEXT,
   circleImage,
-  filtersFor,
-  MOBILE_LAYER,
-  mobileState,
-  mobileTripLayers,
-  tappedStop,
   LAYER,
+  tappedStop,
   minimapLayers,
   SOURCE_MINIMAP,
   SOURCE_LEGS,
   SOURCE_STOPS,
-  STOP_LAYER_IDS,
   tripLayers,
+  tripState,
   type Filter,
   type LayerSpec,
 } from '@/lib/mapLayers';
@@ -65,18 +61,8 @@ function matching(filter: Filter, count: number): number[] {
 }
 
 describe('tripLayers', () => {
-  it('apila las capas de abajo arriba en el orden del diseño', () => {
-    expect(layersFor(0).map((layer) => layer.id)).toEqual([
-      LAYER.casing,
-      LAYER.travelledLegs,
-      LAYER.pendingLegs,
-      LAYER.halo,
-      LAYER.nextRing,
-      LAYER.visitedStops,
-      LAYER.pendingStops,
-      LAYER.currentStop,
-      LAYER.label,
-    ]);
+  it('apila las capas de abajo arriba, con la activa arriba del todo', () => {
+    expect(layersFor(0).map((layer) => layer.id)).toEqual(Object.values(LAYER));
   });
 
   it('solo usa capas line, circle y symbol, nunca marcadores de DOM', () => {
@@ -85,57 +71,34 @@ describe('tripLayers', () => {
     }
   });
 
-  it('cada capa cuelga de una de las dos sources del viaje', () => {
-    for (const layer of layersFor(0)) {
-      expect('source' in layer ? layer.source : undefined, layer.id).toSatisfy(
-        (source: unknown) => source === SOURCE_LEGS || source === SOURCE_STOPS,
-      );
-    }
-  });
-
   it('las líneas van en la source de legs y los puntos en la de paradas', () => {
     for (const layer of layersFor(0)) {
-      if (!('source' in layer)) continue;
       const expected = layer.type === 'line' ? SOURCE_LEGS : SOURCE_STOPS;
-      expect(layer.source, layer.id).toBe(expected);
+      expect('source' in layer ? layer.source : undefined, layer.id).toBe(expected);
     }
   });
 
-  it('la etiqueta usa la pila de fuentes que sirve el servidor de glyphs', () => {
-    const label = layerById(layersFor(0), LAYER.label);
-    if (label.type !== 'symbol') throw new Error('La etiqueta tiene que ser symbol.');
+  it('el nombre usa la pila de fuentes que sirve el servidor de glyphs', () => {
+    const name = layerById(layersFor(0), LAYER.name);
+    if (name.type !== 'symbol') throw new Error('El nombre tiene que ser symbol.');
 
-    expect(label.layout?.['text-font']).toEqual([...LABEL_FONT_STACK]);
+    expect(name.layout?.['text-font']).toEqual([...LABEL_FONT_STACK]);
   });
 
-  it('la etiqueta no parte en dos líneas los nombres largos', () => {
-    const label = layerById(layersFor(0), LAYER.label);
-    if (label.type !== 'symbol') throw new Error('La etiqueta tiene que ser symbol.');
+  it('pinta la ruta entera en el color del capítulo, sin filtro ni punteado', () => {
+    const legs = layerById(layersFor(2), LAYER.legs);
+    if (legs.type !== 'line') throw new Error('La ruta tiene que ser line.');
 
-    expect(label.layout?.['text-max-width']).toBeGreaterThanOrEqual(50);
-  });
-
-  it('sale con los filtros de la parada actual', () => {
-    const layers = layersFor(2);
-
-    for (const [id, filter] of Object.entries(filtersFor(2))) {
-      const layer = layerById(layers, id);
-      expect('filter' in layer ? layer.filter : undefined, id).toEqual(filter);
-    }
-  });
-
-  it('las capas de paradas que atienden al ratón existen', () => {
-    const ids = layersFor(0).map((layer) => layer.id);
-    for (const id of STOP_LAYER_IDS) expect(ids).toContain(id);
+    expect(legs.filter).toBeUndefined();
+    expect(legs.paint?.['line-dasharray']).toBeUndefined();
   });
 
   it('en Positron traduce el color del capítulo a uno que contrasta con el blanco', () => {
-    const layers = tripLayers(basemapById('positron').palette, CHAPTER_COLORS, 1);
-    const travelled = layerById(layers, LAYER.travelledLegs);
-    if (travelled.type !== 'line') throw new Error('Lo recorrido tiene que ser line.');
     const { palette } = basemapById('positron');
+    const legs = layerById(tripLayers(palette, CHAPTER_COLORS, 1), LAYER.legs);
+    if (legs.type !== 'line') throw new Error('La ruta tiene que ser line.');
 
-    expect(travelled.paint?.['line-color']).toEqual([
+    expect(legs.paint?.['line-color']).toEqual([
       'match',
       ['get', 'color'],
       '#E2B35C',
@@ -148,65 +111,16 @@ describe('tripLayers', () => {
 
   it('no repite etiquetas en el match aunque dos capítulos compartan color', () => {
     const layers = tripLayers(basemapById('satellite').palette, ['#E2B35C', '#E2B35C'], 0);
-    const current = layerById(layers, LAYER.currentStop);
-    if (current.type !== 'circle') throw new Error('La parada actual tiene que ser circle.');
+    const legs = layerById(layers, LAYER.legs);
+    if (legs.type !== 'line') throw new Error('La ruta tiene que ser line.');
 
-    expect(current.paint?.['circle-color']).toEqual([
+    expect(legs.paint?.['line-color']).toEqual([
       'match',
       ['get', 'color'],
       '#E2B35C',
       '#E2B35C',
       ['get', 'color'],
     ]);
-  });
-});
-
-describe('filtersFor', () => {
-  // Cinco paradas, cuatro legs: el leg k va de la parada k a la k + 1.
-  const STOPS = 5;
-  const LEGS = 4;
-
-  it('en la primera parada no hay nada recorrido ni visitado', () => {
-    const filters = filtersFor(0);
-
-    expect(matching(filters[LAYER.travelledLegs], LEGS)).toEqual([]);
-    expect(matching(filters[LAYER.pendingLegs], LEGS)).toEqual([0, 1, 2, 3]);
-    expect(matching(filters[LAYER.visitedStops], STOPS)).toEqual([]);
-    expect(matching(filters[LAYER.currentStop], STOPS)).toEqual([0]);
-    expect(matching(filters[LAYER.pendingStops], STOPS)).toEqual([1, 2, 3, 4]);
-  });
-
-  it('en la última parada todo está recorrido y nada pendiente', () => {
-    const filters = filtersFor(STOPS - 1);
-
-    expect(matching(filters[LAYER.travelledLegs], LEGS)).toEqual([0, 1, 2, 3]);
-    expect(matching(filters[LAYER.pendingLegs], LEGS)).toEqual([]);
-    expect(matching(filters[LAYER.visitedStops], STOPS)).toEqual([0, 1, 2, 3]);
-    expect(matching(filters[LAYER.currentStop], STOPS)).toEqual([4]);
-    expect(matching(filters[LAYER.pendingStops], STOPS)).toEqual([]);
-  });
-
-  it('en medio reparte cada leg y cada parada en una sola capa', () => {
-    const filters = filtersFor(2);
-
-    expect(matching(filters[LAYER.travelledLegs], LEGS)).toEqual([0, 1]);
-    expect(matching(filters[LAYER.pendingLegs], LEGS)).toEqual([2, 3]);
-    expect(matching(filters[LAYER.visitedStops], STOPS)).toEqual([0, 1]);
-    expect(matching(filters[LAYER.currentStop], STOPS)).toEqual([2]);
-    expect(matching(filters[LAYER.pendingStops], STOPS)).toEqual([3, 4]);
-  });
-
-  it('el anillo marca la parada siguiente, y en la última no hay', () => {
-    expect(matching(filtersFor(1)[LAYER.nextRing], STOPS)).toEqual([2]);
-    expect(matching(filtersFor(STOPS - 1)[LAYER.nextRing], STOPS)).toEqual([]);
-    expect(matching(filtersFor(0, true)[LAYER.nextRing], STOPS)).toEqual([]);
-  });
-
-  it('el halo y la etiqueta siguen a la parada actual', () => {
-    const filters = filtersFor(3);
-
-    expect(matching(filters[LAYER.halo], STOPS)).toEqual([3]);
-    expect(matching(filters[LAYER.label], STOPS)).toEqual([3]);
   });
 });
 
@@ -236,48 +150,20 @@ describe('minimapLayers', () => {
   });
 });
 
-describe('filtersFor en la portada (preview)', () => {
-  it('pinta el viaje entero como recorrido y solo marca la parada de salida', () => {
-    const filters = filtersFor(0, true);
-    expect(matching(filters[LAYER.travelledLegs], 4)).toEqual([0, 1, 2, 3]);
-    expect(matching(filters[LAYER.pendingLegs], 4)).toEqual([]);
-    expect(matching(filters[LAYER.visitedStops], 5)).toEqual([1, 2, 3, 4]);
-    expect(matching(filters[LAYER.pendingStops], 5)).toEqual([]);
-    expect(matching(filters[LAYER.currentStop], 5)).toEqual([0]);
-    expect(matching(filters[LAYER.label], 5)).toEqual([0]);
-  });
-});
-
-describe('capas de móvil', () => {
-  const layers = mobileTripLayers(basemapById('satellite').palette, CHAPTER_COLORS, 2);
-
-  it('pinta la ruta entera en el color del capítulo, sin filtro ni punteado', () => {
-    const legs = layerById(layers, MOBILE_LAYER.legs);
-    if (legs.type !== 'line') throw new Error('La ruta tiene que ser line.');
-
-    expect(legs.filter).toBeUndefined();
-    expect(legs.paint?.['line-dasharray']).toBeUndefined();
-  });
-
-  it('no comparte ids con escritorio y deja la activa arriba del todo', () => {
-    const desktop: string[] = Object.values(LAYER);
-
-    for (const layer of layers) expect(desktop).not.toContain(layer.id);
-    expect(layers.at(-1)?.id).toBe(MOBILE_LAYER.current);
-  });
+describe('paradas numeradas', () => {
 
   it('con una parada activa numera las demás y marca la actual', () => {
-    const { filters } = mobileState(2, false);
+    const { filters } = tripState(2, false);
 
-    expect(matching(filters[MOBILE_LAYER.numbers], 4)).toEqual([0, 1, 3]);
-    expect(matching(filters[MOBILE_LAYER.current], 4)).toEqual([2]);
+    expect(matching(filters[LAYER.numbers], 4)).toEqual([0, 1, 3]);
+    expect(matching(filters[LAYER.current], 4)).toEqual([2]);
   });
 
   it('en la vista general y la portada solo deja puntos', () => {
-    const { filters, dotRadius } = mobileState(2, true);
+    const { filters, dotRadius } = tripState(2, true);
 
     for (const filter of Object.values(filters)) expect(matching(filter, 4)).toEqual([]);
-    expect(dotRadius).toBeGreaterThan(mobileState(2, false).dotRadius);
+    expect(dotRadius).toBeGreaterThan(tripState(2, false).dotRadius);
   });
 
   it('el número blanco pasa AA sobre cualquier color de capítulo', () => {
