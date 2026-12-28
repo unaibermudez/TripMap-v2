@@ -18,13 +18,24 @@ const TEMPLATES = [
   { id: 't2', slug: 'costa-vasca', title: 'Costa Vasca en 3 días', description: null, startDate: null, days: 3, stops: 9, chapters: 2, coverSrc: null, coverWidth: null, coverHeight: null, coverFocus: null, trace: [[-3, 43.3], [-2.5, 43.4], [-1.9, 43.3]], route: [[-3, 43.3], [-2.5, 43.4], [-1.9, 43.3]] },
 ];
 
-async function mockCatalog(page: Page, catalog: unknown, status = 200): Promise<void> {
+const IMAGE = { status: 200, contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="9"/>' };
+const TITLE = 'Viajes parada a parada, sobre el mapa';
+
+/** La tarjeta del viaje elegido: en móvil es la única que no está inerte. */
+const card = (page: Page) => page.locator('article:not([inert])');
+const catalogRegion = (page: Page) => page.getByRole('region', { name: 'Viajes e itinerarios' });
+const row = (page: Page, title: string) => catalogRegion(page).getByRole('listitem').getByRole('button', { name: new RegExp(title) });
+const map = (page: Page) => page.getByTestId('home-map');
+const route = (page: Page) => page.getByTestId('home-route');
+
+async function mockCatalog(page: Page, catalog: unknown, status = 200, registration = false): Promise<void> {
+  await page.route('**/services.arcgisonline.com/**', (request) => request.fulfill(IMAGE));
   await page.route('**/api/v1/**', (route) => {
     const path = new URL(route.request().url()).pathname;
     if (path === '/api/v1/public/catalog') {
       return route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(catalog) });
     }
-    if (path === '/api/v1/auth/providers') return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ google: false }) });
+    if (path === '/api/v1/auth/providers') return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ google: false, registration }) });
     // Sin sesión: el servidor responde 204 a un refresh sin cookie.
     if (path === '/api/v1/auth/refresh') return route.fulfill({ status: 401, contentType: 'application/problem+json', body: JSON.stringify({ status: 401, title: 'Unauthorized' }) });
     return route.fulfill({ status: 404, contentType: 'application/problem+json', body: JSON.stringify({ status: 404, title: 'Not Found' }) });
@@ -46,31 +57,153 @@ const test = base.extend<{ consoleErrors: string[] }>({
   ],
 });
 
-test.describe('la portada es el catálogo', () => {
-  test('explica qué es TripMap y reúne viajes e itinerarios', async ({ page }) => {
-    await mockCatalog(page, { journeys: [ISLANDIA], templates: TEMPLATES });
+test.describe('la portada es el mapa del viaje elegido', () => {
+  const todos = { journeys: [ISLANDIA], templates: TEMPLATES };
+
+  test('se abre con el primer viaje: titular, mapa con atribución, lista y tarjeta', async ({ page }) => {
+    await mockCatalog(page, todos);
     await page.goto('/');
 
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Viajes que se recorren, no que se hojean');
-    await expect(page.getByRole('link', { name: 'Abrir Islandia 2026' })).toHaveAttribute('href', '/t/islandia-2026');
-
-    const section = page.getByRole('region', { name: 'Viajes e itinerarios' });
-    const hecho = section.getByRole('article').filter({ hasText: 'Islandia 2026' });
-    await expect(hecho.getByText('Viaje hecho', { exact: true })).toBeVisible();
-    await expect(hecho.getByText('11 días')).toBeVisible();
-    await expect(hecho.getByText('30 paradas')).toBeVisible();
-    await expect(section.getByRole('link', { name: 'Dolomitas en 5 días' }).first()).toHaveAttribute('href', '/t/dolomitas-5-dias');
-    await expect(section.getByText('Itinerario de 5 días')).toBeVisible();
-    await expect(section.getByRole('link', { name: /Empezar un viaje/ })).toHaveAttribute('href', '/mis-viajes');
-    // Ni la portada ni sus tarjetas desbordan en horizontal.
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(TITLE);
+    await expect(map(page)).toHaveAttribute('data-slug', 'islandia-2026');
+    await expect(map(page)).toHaveAttribute('href', '/t/islandia-2026');
+    await expect(map(page).locator('img')).toHaveAttribute('src', /World_Imagery\/MapServer\/export\?bbox=/);
+    await expect(map(page).locator('circle')).toHaveCount(ISLANDIA.trace.length + 1);
+    await expect(page.getByText('Imágenes: Esri, Maxar', { exact: false })).toBeVisible();
+    await expect(catalogRegion(page).getByRole('listitem')).toHaveCount(3);
+    await expect(row(page, 'Islandia 2026')).toHaveAttribute('aria-current', 'true');
+    await expect(row(page, 'Islandia 2026')).toContainText('Viaje hecho · 11 días · 30 paradas');
+    await expect(card(page).getByRole('heading', { level: 2, name: 'Islandia 2026' })).toBeVisible();
+    await expect(card(page).getByRole('link', { name: 'Abrir el viaje' })).toHaveAttribute('href', '/t/islandia-2026');
+    await expect(card(page).getByRole('button', { name: 'Copiar y editar' })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Condiciones' })).toHaveAttribute('href', '/condiciones');
+    await expect(page.getByRole('link', { name: 'Privacidad' })).toHaveAttribute('href', '/privacidad');
   });
 
-  test('sin viajes hechos sigue explicando TripMap y ofrece los itinerarios', async ({ page }) => {
+  test('sin viajes hechos se abre con el primer itinerario, que se puede copiar', async ({ page }) => {
     await mockCatalog(page, { journeys: [], templates: TEMPLATES });
     await page.goto('/');
-    await expect(page.getByRole('link', { name: 'Ver los itinerarios' })).toBeVisible();
-    await expect(page.getByRole('region', { name: 'Viajes e itinerarios' }).getByRole('article')).toHaveCount(TEMPLATES.length);
+    await expect(map(page)).toHaveAttribute('data-slug', 'dolomitas-5-dias');
+    await expect(card(page).getByRole('link', { name: 'Ver el itinerario' })).toHaveAttribute('href', '/t/dolomitas-5-dias');
+    await expect(card(page).getByRole('button', { name: 'Copiar y editar' })).toBeVisible();
+    await expect(catalogRegion(page).getByRole('listitem')).toHaveCount(TEMPLATES.length);
+  });
+
+  test('pulsar una fila cambia el mapa, la tarjeta y lo que se anuncia', async ({ page }) => {
+    await mockCatalog(page, todos);
+    await page.goto('/');
+    const before = await route(page).getAttribute('d');
+
+    await row(page, 'Costa Vasca').click();
+    await expect(map(page)).toHaveAttribute('data-slug', 'costa-vasca');
+    await expect(route(page)).not.toHaveAttribute('d', before ?? '');
+    await expect(row(page, 'Costa Vasca')).toHaveAttribute('aria-current', 'true');
+    await expect(row(page, 'Islandia 2026')).not.toHaveAttribute('aria-current', 'true');
+    await expect(card(page).getByRole('heading', { name: 'Costa Vasca en 3 días' })).toBeVisible();
+    await expect(page.getByText('En el mapa: Costa Vasca en 3 días')).toBeAttached();
+  });
+
+  test('al pasar el ratón el mapa espera: una fila que solo se cruza no pide su imagen', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'Sin ratón.');
+    await mockCatalog(page, todos);
+    const images: string[] = [];
+    page.on('request', (request) => {
+      if (request.url().includes('World_Imagery')) images.push(request.url());
+    });
+    await page.clock.install();
+    await page.goto('/');
+    await expect(map(page)).toHaveAttribute('data-slug', 'islandia-2026');
+    await page.clock.pauseAt(Date.now() + 60_000);
+
+    await row(page, 'Dolomitas').hover();
+    await page.clock.runFor(60);
+    await row(page, 'Costa Vasca').hover();
+    await page.clock.runFor(60);
+    await expect(map(page)).toHaveAttribute('data-slug', 'islandia-2026');
+    await page.clock.runFor(200);
+    await expect(map(page)).toHaveAttribute('data-slug', 'costa-vasca');
+    await expect.poll(() => images.length).toBe(2);
+  });
+
+  test('en móvil, deslizar las tarjetas cambia el mapa, y pulsar una fila coloca la suya', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await mockCatalog(page, todos);
+    await page.goto('/');
+    await expect(map(page)).toHaveAttribute('data-slug', 'islandia-2026');
+    const carousel = page.getByTestId('home-carousel');
+
+    await carousel.hover();
+    await page.mouse.wheel(336, 0);
+    await expect(map(page)).toHaveAttribute('data-slug', 'dolomitas-5-dias');
+    await expect(row(page, 'Dolomitas')).toHaveAttribute('aria-current', 'true');
+    await expect(card(page).getByRole('button', { name: 'Copiar y editar' })).toBeInViewport();
+
+    await row(page, 'Costa Vasca').click();
+    await expect(map(page)).toHaveAttribute('data-slug', 'costa-vasca');
+    await expect(card(page).getByRole('heading', { name: 'Costa Vasca en 3 días' })).toBeInViewport({ ratio: 1 });
+    // El mapa vuelve a la vista, y la tarjeta no se mueve sola después.
+    await expect(map(page)).toBeInViewport({ ratio: 0.9 });
+    await expect(map(page)).toHaveAttribute('data-slug', 'costa-vasca');
+  });
+
+  test('con el teclado: el foco cambia el mapa, Intro pasa a la tarjeta y se abre el viaje', async ({ page }) => {
+    await mockCatalog(page, todos);
+    await page.goto('/');
+    await page.getByRole('group', { name: 'Filtrar por tipo' }).getByRole('button', { name: 'Itinerarios' }).focus();
+    if (await page.evaluate(() => window.innerWidth >= 768)) {
+      await page.keyboard.press('Tab');
+      await expect(row(page, 'Islandia 2026')).toBeFocused();
+    }
+    await row(page, 'Dolomitas').focus();
+    await expect(map(page)).toHaveAttribute('data-slug', 'dolomitas-5-dias');
+
+    await page.keyboard.press('Enter');
+    const open = card(page).getByRole('link', { name: 'Ver el itinerario' });
+    await expect(open).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL(/\/t\/dolomitas-5-dias$/);
+  });
+
+  for (const [nombre, sinRuta] of [
+    ['vacío', { ...ISLANDIA, route: [] }],
+    ['ausente', { ...ISLANDIA, route: undefined }],
+  ] as const) {
+    test(`con el recorrido ${nombre}, el mapa une las paradas`, async ({ page }) => {
+      await mockCatalog(page, { journeys: [sinRuta], templates: [] });
+      await page.goto('/');
+      await expect(route(page)).toHaveAttribute('d', /^M[\d.,]+ L[\d.,]+ Q/);
+      await expect(map(page).locator('circle')).toHaveCount(ISLANDIA.trace.length + 1);
+    });
+  }
+
+  for (const registration of [false, true]) {
+    test(`con el registro ${registration ? 'abierto se ofrece' : 'cerrado nada lleva a'} crear cuenta`, async ({ page }) => {
+      await mockCatalog(page, todos, 200, registration);
+      const providers = page.waitForResponse('**/api/v1/auth/providers');
+      await page.goto('/');
+      await providers;
+      await expect(page.getByRole('banner').getByRole('link', { name: 'Entrar' })).toHaveAttribute('href', '/login');
+      await expect(page.locator('a[href^="/registro"]')).toHaveCount(registration ? 1 : 0);
+      await expect(page.locator('a[href^="/mis-viajes"]')).toHaveCount(0);
+    });
+  }
+
+  test('tocar el mapa abre el viaje', async ({ page }) => {
+    await mockCatalog(page, todos);
+    await page.goto('/');
+    await map(page).click({ position: { x: 30, y: 200 } });
+    await expect(page).toHaveURL(/\/t\/islandia-2026$/);
+  });
+
+  test('en escritorio el mapa sigue fijo al desplazar la lista, sin hueco debajo', async ({ page }) => {
+    await page.setViewportSize({ width: 1024, height: 420 });
+    await mockCatalog(page, todos);
+    await page.goto('/');
+    const before = await map(page).boundingBox();
+    expect((before?.y ?? 0) + (before?.height ?? 0)).toBeGreaterThanOrEqual(420);
+    await page.getByRole('link', { name: 'Créditos de las fotos' }).scrollIntoViewIfNeeded();
+    await expect(page.getByRole('heading', { level: 1 })).not.toBeInViewport({ ratio: 1 });
+    expect(await map(page).boundingBox()).toEqual(before);
   });
 
   test('si el catálogo falla, la portada ofrece reintentar', async ({ page }) => {
@@ -78,109 +211,59 @@ test.describe('la portada es el catálogo', () => {
     await page.goto('/');
     await expect(page.getByRole('alert')).toContainText('No se ha podido cargar el catálogo.');
     await expect(page.getByRole('link', { name: 'Reintentar' })).toBeVisible();
-    // El hero sigue ahí aunque el catálogo falle.
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await expect(map(page)).toHaveCount(0);
   });
 
-  test('con el catálogo vacío avisa y deja crear el propio viaje', async ({ page }) => {
+  test('con el catálogo vacío avisa y no hay mapa ni tarjeta', async ({ page }) => {
     await mockCatalog(page, { journeys: [], templates: [] });
     await page.goto('/');
-    const section = page.getByRole('region', { name: 'Viajes e itinerarios' });
-    await expect(section.getByText('Todavía no hay viajes ni itinerarios publicados.')).toBeVisible();
-    await expect(section.getByRole('link', { name: /Empezar un viaje/ })).toBeVisible();
+    await expect(catalogRegion(page).getByRole('listitem')).toHaveCount(0);
+    await expect(page.getByText('Todavía no hay viajes ni itinerarios publicados.')).toBeVisible();
+    await expect(map(page)).toHaveCount(0);
+    await expect(page.locator('article')).toHaveCount(0);
   });
 
   test('mientras carga el catálogo se ve el esqueleto', async ({ page }) => {
-    await page.route('**/api/v1/public/catalog', async (route) => {
+    await mockCatalog(page, todos);
+    await page.route('**/api/v1/public/catalog', async (request) => {
       await new Promise((resolve) => setTimeout(resolve, 600));
-      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ journeys: [ISLANDIA], templates: [] }) });
+      await request.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(todos) });
     });
-    await page.route('**/api/v1/auth/**', (route) => route.fulfill({ status: 401, contentType: 'application/problem+json', body: JSON.stringify({ status: 401, title: 'Unauthorized' }) }));
     await page.goto('/');
     await expect(page.getByRole('status').filter({ hasText: 'Cargando el catálogo…' })).toBeVisible();
-    await expect(page.getByRole('region', { name: 'Viajes e itinerarios' })).toBeVisible();
+    await expect(catalogRegion(page)).toBeVisible();
   });
 
-  test('el hero lleva el mapa, sus dos acciones y los tres pasos', async ({ page }) => {
-    await page.setViewportSize({ width: 1280, height: 800 });
-    await mockCatalog(page, { journeys: [ISLANDIA], templates: TEMPLATES });
-    await page.goto('/');
-    const hero = page.getByRole('region', { name: 'Viajes que se recorren, no que se hojean' });
-    const map = hero.locator('img');
-    await expect(map).toHaveAttribute('src', '/auth-mapa.jpg');
-    await expect(map).toHaveAttribute('width', '1440');
-    await expect(hero.getByRole('link', { name: 'Abrir Islandia 2026' })).toHaveAttribute('href', '/t/islandia-2026');
-    await expect(hero.getByRole('link', { name: 'Crear mi viaje' })).toHaveAttribute('href', '/mis-viajes');
-    await expect(page.getByRole('list').filter({ hasText: 'Recórrelo' }).getByRole('listitem')).toHaveCount(3);
-  });
+  for (const dpr of [1, 2, 3]) {
+    test.describe(`a densidad ${dpr}`, () => {
+      test.use({ deviceScaleFactor: dpr });
 
-  test('las tarjetas llevan chip de tipo, portada diferida y «Copiar y editar» solo en itinerarios', async ({ page }) => {
-    await mockCatalog(page, {
-      journeys: [{ ...ISLANDIA, coverSrc: '/x.jpg', coverWidth: 1600, coverHeight: 900, coverFocus: null }],
-      templates: TEMPLATES,
-    });
-    await page.route('**/x.jpg', (route) => route.fulfill({ status: 200, contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="9"/>' }));
-    await page.goto('/');
-    const section = page.getByRole('region', { name: 'Viajes e itinerarios' });
-    const hecho = section.getByRole('article').filter({ hasText: 'Islandia 2026' });
-    await expect(hecho.locator('img')).toHaveAttribute('loading', 'lazy');
-    await expect(hecho.locator('img')).toHaveAttribute('width', '1600');
-    await expect(hecho.getByRole('button', { name: 'Copiar y editar' })).toHaveCount(0);
-    const itinerario = section.getByRole('article').filter({ hasText: 'Dolomitas en 5 días' });
-    await expect(itinerario.getByText('Itinerario', { exact: true })).toBeVisible();
-    await expect(itinerario.getByRole('button', { name: 'Copiar y editar' })).toBeVisible();
-  });
-
-  for (const { nombre, width, height, dpr, variant } of [
-    { nombre: 'escritorio', width: 1440, height: 900, dpr: 1, variant: 'thumb' },
-    { nombre: 'móvil denso', width: 390, height: 844, dpr: 3, variant: 'thumb' },
-    { nombre: 'escritorio denso', width: 1440, height: 900, dpr: 2, variant: 'large' },
-  ]) {
-    test.describe(nombre, () => {
-      test.use({ viewport: { width, height }, deviceScaleFactor: dpr });
-
-      test(`la tarjeta pide la foto ${variant} en ${nombre}`, async ({ page }) => {
+      test(`las fotos se piden en miniatura y diferidas (densidad ${dpr})`, async ({ page }) => {
         const src = '/media/00000000-0000-0000-0000-000000000001/large';
+        const requested: string[] = [];
+        page.on('request', (request) => requested.push(new URL(request.url()).pathname));
         await mockCatalog(page, { journeys: [{ ...ISLANDIA, coverSrc: src, coverWidth: 1600, coverHeight: 900, coverFocus: null }], templates: [] });
-        await page.route('**/media/**', (route) => route.fulfill({ status: 200, contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="9"/>' }));
+        await page.route('**/media/**', (request) => request.fulfill(IMAGE));
         await page.goto('/');
-        const img = page.getByRole('region', { name: 'Viajes e itinerarios' }).getByRole('article').locator('img');
-        await img.scrollIntoViewIfNeeded();
-        await expect.poll(() => img.evaluate((el: HTMLImageElement) => new URL(el.currentSrc || el.src).pathname)).toBe(src.replace('large', variant));
+        const img = row(page, 'Islandia 2026').locator('img');
+        await row(page, 'Islandia 2026').scrollIntoViewIfNeeded();
+        await expect(img).toHaveAttribute('loading', 'lazy');
+        await expect.poll(() => img.evaluate((el: HTMLImageElement) => new URL(el.currentSrc || el.src).pathname)).toBe(src.replace('large', 'thumb'));
+        expect(requested).not.toContain(src);
       });
     });
   }
-
-  // Las paradas son dos (una recta) y el recorrido, cuatro puntos (con curvas): se distingue cuál se pinta.
-  for (const { nombre, route, dibujo } of [
-    { nombre: 'con recorrido lo dibuja en vez de las paradas', route: [[-3, 43.3], [-2.6, 43.6], [-2.2, 43.1], [-1.9, 43.3]], dibujo: /^M[\d.,]+ L[\d.,]+( Q[\d., ]+){2} L[\d.,]+$/ },
-    { nombre: 'sin el campo route dibuja las paradas', route: undefined, dibujo: /^M[\d.,]+ L[\d.,]+$/ },
-  ]) {
-    test(`una tarjeta sin foto ${nombre}`, async ({ page }) => {
-      await mockCatalog(page, { journeys: [{ ...ISLANDIA, coverSrc: null, coverWidth: null, coverHeight: null, coverFocus: null, trace: [[-3, 43.3], [-1.9, 43.3]], route }], templates: [] });
-      await page.route('**/arcgisonline.com/**', (r) => r.fulfill({ status: 200, contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="8" height="6"/>' }));
-      await page.goto('/');
-      const card = page.getByRole('region', { name: 'Viajes e itinerarios' }).getByRole('article');
-      await expect(card.locator('svg path').last()).toHaveAttribute('d', dibujo);
-    });
-  }
-
-  test('una tarjeta lleva al visor del viaje', async ({ page }) => {
-    await mockCatalog(page, { journeys: [ISLANDIA], templates: TEMPLATES });
-    await page.goto('/');
-    await page.getByRole('region', { name: 'Viajes e itinerarios' }).getByRole('link', { name: 'Costa Vasca en 3 días' }).first().click();
-    await expect(page).toHaveURL(/\/t\/costa-vasca$/);
-  });
 });
 
 test.describe('filtros del catálogo', () => {
   const todos = { journeys: [ISLANDIA], templates: TEMPLATES };
 
   async function titles(page: Page): Promise<string[]> {
-    return page.getByRole('region', { name: 'Viajes e itinerarios' }).getByRole('article').getByRole('heading').allTextContents();
+    return catalogRegion(page).locator('li .font-serif').allTextContents();
   }
 
-  test('«Todos» es el valor por defecto y cada filtro cambia las tarjetas y la URL', async ({ page }) => {
+  test('«Todos» es el valor por defecto y cada filtro cambia la lista y la URL', async ({ page }) => {
     await mockCatalog(page, todos);
     await page.goto('/');
     const group = page.getByRole('group', { name: 'Filtrar por tipo' });
@@ -202,12 +285,21 @@ test.describe('filtros del catálogo', () => {
     await expect.poll(() => titles(page)).toHaveLength(3);
   });
 
-  test('«Empezar un viaje» sigue en todos los filtros', async ({ page }) => {
+  test('si el filtro deja fuera el viaje elegido, el mapa pasa al primero que queda', async ({ page }) => {
     await mockCatalog(page, todos);
-    for (const tipo of ['', '?tipo=hechos', '?tipo=itinerarios']) {
-      await page.goto(`/${tipo}`);
-      await expect(page.getByRole('region', { name: 'Viajes e itinerarios' }).getByRole('link', { name: /Empezar un viaje/ })).toBeVisible();
-    }
+    await page.goto('/');
+    const group = page.getByRole('group', { name: 'Filtrar por tipo' });
+    await row(page, 'Costa Vasca').click();
+    await expect(map(page)).toHaveAttribute('data-slug', 'costa-vasca');
+
+    await group.getByRole('button', { name: 'Viajes hechos' }).click();
+    await expect(map(page)).toHaveAttribute('data-slug', 'islandia-2026');
+    await expect(row(page, 'Islandia 2026')).toHaveAttribute('aria-current', 'true');
+    await expect(card(page).getByRole('heading', { name: 'Islandia 2026' })).toBeVisible();
+
+    await group.getByRole('button', { name: 'Itinerarios' }).click();
+    await expect(map(page)).toHaveAttribute('data-slug', 'costa-vasca');
+    await expect(card(page).getByRole('heading', { name: 'Costa Vasca en 3 días' })).toBeInViewport();
   });
 
   test('la URL se puede enlazar y el botón atrás deshace el cambio', async ({ page }) => {
@@ -285,8 +377,8 @@ test.describe('filtros del catálogo', () => {
     await page.goto('/?tipo=itinerarios');
     const section = page.getByRole('region', { name: 'Viajes e itinerarios' });
     await expect(section.getByText('Todavía no hay itinerarios publicados.')).toBeVisible();
-    await expect(section.getByRole('article')).toHaveCount(0);
-    await expect(section.getByRole('link', { name: /Empezar un viaje/ })).toBeVisible();
+    await expect(section.getByRole('listitem')).toHaveCount(0);
+    await expect(page.locator('article')).toHaveCount(0);
 
     await page.unroute('**/api/v1/**');
     await mockCatalog(page, { journeys: [], templates: TEMPLATES });
@@ -295,34 +387,23 @@ test.describe('filtros del catálogo', () => {
   });
 });
 
-for (const width of [360, 390]) {
-  test(`los filtros no desbordan a ${width} px`, async ({ page }) => {
-    await page.setViewportSize({ width, height: 800 });
-    await mockCatalog(page, { journeys: [ISLANDIA], templates: TEMPLATES });
-    await page.goto('/?tipo=hechos');
+for (const [width, height] of [[360, 740], [390, 844], [667, 375], [768, 650], [1024, 768], [1440, 900]] as const) {
+  test(`la portada no desborda a ${width}×${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await mockCatalog(page, { journeys: [ISLANDIA], templates: TEMPLATES }, 200, true);
+    await page.goto('/?tipo=itinerarios');
+    await expect(map(page)).toBeVisible();
     const group = page.getByRole('group', { name: 'Filtrar por tipo' });
     await expect(group.getByRole('button')).toHaveCount(3);
-    const overflow = await page.evaluate(() => {
-      const scroller = document.querySelector('main')?.parentElement;
-      return { page: document.documentElement.scrollWidth - window.innerWidth, scroller: scroller ? scroller.scrollWidth - scroller.clientWidth : 0 };
-    });
-    expect(overflow).toEqual({ page: 0, scroller: 0 });
+    const overflow = await page.evaluate(() =>
+      Math.max(document.documentElement.scrollWidth - window.innerWidth, ...Array.from(document.querySelectorAll('#root > div, #root > div > div'), (el) => el.scrollWidth - el.clientWidth)),
+    );
+    expect(overflow).toBeLessThanOrEqual(0);
     const box = await group.boundingBox();
     expect(box && box.x + box.width <= width).toBe(true);
-  });
-}
-
-for (const width of [360, 390]) {
-  test(`la portada no desborda a ${width} px y el hero usa el mapa móvil`, async ({ page }) => {
-    await page.setViewportSize({ width, height: 800 });
-    await mockCatalog(page, { journeys: [ISLANDIA], templates: TEMPLATES });
-    await page.goto('/');
-    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-    await expect.poll(() => page.getByRole('region', { name: 'Viajes que se recorren, no que se hojean' }).locator('img').evaluate((img: HTMLImageElement) => img.currentSrc)).toContain('/home-mapa-movil.jpg');
-    const overflow = await page.evaluate(() => {
-      const scroller = document.querySelector('main')?.parentElement;
-      return { page: document.documentElement.scrollWidth - window.innerWidth, scroller: scroller ? scroller.scrollWidth - scroller.clientWidth : 0 };
-    });
-    expect(overflow).toEqual({ page: 0, scroller: 0 });
+    if (width < 768) {
+      const targets = [group.getByRole('button').first(), page.getByRole('link', { name: 'Entrar' }), card(page).getByRole('button', { name: 'Copiar y editar' }), page.getByRole('link', { name: 'Condiciones' })];
+      for (const target of targets) expect((await target.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+    }
   });
 }

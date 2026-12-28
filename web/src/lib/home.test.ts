@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { catalogView, heroAction } from '@/lib/home';
+import { catalogView, homeTrips, pickTrip } from '@/lib/home';
 import type { Catalog, CatalogEntry } from '@/lib/catalog';
 
 const entry = { id: 'x' } as CatalogEntry;
@@ -13,11 +13,19 @@ describe('catalogView', () => {
   });
 });
 
-describe('heroAction', () => {
-  it('abre el primer viaje hecho', () => {
-    expect(heroAction({ slug: 'islandia-2026', title: 'Islandia 2026' })).toEqual({ label: 'Abrir Islandia 2026', toTrip: true, to: '/t/islandia-2026' });
+describe('homeTrips y pickTrip', () => {
+  const journey = { slug: 'islandia' } as CatalogEntry;
+  const template = { slug: 'dolomitas' } as CatalogEntry;
+  const trips = homeTrips({ journeys: [journey], templates: [template] } as Catalog);
+
+  it('pone los viajes hechos antes que los itinerarios', () => {
+    expect(trips.map((t) => [t.entry.slug, t.kind])).toEqual([['islandia', 'journey'], ['dolomitas', 'template']]);
+    expect(homeTrips(null)).toEqual([]);
   });
-  it('sin viajes hechos baja al catálogo', () => {
-    expect(heroAction(null)).toEqual({ label: 'Ver los itinerarios', toTrip: false, to: '#catalogo' });
+  it('sin elección o con una que el filtro deja fuera, enseña el primero', () => {
+    expect(pickTrip(trips, null)?.entry.slug).toBe('islandia');
+    expect(pickTrip(trips, 'dolomitas')?.entry.slug).toBe('dolomitas');
+    expect(pickTrip(trips, 'otro')?.entry.slug).toBe('islandia');
+    expect(pickTrip([], 'islandia')).toBeNull();
   });
 });

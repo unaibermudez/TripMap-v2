@@ -8,15 +8,21 @@ export function catalogView(catalog: Catalog | null): CatalogView {
   return catalog.journeys.length + catalog.templates.length === 0 ? 'empty' : 'ready';
 }
 
-export interface HeroAction {
-  label: string;
-  /** `true` si lleva a un viaje del visor; `false` si baja al catálogo de la propia portada. */
-  toTrip: boolean;
-  to: string;
+export interface HomeTrip {
+  entry: CatalogEntry;
+  kind: 'journey' | 'template';
 }
 
-/** El botón principal del hero: abre el primer viaje hecho o, sin él, baja a los itinerarios. */
-export function heroAction(featured: Pick<CatalogEntry, 'slug' | 'title'> | null): HeroAction {
-  if (featured === null) return { label: 'Ver los itinerarios', toTrip: false, to: '#catalogo' };
-  return { label: `Abrir ${featured.title}`, toTrip: true, to: `/t/${featured.slug}` };
+/** Los viajes de la portada en el orden del catálogo: primero los hechos y después los itinerarios. */
+export function homeTrips(catalog: Catalog | null): HomeTrip[] {
+  if (catalog === null) return [];
+  return [
+    ...catalog.journeys.map((entry) => ({ entry, kind: 'journey' as const })),
+    ...catalog.templates.map((entry) => ({ entry, kind: 'template' as const })),
+  ];
+}
+
+/** El viaje que se enseña en el mapa: el elegido si el filtro lo deja ver y, si no, el primero. */
+export function pickTrip(trips: readonly HomeTrip[], slug: string | null): HomeTrip | null {
+  return trips.find((trip) => trip.entry.slug === slug) ?? trips[0] ?? null;
 }

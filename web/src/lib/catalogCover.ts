@@ -76,6 +76,9 @@ const IMAGERY = 'https://services.arcgisonline.com/arcgis/rest/services/World_Im
 /** Lado mínimo de la zona que se pide: un viaje de una sola ciudad no debe salir a escala de calle. */
 const MIN_SPAN = 120_000;
 
+const imageryUrl = ([west, south, east, north]: readonly number[], width: number, height: number): string =>
+  `${IMAGERY}?bbox=${west},${south},${east},${north}&bboxSR=3857&imageSR=3857&size=${width},${height}&format=jpg&f=image`;
+
 /**
  * La portada de un viaje sin fotos: una imagen de satélite de la zona (el servicio de Esri que ya usa el
  * visor) con la ruta encima, en el mismo `viewBox` de `width`×`height` para que coincidan. La zona es la de
@@ -101,6 +104,58 @@ export function mapCover(trace: readonly LngLat[], width: number, height: number
   const pixels = points.map(([x, y]) => [round(((x - west) / (east - west)) * width), round(((north - y) / (north - south)) * height)] as const);
   const first = pixels[0];
   if (first === undefined) return null;
-  const imageUrl = `${IMAGERY}?bbox=${west},${south},${east},${north}&bboxSR=3857&imageSR=3857&size=${width},${height}&format=jpg&f=image`;
+  const imageUrl = imageryUrl([west, south, east, north], width, height);
   return { imageUrl, d: smoothPath(pixels), start: first };
+}
+
+export interface Insets {
+  top: number;
+  right: number;
+  bottom: number;
+  left: number;
+}
+
+export interface MapView {
+  imageUrl: string;
+  /** El `d` de la ruta. */
+  d: string;
+  /** Las paradas, en píxeles del dibujo. */
+  stops: (readonly [number, number])[];
+}
+
+/**
+ * El mapa de la portada: la imagen de satélite de `width`×`height` píxeles CSS con el viaje encajado en el
+ * hueco que dejan libre los `insets` (lo que flota encima). Sin `route`, la curva pasa por las paradas.
+ * `density` pide la imagen más grande que el dibujo para las pantallas densas.
+ */
+export function mapView(
+  route: readonly LngLat[],
+  stops: readonly LngLat[],
+  width: number,
+  height: number,
+  insets: Insets,
+  density = 1,
+): MapView | null {
+  const usable = (points: readonly LngLat[]) => points.filter((point) => point.length >= 2).map(mercator);
+  const dots = usable(stops);
+  const line = route.length > 1 ? usable(route) : dots;
+  const all = [...line, ...dots];
+  if (all.length === 0) return null;
+
+  const xs = all.map(([x]) => x);
+  const ys = all.map(([, y]) => y);
+  const [minX, maxX, minY, maxY] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  const innerWidth = Math.max(width - insets.left - insets.right, 1);
+  const innerHeight = Math.max(height - insets.top - insets.bottom, 1);
+  /** Metros por píxel. */
+  const scale = Math.max((maxX - minX) / innerWidth, (maxY - minY) / innerHeight, MIN_SPAN / Math.max(innerWidth, innerHeight));
+  const west = (minX + maxX) / 2 - (insets.left + innerWidth / 2) * scale;
+  const north = (minY + maxY) / 2 + (insets.top + innerHeight / 2) * scale;
+  const toPixel = ([x, y]: readonly [number, number]) => [round((x - west) / scale), round((north - y) / scale)] as const;
+  const bbox = [west, north - height * scale, west + width * scale, north].map(Math.round);
+  return {
+    imageUrl: imageryUrl(bbox, Math.round(width * density), Math.round(height * density)),
+    d: smoothPath(line.map(toPixel)),
+    stops: dots.map(toPixel),
+  };
 }

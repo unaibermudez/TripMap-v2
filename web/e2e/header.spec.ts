@@ -56,17 +56,17 @@ test.describe('cabecera en escritorio', () => {
   test('con el registro cerrado no se ofrece crear cuenta', async ({ page }) => {
     await mockApi(page, { registration: false });
     const providers = page.waitForResponse('**/api/v1/auth/providers');
-    await page.goto('/');
+    await page.goto('/privacidad');
     await providers;
     await expect(page.getByRole('link', { name: 'Entrar' })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Crear cuenta' })).toHaveCount(0);
   });
 
-  test('anónimo: Explorar con aria-current, Entrar y Crear cuenta', async ({ page }) => {
+  test('anónimo: Explorar, Entrar y Crear cuenta', async ({ page }) => {
     await mockApi(page);
-    await page.goto('/');
+    await page.goto('/privacidad');
     const nav = page.getByRole('navigation', { name: 'Principal' });
-    await expect(nav.getByRole('link', { name: 'Explorar' })).toHaveAttribute('aria-current', 'page');
+    await expect(nav.getByRole('link', { name: 'Explorar' })).toHaveAttribute('href', '/#catalogo');
     await expect(nav.getByRole('link', { name: 'Mis viajes' })).toHaveCount(0);
     await expect(page.getByRole('link', { name: 'Entrar' })).toHaveAttribute('href', '/login');
     await page.getByRole('link', { name: 'Crear cuenta' }).click();
@@ -74,7 +74,7 @@ test.describe('cabecera en escritorio', () => {
     await expectHeaderFits(page);
   });
 
-  test('con sesión: Mis viajes marcado, Nuevo viaje abre el alta y Explorar lleva al catálogo', async ({ page }) => {
+  test('con sesión: Mis viajes marcado, Nuevo viaje abre el alta y Explorar lleva a la portada', async ({ page }) => {
     await mockApi(page, { signedIn: true });
     await page.goto('/mis-viajes');
     const nav = page.getByRole('navigation', { name: 'Principal' });
@@ -90,7 +90,9 @@ test.describe('cabecera en escritorio', () => {
 
     await nav.getByRole('link', { name: 'Explorar' }).click();
     await expect(page).toHaveURL('/#catalogo');
-    await expect(nav.getByRole('link', { name: 'Explorar' })).toHaveAttribute('aria-current', 'page');
+    // La portada tiene su propia cabecera, con «Mis viajes» y la cuenta.
+    await expect(page.getByRole('banner').getByRole('link', { name: 'Mis viajes' })).toBeVisible();
+    await expect(account(page)).toBeVisible();
   });
 
   test('el menú de cuenta se abre, se recorre con el teclado y Escape lo cierra devolviendo el foco', async ({ page }) => {
@@ -146,7 +148,7 @@ test.describe('cabecera en escritorio', () => {
       await gate;
       await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ accessToken: 'tok', expiresIn: 900, tokenType: 'Bearer' }) });
     });
-    await page.goto('/');
+    await page.goto('/privacidad');
     const logo = page.getByRole('link', { name: 'TripMap' });
     const explore = page.getByRole('link', { name: 'Explorar' });
     await expect(logo).toBeVisible();
@@ -167,7 +169,7 @@ for (const width of [360, 390]) {
 
     test('anónimo: Entrar y un menú con Explorar y Crear cuenta, sin desbordar', async ({ page }) => {
       await mockApi(page);
-      await page.goto('/');
+      await page.goto('/privacidad');
       await expect(page.getByRole('link', { name: 'Entrar' })).toBeVisible();
       await expect(page.getByRole('link', { name: 'Crear cuenta' })).toHaveCount(0);
       await expect(page.getByRole('navigation', { name: 'Principal' })).toBeHidden();

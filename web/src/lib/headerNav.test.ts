@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { avatarInitial, currentSection } from '@/lib/headerNav';
 
 describe('currentSection', () => {
-  it('la portada es Explorar', () => {
-    expect(currentSection('/')).toBe('explorar');
+  it('la portada no marca ninguna entrada', () => {
+    expect(currentSection('/')).toBeNull();
   });
 
   it('Mis viajes cubre la lista y sus subpáginas, pero no un prefijo parecido', () => {
