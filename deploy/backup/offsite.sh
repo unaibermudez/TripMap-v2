@@ -29,7 +29,9 @@ restic() {
 
 # --host fijo: la retención agrupa por equipo y el nombre del contenedor cambia.
 restic backup /data --host tripmap --tag pg-dump
-# Retención: 7 diarias, 4 semanales y 6 mensuales. Lo demás se borra del bucket.
+# Retención: 7 diarias y 4 semanales. Lo demás se borra del bucket. Cada copia lleva
+# los volcados de los 7 días anteriores: lo borrado tarda unas 5 semanas en
+# desaparecer. Si cambia, se cambia también en la política de privacidad.
 restic forget --host tripmap --tag pg-dump \
-  --keep-daily 7 --keep-weekly 4 --keep-monthly 6 --prune
+  --keep-daily 7 --keep-weekly 4 --prune
 echo "copia externa hecha"

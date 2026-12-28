@@ -88,6 +88,10 @@ export function PrivacyPage() {
               <strong className="text-title">Amazon Web Services:</strong> el servidor, la base de datos y las fotos, en París.
             </li>
             <li>
+              <strong className="text-title">Backblaze:</strong> guarda en Ámsterdam una copia de seguridad cifrada de la base de datos, sin las
+              fotos. No tiene la clave para leerla.
+            </li>
+            <li>
               <strong className="text-title">Resend:</strong> envía los correos de la cuenta. Recibe tu dirección y el contenido del mensaje, y los
               guarda en Estados Unidos durante 30 días. No registra si abres el correo ni si pulsas el enlace.
             </li>
@@ -112,7 +116,7 @@ export function PrivacyPage() {
         <Section title="Cuánto tiempo se guardan">
           <List>
             <li>La cuenta, los viajes y las fotos, hasta que los borres.</li>
-            <li>Las copias de seguridad de la base de datos, unos 7 días. Lo que borres desaparece de ellas al pasar ese plazo.</li>
+            <li>Las copias de seguridad de la base de datos, unas 5 semanas. Lo que borres desaparece de ellas al pasar ese plazo.</li>
             <li>Las sesiones caducan a los 30 días sin usarse, o a los 90 como máximo, y se eliminan una semana después.</li>
             <li>Los registros del servidor se sobrescriben al llegar a un tamaño máximo.</li>
           </List>
