@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addPhoto, fileProblem, movePhoto, removePhoto, setCaption, thumbSrc, type PhotoDoc } from '@/lib/photos';
+import { addPhoto, fileProblem, movePhoto, photoSource, removePhoto, setCaption, thumbSrc, type PhotoDoc } from '@/lib/photos';
 
 const photo = (src: string): PhotoDoc => ({ src, caption: null, date: null, focus: null, width: 10, height: 10 });
 
@@ -48,5 +48,29 @@ describe('thumbSrc', () => {
     expect(thumbSrc(`/media/${id}/large`)).toBe(`/media/${id}/thumb`);
     expect(thumbSrc('/photos/islandia/a.jpg')).toBe('/photos/islandia/a.jpg');
     expect(thumbSrc('https://example.com/a.jpg')).toBe('https://example.com/a.jpg');
+  });
+});
+
+describe('photoSource', () => {
+  const id = '/media/00000000-0000-4000-8000-000000000001';
+  const source = (width: number, height: number) => photoSource({ src: `${id}/large`, width, height }, 'hero');
+
+  it('ofrece las intermedias con su ancho real, también en vertical, y `src` al final', () => {
+    expect(source(2048, 1536).srcset).toBe(`${id}/w800 800w, ${id}/w1200 1200w, ${id}/large 2048w`);
+    expect(source(1536, 2048).srcset).toBe(`${id}/w800 600w, ${id}/w1200 900w, ${id}/large 1536w`);
+    expect(Object.keys(source(2048, 1536))).toEqual(['sizes', 'srcset', 'src']);
+  });
+
+  it('no ofrece las que no existen porque la foto no es mayor', () => {
+    expect(source(1200, 900).srcset).toBe(`${id}/w800 800w, ${id}/large 1200w`);
+    expect(source(800, 600)).toEqual({ src: `${id}/large` });
+    expect(photoSource({ src: 'https://example.com/a.jpg', width: 4000, height: 3000 }, 'hero')).toEqual({
+      src: 'https://example.com/a.jpg',
+    });
+  });
+
+  it('el hueco de la galería depende de la foto', () => {
+    const { sizes } = photoSource({ src: `${id}/large`, width: 1536, height: 2048 }, 'gallery');
+    expect(sizes).toContain('min(1536px, calc(100vw - 192px), calc((100vh - 300px) * 0.750))');
   });
 });

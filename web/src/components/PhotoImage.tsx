@@ -10,9 +10,10 @@ function preloadNeighbour(state: TripState) {
   const { connection } = navigator as Navigator & { connection?: Connection };
   const next = savesData(connection) ? null : photoToPreload(state);
   if (next === null) return;
+  // Con la galería abierta también carga la foto de detrás: el hueco lo dice el store, no quien avisa.
   const image = new Image();
   image.fetchPriority = 'low';
-  Object.assign(image, photoSource(next.src));
+  Object.assign(image, photoSource(next, state.isGalleryOpen ? 'gallery' : 'hero'));
 }
 
 interface PhotoImageProps {
@@ -33,6 +34,7 @@ export function PhotoImage({ photo, alt, fit }: PhotoImageProps) {
   const thumb = thumbSrc(photo.src);
   const hasThumb = thumb !== photo.src;
   const box = `absolute inset-0 block size-full ${fit}`;
+  const { sizes, srcset, src } = photoSource(photo, fit === 'object-contain' ? 'gallery' : 'hero');
   const style = { objectPosition: fit === 'object-cover' ? photo.focus : undefined };
 
   return (
@@ -40,7 +42,9 @@ export function PhotoImage({ photo, alt, fit }: PhotoImageProps) {
       {hasThumb && <img key={`thumb-${attempt}`} src={withBase(thumb)} alt="" className={box} style={style} />}
       <img
         key={attempt}
-        {...photoSource(photo.src)}
+        sizes={sizes}
+        srcSet={srcset}
+        src={src}
         alt={alt}
         decoding="async"
         onLoad={() => {
