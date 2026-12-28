@@ -36,3 +36,19 @@ export function keyAction(
   if (event.key === 'Escape' && state.isOverview && state.isIntro !== true) return 'exitOverview';
   return null;
 }
+
+/** Lo que avanza una flecha al desplazar el panel. */
+const LINE_SCROLL = 40;
+
+/**
+ * Cuánto desplazan el panel de escritorio las flechas arriba y abajo y
+ * Re/AvPág, o `null` si la tecla no es suya. `page` es el alto a la vista.
+ */
+export function panelScroll(event: KeyInput, page: number): number | null {
+  if (event.altKey || event.ctrlKey || event.metaKey) return null;
+  if (event.key === 'ArrowUp') return -LINE_SCROLL;
+  if (event.key === 'ArrowDown') return LINE_SCROLL;
+  if (event.key === 'PageUp') return -page * 0.85;
+  if (event.key === 'PageDown') return page * 0.85;
+  return null;
+}

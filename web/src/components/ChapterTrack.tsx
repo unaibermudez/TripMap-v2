@@ -108,10 +108,10 @@ export function ChapterTrack({ segment }: ChapterTrackProps) {
   return (
     // El capítulo abierto reserva sitio para todas sus paradas: así encogen antes los capítulos colapsados y la pista no desborda.
     <div
-      className="flex min-w-[max(24rem,calc(164px+26px+var(--track-px)))] flex-1 items-stretch"
+      className="flex min-w-[max(24rem,calc(164px+26px+var(--track-px)))] flex-1 items-stretch @max-4xl:min-w-48"
       style={{ '--track-px': `${stopCount * MIN_SLOT_PX}px` } as CSSProperties}
     >
-      <div className="flex w-[164px] shrink-0 flex-col justify-center gap-1 px-[18px]">
+      <div className="flex w-[164px] shrink-0 flex-col justify-center gap-1 px-[18px] @max-4xl:w-32 @max-4xl:px-3 @max-md:hidden">
         <span
           className="line-clamp-2 text-sm leading-[1.25] font-semibold"
           style={{ color: chapter.color }}

@@ -1,7 +1,8 @@
+import type { ReactNode } from 'react';
 import { ChapterStart } from '@/components/ChapterStart';
 import { Markdown } from '@/components/Markdown';
 import { STOP_TITLE_ID } from '@/components/StopMeta';
-import { StopHero } from '@/components/StopHero';
+import { StopHero, type StopHeroProps } from '@/components/StopHero';
 import { Arrow } from '@/components/StopNav';
 import { TripEnd } from '@/components/TripEnd';
 import { useTripStore } from '@/components/TripStoreProvider';
@@ -9,14 +10,22 @@ import { useStopSteps } from '@/components/useStopSteps';
 import { readableTextOn } from '@/lib/color';
 import { selectCurrentChapter, selectCurrentStop } from '@/lib/store';
 
+interface StopDetailProps extends StopHeroProps {
+  /** Entre el capítulo y la foto: en el panel, qué parada es. */
+  header?: ReactNode;
+  afterPhoto?: ReactNode;
+}
+
 /** La parada actual: el capítulo si empieza, la foto, el relato y el final del viaje. */
-export function StopDetail({ photoHeightClass }: { photoHeightClass?: string | undefined }) {
+export function StopDetail({ header, afterPhoto, ...hero }: StopDetailProps) {
   const stop = useTripStore(selectCurrentStop);
 
   return (
     <>
       <ChapterStart />
-      <StopHero heightClass={photoHeightClass} />
+      {header}
+      <StopHero {...hero} />
+      {afterPhoto}
       <div className="px-4 pt-4 pb-6 wrap-anywhere">
         <h2 id={STOP_TITLE_ID} tabIndex={-1} className="text-[19px] leading-[25px] font-semibold text-title outline-none">
           {stop.title}
@@ -41,6 +50,7 @@ export function StopDetailFooter() {
         <button
           type="button"
           aria-label={back.label}
+          title={`${back.label} (←)`}
           onClick={back.run}
           className="flex size-12 shrink-0 cursor-pointer items-center justify-center rounded-full bg-raised-2 text-title"
         >
@@ -50,6 +60,7 @@ export function StopDetailFooter() {
       <button
         type="button"
         {...(next === null ? {} : { 'aria-label': `Siguiente parada: ${next.name}` })}
+        {...(next === null ? {} : { title: `Siguiente parada: ${next.name} (→)` })}
         onClick={next === null ? showWholeTrip : next.run}
         className="flex h-12 min-w-0 flex-1 cursor-pointer items-center gap-2.5 rounded-full pr-[18px] pl-5 text-left text-base font-semibold"
         style={{ backgroundColor: chapter.color, color: readableTextOn(chapter.color) }}

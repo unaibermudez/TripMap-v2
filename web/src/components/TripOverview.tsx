@@ -12,7 +12,7 @@ import { selectCurrentChapter, selectCurrentStop } from '@/lib/store';
  * queda fijo y qué se desplaza.
  */
 
-export const TRIP_TITLE_ID = 'trip-sheet-title';
+export const TRIP_TITLE_ID = 'trip-title';
 const SECONDARY_ACTION =
   'flex h-12 shrink-0 cursor-pointer items-center justify-center rounded-full bg-raised-2 px-5 text-base font-semibold text-title no-underline max-[340px]:px-3';
 
@@ -80,7 +80,7 @@ export function TripActions({ editHref, onDuplicate, resumeClassName }: TripActi
 }
 
 /** La descripción, las fechas, los capítulos y las paradas por día. */
-export function TripDetails() {
+export function TripDetails({ currentIndex }: { currentIndex?: number | undefined }) {
   const tripStore = useTripStoreApi();
   const trip = useTripStore((state) => state.trip);
   const groups = useMemo(() => dayGroups(trip), [trip]);
@@ -92,7 +92,7 @@ export function TripDetails() {
       <p className="px-4 pt-3 text-[13px] leading-[18px] text-secondary">
         {tripDateRange(trip)} · {chapters === 1 ? '1 capítulo' : `${chapters} capítulos`}
       </p>
-      <DayList groups={groups} onPick={(index) => tripStore.getState().pickStop(index)} />
+      <DayList groups={groups} currentIndex={currentIndex} onPick={(index) => tripStore.getState().pickStop(index)} />
     </>
   );
 }

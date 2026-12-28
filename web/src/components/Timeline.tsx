@@ -20,9 +20,9 @@ export function Timeline() {
   return (
     <section
       aria-label="Línea de tiempo del viaje"
-      // Una placa abajo, de margen a margen hasta la tarjeta (en la vista
-      // general, hasta el margen derecho). En móvil no hay línea de tiempo.
-      className="map-plate absolute right-[var(--plates-right)] bottom-[var(--margin)] left-[var(--margin)] flex h-[var(--rail-h)] shrink-0 overflow-hidden border-b-0 [--plate-alpha:var(--rail-alpha)]"
+      // Una placa abajo, en lo que deja el panel. En móvil no hay línea de
+      // tiempo. Es un `@container`: con poco ancho los capítulos se estrechan.
+      className="map-plate @container absolute right-[var(--margin)] bottom-[var(--margin)] left-[calc(var(--panel-w)+var(--margin))] flex h-[var(--rail-h)] shrink-0 overflow-hidden border-b-0 [--plate-alpha:var(--rail-alpha)]"
     >
       {segments.map((segment, index) =>
         index === activeIndex ? (

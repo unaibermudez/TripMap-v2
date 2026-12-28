@@ -122,7 +122,7 @@ test.describe('duplicar un itinerario', () => {
     await expect(page.getByRole('dialog')).toBeHidden();
   });
 
-  // Los controles del mapa y la tarjeta tapaban «Duplicar» con un título largo.
+  // Los controles del mapa y la antigua tarjeta tapaban «Duplicar» con un título largo.
   for (const width of [360, 390, 768, 1140, 1280]) {
     test(`a ${width} px nada tapa «Duplicar» en el visor`, async ({ page, isMobile }) => {
       test.skip(isMobile, 'El ancho lo pone la prueba.');
@@ -131,20 +131,17 @@ test.describe('duplicar un itinerario', () => {
       await page.route('**/api/v1/public/trips/dolomitas-5-dias', (route) =>
         route.fulfill({ json: { ...template, title: 'Oeste de Estados Unidos en 15 días' } }),
       );
-      await page.goto('/t/dolomitas-5-dias?stop=braies');
+      await page.goto('/t/dolomitas-5-dias?stop=thingvellir');
       // En móvil «Duplicar» está en la hoja del viaje.
       if (width < 768) await page.getByRole('button', { name: 'Vista general' }).click();
       const duplicate = page.getByRole('button', { name: 'Duplicar', exact: true });
       await expect(duplicate).toBeVisible();
-      // En móvil es una píldora: sus esquinas quedan fuera del área que se toca.
-      const covered = await duplicate.evaluate(
-        (button, inset) => {
-          const { left, right, top, bottom } = button.getBoundingClientRect();
-          const corners = [left + inset, right - inset].flatMap((x) => [top + inset, bottom - inset].map((y) => [x, y] as const));
-          return corners.some(([x, y]) => !button.contains(document.elementFromPoint(x, y)));
-        },
-        width < 768 ? 14 : 2,
-      );
+      // Es una píldora: sus esquinas quedan fuera del área que se toca.
+      const covered = await duplicate.evaluate((button) => {
+        const { left, right, top, bottom } = button.getBoundingClientRect();
+        const corners = [left + 14, right - 14].flatMap((x) => [top + 14, bottom - 14].map((y) => [x, y] as const));
+        return corners.some(([x, y]) => !button.contains(document.elementFromPoint(x, y)));
+      });
       expect(covered).toBe(false);
       await duplicate.click();
       await expect(page.getByRole('dialog', { name: /^Duplicar/ })).toBeVisible();

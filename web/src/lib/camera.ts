@@ -24,7 +24,7 @@ export interface CameraContext {
   /** Zoom de una parada en este tamaño (`focusZoom`). */
   focusZoom: number;
   /**
-   * En móvil, el zoom que encuadra la parada con sus vecinas (`neighbourZoom`):
+   * El zoom que encuadra la parada con sus vecinas (`neighbourZoom`):
    * manda sobre el que tuviera el mapa.
    */
   frameZoom?: number | undefined;

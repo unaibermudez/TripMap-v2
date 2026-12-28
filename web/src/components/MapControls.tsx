@@ -48,8 +48,7 @@ const ROUND_BUTTON =
   'flex size-[var(--icon-btn)] cursor-pointer items-center justify-center rounded-full border border-line bg-plate text-ui shadow-[0_4px_16px_rgb(0_0_0/0.35)] aria-pressed:text-accent';
 
 /**
- * Encuadres del mapa y tipo de mapa. En escritorio, barra a la izquierda de la
- * tarjeta; en móvil, botones redondos abajo a la derecha, encima de las tarjetas
+ * Encuadres del mapa y tipo de mapa. En escritorio, barra arriba a la derecha; en móvil, botones redondos abajo a la derecha, encima de las tarjetas
  * o de la hoja (a altura completa no caben). Las dos están en el DOM y el CSS
  * muestra una, así que no hay media query en JS. «Vista general» y
  * «Parada actual» (de nombre «Centrar en la parada actual») reflejan
@@ -57,23 +56,15 @@ const ROUND_BUTTON =
  */
 export function MapControls({ onFocusStop, onShowOverview }: MapControlsProps) {
   const isOverview = useTripStore((state) => state.isOverview);
-  const isIntro = useTripStore((state) => state.isIntro);
   const viewport = useViewportHeight();
   const covered = useTripStore((state) => isSheetCovering(state, viewport));
 
   return (
     <>
       <div
-        // Bajo el título y solo con iconos hasta `wide`; desde ahí, en la fila
-        // del título, a la izquierda de la tarjeta (en la vista general, que no
-        // tiene tarjeta, contra el margen derecho). `--title-h` es el alto real
-        // de la placa del título, que mide `TripTitle`.
-        // En la portada no hay título encima: va siempre arriba a la derecha.
-        className={`map-plate absolute hidden h-[var(--toolbar-h)] items-center gap-0.5 p-1 md:flex ${
-          isIntro
-            ? 'top-[var(--margin)] right-[var(--margin)]'
-            : 'top-[calc(var(--margin)+var(--title-h,var(--title-plate-h))+var(--toolbar-stack-gap))] left-[var(--margin)] wide:top-[var(--margin)] wide:right-[var(--plates-right)] wide:left-auto'
-        } ${
+        // Arriba a la derecha, sobre el mapa que deja el panel; solo con iconos
+        // hasta `wide`.
+        className={`map-plate absolute top-[var(--margin)] right-[var(--margin)] hidden h-[var(--toolbar-h)] items-center gap-0.5 p-1 md:flex ${
           isOverview ? 'text-secondary-strong' : 'text-ui'
         }`}
       >
@@ -90,18 +81,10 @@ export function MapControls({ onFocusStop, onShowOverview }: MapControlsProps) {
             <Icon size={16}>{FOCUS_ICON}</Icon>
             <span className="hidden wide:inline">Parada actual</span>
           </button>
-          {/* Fuera de la portada, «Vista general» está en la placa del título. */}
-          {isIntro && (
-            <button
-              type="button"
-              aria-pressed={isOverview}
-              onClick={onShowOverview}
-              className={TOOLBAR_BUTTON}
-            >
-              <Icon size={16}>{OVERVIEW_ICON}</Icon>
-              <span className="sr-only wide:not-sr-only">Vista general</span>
-            </button>
-          )}
+          <button type="button" aria-pressed={isOverview} onClick={onShowOverview} className={TOOLBAR_BUTTON}>
+            <Icon size={16}>{OVERVIEW_ICON}</Icon>
+            <span className="sr-only wide:not-sr-only">Vista general</span>
+          </button>
         </div>
         <BasemapSwitcher />
       </div>

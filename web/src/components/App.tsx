@@ -1,13 +1,10 @@
 import { useEffect, useState, type CSSProperties } from 'react';
-import { ChaptersLegend } from '@/components/ChaptersLegend';
 import { Gallery } from '@/components/Gallery';
 import { MapView } from '@/components/MapView';
 import { MobileTopBar } from '@/components/MobileTopBar';
 import { MobileViewer } from '@/components/MobileViewer';
 import { StopPanel } from '@/components/StopPanel';
 import { Timeline } from '@/components/Timeline';
-import { TripIntro } from '@/components/TripIntro';
-import { TripTitle } from '@/components/TripTitle';
 import type { GeometryTable } from '@/lib/route';
 import { keyAction } from '@/lib/keyboard';
 import { isSheetCovering, layoutCssVars, tripCompactHeight } from '@/lib/layout';
@@ -87,6 +84,7 @@ export function App({ geometries, distances, editHref, onDuplicate }: AppProps) 
             isSheetFull: isSheetFull || (isMobile && covering),
             isIntro,
             tripSheet,
+            width: viewportWidth,
             compactTrip: isMobile ? tripCompactHeight({ width: viewportWidth, height: viewport }) : undefined,
           },
           sheetDragHeight,
@@ -94,16 +92,12 @@ export function App({ geometries, distances, editHref, onDuplicate }: AppProps) 
       }
     >
       {/* Delante del mapa: es lo primero que recorre el tabulador. */}
-      {isMobile && <MobileTopBar />}
-      <MapView
-        geometries={geometries}
-        renderTitle={(onShowOverview) =>
-          // En móvil su sitio es del buscador.
-          isIntro || isMobile ? null : (
-            <TripTitle editHref={editHref} onDuplicate={onDuplicate} onShowOverview={onShowOverview} />
-          )
-        }
-      />
+      {isMobile ? (
+        <MobileTopBar />
+      ) : (
+        <StopPanel distances={distances} editHref={editHref} onDuplicate={onDuplicate} />
+      )}
+      <MapView geometries={geometries} />
       {isMobile ? (
         <MobileViewer
           distances={distances}
@@ -112,16 +106,9 @@ export function App({ geometries, distances, editHref, onDuplicate }: AppProps) 
           dragHeight={sheetDragHeight}
           onDragHeight={setSheetDragHeight}
         />
-      ) : isIntro ? (
-        // La portada sustituye al título, al raíl y a la tarjeta.
-        <TripIntro editHref={editHref} onDuplicate={onDuplicate} />
       ) : (
-        <>
-          <Timeline />
-          <StopPanel />
-        </>
+        !isIntro && <Timeline />
       )}
-      {isOverview && !isMobile && <ChaptersLegend />}
       <Gallery />
     </div>
   );

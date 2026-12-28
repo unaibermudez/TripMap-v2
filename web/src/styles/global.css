@@ -27,8 +27,8 @@
   --color-warn: #e8c37a;
   --color-ok: #8fd6a4;
 
-  /* `WIDE_MIN_WIDTH` de src/lib/layout.ts (1140 px): desde aquí la barra de
-     controles cabe en la fila del título. */
+  /* `WIDE_MIN_WIDTH` de src/lib/layout.ts (1140 px): desde aquí el panel es más
+     ancho y la barra de controles lleva sus textos. */
   --breakpoint-wide: 71.25rem;
 }
 
@@ -96,9 +96,8 @@ body {
 }
 
 /* Atribución del basemap: abajo a la izquierda, justo encima de la hoja en
-   móvil y del raíl en escritorio. Las variables las pone la raíz de la isla
-   (`layoutCssVars`), así que se mueve con la hoja. En escritorio se para antes
-   de la tarjeta o, en la vista general, de la leyenda. Tiene que verse entera
+   móvil y, en escritorio, a la derecha del panel y sobre el raíl. Las variables las pone la raíz de la isla
+   (`layoutCssVars`), así que se mueve con la hoja. Tiene que verse entera
    en todos los estados (§2.3). */
 .maplibregl-ctrl-bottom-left {
   left: calc(var(--m-attrib-inset) + var(--safe-l, 0px));
@@ -116,7 +115,7 @@ body {
 
 @media (width >= 48rem) {
   .maplibregl-ctrl-bottom-left {
-    left: var(--margin);
+    left: var(--attrib-left);
     right: var(--attrib-right);
     bottom: var(--attrib-bottom);
   }

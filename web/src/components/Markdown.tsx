@@ -9,7 +9,7 @@ export function Markdown({ body }: { body: string }) {
   const paragraphs = useMemo(() => parseMarkdown(body), [body]);
 
   return (
-    <div className="flex flex-col gap-3 text-[15px] leading-[1.6] text-pretty text-body md:leading-[1.65]">
+    <div className="flex flex-col gap-3 text-[15px] leading-[1.6] text-pretty text-body md:text-base md:leading-[1.625]">
       {paragraphs.map((spans, index) => (
         <p key={index}>{spans.map(renderSpan)}</p>
       ))}
