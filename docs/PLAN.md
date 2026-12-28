@@ -307,6 +307,18 @@ Lo que quedó «PARA DECIDIR» en la bitácora de M9, decidido por Unai el
 - **10.6** (hecha el 2026-12-21) Restablecer la contraseña inicia sesión, como dice «Guardar y entrar».
 - **10.7** (hecha el 2026-12-21) Correos y textos de la API con «correo» e «itinerario».
 
+### M11. Visor en móvil
+
+El visor por debajo de 768 px se acerca a Google Maps para que sea más fácil de
+usar con una mano. Decidido por Unai el 2026-12-28 sobre una maqueta: tarjetas que
+se deslizan, interfaz oscura (Basalto 2) y satélite por defecto. **El escritorio no
+cambia** en ningún slice. Todo sale del store y de `web/src/lib/layout.ts`, como
+hasta ahora; sin librerías nuevas.
+
+- **11.1** Tarjetas y hoja. Con una parada activa, abajo hay un carrusel con *scroll snap*, una tarjeta por parada (foto, día, «n de N», nombre, título y llegada). Deslizar cambia de parada; tocar la activa abre la hoja y tocar otra va a ella. La hoja tiene media altura y completa, con foto, relato y «Anterior»/«Siguiente»; cerrarla vuelve a las tarjetas. Los controles del mapa son botones redondos de 48 px abajo a la derecha, encima de las tarjetas o de la hoja. La cámara encuadra la parada con sus vecinas en vez de usar un zoom fijo. Solo se montan las fotos cercanas. Con teclado o lector de pantalla se puede ir a la anterior y a la siguiente sin deslizar, y se respeta `prefers-reduced-motion`.
+- **11.2** Buscador, días y portada. La cabecera del sitio, la placa del título y el raíl de capítulos se sustituyen en el visor móvil por un buscador flotante (con el menú y la cuenta dentro) y una fila de días con paradas. El buscador abre a pantalla completa la lista de paradas por día y filtra sin tildes por nombre y título. La portada y la vista general son la misma hoja, con título, resumen, «Empezar el viaje», «Duplicar» o «Editar», descripción y paradas por día.
+- **11.3** Mapa y repaso. En móvil, paradas numeradas y ruta en el color de su capítulo; repaso de contraste, textos, zonas táctiles (44 px), móviles pequeños y apaisado, y viajes largos.
+
 ### Esfuerzo
 
 | M0 | M1 | M2 | M3 | M4 (MVP) | M5 | M6 | M7 | M8 |
