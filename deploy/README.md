@@ -149,11 +149,11 @@ ECR conserva las 10 últimas imágenes. Si el fallo es de datos, las copias est�
 
 ## Copias externas (Backblaze B2)
 
-Apagadas hasta que exista `/opt/tripmap/restic.env`. Al acabar el volcado nocturno, `pg-dump.sh` lanza `backup/offsite.sh`, que sube `/opt/tripmap/backups` con restic (en un contenedor, sin instalar nada) a B2 y conserva 7 copias diarias, 4 semanales y 6 mensuales. Sin el fichero no hace nada y sale con 0. Si la subida falla, `tripmap-backup.service` queda en error (`systemctl status tripmap-backup`); el volcado local se hizo igualmente. Las fotos no se copian todavía (siguen solo en S3, ver la bitácora del slice 4.5 en `docs/PLAN.md`).
+Apagadas hasta que exista `/opt/tripmap/restic.env`. Al acabar el volcado nocturno, `pg-dump.sh` lanza `backup/offsite.sh`, que sube `/opt/tripmap/backups` con restic (en un contenedor, sin instalar nada) a B2 y conserva 7 copias diarias y 4 semanales. Sin el fichero no hace nada y sale con 0. Si la subida falla, `tripmap-backup.service` queda en error (`systemctl status tripmap-backup`); el volcado local se hizo igualmente. Las fotos no se copian todavía (siguen solo en S3, ver la bitácora del slice 4.5 en `docs/PLAN.md`).
 
 Para activarlas:
 
-1. En Backblaze B2: crea la cuenta y un bucket **privado** (p. ej. `tripmap-backups`). En «Application Keys», crea una clave de aplicación **limitada a ese bucket** (lectura y escritura). Apunta el `keyID` y la `applicationKey`: solo se muestran una vez.
+1. En Backblaze B2: crea la cuenta en la región **EU Central** (no se puede cambiar después) y un bucket **privado** (p. ej. `tripmap-backups`), sin Object Lock, porque restic borra las copias antiguas, y con el ciclo de vida «Keep only the last version». En «Application Keys», crea una clave de aplicación **limitada a ese bucket** (lectura y escritura). Apunta el `keyID` y la `applicationKey`: solo se muestran una vez.
 2. Genera una contraseña para el repositorio restic (p. ej. `openssl rand -base64 32`) y **guárdala también fuera de la instancia** (gestor de contraseñas): sin ella las copias no se pueden leer.
 3. Por SSM (`aws ssm start-session`, ver abajo), crea `/opt/tripmap/restic.env` con la plantilla de `deploy/restic.env.example` (sin comillas) y cierra los permisos:
 
