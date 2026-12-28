@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { chapterSchedule, isIsoDate, toRequest, tripSchedule, validateDuplicate } from '@/lib/duplicate';
+import { chapterSchedule, isIsoDate, toRequest, validateDuplicate } from '@/lib/duplicate';
 
 const CHAPTERS = [
   { title: 'Sur', stops: [{ dayStart: 1 }, { dayStart: 2, dayEnd: 2 }] },
@@ -22,16 +22,6 @@ describe('chapterSchedule', () => {
 
   it('cruza el cambio de mes y de año', () => {
     expect(chapterSchedule([{ title: 'A', stops: [{ dayStart: 1, dayEnd: 4 }] }], '2026-12-30')[0]?.dates).toBe('30 dic 2026 – 2 ene 2027');
-  });
-});
-
-describe('tripSchedule', () => {
-  it('abarca del primer al último día', () => {
-    expect(tripSchedule(CHAPTERS, '2027-06-12')).toEqual({ days: 'días 1 a 4', dates: '12–15 jun 2027' });
-  });
-
-  it('sin paradas no hay calendario', () => {
-    expect(tripSchedule([{ title: 'A', stops: [] }], '2027-06-12')).toBeNull();
   });
 });
 

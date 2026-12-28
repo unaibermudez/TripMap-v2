@@ -17,8 +17,12 @@ interface DialogProps {
   size?: 'sm' | 'md';
   /** Una confirmación que interrumpe: `alertdialog`. */
   alert?: boolean;
+  /** En móvil, una hoja pegada abajo con las acciones a todo lo ancho. */
+  sheet?: boolean;
   children?: ReactNode;
 }
+
+const SHEET_DIALOG = 'max-md:mb-0 max-md:w-full max-md:max-h-[calc(100dvh-0.75rem)] max-md:rounded-t-[22px] max-md:rounded-b-none max-md:border-x-0 max-md:border-b-0 max-md:pb-[env(safe-area-inset-bottom,0px)]';
 
 const WIDTH = { sm: 'w-[min(35rem,calc(100%-2rem))]', md: 'w-[min(37.5rem,calc(100%-2rem))]' } as const;
 
@@ -28,7 +32,7 @@ const WIDTH = { sm: 'w-[min(35rem,calc(100%-2rem))]', md: 'w-[min(37.5rem,calc(1
  * el estado de los hijos (un enlace recién creado, un formulario) se pierde al cerrar.
  * Un elemento con `data-autofocus` recibe el foco inicial; si no, el primero.
  */
-export function Dialog({ open, onClose, title, description, actions, size = 'md', alert = false, children }: DialogProps) {
+export function Dialog({ open, onClose, title, description, actions, size = 'md', alert = false, sheet = false, children }: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const descriptionId = useId();
@@ -70,11 +74,12 @@ export function Dialog({ open, onClose, title, description, actions, size = 'md'
         if (onClose === undefined) dialog.showModal();
         else onClose();
       }}
-      className={`m-auto max-h-[calc(100dvh-2rem)] max-w-none flex-col rounded-lg border border-line bg-raised p-0 text-ui shadow-[0_30px_80px_rgb(0_0_0/0.55)] backdrop:bg-[rgb(6_10_12/0.72)] open:flex ${WIDTH[size]}`}
+      className={`m-auto max-h-[calc(100dvh-2rem)] max-w-none flex-col rounded-lg border border-line bg-raised p-0 text-ui shadow-[0_30px_80px_rgb(0_0_0/0.55)] backdrop:bg-[rgb(6_10_12/0.72)] open:flex ${WIDTH[size]} ${sheet ? SHEET_DIALOG : ''}`}
     >
       {open ? (
         <>
-          <div className="flex items-start justify-between gap-4 px-6 pt-5.5">
+          {sheet && <span aria-hidden="true" className="mx-auto mt-2.5 h-1 w-10 shrink-0 rounded-sm bg-white/[0.28] md:hidden" />}
+          <div className={`flex items-start justify-between gap-4 px-6 ${sheet ? 'pt-3 max-md:px-4 md:pt-5.5' : 'pt-5.5'}`}>
             <div className="min-w-0 flex-1">
               <h2 id={titleId} className="font-serif text-[26px] leading-[1.15] font-medium text-title">
                 {title}
@@ -86,13 +91,25 @@ export function Dialog({ open, onClose, title, description, actions, size = 'md'
               )}
             </div>
             {onClose === undefined ? null : (
-              <Button variant="ghost" size="sm" aria-label="Cerrar el diálogo" onClick={onClose}>
+              <Button
+                variant="ghost"
+                size="sm"
+                aria-label="Cerrar el diálogo"
+                onClick={onClose}
+                className={sheet ? 'max-md:size-11 max-md:rounded-full max-md:bg-raised-2' : ''}
+              >
                 <Icon name="close" size={20} />
               </Button>
             )}
           </div>
-          <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-6 py-4 text-sm text-body">{children}</div>
-          <div className="flex flex-wrap justify-end gap-2.5 border-t border-hairline px-6 pt-4 pb-5">{actions}</div>
+          <div className={`flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-6 py-4 text-sm text-body ${sheet ? 'max-md:px-4' : ''}`}>{children}</div>
+          <div
+            className={`flex flex-wrap justify-end gap-2.5 border-t border-hairline px-6 pt-4 pb-5 ${
+              sheet ? 'max-md:flex-col max-md:border-t-0 max-md:px-4 max-md:pt-1 max-md:[&>*]:h-12 max-md:[&>*]:rounded-full max-md:[&>*]:text-base max-md:[&>*]:font-semibold' : ''
+            }`}
+          >
+            {actions}
+          </div>
         </>
       ) : null}
     </dialog>

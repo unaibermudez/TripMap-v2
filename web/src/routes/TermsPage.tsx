@@ -43,7 +43,7 @@ export function TermsPage() {
 
         <Section title="Itinerarios públicos">
           <p>
-            Si publicas un itinerario, otras personas pueden duplicarlo y adaptarlo en su cuenta. Si después borras el original, esas copias
+            Si publicas un itinerario, otras personas pueden copiarlo y adaptarlo en su cuenta. Si después borras el original, esas copias
             conservan los textos y los lugares, pero tus fotos se eliminan.
           </p>
         </Section>

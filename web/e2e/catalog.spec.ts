@@ -113,7 +113,7 @@ test.describe('la portada es el catálogo', () => {
     await expect(page.getByRole('list').filter({ hasText: 'Recórrelo' }).getByRole('listitem')).toHaveCount(3);
   });
 
-  test('las tarjetas llevan chip de tipo, portada diferida y «Duplicar» solo en itinerarios', async ({ page }) => {
+  test('las tarjetas llevan chip de tipo, portada diferida y «Copiar y editar» solo en itinerarios', async ({ page }) => {
     await mockCatalog(page, {
       journeys: [{ ...ISLANDIA, coverSrc: '/x.jpg', coverWidth: 1600, coverHeight: 900, coverFocus: null }],
       templates: TEMPLATES,
@@ -124,10 +124,10 @@ test.describe('la portada es el catálogo', () => {
     const hecho = section.getByRole('article').filter({ hasText: 'Islandia 2026' });
     await expect(hecho.locator('img')).toHaveAttribute('loading', 'lazy');
     await expect(hecho.locator('img')).toHaveAttribute('width', '1600');
-    await expect(hecho.getByRole('button', { name: 'Duplicar con mi fecha' })).toHaveCount(0);
+    await expect(hecho.getByRole('button', { name: 'Copiar y editar' })).toHaveCount(0);
     const itinerario = section.getByRole('article').filter({ hasText: 'Dolomitas en 5 días' });
     await expect(itinerario.getByText('Itinerario', { exact: true })).toBeVisible();
-    await expect(itinerario.getByRole('button', { name: 'Duplicar con mi fecha' })).toBeVisible();
+    await expect(itinerario.getByRole('button', { name: 'Copiar y editar' })).toBeVisible();
   });
 
   test('una tarjeta lleva al visor del viaje', async ({ page }) => {

@@ -38,7 +38,7 @@ export function shouldRevalidate({ currentUrl, nextUrl, defaultShouldRevalidate 
 const STEPS = [
   { n: '01', color: 'text-warn', verb: 'Elige', rest: 'un viaje hecho o un itinerario.' },
   { n: '02', color: 'text-accent', verb: 'Recórrelo', rest: 'parada a parada, sobre el mapa.' },
-  { n: '03', color: 'text-ok', verb: 'Duplícalo', rest: 'con tu fecha y hazlo tuyo.' },
+  { n: '03', color: 'text-ok', verb: 'Cópialo', rest: 'con tus fechas y hazlo tuyo.' },
 ];
 
 function NewTripCard() {

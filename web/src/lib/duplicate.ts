@@ -34,15 +34,6 @@ export function chapterSchedule(chapters: readonly ScheduleChapter[], startDate:
   return schedule;
 }
 
-/** El viaje entero, de su primer a su último día, con las fechas que salen. */
-export function tripSchedule(chapters: readonly ScheduleChapter[], startDate: string): { days: string; dates: string } | null {
-  const stops = chapters.flatMap((chapter) => chapter.stops);
-  if (stops.length === 0) return null;
-  const first = Math.min(...stops.map((stop) => stop.dayStart));
-  const last = Math.max(...stops.map(lastDay));
-  return { days: range(first, last), dates: formatDays(startDate, first, last) };
-}
-
 /** Una fecha `AAAA-MM-DD` que existe en el calendario (el 31 de febrero no). */
 export function isIsoDate(value: string): boolean {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);

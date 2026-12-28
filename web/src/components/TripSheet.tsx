@@ -1,5 +1,5 @@
 import { GRABBER, GRABBER_BAR, SHEET } from '@/components/BottomSheet';
-import { TRIP_TITLE_ID, TripActions, TripDetails, TripHeading } from '@/components/TripOverview';
+import { TRIP_TITLE_ID, TripActions, TripActionsNote, TripDetails, TripHeading, type TripOrigin } from '@/components/TripOverview';
 import { useTripStore, useTripStoreApi } from '@/components/TripStoreProvider';
 import { useViewportHeight, useViewportWidth } from '@/components/useIsMobile';
 import { useSheetDrag } from '@/components/useSheetDrag';
@@ -18,6 +18,7 @@ const CONTENT_ID = 'trip-sheet-content';
 interface TripSheetProps {
   editHref?: string | undefined;
   onDuplicate?: (() => void) | undefined;
+  origin?: TripOrigin;
   /** La altura mientras se arrastra, o `null`. */
   dragHeight: number | null;
   onDragHeight: (height: number | null) => void;
@@ -28,7 +29,7 @@ interface TripSheetProps {
  * completa con qué viaje es, por dónde seguir y sus paradas por día. En una
  * ventana baja abre compacta (título, resumen y acciones) y el asa la despliega.
  */
-export function TripSheet({ editHref, onDuplicate, dragHeight, onDragHeight }: TripSheetProps) {
+export function TripSheet({ editHref, onDuplicate, origin, dragHeight, onDragHeight }: TripSheetProps) {
   const tripStore = useTripStoreApi();
   const stored = useTripStore((state) => state.tripSheet);
   const viewport = useViewportHeight();
@@ -67,7 +68,7 @@ export function TripSheet({ editHref, onDuplicate, dragHeight, onDragHeight }: T
   const actions = (
     <div
       // En la fila van por delante de la zona de toque del asa, que baja sobre ellas.
-      className={`flex gap-2.5 ${inRow ? 'relative min-w-0 shrink-0 pr-4' : `px-4 pt-1 ${isCompact ? '' : 'flex-wrap'}`}`}
+      className={`flex gap-2.5 max-[340px]:gap-2 ${inRow ? 'relative min-w-0 shrink-0 pr-4' : `px-4 pt-1 ${isCompact ? '' : 'flex-wrap'}`}`}
     >
       <TripActions editHref={editHref} onDuplicate={onDuplicate} resumeClassName={inRow ? 'max-w-[240px]' : ''} />
     </div>
@@ -88,7 +89,7 @@ export function TripSheet({ editHref, onDuplicate, dragHeight, onDragHeight }: T
         </button>
         <div className={inRow ? 'flex items-center gap-3' : ''}>
           <div className={`min-w-0 px-4 ${inRow ? 'flex-1' : 'pb-2'}`}>
-            <TripHeading titleClassName={isPeek || isCompact ? 'truncate' : 'line-clamp-2'} />
+            <TripHeading titleClassName={isPeek || isCompact ? 'truncate' : 'line-clamp-2'} origin={origin} />
           </div>
           {inRow && actions}
         </div>
@@ -100,7 +101,12 @@ export function TripSheet({ editHref, onDuplicate, dragHeight, onDragHeight }: T
       >
         {!inRow && actions}
         {/* Compacta, lo demás no cabe: no se pinta a medias. */}
-        {!isCompact && <TripDetails />}
+        {!isCompact && (
+          <>
+            <TripActionsNote origin={origin} />
+            <TripDetails />
+          </>
+        )}
       </div>
     </section>
   );
