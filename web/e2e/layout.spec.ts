@@ -520,7 +520,7 @@ test.describe('panel de escritorio', () => {
   test('pulsar la foto abre la galería', async ({ page }) => {
     await openTrip(page, '?stop=thingvellir');
     const panel = page.getByRole('complementary', { name: 'Detalle de la parada' });
-    await panel.getByRole('figure').getByRole('button').click({ position: { x: 40, y: 40 } });
+    await panel.getByRole('figure').getByRole('button', { name: 'Ver las fotos a pantalla completa' }).click({ position: { x: 40, y: 40 } });
     await expect(page.getByRole('dialog', { name: 'Fotos de Þingvellir' })).toBeVisible();
   });
 });
