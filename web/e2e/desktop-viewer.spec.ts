@@ -334,7 +334,7 @@ test.describe('buscador de escritorio: teclado y lectura', () => {
       await open(page);
       await panelOf(page).getByRole('button', { name: 'Ver las fotos a pantalla completa' }).click();
       const gallery = page.getByRole('dialog', { name: 'Fotos de Þingvellir' });
-      const slot = await gallery.locator('figure img').locator('..').boundingBox();
+      const slot = await gallery.locator('figure img').locator('../..').boundingBox();
       const minimap = await gallery.getByRole('figure', { name: /^Þingvellir 64/ }).boundingBox();
       expect(minimap?.y ?? 0, `${width}x${height}`).toBeGreaterThanOrEqual((slot?.y ?? 0) + (slot?.height ?? height));
     }

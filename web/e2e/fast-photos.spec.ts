@@ -1,0 +1,153 @@
+import { test, expect, type Page } from '@playwright/test';
+import { islandiaTripGeometry, islandiaTripView } from '../src/fixtures/islandiaApi';
+
+/** La miniatura al instante, el error de carga y la precarga de la vecina. */
+const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
+const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+const large = (n: number) => `/media/${id(n)}/large`;
+const thumb = (n: number) => `/media/${id(n)}/thumb`;
+
+/** Islandia con tres paradas seguidas de fotos subidas: 1 | 2 y 3 | 4. */
+const trip = structuredClone(islandiaTripView);
+const stops = trip.itinerary.chapters.flatMap((chapter) => chapter.stops);
+for (const stop of stops) stop.photos = [];
+[[1], [2, 3], [4]].forEach((numbers, i) => {
+  const stop = stops[i];
+  if (stop === undefined) throw new Error('Faltan paradas');
+  stop.photos = numbers.map((n) => ({ src: large(n), caption: `Pie ${n}`, date: null, focus: null, width: 4, height: 3 }));
+});
+const [first, second] = stops;
+
+interface Media {
+  /** Las grandes pedidas, en orden. */
+  larges: string[];
+  /** Retiene una grande hasta llamar a lo que devuelve. */
+  hold: (n: number) => () => void;
+  /** Las peticiones de esta grande fallan hasta llamar a lo que devuelve. */
+  fail: (n: number) => () => void;
+}
+
+async function open(page: Page, stop: string): Promise<Media> {
+  const held = new Map<string, Promise<void>>();
+  const failing = new Set<string>();
+  const media: Media = {
+    larges: [],
+    hold: (n) => {
+      let release = () => {};
+      held.set(large(n), new Promise<void>((resolve) => (release = resolve)));
+      return release;
+    },
+    fail: (n) => {
+      failing.add(large(n));
+      return () => void failing.delete(large(n));
+    },
+  };
+  await page.route('**/api/v1/**', async (route) => {
+    const path = new URL(route.request().url()).pathname.replace('/api/v1', '');
+    if (path === '/auth/refresh') return route.fulfill({ status: 204 });
+    if (path === '/auth/providers') return route.fulfill({ json: { google: false, registration: true } });
+    if (path.endsWith('/geometry')) return route.fulfill({ json: islandiaTripGeometry });
+    if (path === '/public/trips/islandia-2026') return route.fulfill({ json: trip });
+    return route.fulfill({ status: 404, json: { status: 404 } });
+  });
+  await page.route('**/media/**', async (route) => {
+    const path = new URL(route.request().url()).pathname;
+    if (path.endsWith('/large')) {
+      media.larges.push(path);
+      await held.get(path);
+      if (failing.has(path)) return route.fulfill({ status: 500, body: '' });
+    }
+    return route.fulfill({ contentType: 'image/png', body: PNG });
+  });
+  await page.goto(`/t/islandia-2026?stop=${stop}`);
+  return media;
+}
+
+async function openStop(page: Page, isMobile: boolean, stop = first?.slug ?? '') {
+  const media = await open(page, stop);
+  if (isMobile) await page.getByRole('button', { name: /^Abrir el relato de / }).click({ timeout: 30_000 });
+  return media;
+}
+
+const panel = (page: Page) => page.getByRole('complementary', { name: 'Detalle de la parada' });
+const hero = (page: Page) => panel(page).locator('figure');
+const nextStop = (page: Page) => panel(page).getByRole('button', { name: `Siguiente parada: ${second?.name}` });
+const opacity = (page: Page, src: string) =>
+  hero(page).locator(`img[src="${src}"]`).evaluate((img) => getComputedStyle(img).opacity);
+
+test('la miniatura se ve mientras llega la grande, y nunca la foto anterior', async ({ page, isMobile }) => {
+  const media = await open(page, first?.slug ?? '');
+  const release = media.hold(1);
+  if (isMobile) await page.getByRole('button', { name: /^Abrir el relato de / }).click({ timeout: 30_000 });
+
+  await expect(hero(page).locator(`img[src="${thumb(1)}"]`)).toBeVisible({ timeout: 30_000 });
+  expect(await opacity(page, large(1))).toBe('0');
+  release();
+  await expect.poll(() => opacity(page, large(1))).toBe('1');
+
+  const releaseNext = media.hold(2);
+  await nextStop(page).click();
+  await expect(panel(page).getByText('Pie 2')).toBeVisible();
+  await expect(hero(page).locator(`img[src="${large(1)}"], img[src="${thumb(1)}"]`)).toHaveCount(0);
+  await expect(hero(page).locator(`img[src="${thumb(2)}"]`)).toBeVisible();
+  releaseNext();
+  await expect.poll(() => opacity(page, large(2))).toBe('1');
+});
+
+test('sin movimiento reducido hay fundido de 150 ms y con él no', async ({ page, isMobile }) => {
+  await openStop(page, isMobile);
+  const photo = hero(page).locator(`img[src="${large(1)}"]`);
+  await expect(photo).toHaveCSS('transition-duration', '0.15s', { timeout: 30_000 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(photo).toHaveCSS('transition-property', 'none');
+});
+
+test('si la grande falla se dice y «Reintentar» la trae', async ({ page, isMobile }) => {
+  const media = await open(page, first?.slug ?? '');
+  const restore = media.fail(1);
+  if (isMobile) await page.getByRole('button', { name: /^Abrir el relato de / }).click({ timeout: 30_000 });
+
+  await expect(panel(page).getByText('No se ha podido cargar la foto')).toBeVisible({ timeout: 30_000 });
+  await expect(panel(page).getByText('Pie 1')).toBeVisible();
+  restore();
+  await panel(page).getByRole('button', { name: 'Reintentar' }).click();
+  await expect.poll(() => opacity(page, large(1))).toBe('1');
+  await expect(panel(page).getByText('No se ha podido cargar la foto')).toHaveCount(0);
+});
+
+test('en la galería el error no quita el contador ni el paso de fotos', async ({ page, isMobile }) => {
+  const media = await openStop(page, isMobile, second?.slug);
+  media.fail(3);
+  await panel(page).getByRole('button', { name: 'Ver las fotos a pantalla completa' }).click({ timeout: 30_000 });
+  const gallery = page.getByRole('dialog');
+  await gallery.getByRole('button', { name: /^Foto 2/ }).click();
+  await expect(gallery.getByText('No se ha podido cargar la foto')).toBeVisible();
+  await expect(gallery.getByText('Foto 2 de 2')).toBeVisible();
+  await gallery.getByRole('button', { name: /^Foto 1/ }).click();
+  await expect(gallery.getByText('No se ha podido cargar la foto')).toHaveCount(0);
+  await expect(gallery.getByText('Pie 2')).toBeVisible();
+});
+
+test('la siguiente se pide cuando la actual ha terminado, y solo ella', async ({ page, isMobile }) => {
+  const media = await open(page, first?.slug ?? '');
+  const release = media.hold(1);
+  if (isMobile) await page.getByRole('button', { name: /^Abrir el relato de / }).click({ timeout: 30_000 });
+
+  await expect.poll(() => media.larges, { timeout: 30_000 }).toEqual([large(1)]);
+  await page.waitForTimeout(500);
+  expect(media.larges).toEqual([large(1)]);
+  release();
+  await expect.poll(() => media.larges).toEqual([large(1), large(2)]);
+  await page.waitForTimeout(500);
+  expect(media.larges).toEqual([large(1), large(2)]);
+});
+
+for (const [name, connection] of [['ahorro de datos', { saveData: true }], ['3g', { effectiveType: '3g' }]] as const) {
+  test(`con ${name} no se precarga`, async ({ page, isMobile }) => {
+    await page.addInitScript((value) => Object.defineProperty(navigator, 'connection', { value }), connection);
+    const media = await openStop(page, isMobile);
+    await expect.poll(() => opacity(page, large(1)), { timeout: 30_000 }).toBe('1');
+    await page.waitForTimeout(500);
+    expect(media.larges).toEqual([large(1)]);
+  });
+}

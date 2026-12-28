@@ -1,4 +1,5 @@
 import type { components } from '@/api/schema';
+import { withBase } from '@/lib/assets';
 import type { Direction } from '@/lib/editor';
 
 export type PhotoDoc = components['schemas']['PhotoDoc'];
@@ -42,4 +43,12 @@ export function setCaption(photos: readonly PhotoDoc[], index: number, caption: 
 /** La miniatura de una foto subida (`/media/<id>/large`); las demás no la tienen. */
 export function thumbSrc(src: string): string {
   return /^\/media\/[0-9a-f-]{36}\/large$/.test(src) ? src.replace(/\/large$/, '/thumb') : src;
+}
+
+/**
+ * De dónde sale la foto grande. La pintan el visor y la precarga, y tiene que
+ * ser la misma petición: si cambia la elección (`srcset`), cambia aquí.
+ */
+export function photoSource(src: string): { src: string } {
+  return { src: withBase(src) };
 }

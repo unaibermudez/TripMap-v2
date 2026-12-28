@@ -1,7 +1,7 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type CSSProperties } from 'react';
 import { GalleryMinimap } from '@/components/GalleryMinimap';
 import { GalleryThumbs } from '@/components/GalleryThumbs';
-import { withBase } from '@/lib/assets';
+import { PhotoImage } from '@/components/PhotoImage';
 import { formatDateRange } from '@/lib/dates';
 import { galleryCounter, galleryLabel, photoAlt } from '@/lib/panelText';
 import { selectCurrentChapter, selectCurrentPhoto, selectCurrentStop } from '@/lib/store';
@@ -185,13 +185,12 @@ function GalleryContent() {
         <div className="contents gallery-wide:flex gallery-wide:min-h-0 gallery-wide:flex-1 gallery-wide:items-center gallery-wide:justify-center gallery-wide:px-24">
           {/* Entera, sin recortar: aquí no hace falta el encuadre (`focus`). La
               proporción reserva su sitio mientras carga. */}
-          <img
-            src={withBase(photo.src)}
-            alt={photoAlt(photo, stop.name)}
-            decoding="async"
-            className="block min-h-0 rounded-[2px] object-contain gallery-wide:max-h-full gallery-wide:max-w-full"
-            style={{ aspectRatio: `${photo.width} / ${photo.height}` }}
-          />
+          <div
+            className="relative min-h-0 overflow-hidden rounded-[2px] gallery-wide:h-(--photo-h) gallery-wide:max-h-full gallery-wide:w-(--photo-w) gallery-wide:max-w-full gallery-wide:min-w-0"
+            style={{ aspectRatio: `${photo.width} / ${photo.height}`, '--photo-w': `${photo.width}px`, '--photo-h': `${photo.height}px` } as CSSProperties}
+          >
+            <PhotoImage key={photo.src} photo={photo} alt={photoAlt(photo, stop.name)} fit="object-contain" />
+          </div>
         </div>
         {/* Siempre está, aunque no haya pie, para que las miniaturas no salten.
             En escritorio se para antes del minimapa: su ancho más el margen

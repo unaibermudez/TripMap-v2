@@ -37,6 +37,10 @@ export interface TripState {
   isIntro: boolean;
   /** Foto visible de la parada activa; vuelve a 0 al cambiar de parada. */
   photoIndex: number;
+  /** Sentido del último cambio de parada: es a donde se precarga. */
+  stopStep: Step;
+  /** Sentido del último cambio de foto; en la galería se precarga hacia ahí. */
+  photoStep: Step;
   /** Galería a pantalla completa abierta sobre las fotos de la parada activa. */
   isGalleryOpen: boolean;
   goToStop: (index: number) => void;
@@ -67,6 +71,10 @@ export interface TripState {
 }
 
 export type TripStore = StoreApi<TripState>;
+
+export type Step = 1 | -1;
+
+const stepTo = (from: number, to: number): Step => (to < from ? -1 : 1);
 
 /**
  * El estado central del que leen y en el que escriben mapa, días y panel
@@ -105,6 +113,8 @@ export function createTripStore(
     hasIntro: intro,
     isIntro: intro,
     photoIndex: 0,
+    stopStep: 1,
+    photoStep: 1,
     isGalleryOpen: false,
 
     goToStop: (index) => {
@@ -122,7 +132,9 @@ export function createTripStore(
       // parada aplicadas a otra.
       set({
         currentStopIndex: target,
+        stopStep: stepTo(get().currentStopIndex, target),
         photoIndex: 0,
+        photoStep: 1,
         isGalleryOpen: false,
         isOverview: false,
         isIntro: false,
@@ -168,7 +180,9 @@ export function createTripStore(
       // En un solo `set`: la URL tiene que ver a la vez la parada y el cierre.
       set({
         currentStopIndex: index,
-        ...(index === get().currentStopIndex ? {} : { photoIndex: 0 }),
+        ...(index === get().currentStopIndex
+          ? {}
+          : { photoIndex: 0, photoStep: 1, stopStep: stepTo(get().currentStopIndex, index) }),
         isOverview: false,
         isIntro: false,
         isPanelOpen: false,
@@ -208,7 +222,9 @@ export function createTripStore(
         isSheetFull: false,
         tripSheet: 'half',
         currentStopIndex: 0,
+        stopStep: 1,
         photoIndex: 0,
+        photoStep: 1,
         isGalleryOpen: false,
       });
     },
@@ -216,7 +232,7 @@ export function createTripStore(
     setPhoto: (index) => {
       const target = clampPhoto(get(), index);
       if (target === null || target === get().photoIndex) return;
-      set({ photoIndex: target });
+      set({ photoIndex: target, photoStep: stepTo(get().photoIndex, target) });
     },
     nextPhoto: () => get().setPhoto(get().photoIndex + 1),
     prevPhoto: () => get().setPhoto(get().photoIndex - 1),
@@ -227,7 +243,7 @@ export function createTripStore(
       const target = index === undefined ? null : clampPhoto(state, index);
       const photoIndex = target ?? state.photoIndex;
       if (state.isGalleryOpen && photoIndex === state.photoIndex) return;
-      set({ isGalleryOpen: true, photoIndex });
+      set({ isGalleryOpen: true, photoIndex, ...(state.isGalleryOpen ? {} : { photoStep: 1 }) });
     },
     closeGallery: () => {
       if (get().isGalleryOpen) set({ isGalleryOpen: false });
