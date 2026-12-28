@@ -29,6 +29,8 @@ export function StopHero({ height, wholePhoto = false }: StopHeroProps) {
   return (
     <figure className="shrink-0">
       <div
+        data-photo-box
+        tabIndex={-1}
         className="relative mx-4 h-[176px] overflow-hidden rounded-[14px] bg-basalt"
         style={{ height }}
       >

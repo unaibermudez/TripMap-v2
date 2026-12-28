@@ -56,12 +56,13 @@ describe('qué foto se precarga', () => {
 });
 
 describe('cuándo no se precarga', () => {
-  it('con ahorro de datos o en 2g y 3g', () => {
+  it('con ahorro de datos o en 2g', () => {
     expect(savesData({ saveData: true, effectiveType: '4g' })).toBe(true);
-    for (const effectiveType of ['slow-2g', '2g', '3g']) expect(savesData({ effectiveType })).toBe(true);
+    for (const effectiveType of ['slow-2g', '2g']) expect(savesData({ effectiveType })).toBe(true);
   });
 
-  it('en 4g, o si el navegador no dice nada, sí', () => {
+  it('en 3g y 4g, o si el navegador no dice nada, sí', () => {
+    expect(savesData({ effectiveType: '3g' })).toBe(false);
     expect(savesData({ saveData: false, effectiveType: '4g' })).toBe(false);
     expect(savesData(undefined)).toBe(false);
   });

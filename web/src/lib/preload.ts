@@ -7,10 +7,13 @@ export interface Connection {
   effectiveType?: string;
 }
 
-/** Con ahorro de datos o en una red 2g o 3g no se adelanta ninguna foto. */
+/**
+ * Con ahorro de datos o en una red 2g no se adelanta ninguna foto. En `3g` sí:
+ * Chrome llama así a una 4G lenta, donde más se nota.
+ */
 export function savesData(connection: Connection | undefined): boolean {
   if (connection === undefined) return false;
-  return connection.saveData === true || ['slow-2g', '2g', '3g'].includes(connection.effectiveType ?? '');
+  return connection.saveData === true || ['slow-2g', '2g'].includes(connection.effectiveType ?? '');
 }
 
 /**
