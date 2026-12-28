@@ -151,6 +151,20 @@ test.describe('la portada es el catálogo', () => {
     });
   }
 
+  // Las paradas son dos (una recta) y el recorrido, cuatro puntos (con curvas): se distingue cuál se pinta.
+  for (const { nombre, route, dibujo } of [
+    { nombre: 'con recorrido lo dibuja en vez de las paradas', route: [[-3, 43.3], [-2.6, 43.6], [-2.2, 43.1], [-1.9, 43.3]], dibujo: /^M[\d.,]+ L[\d.,]+( Q[\d., ]+){2} L[\d.,]+$/ },
+    { nombre: 'sin el campo route dibuja las paradas', route: undefined, dibujo: /^M[\d.,]+ L[\d.,]+$/ },
+  ]) {
+    test(`una tarjeta sin foto ${nombre}`, async ({ page }) => {
+      await mockCatalog(page, { journeys: [{ ...ISLANDIA, coverSrc: null, coverWidth: null, coverHeight: null, coverFocus: null, trace: [[-3, 43.3], [-1.9, 43.3]], route }], templates: [] });
+      await page.route('**/arcgisonline.com/**', (r) => r.fulfill({ status: 200, contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="8" height="6"/>' }));
+      await page.goto('/');
+      const card = page.getByRole('region', { name: 'Viajes e itinerarios' }).getByRole('article');
+      await expect(card.locator('svg path').last()).toHaveAttribute('d', dibujo);
+    });
+  }
+
   test('una tarjeta lleva al visor del viaje', async ({ page }) => {
     await mockCatalog(page, { journeys: [ISLANDIA], templates: TEMPLATES });
     await page.goto('/');
