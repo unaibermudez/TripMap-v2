@@ -60,20 +60,21 @@ const ATTRIBUTION_GAP = 8;
 /** Móvil. */
 const MOBILE_MARGIN = 12;
 const MOBILE_RAIL_HEIGHT = 44;
-export const ICON_BUTTON = 44;
+/** Los botones redondos del mapa; la placa del título deja libre esa columna. */
+export const ICON_BUTTON = 48;
 /** Placa del título en una línea: título de 22 px y fechas. */
 const MOBILE_TITLE_PLATE_HEIGHT = 42;
 const MOBILE_ATTRIBUTION_GAP = 6;
 const MOBILE_ATTRIBUTION_INSET = 8;
-const GRABBER_HEIGHT = 18;
-/**
- * Hoja recogida: asa (18) + raíl (44) + cabecera de la parada + navegación
- * (56), como en el diseño de móvil.
- */
-export const SHEET_COLLAPSED_HEIGHT = 248;
-const SHEET_HALF_MAX_HEIGHT = 560;
+/** El carrusel de tarjetas: 4 px arriba, la tarjeta (136) y 20 px abajo. */
+export const CARDS_HEIGHT = 160;
+const SHEET_HALF_MAX_HEIGHT = 484;
 /** Lo que se deja de mapa por encima de la hoja a media altura. */
 const SHEET_HALF_MAP_ROOM = 200;
+/** A altura completa queda una franja de mapa para la atribución. */
+const SHEET_FULL_MAP_ROOM = 56;
+/** Vista general en móvil: la ficha de la parada y los capítulos. */
+const MOBILE_OVERVIEW_HEIGHT = 320;
 
 /**
  * Zoom de una parada: el de la vista regional del diseño en cada tamaño,
@@ -92,6 +93,8 @@ export interface Size {
 interface LayoutState {
   isOverview: boolean;
   isPanelOpen: boolean;
+  /** La hoja de móvil a altura completa; solo cuenta con `isPanelOpen`. */
+  isSheetFull?: boolean;
   /** Portada: no hay raíl ni tarjeta, sino la presentación y la leyenda. */
   isIntro?: boolean;
 }
@@ -132,25 +135,39 @@ export function desktopTopInset(width: number): number {
   return isWideWidth(width) ? title : title + TOOLBAR_STACK_GAP + TOOLBAR_HEIGHT;
 }
 
-/** La hoja a media altura: 560 px, salvo que no quede el mapa mínimo encima. */
+/** La hoja a media altura: 484 px, salvo que no quede el mapa mínimo encima. */
 export function sheetHalfHeight(viewportHeight: number): number {
-  return Math.max(
-    SHEET_COLLAPSED_HEIGHT,
-    Math.min(SHEET_HALF_MAX_HEIGHT, viewportHeight - SHEET_HALF_MAP_ROOM),
-  );
+  return Math.max(CARDS_HEIGHT, Math.min(SHEET_HALF_MAX_HEIGHT, viewportHeight - SHEET_HALF_MAP_ROOM));
 }
 
-export function sheetHeight(viewportHeight: number, isPanelOpen: boolean): number {
-  return isPanelOpen ? sheetHalfHeight(viewportHeight) : SHEET_COLLAPSED_HEIGHT;
+export function sheetFullHeight(viewportHeight: number): number {
+  return Math.max(sheetHalfHeight(viewportHeight), viewportHeight - SHEET_FULL_MAP_ROOM);
 }
+
+/** Recogida (las tarjetas), a media altura o completa. */
+export type SheetSize = 'closed' | 'half' | 'full';
 
 /**
- * La altura en la que se queda la hoja al soltarla: la más cercana de las dos.
+ * La altura en la que se queda la hoja al soltarla: la más cercana de las tres.
  * Un arrastre corto no la mueve de sitio.
  */
-export function snapSheetOpen(height: number, viewportHeight: number): boolean {
+export function snapSheet(height: number, viewportHeight: number): SheetSize {
   const half = sheetHalfHeight(viewportHeight);
-  return height - SHEET_COLLAPSED_HEIGHT > half - height;
+  if (height < (CARDS_HEIGHT + half) / 2) return 'closed';
+  return height > (half + sheetFullHeight(viewportHeight)) / 2 ? 'full' : 'half';
+}
+
+const overviewHeight = (viewportHeight: number): number =>
+  Math.min(MOBILE_OVERVIEW_HEIGHT, viewportHeight - SHEET_HALF_MAP_ROOM);
+
+/**
+ * Lo que tapa por abajo en móvil, para la cámara. A altura completa no se ve
+ * mapa: cuenta como media, y así pasar de una a otra no la mueve.
+ */
+function mobileBottom(viewportHeight: number, state: LayoutState): number {
+  if (state.isIntro === true) return MOBILE_INTRO_HEIGHT;
+  if (state.isOverview) return overviewHeight(viewportHeight);
+  return state.isPanelOpen ? sheetHalfHeight(viewportHeight) : CARDS_HEIGHT;
 }
 
 /**
@@ -159,12 +176,12 @@ export function snapSheetOpen(height: number, viewportHeight: number): boolean {
  */
 export function cameraPadding(size: Size, state: LayoutState): Padding {
   if (isMobileWidth(size.width)) {
-    // Simétrico a los lados: la columna de iconos está arriba, lejos de donde
-    // cae la parada, y así queda centrada como en el diseño.
+    // Simétrico a los lados: los botones del mapa van abajo, en una esquina, y
+    // así la parada queda centrada como en el diseño.
     return {
       top: MOBILE_MARGIN + MOBILE_TITLE_PLATE_HEIGHT,
       right: MOBILE_MARGIN,
-      bottom: state.isIntro === true ? MOBILE_INTRO_HEIGHT : sheetHeight(size.height, state.isPanelOpen),
+      bottom: mobileBottom(size.height, state),
       left: MOBILE_MARGIN,
     };
   }
@@ -235,9 +252,10 @@ export function samePadding(a: Padding, b: Padding): boolean {
 const px = (value: number): string => `${value}px`;
 
 /**
- * Las medidas como variables CSS, para la raíz del visor. `--sheet-h` es la
- * altura de la hoja: la del dedo mientras se arrastra y, si no, la encajada. De
- * ella cuelgan la hoja y la atribución en móvil.
+ * Las medidas como variables CSS, para la raíz del visor. `--sheet-h` es lo que
+ * ocupa en móvil lo que hay abajo (tarjetas, hoja, vista general o portada): la
+ * altura del dedo mientras se arrastra y, si no, la encajada. De ella cuelgan la
+ * hoja, los botones del mapa y la atribución.
  *
  * En la vista general no hay tarjeta: el raíl y la barra llegan hasta el margen
  * derecho, y la atribución se para antes de la leyenda.
@@ -246,10 +264,19 @@ export function layoutCssVars(
   state: LayoutState,
   dragHeight: number | null = null,
 ): Record<string, string> {
-  // Lo mismo que `sheetHalfHeight`: el visor mide `100dvh` menos el header, igual que el mapa.
-  const half =
-    `max(${px(SHEET_COLLAPSED_HEIGHT)}, ` +
-    `min(${px(SHEET_HALF_MAX_HEIGHT)}, 100dvh - ${px(SITE_HEADER_HEIGHT)} - ${px(SHEET_HALF_MAP_ROOM)}))`;
+  // Las mismas cuentas que `sheetHalfHeight` y `sheetFullHeight`: el visor mide
+  // `100dvh` menos el header, igual que el mapa.
+  const viewer = `100dvh - ${px(SITE_HEADER_HEIGHT)}`;
+  const half = `max(${px(CARDS_HEIGHT)}, min(${px(SHEET_HALF_MAX_HEIGHT)}, ${viewer} - ${px(SHEET_HALF_MAP_ROOM)}))`;
+  const full = `max(var(--sheet-half), ${viewer} - ${px(SHEET_FULL_MAP_ROOM)})`;
+  const overview = `min(${px(MOBILE_OVERVIEW_HEIGHT)}, ${viewer} - ${px(SHEET_HALF_MAP_ROOM)})`;
+  const sheet = (): string => {
+    if (state.isIntro === true) return px(MOBILE_INTRO_HEIGHT);
+    if (dragHeight !== null) return px(dragHeight);
+    if (state.isOverview) return 'var(--sheet-overview)';
+    if (!state.isPanelOpen) return px(CARDS_HEIGHT);
+    return state.isSheetFull === true ? 'var(--sheet-full)' : 'var(--sheet-half)';
+  };
   const cardGutter = CARD_WIDTH + 2 * MARGIN;
 
   return {
@@ -273,18 +300,11 @@ export function layoutCssVars(
     '--m-margin': px(MOBILE_MARGIN),
     '--m-rail-h': px(MOBILE_RAIL_HEIGHT),
     '--icon-btn': px(ICON_BUTTON),
-    '--grabber-h': px(GRABBER_HEIGHT),
     '--m-attrib-inset': px(MOBILE_ATTRIBUTION_INSET),
     '--m-attrib-gap': px(MOBILE_ATTRIBUTION_GAP),
-    '--sheet-collapsed': px(SHEET_COLLAPSED_HEIGHT),
     '--sheet-half': half,
-    '--sheet-h':
-      state.isIntro === true
-        ? px(MOBILE_INTRO_HEIGHT)
-        : dragHeight !== null
-        ? px(dragHeight)
-        : state.isPanelOpen
-          ? 'var(--sheet-half)'
-          : 'var(--sheet-collapsed)',
+    '--sheet-full': full,
+    '--sheet-overview': overview,
+    '--sheet-h': sheet(),
   };
 }

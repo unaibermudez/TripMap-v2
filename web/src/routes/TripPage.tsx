@@ -27,14 +27,14 @@ export async function loader({ params, request }: LoaderFunctionArgs): Promise<L
 
 export function TripPage() {
   const { slug = '' } = useParams();
-  const { trip, geometries, kind } = useLoaderData<LoadedTrip>();
+  const { trip, geometries, distances, kind } = useLoaderData<LoadedTrip>();
   const duplicate = useDuplicate();
 
   return (
     // La `key` remonta el store al cambiar de viaje: hay un store por viaje.
     <TripStoreProvider key={slug} trip={trip}>
       <ViewerShell>
-        <App geometries={geometries} {...(kind === 'TEMPLATE' ? { onDuplicate: () => duplicate.request(slug) } : {})} />
+        <App geometries={geometries} distances={distances} {...(kind === 'TEMPLATE' ? { onDuplicate: () => duplicate.request(slug) } : {})} />
       </ViewerShell>
       {duplicate.dialog}
     </TripStoreProvider>

@@ -21,10 +21,16 @@ const test = base.extend<{ mockApi: undefined }>({
   ],
 });
 
+/** En móvil, abre la hoja tocando la tarjeta activa. */
+async function openSheet(page: Page): Promise<void> {
+  await page.getByRole('navigation', { name: 'Paradas del viaje' }).getByRole('button', { name: /^Abrir el relato de / }).click();
+}
+
 /** Abre la parada sin esperar al mapa: aquí solo importa el DOM de las placas. */
 async function openStop(page: Page, stop = 'thingvellir'): Promise<void> {
   await page.goto(`/t/islandia-2026?stop=${stop}`);
-  await expect(page.getByRole('complementary', { name: 'Detalle de la parada' })).toBeVisible();
+  const panel = page.getByRole('complementary', { name: 'Detalle de la parada' });
+  await expect(panel.or(page.getByRole('navigation', { name: 'Paradas del viaje' }))).toBeVisible();
 }
 
 /** Contraste WCAG entre el fondo y el color de texto calculados de un elemento. */
@@ -45,12 +51,14 @@ async function contrastOf(button: ReturnType<Page['getByRole']>): Promise<number
 }
 
 test.describe('visor de Basalto 2', () => {
-  test('«Siguiente» lleva el color del capítulo, nombra el destino y contrasta (AA)', async ({ page }) => {
+  test('«Siguiente» lleva el color del capítulo, nombra el destino y contrasta (AA)', async ({ page, isMobile }) => {
     await openStop(page);
+    if (isMobile) await openSheet(page);
     const next = page.getByRole('button', { name: /^Siguiente parada: Gullfoss$/ });
     await expect(next).toBeVisible();
     await expect(next).toContainText('Gullfoss');
-    await expect(next).toHaveCSS('border-top-left-radius', '4px');
+    // En móvil es una píldora.
+    if (!isMobile) await expect(next).toHaveCSS('border-top-left-radius', '4px');
 
     const background = await next.evaluate((element) => getComputedStyle(element).backgroundColor);
     expect(background).not.toBe('rgba(0, 0, 0, 0)');
@@ -141,6 +149,7 @@ test.describe('visor de Basalto 2', () => {
   test('en táctil o móvil no hay pie de teclado', async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== 'movil', 'Pixel 5 es táctil.');
     await openStop(page);
+    await openSheet(page);
     await expect(page.getByText('para moverte')).toBeHidden();
   });
 
@@ -165,6 +174,7 @@ test.describe('visor de Basalto 2', () => {
       test.skip(testInfo.project.name !== 'movil', 'Medidas de móvil.');
       await page.setViewportSize({ width, height: 780 });
       await openStop(page, 'seljalandsfoss');
+      await openSheet(page);
 
       const overflow = await page.evaluate(() => {
         const bad: string[] = [];

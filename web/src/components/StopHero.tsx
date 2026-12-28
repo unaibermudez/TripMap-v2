@@ -21,7 +21,7 @@ export function StopHero() {
 
   return (
     <figure className="shrink-0">
-      <div className="relative h-[196px] bg-basalt md:h-[264px] md:bg-raised-2">
+      <div className="relative mx-4 h-[176px] overflow-hidden rounded-[14px] bg-basalt md:mx-0 md:h-[264px] md:rounded-none md:bg-raised-2">
         {/* Con la foto como `key`, al cambiar de parada se monta otra imagen y
             no se queda la anterior a la vista con el pie de la nueva. */}
         <img

@@ -1,9 +1,9 @@
 import { readableTextOn } from '@/lib/color';
-import { stepTargets } from '@/lib/panelText';
 import { selectCurrentChapter } from '@/lib/store';
-import { useTripStore, useTripStoreApi } from '@/components/TripStoreProvider';
+import { useTripStore } from '@/components/TripStoreProvider';
+import { useStopSteps } from '@/components/useStopSteps';
 
-function Arrow({ direction, size = 18 }: { direction: 'prev' | 'next'; size?: number }) {
+export function Arrow({ direction, size = 18 }: { direction: 'prev' | 'next'; size?: number }) {
   return (
     <svg
       width={size}
@@ -47,55 +47,28 @@ const PRIMARY_NAME = 'truncate text-[15px] leading-[1.25] font-semibold md:text-
 const KBD =
   'rounded-sm border border-line px-1.5 py-px font-mono text-xs leading-none text-secondary-strong';
 
-interface StopNavProps {
-  className?: string;
-}
-
 /**
- * La acción principal de la parada, siempre en el mismo sitio: «Siguiente», en
- * el color del capítulo y con el nombre de a dónde lleva. «Anterior» queda
- * como acción secundaria: un enlace debajo en escritorio y un botón cuadrado al
- * lado en móvil. En la última parada la principal es ver el viaje entero; en
- * la primera, si hay portada, la secundaria vuelve a ella.
+ * La acción principal de la parada en la tarjeta de escritorio, siempre en el
+ * mismo sitio: «Siguiente», en el color del capítulo y con el nombre de a dónde
+ * lleva, y «Anterior» como enlace debajo. En la última parada la principal es
+ * ver el viaje entero; en la primera, si hay portada, la secundaria vuelve a
+ * ella. En móvil la lleva la hoja (`BottomSheet`).
  */
-export function StopNav({ className = '' }: StopNavProps) {
-  const tripStore = useTripStoreApi();
-  const trip = useTripStore((state) => state.trip);
-  const currentStopIndex = useTripStore((state) => state.currentStopIndex);
-  const hasIntro = useTripStore((state) => state.hasIntro);
+export function StopNav({ className = '' }: { className?: string }) {
   const chapter = useTripStore(selectCurrentChapter);
-  const { previous, next } = stepTargets(trip, currentStopIndex);
+  const { back, next, showWholeTrip } = useStopSteps();
   const primaryStyle = { backgroundColor: chapter.color, color: readableTextOn(chapter.color) };
-
-  // Sin parada anterior, «Anterior» lleva a la portada si la hay; si no, no se
-  // pinta.
-  const back = previous.exists
-    ? { label: `Anterior: ${previous.name}`, run: () => tripStore.getState().prev() }
-    : hasIntro
-      ? { label: 'Volver a la portada', run: () => tripStore.getState().showIntro() }
-      : null;
 
   return (
     <div
       className={`mt-auto flex shrink-0 gap-2 border-t border-hairline px-4 pt-2 pb-3 md:flex-col md:gap-1.5 md:px-5 md:pt-4 md:pb-3 ${className}`}
     >
-      {back !== null && (
-        <button
-          type="button"
-          aria-label={back.label}
-          onClick={back.run}
-          className="flex size-[52px] shrink-0 cursor-pointer items-center justify-center rounded-[4px] border border-line text-title hover:bg-white/5 md:hidden"
-        >
-          <Arrow direction="prev" />
-        </button>
-      )}
-
-      {next.exists ? (
+      {next !== null ? (
         <button
           type="button"
           aria-label={`Siguiente parada: ${next.name}`}
           aria-keyshortcuts="ArrowRight"
-          onClick={() => tripStore.getState().next()}
+          onClick={next.run}
           className={PRIMARY}
           style={primaryStyle}
         >
@@ -116,7 +89,7 @@ export function StopNav({ className = '' }: StopNavProps) {
       ) : (
         <button
           type="button"
-          onClick={() => tripStore.getState().showOverview()}
+          onClick={showWholeTrip}
           className={`${PRIMARY} justify-center`}
           style={primaryStyle}
         >

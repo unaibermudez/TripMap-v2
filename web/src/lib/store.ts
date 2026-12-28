@@ -1,6 +1,5 @@
 import { createStore, type StoreApi } from 'zustand/vanilla';
 import { DEFAULT_BASEMAP_ID, type BasemapId } from '@/lib/basemap';
-import type { HintId } from '@/lib/hints';
 import type { Chapter, Photo, Stop, Trip } from '@/lib/schema';
 
 export interface TripState {
@@ -17,6 +16,8 @@ export interface TripState {
    * panel está siempre abierto (§3.6).
    */
   isPanelOpen: boolean;
+  /** La hoja desplegada, a altura completa en vez de media. Falso si está recogida. */
+  isSheetFull: boolean;
   /** Vista general del viaje entero en vez de la parada activa. */
   isOverview: boolean;
   /**
@@ -41,6 +42,8 @@ export interface TripState {
   startScrub: () => void;
   endScrub: () => void;
   togglePanel: () => void;
+  /** Entre media altura y completa, con la hoja ya desplegada. */
+  setSheetFull: (isFull: boolean) => void;
   showOverview: () => void;
   exitOverview: () => void;
   openStory: () => void;
@@ -53,16 +56,9 @@ export interface TripState {
   prevPhoto: () => void;
   openGallery: (index?: number) => void;
   closeGallery: () => void;
-  /** Pistas de uso que ya no hace falta enseñar (`@/lib/hints`). */
-  seenHints: readonly HintId[];
-  dismissHint: (id: HintId) => void;
 }
 
 export type TripStore = StoreApi<TripState>;
-
-const withHint = (seen: readonly HintId[], id: HintId): Pick<TripState, 'seenHints'> => ({
-  seenHints: seen.includes(id) ? seen : [...seen, id],
-});
 
 /**
  * El estado central del que leen y en el que escriben mapa, timeline y panel
@@ -73,7 +69,7 @@ const withHint = (seen: readonly HintId[], id: HintId): Pick<TripState, 'seenHin
  */
 export function createTripStore(
   trip: Trip,
-  { intro = false, seenHints = [] }: { intro?: boolean; seenHints?: readonly HintId[] } = {},
+  { intro = false }: { intro?: boolean } = {},
 ): TripStore {
   const lastIndex = trip.stops.length - 1;
 
@@ -94,10 +90,10 @@ export function createTripStore(
     isScrubbing: false,
     // Cerrada de entrada: en un móvil el mapa es lo primero que hay que ver.
     isPanelOpen: false,
+    isSheetFull: false,
     isOverview: intro,
     hasIntro: intro,
     isIntro: intro,
-    seenHints,
     photoIndex: 0,
     isGalleryOpen: false,
 
@@ -155,21 +151,16 @@ export function createTripStore(
       if (get().isScrubbing) set({ isScrubbing: false });
     },
 
-    // Abrir la hoja es justo lo que enseña la pista de deslizar: ya no hace falta.
-    togglePanel: () => {
-      const isPanelOpen = !get().isPanelOpen;
-      set({ isPanelOpen, ...(isPanelOpen ? withHint(get().seenHints, 'swipe') : {}) });
-    },
-
-    dismissHint: (id) => {
-      if (!get().seenHints.includes(id)) set(withHint(get().seenHints, id));
+    togglePanel: () => set({ isPanelOpen: !get().isPanelOpen, isSheetFull: false }),
+    setSheetFull: (isFull) => {
+      if (get().isPanelOpen && isFull !== get().isSheetFull) set({ isSheetFull: isFull });
     },
 
     showOverview: () => {
       const { isOverview, isPanelOpen } = get();
       if (isOverview && !isPanelOpen) return;
       // La hoja móvil se recoge para que se vea el viaje entero.
-      set({ isOverview: true, isPanelOpen: false });
+      set({ isOverview: true, isPanelOpen: false, isSheetFull: false });
     },
     exitOverview: () => {
       if (get().isOverview) set({ isOverview: false, isIntro: false });
@@ -180,7 +171,7 @@ export function createTripStore(
       // Lo que pide la ficha de la vista general: volver a la parada con su
       // relato a la vista. En móvil eso es desplegar la hoja; en escritorio la
       // hoja no se mira y basta con salir de la vista general.
-      set({ isOverview: false, isIntro: false, isPanelOpen: true, ...withHint(get().seenHints, 'swipe') });
+      set({ isOverview: false, isIntro: false, isPanelOpen: true });
     },
 
     startTrip: () => {
@@ -193,6 +184,7 @@ export function createTripStore(
         isIntro: true,
         isOverview: true,
         isPanelOpen: false,
+        isSheetFull: false,
         currentStopIndex: 0,
         photoIndex: 0,
         isGalleryOpen: false,

@@ -51,7 +51,7 @@ export function OwnerTripPage() {
     // La `key` remonta el store al cambiar de viaje: hay un store por viaje.
     <TripStoreProvider key={id} trip={loaded.trip}>
       <ViewerShell>
-        <App geometries={loaded.geometries} editHref={`/mis-viajes/${id}/editar`} />
+        <App geometries={loaded.geometries} distances={loaded.distances} editHref={`/mis-viajes/${id}/editar`} />
       </ViewerShell>
     </TripStoreProvider>
   );

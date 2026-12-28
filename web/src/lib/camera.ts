@@ -1,5 +1,5 @@
 import type { Coords } from '@/lib/schema';
-import { samePadding, type Padding } from '@/lib/layout';
+import { samePadding, type Padding, type Size } from '@/lib/layout';
 
 /** Destino de un vuelo a una parada en curso, para retomarlo si cambia el padding. */
 export interface Flight {
@@ -23,6 +23,11 @@ export interface CameraContext {
   stopCoords: Coords;
   /** Zoom de una parada en este tamaño (`focusZoom`). */
   focusZoom: number;
+  /**
+   * En móvil, el zoom que encuadra la parada con sus vecinas (`neighbourZoom`):
+   * manda sobre el que tuviera el mapa.
+   */
+  frameZoom?: number | undefined;
   isScrubbing: boolean;
   isMoving: boolean;
   /** El vuelo a una parada que está en marcha, si lo hay. */
@@ -48,6 +53,7 @@ export function cameraMove({
   next,
   stopCoords,
   focusZoom,
+  frameZoom,
   isScrubbing,
   isMoving,
   flight,
@@ -70,8 +76,9 @@ export function cameraMove({
   if (!viewChanged) {
     // Cambiar el padding con un salto cortaría el vuelo a medias: se retoma
     // hacia el mismo sitio.
-    if (flight !== null && isMoving) return { type: 'fly', ...flight };
-    return { type: 'repad' };
+    if (flight !== null && isMoving) return { type: 'fly', ...flight, zoom: frameZoom ?? flight.zoom };
+    // Con otro hueco libre, las vecinas piden otro zoom.
+    return frameZoom === undefined ? { type: 'repad' } : { type: 'jump', center: stopCoords, zoom: frameZoom };
   }
 
   // Al llegar de la vista general o al arrancar se acerca a la parada; entre
@@ -79,6 +86,50 @@ export function cameraMove({
   // el zoom del mapa es el del alejamiento intermedio: el que vale es el de su
   // destino, o cada tecla pulsada deprisa alejaría un poco más.
   const targetZoom =
-    previous === null || previous.isOverview ? focusZoom : (flight?.zoom ?? zoom);
+    frameZoom ?? (previous === null || previous.isOverview ? focusZoom : (flight?.zoom ?? zoom));
   return { type: animate ? 'fly' : 'jump', center: stopCoords, zoom: targetZoom };
+}
+
+/** Topes del encuadre con las vecinas: paradas a miles de kilómetros o a pocos metros. */
+export const NEIGHBOUR_MIN_ZOOM = 3;
+export const NEIGHBOUR_MAX_ZOOM = 12;
+/** Aire entre una vecina y el borde del hueco, para que se vea su marcador. */
+const NEIGHBOUR_MARGIN = 32;
+/** Lado del mundo en píxeles a zoom 0 (MapLibre). */
+const WORLD_PX = 512;
+
+/** Web Mercator en unidades de «mundo entero», de 0 a 1. */
+function mercator([lng, lat]: Coords): [number, number] {
+  const phi = (Math.min(85, Math.max(-85, lat)) * Math.PI) / 180;
+  return [lng / 360 + 0.5, 0.5 - Math.log(Math.tan(Math.PI / 4 + phi / 2)) / (2 * Math.PI)];
+}
+
+/**
+ * El zoom al que la parada `index`, centrada en el hueco que deja `padding`,
+ * enseña también la anterior y la siguiente, con los topes de arriba. Con una
+ * sola parada no hay vecinas: `fallback`.
+ */
+export function neighbourZoom(
+  stops: readonly { coords: Coords }[],
+  index: number,
+  size: Size,
+  padding: Padding,
+  fallback: number,
+): number {
+  const stop = stops[index];
+  const neighbours = [stops[index - 1], stops[index + 1]].filter((other) => other !== undefined);
+  if (stop === undefined || neighbours.length === 0) return fallback;
+
+  const halfWidth = Math.max(1, (size.width - padding.left - padding.right) / 2 - NEIGHBOUR_MARGIN);
+  const halfHeight = Math.max(1, (size.height - padding.top - padding.bottom) / 2 - NEIGHBOUR_MARGIN);
+  const [x, y] = mercator(stop.coords);
+
+  const zooms = neighbours.map((other) => {
+    const [otherX, otherY] = mercator(other.coords);
+    // Por el antimeridiano si por ahí están más cerca.
+    const dx = Math.min(Math.abs(otherX - x), 1 - Math.abs(otherX - x));
+    const dy = Math.abs(otherY - y);
+    return Math.min(Math.log2(halfWidth / (dx * WORLD_PX)), Math.log2(halfHeight / (dy * WORLD_PX)));
+  });
+  return Math.min(NEIGHBOUR_MAX_ZOOM, Math.max(NEIGHBOUR_MIN_ZOOM, Math.min(...zooms)));
 }

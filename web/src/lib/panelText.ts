@@ -1,20 +1,14 @@
 import { formatDays, tripDateRange, tripDayCount } from '@/lib/dates';
+import { formatDistance } from '@/lib/distances';
 import { formatIndex } from '@/lib/format';
 import type { Photo, Stop, Trip } from '@/lib/schema';
 import type { ChapterSegment } from '@/lib/timeline';
+import { travelModeHeading, travelModeLabel } from '@/lib/travel';
 
 /**
  * Los textos de la tarjeta de la parada, la hoja de móvil y la vista general.
  * Solo componen lo que ya formatean `dates` y `format`.
  */
-
-/** "Cráter Kerið · 30 abr": la cabecera de la parada en la hoja de móvil. */
-export function stopEyebrow(
-  startDate: string | undefined,
-  stop: Pick<Stop, 'name' | 'dayStart' | 'dayEnd'>,
-): string {
-  return `${stop.name} · ${formatDays(startDate, stop.dayStart, stop.dayEnd, 'short')}`;
-}
 
 /** "Parada 04 / 09": el contador de la tarjeta de escritorio. */
 export function stopCounter(index: number, total: number): string {
@@ -136,4 +130,27 @@ export function endSummary(trip: Pick<Trip, 'stops' | 'chapters' | 'startDate'>)
     title: `${stops?.value} ${stops?.label} en ${days?.value} ${days?.label}`,
     detail: `${chapters?.value} ${chapters?.label} · ${tripDateRange(trip)}`,
   };
+}
+
+/** "Día 2 · 3 de 14": la primera línea de la tarjeta de móvil. */
+export function cardEyebrow(stop: Pick<Stop, 'dayStart' | 'dayEnd'>, index: number, total: number): string {
+  return `${formatDays(undefined, stop.dayStart, stop.dayEnd)} · ${index + 1} de ${total}`;
+}
+
+/** "Día 2 · parada 3 de 14": bajo el nombre, en la hoja de móvil. */
+export function sheetEyebrow(stop: Pick<Stop, 'dayStart' | 'dayEnd'>, index: number, total: number): string {
+  return `${formatDays(undefined, stop.dayStart, stop.dayEnd)} · parada ${index + 1} de ${total}`;
+}
+
+/**
+ * Cómo se llega a la parada en móvil: "17 km en coche" o, sin distancia, "En
+ * coche". La primera no tiene llegada.
+ */
+export function arrivalSummary(
+  index: number,
+  mode: Stop['arrivalMode'],
+  meters: number | undefined,
+): string {
+  if (mode === undefined) return index === 0 ? 'Aquí empieza el viaje' : '';
+  return meters === undefined ? travelModeHeading(mode) : `${formatDistance(meters)} ${travelModeLabel(mode)}`;
 }

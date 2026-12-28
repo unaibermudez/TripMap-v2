@@ -16,11 +16,12 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { MapControls } from '@/components/MapControls';
 import { type StopHover, StopTooltip } from '@/components/StopTooltip';
 import { basemapById } from '@/lib/basemap';
-import { cameraMove, type Flight, type Framing } from '@/lib/camera';
+import { cameraMove, neighbourZoom, type Flight, type Framing } from '@/lib/camera';
 import {
   cameraPadding,
   focusZoom,
   growPadding,
+  isMobileWidth,
   overviewMargin,
   overviewMaxZoom,
   paddingDelta,
@@ -246,6 +247,9 @@ export function MapView({ geometries: roadGeometries, renderTitle }: MapViewProp
       next,
       stopCoords: stop.coords,
       focusZoom: focusZoom(size.width),
+      frameZoom: isMobileWidth(size.width)
+        ? neighbourZoom(trip.stops, currentStopIndex, size, padding, focusZoom(size.width))
+        : undefined,
       isScrubbing: tripStore.getState().isScrubbing,
       isMoving: map.isMoving(),
       flight: flight.current,
@@ -288,7 +292,10 @@ export function MapView({ geometries: roadGeometries, renderTitle }: MapViewProp
     const map = mapRef.current;
     const stop = trip.stops[state.currentStopIndex];
     if (map === null || stop === undefined || size === null) return;
-    flyToStop(map, { center: stop.coords, zoom: focusZoom(size.width) });
+    const zoom = isMobileWidth(size.width)
+      ? neighbourZoom(trip.stops, state.currentStopIndex, size, cameraPadding(size, state), focusZoom(size.width))
+      : focusZoom(size.width);
+    flyToStop(map, { center: stop.coords, zoom });
   };
 
   const showOverview = () => {

@@ -1,6 +1,7 @@
 import type { Position } from 'geojson';
 import type { TripGeometry, TripView } from '@/api/client';
 import type { ItineraryDocument } from '@/lib/editor';
+import { legsFromGeometry } from '@/lib/distances';
 import { loadTrip, TripDataError } from '@/lib/loader';
 import type { GeometryTable } from '@/lib/route';
 import type { Trip, TripInput } from '@/lib/schema';
@@ -8,6 +9,8 @@ import type { Trip, TripInput } from '@/lib/schema';
 export interface LoadedTrip {
   trip: Trip;
   geometries: GeometryTable;
+  /** Metros por carretera del tramo que llega a cada parada, donde se saben. */
+  distances: Record<string, number>;
   /** Un itinerario se puede duplicar; un viaje hecho, no. */
   kind: TripView['kind'];
 }
@@ -68,7 +71,7 @@ function viewerInput({ title, description, startDate }: TripHeader, itinerary: I
 /** Pasa la respuesta pública de la API al modelo del visor, que además valida el resultado. */
 export function tripFromApi(view: TripView, geometry: TripGeometry): LoadedTrip {
   const { input, slugById } = viewerInput(view, view.itinerary);
-  return { trip: loadTrip(input), geometries: geometryTable(geometry, slugById), kind: view.kind };
+  return { trip: loadTrip(input), geometries: geometryTable(geometry, slugById), distances: distanceTable(geometry, slugById), kind: view.kind };
 }
 
 /** La geometría de la API, indexada por el slug de la parada de llegada. */
@@ -92,5 +95,14 @@ function geometryTable(geometry: TripGeometry, slugById: ReadonlyMap<string, str
 export function tripFromItinerary(header: TripHeader, itinerary: ItineraryDocument, geometry: TripGeometry): LoadedTrip | null {
   if (itinerary.chapters.every((chapter) => chapter.stops.length === 0)) return null;
   const { input, slugById } = viewerInput(header, itinerary);
-  return { trip: loadTrip(input), geometries: geometryTable(geometry, slugById), kind: 'JOURNEY' };
+  return { trip: loadTrip(input), geometries: geometryTable(geometry, slugById), distances: distanceTable(geometry, slugById), kind: 'JOURNEY' };
+}
+
+function distanceTable(geometry: TripGeometry, slugById: ReadonlyMap<string, string>): Record<string, number> {
+  const distances: Record<string, number> = {};
+  for (const [stopId, { distanceM }] of Object.entries(legsFromGeometry(geometry))) {
+    const slug = slugById.get(stopId);
+    if (slug !== undefined) distances[slug] = distanceM;
+  }
+  return distances;
 }

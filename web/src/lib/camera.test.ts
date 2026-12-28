@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cameraMove, type CameraContext, type Framing } from '@/lib/camera';
+import { cameraMove, neighbourZoom, NEIGHBOUR_MAX_ZOOM, NEIGHBOUR_MIN_ZOOM, type CameraContext, type Framing } from '@/lib/camera';
 import type { Padding } from '@/lib/layout';
 
 const PADDING: Padding = { top: 130, right: 496, bottom: 132, left: 24 };
@@ -126,5 +126,47 @@ describe('cameraMove', () => {
       context({ next: framing(0, { padding: SHEET_OPEN }), isMoving: true, flight: null }),
     );
     expect(move).toEqual({ type: 'repad' });
+  });
+});
+
+describe('cameraMove en móvil (con encuadre de vecinas)', () => {
+  it('manda el zoom del encuadre sobre el que tenga el mapa', () => {
+    expect(cameraMove(context({ frameZoom: 10 }))).toMatchObject({ type: 'fly', zoom: 10 });
+  });
+
+  it('si solo cambia el hueco libre, reencuadra la parada', () => {
+    expect(cameraMove(context({ next: framing(0, { padding: SHEET_OPEN }), frameZoom: 8 }))).toEqual({
+      type: 'jump',
+      center: [-21.9, 64.1],
+      zoom: 8,
+    });
+  });
+});
+
+describe('neighbourZoom', () => {
+  const SIZE = { width: 390, height: 788 };
+  const at = (...coords: [number, number][]) => coords.map((c) => ({ coords: c }));
+  const zoom = (stops: { coords: [number, number] }[], index: number) =>
+    neighbourZoom(stops, index, SIZE, { top: 54, right: 12, bottom: 160, left: 12 }, 6);
+
+  it('deja las dos vecinas dentro del hueco, con la parada en el centro', () => {
+    const stops = at([-1, 0], [0, 0], [0.5, 0]);
+    // Medio hueco: (390 - 24) / 2 - 32 = 151 px para 1° de longitud.
+    expect(zoom(stops, 1)).toBeCloseTo(Math.log2(151 / (512 / 360)), 3);
+    // En un extremo solo cuenta la que hay.
+    expect(zoom(stops, 2)).toBeGreaterThan(zoom(stops, 1));
+  });
+
+  it('tiene topes para paradas pegadas o a miles de kilómetros', () => {
+    expect(zoom(at([0, 0], [0, 0]), 0)).toBe(NEIGHBOUR_MAX_ZOOM);
+    expect(zoom(at([-120, 40], [140, -35]), 0)).toBe(NEIGHBOUR_MIN_ZOOM);
+  });
+
+  it('cruza el antimeridiano por el lado corto', () => {
+    expect(zoom(at([179.5, 0], [-179.5, 0]), 0)).toBeCloseTo(zoom(at([0, 0], [1, 0]), 0), 6);
+  });
+
+  it('con una sola parada no hay vecinas', () => {
+    expect(zoom(at([0, 0]), 0)).toBe(6);
   });
 });
