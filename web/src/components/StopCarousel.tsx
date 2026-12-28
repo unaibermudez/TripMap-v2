@@ -122,7 +122,7 @@ export function StopCarousel({ distances }: StopCarouselProps) {
   };
 
   return (
-    <nav aria-label="Paradas del viaje" className="absolute inset-x-0 bottom-0 z-[3] h-[var(--sheet-h)]">
+    <nav aria-label="Paradas del viaje" className="absolute inset-x-0 bottom-0 z-[3] h-[calc(var(--sheet-h)+var(--safe-b))] pb-[var(--safe-b)]">
       {back !== null && (
         <button type="button" aria-label={back.label} onClick={back.run} className={`${STEP} focus:left-3`}>
           Anterior

@@ -1,5 +1,6 @@
 import { createStore, type StoreApi } from 'zustand/vanilla';
 import { DEFAULT_BASEMAP_ID, type BasemapId } from '@/lib/basemap';
+import type { TripSheetSize } from '@/lib/layout';
 import type { Chapter, Photo, Stop, Trip } from '@/lib/schema';
 
 export interface TripState {
@@ -20,6 +21,10 @@ export interface TripState {
   isSheetFull: boolean;
   /** Vista general del viaje entero en vez de la parada activa. */
   isOverview: boolean;
+  /** En móvil, la altura de la hoja del viaje (portada y vista general). */
+  tripSheet: TripSheetSize;
+  /** En móvil, la búsqueda de paradas a pantalla completa. */
+  isSearchOpen: boolean;
   /**
    * La app se abre con portada (`createTripStore(trip, { intro: true })`). Lo
    * mira la URL: volver atrás hasta una entrada sin parada lleva a la portada.
@@ -44,6 +49,11 @@ export interface TripState {
   togglePanel: () => void;
   /** Entre media altura y completa, con la hoja ya desplegada. */
   setSheetFull: (isFull: boolean) => void;
+  setTripSheet: (size: TripSheetSize) => void;
+  openSearch: () => void;
+  closeSearch: () => void;
+  /** Ir a una parada desde una lista: con su tarjeta, y cerrando la búsqueda. */
+  pickStop: (index: number) => void;
   showOverview: () => void;
   exitOverview: () => void;
   openStory: () => void;
@@ -92,6 +102,8 @@ export function createTripStore(
     isPanelOpen: false,
     isSheetFull: false,
     isOverview: intro,
+    tripSheet: 'half',
+    isSearchOpen: false,
     hasIntro: intro,
     isIntro: intro,
     photoIndex: 0,
@@ -156,11 +168,34 @@ export function createTripStore(
       if (get().isPanelOpen && isFull !== get().isSheetFull) set({ isSheetFull: isFull });
     },
 
+    setTripSheet: (size) => {
+      if (size !== get().tripSheet) set({ tripSheet: size });
+    },
+    openSearch: () => {
+      if (!get().isSearchOpen) set({ isSearchOpen: true });
+    },
+    closeSearch: () => {
+      if (get().isSearchOpen) set({ isSearchOpen: false });
+    },
+    pickStop: (index) => {
+      if (trip.stops[index] === undefined) return;
+      // En un solo `set`: la URL tiene que ver a la vez la parada y el cierre.
+      set({
+        currentStopIndex: index,
+        ...(index === get().currentStopIndex ? {} : { photoIndex: 0 }),
+        isOverview: false,
+        isIntro: false,
+        isPanelOpen: false,
+        isSheetFull: false,
+        isSearchOpen: false,
+      });
+    },
+
     showOverview: () => {
       const { isOverview, isPanelOpen } = get();
       if (isOverview && !isPanelOpen) return;
       // La hoja móvil se recoge para que se vea el viaje entero.
-      set({ isOverview: true, isPanelOpen: false, isSheetFull: false });
+      set({ isOverview: true, isPanelOpen: false, isSheetFull: false, tripSheet: 'half' });
     },
     exitOverview: () => {
       if (get().isOverview) set({ isOverview: false, isIntro: false });
@@ -185,6 +220,7 @@ export function createTripStore(
         isOverview: true,
         isPanelOpen: false,
         isSheetFull: false,
+        tripSheet: 'half',
         currentStopIndex: 0,
         photoIndex: 0,
         isGalleryOpen: false,

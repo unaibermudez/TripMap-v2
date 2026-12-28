@@ -77,3 +77,12 @@ describe('keyAction en la portada', () => {
     expect(keyAction(key('Escape'), intro)).toBeNull();
   });
 });
+
+describe('con la búsqueda abierta', () => {
+  it('las teclas son del campo y del diálogo', () => {
+    const open = { isGalleryOpen: false, isOverview: true, isSearchOpen: true };
+    for (const key of ['ArrowLeft', 'ArrowRight', 'Escape']) {
+      expect(keyAction({ key, altKey: false, ctrlKey: false, metaKey: false }, open)).toBeNull();
+    }
+  });
+});

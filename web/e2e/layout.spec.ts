@@ -175,8 +175,14 @@ function overlays(page: Page) {
     tarjetas: page.getByRole('navigation', { name: 'Paradas del viaje' }),
     // Solo en la vista general y en la portada de escritorio.
     leyenda: page.getByRole('navigation', { name: 'Capítulos' }),
+    // Solo en móvil: el buscador, los días y la hoja del viaje.
+    buscador: page.getByRole('button', { name: /^Buscar en / }),
+    dias: page.getByRole('navigation', { name: 'Días del viaje' }),
+    fichaViaje: page.getByRole('region', { name: 'Islandia' }),
   };
 }
+
+const fichaViaje = (page: Page) => page.getByRole('region', { name: 'Islandia' });
 
 /** La atribución no la tapa ninguna placa, en el estado que haya. */
 async function expectAttributionClear(page: Page, estado: string): Promise<void> {
@@ -350,8 +356,12 @@ test.describe('layout del viaje', () => {
     await shoot(page, testInfo, '01-inicial');
   });
 
-  test('las tres familias de letra están cargadas', async ({ page }) => {
-    await openTrip(page);
+  test('las tres familias de letra están cargadas', async ({ page, isMobile }) => {
+    // En móvil el título a la vista, en serif, es el de la portada.
+    await openTrip(page, isMobile ? '' : undefined);
+    // En móvil nada va en mono y el navegador no la pide solo:
+    // se pide aquí, que comprueba igual que se sirve.
+    if (isMobile) await page.evaluate(() => document.fonts.load('400 16px "IBM Plex Mono"'));
     await page.evaluate(() => document.fonts.ready);
 
     // Los nombres son los que registra el Fonts API de Astro (astro.config.mjs).
@@ -555,7 +565,12 @@ test.describe('tarjeta de la parada', () => {
     );
 
     // El cierre va al final del relato (en móvil, con la hoja abierta).
-    await page.getByRole('button', { name: /Abrir el relato de Aeropuerto de Keflavík/ }).click();
+    if (isMobile) {
+      await page.getByRole('button', { name: /^Seguir en / }).click();
+      await openSheet(page);
+    } else {
+      await page.getByRole('button', { name: /Abrir el relato de Aeropuerto de Keflavík/ }).click();
+    }
     await expect(page.getByRole('region', { name: 'Fin del viaje' })).toContainText(
       '30 paradas en 11 días',
     );
@@ -1075,16 +1090,16 @@ test.describe('hoja inferior en móvil', () => {
     await expect(page.getByRole('button', { name: 'Reducir el relato' })).toBeVisible();
   });
 
-  test('en la vista general, un capítulo lleva a su primera parada y vuelven las tarjetas', async ({ page }, testInfo) => {
+  test('en la vista general, una parada de cualquier capítulo lleva a ella y vuelven las tarjetas', async ({ page }, testInfo) => {
     await openTrip(page);
     await page.getByRole('button', { name: 'Vista general' }).click();
-    const legend = page.getByRole('navigation', { name: 'Capítulos' });
-    await expect(legend).toBeVisible();
+    const sheet = fichaViaje(page);
+    await expect(sheet).toBeVisible();
     await expect(carouselOf(page)).toHaveCount(0);
-    await shoot(page, testInfo, '06-vista-general-capitulos');
-    await legend.getByRole('button', { name: 'Ir al capítulo Costa Sur' }).click();
+    await shoot(page, testInfo, '06-vista-general-viaje');
+    await sheet.getByRole('button', { name: /^Seljalandsfoss/ }).click();
     await expect(page).toHaveURL(/\?stop=seljalandsfoss$/);
-    await expect(carouselOf(page)).toBeVisible();
+    await expect(carouselOf(page).getByRole('button', { name: 'Abrir el relato de Seljalandsfoss' })).toBeFocused();
   });
 });
 
@@ -1099,6 +1114,7 @@ test.describe('portada', () => {
 
     await expect(page.getByRole('heading', { level: 1, name: 'Islandia' })).toBeVisible();
     await expect(page.getByText('once días')).toBeVisible();
+    if (!desktop) await expect(fichaViaje(page)).toContainText('11 días · 30 paradas · en coche');
     await expect(empezar).toBeVisible();
     await expect(rail).toHaveCount(0);
     await expect(page.getByRole('complementary', { name: 'Detalle de la parada' })).toHaveCount(0);
@@ -1173,7 +1189,7 @@ test.describe('vista general', () => {
     await todo.click();
     await expect(todo).toHaveAttribute('aria-pressed', 'true');
     await expect(parada).toHaveAttribute('aria-pressed', 'false');
-    await expect(ficha).toBeVisible();
+    if (desktop) await expect(ficha).toBeVisible();
     await expect(page.locator('#stop-panel-content')).toBeHidden();
     if (desktop) {
       // La ficha sustituye a la tarjeta entera, navegación incluida.
@@ -1185,9 +1201,11 @@ test.describe('vista general', () => {
       await expect(siguiente).toHaveCount(0);
       await expectOverviewLayout(page);
     } else {
-      // En móvil abajo van la ficha y los capítulos, sin navegación.
-      await expect(leyenda).toBeVisible();
-      await expect(leyenda.getByRole('listitem')).toHaveCount(6);
+      // En móvil abajo va la hoja del viaje, con los capítulos en la lista, sin navegación.
+      await expect(leyenda).toHaveCount(0);
+      await expect(fichaViaje(page)).toContainText('Círculo Dorado');
+      await expect(fichaViaje(page)).toContainText('Costa Sur');
+      await expect(fichaViaje(page).getByRole('button', { name: 'Seguir en Aeropuerto de Keflavík' })).toBeVisible();
       await expect(siguiente).toHaveCount(0);
     }
     await page.waitForTimeout(FLY_SETTLE_MS);
@@ -1201,19 +1219,24 @@ test.describe('vista general', () => {
     await expectAttributionClear(page, 'vista general en Positron');
     await shoot(page, testInfo, '06-vista-general');
 
-    // La ficha abre el relato de la parada activa, sin navegar, y deja el foco
-    // en su título: la ficha desaparece.
+    // La ficha (en móvil, «Seguir en») vuelve a la parada activa sin navegar y
+    // no deja caer el foco: en escritorio, al título del relato; en móvil, a su
+    // tarjeta.
     const url = page.url();
-    await ficha.press('Enter');
+    if (desktop) {
+      await ficha.press('Enter');
+      await expect(ficha).toBeHidden();
+      await expect(leyenda).toBeHidden();
+      await expect(page.locator('#stop-panel-content')).toBeVisible();
+      await expect(
+        page.getByRole('heading', { level: 2, name: 'Aterrizamos y recogemos el coche' }).last(),
+      ).toBeFocused();
+    } else {
+      await page.getByRole('button', { name: 'Seguir en Aeropuerto de Keflavík' }).press('Enter');
+      await expect(page.getByRole('button', { name: 'Abrir el relato de Aeropuerto de Keflavík' })).toBeFocused();
+    }
     await expect(todo).toHaveAttribute('aria-pressed', 'false');
-    await expect(ficha).toBeHidden();
-    await expect(leyenda).toBeHidden();
     expect(page.url()).toBe(url);
-    // En móvil, además, despliega la hoja.
-    await expect(page.locator('#stop-panel-content')).toBeVisible();
-    await expect(
-      page.getByRole('heading', { level: 2, name: 'Aterrizamos y recogemos el coche' }).last(),
-    ).toBeFocused();
 
     // Siguiente también sale de la vista general, en la parada siguiente.
     // A altura de media, la hoja deja los botones del mapa a la vista.

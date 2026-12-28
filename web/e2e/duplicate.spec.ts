@@ -132,16 +132,36 @@ test.describe('duplicar un itinerario', () => {
         route.fulfill({ json: { ...template, title: 'Oeste de Estados Unidos en 15 días' } }),
       );
       await page.goto('/t/dolomitas-5-dias?stop=braies');
+      // En móvil «Duplicar» está en la hoja del viaje.
+      if (width < 768) await page.getByRole('button', { name: 'Vista general' }).click();
       const duplicate = page.getByRole('button', { name: 'Duplicar', exact: true });
       await expect(duplicate).toBeVisible();
-      const covered = await duplicate.evaluate((button) => {
-        const { left, right, top, bottom } = button.getBoundingClientRect();
-        const corners = [left + 2, right - 2].flatMap((x) => [top + 2, bottom - 2].map((y) => [x, y] as const));
-        return corners.some(([x, y]) => !button.contains(document.elementFromPoint(x, y)));
-      });
+      // En móvil es una píldora: sus esquinas quedan fuera del área que se toca.
+      const covered = await duplicate.evaluate(
+        (button, inset) => {
+          const { left, right, top, bottom } = button.getBoundingClientRect();
+          const corners = [left + inset, right - inset].flatMap((x) => [top + inset, bottom - inset].map((y) => [x, y] as const));
+          return corners.some(([x, y]) => !button.contains(document.elementFromPoint(x, y)));
+        },
+        width < 768 ? 14 : 2,
+      );
       expect(covered).toBe(false);
       await duplicate.click();
       await expect(page.getByRole('dialog', { name: /^Duplicar/ })).toBeVisible();
+    });
+  }
+
+  for (const [width, height] of [[360, 640], [390, 844], [667, 375]] as const) {
+    test(`en móvil a ${width}×${height} «Duplicar» está en la hoja del viaje y abre el diálogo`, async ({ page, isMobile }) => {
+      test.skip(!isMobile, 'La hoja del viaje es de móvil.');
+      await page.setViewportSize({ width, height });
+      await mockApi(page, true);
+      await page.goto('/t/dolomitas-5-dias');
+      await page.getByRole('button', { name: 'Duplicar', exact: true }).click();
+      await expect(page.getByRole('dialog', { name: /^Duplicar/ }).getByLabel('Día 1')).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(page.getByRole('dialog')).toBeHidden();
+      await expect(page.getByRole('button', { name: 'Duplicar', exact: true })).toBeFocused();
     });
   }
 

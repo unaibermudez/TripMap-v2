@@ -43,6 +43,19 @@ test.describe('un viaje abierto con un enlace compartido', () => {
     await expect(page.getByRole('button', { name: 'Duplicar', exact: true })).toHaveCount(0);
   });
 
+  test('en móvil se ve sin cabecera, con la hoja del viaje de solo lectura', async ({ page, isMobile }) => {
+    test.skip(!isMobile, 'La hoja del viaje es de móvil.');
+    await page.goto(`/s/${TOKEN}`);
+    await expect(page.getByRole('heading', { level: 1, name: islandiaTripView.title })).toBeVisible();
+    await expect(page.getByRole('banner')).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Entrar' })).toHaveAttribute('href', '/login');
+    await expect(page.getByRole('link', { name: 'Editar' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Duplicar', exact: true })).toHaveCount(0);
+    await page.getByRole('button', { name: 'Empezar el viaje' }).click();
+    await expect(page.getByRole('navigation', { name: 'Paradas del viaje' })).toBeVisible();
+    await expect(page).toHaveURL(/\?stop=/);
+  });
+
   test('un enlace que no vale dice «Enlace no válido»', async ({ page }) => {
     await page.goto('/s/otro-token-que-no-existe');
     await expect(page.getByRole('heading', { name: 'Enlace no válido' })).toBeVisible();

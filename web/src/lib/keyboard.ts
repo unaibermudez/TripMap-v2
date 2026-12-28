@@ -15,10 +15,12 @@ export interface KeyInput {
  */
 export function keyAction(
   event: KeyInput,
-  state: { isGalleryOpen: boolean; isOverview: boolean; isIntro?: boolean },
+  state: { isGalleryOpen: boolean; isOverview: boolean; isIntro?: boolean; isSearchOpen?: boolean },
 ): KeyAction | null {
   // Con modificadores son atajos del navegador (Alt+← es «atrás»).
   if (event.altKey || event.ctrlKey || event.metaKey) return null;
+  // En la búsqueda las flechas mueven el cursor del campo, y Esc es del diálogo.
+  if (state.isSearchOpen === true) return null;
 
   if (state.isGalleryOpen) {
     if (event.key === 'ArrowRight') return 'nextPhoto';

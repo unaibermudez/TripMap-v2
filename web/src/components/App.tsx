@@ -2,6 +2,7 @@ import { useEffect, useState, type CSSProperties } from 'react';
 import { ChaptersLegend } from '@/components/ChaptersLegend';
 import { Gallery } from '@/components/Gallery';
 import { MapView } from '@/components/MapView';
+import { MobileTopBar } from '@/components/MobileTopBar';
 import { MobileViewer } from '@/components/MobileViewer';
 import { StopPanel } from '@/components/StopPanel';
 import { Timeline } from '@/components/Timeline';
@@ -9,9 +10,9 @@ import { TripIntro } from '@/components/TripIntro';
 import { TripTitle } from '@/components/TripTitle';
 import type { GeometryTable } from '@/lib/route';
 import { keyAction } from '@/lib/keyboard';
-import { layoutCssVars } from '@/lib/layout';
+import { isSheetCovering, layoutCssVars } from '@/lib/layout';
 import { useTripStore, useTripStoreApi } from '@/components/TripStoreProvider';
-import { useIsMobile } from '@/components/useIsMobile';
+import { useIsMobile, useViewportHeight } from '@/components/useIsMobile';
 import { syncStoreWithUrl } from '@/lib/urlSync';
 
 interface AppProps {
@@ -36,6 +37,10 @@ export function App({ geometries, distances, editHref, onDuplicate }: AppProps) 
   const isGalleryOpen = useTripStore((state) => state.isGalleryOpen);
   const isIntro = useTripStore((state) => state.isIntro);
   const isSheetFull = useTripStore((state) => state.isSheetFull);
+  const tripSheet = useTripStore((state) => state.tripSheet);
+  const viewport = useViewportHeight();
+  // Donde no cabe la media altura, abierta es completa.
+  const covering = isSheetCovering({ isOverview, isPanelOpen, isSheetFull, tripSheet }, viewport);
   const isMobile = useIsMobile();
   // Altura de la hoja de móvil mientras se arrastra. Vive aquí, y no en la
   // hoja, porque los botones y la atribución del mapa la siguen a través de `--sheet-h`. Solo
@@ -49,6 +54,8 @@ export function App({ geometries, distances, editHref, onDuplicate }: AppProps) 
   // estado (galería abierta, vista general) y eso lo decide `keyAction`.
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
+      // La Esc que ya ha cerrado un menú no sale además de la vista general.
+      if (event.key === 'Escape' && event.defaultPrevented) return;
       const state = tripStore.getState();
       const action = keyAction(event, state);
       if (action === null) return;
@@ -71,29 +78,48 @@ export function App({ geometries, distances, editHref, onDuplicate }: AppProps) 
       // Oculta las placas tras la galería (global.css).
       data-gallery-open={isGalleryOpen ? '' : undefined}
       className="relative h-full w-full overflow-hidden bg-basalt"
-      style={layoutCssVars({ isOverview, isPanelOpen, isSheetFull, isIntro }, sheetDragHeight) as CSSProperties}
+      style={
+        layoutCssVars(
+          {
+            isOverview,
+            isPanelOpen,
+            isSheetFull: isSheetFull || (isMobile && covering),
+            isIntro,
+            tripSheet: isMobile && covering ? 'full' : tripSheet,
+          },
+          sheetDragHeight,
+        ) as CSSProperties
+      }
     >
+      {/* Delante del mapa: es lo primero que recorre el tabulador. */}
+      {isMobile && <MobileTopBar />}
       <MapView
         geometries={geometries}
         renderTitle={(onShowOverview) =>
-          // A altura completa la franja de arriba es para la atribución.
-          isIntro || (isMobile && isSheetFull) ? null : (
+          // En móvil su sitio es del buscador.
+          isIntro || isMobile ? null : (
             <TripTitle editHref={editHref} onDuplicate={onDuplicate} onShowOverview={onShowOverview} />
           )
         }
       />
-      {/* La portada sustituye al título, al raíl y a la tarjeta. */}
-      {isIntro ? (
+      {isMobile ? (
+        <MobileViewer
+          distances={distances}
+          editHref={editHref}
+          onDuplicate={onDuplicate}
+          dragHeight={sheetDragHeight}
+          onDragHeight={setSheetDragHeight}
+        />
+      ) : isIntro ? (
+        // La portada sustituye al título, al raíl y a la tarjeta.
         <TripIntro editHref={editHref} onDuplicate={onDuplicate} />
-      ) : isMobile ? (
-        <MobileViewer distances={distances} onDragHeight={setSheetDragHeight} />
       ) : (
         <>
           <Timeline />
           <StopPanel />
         </>
       )}
-      {isOverview && (isIntro || !isMobile) && <ChaptersLegend />}
+      {isOverview && !isMobile && <ChaptersLegend />}
       <Gallery />
     </div>
   );
