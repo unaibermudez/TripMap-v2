@@ -26,6 +26,8 @@ const CARD_WIDTH = 448;
 const RAIL_HEIGHT = 92;
 /** 44 px de botones más el borde de la placa, que va por dentro de la caja. */
 const TOOLBAR_HEIGHT = 46;
+/** Ancho de la barra con sus textos (desde `wide`), medido en el navegador. */
+const TOOLBAR_WIDTH = 284;
 /** Placa del título: título de 22 px y fechas, medida en el navegador. */
 const TITLE_PLATE_HEIGHT = 70;
 /** Hueco entre el título y la barra cuando esta va debajo. */
@@ -256,7 +258,9 @@ export function layoutCssVars(
     '--plates-right': px(state.isOverview ? MARGIN : cardGutter),
     '--rail-h': px(RAIL_HEIGHT),
     '--toolbar-h': px(TOOLBAR_HEIGHT),
-    '--toolbar-stack-top': px(MARGIN + TITLE_PLATE_HEIGHT + TOOLBAR_STACK_GAP),
+    '--toolbar-w': px(TOOLBAR_WIDTH),
+    '--title-plate-h': px(TITLE_PLATE_HEIGHT),
+    '--toolbar-stack-gap': px(TOOLBAR_STACK_GAP),
     '--chip-w': px(CHIP_WIDTH),
     '--chip-top': px(MARGIN + TOOLBAR_HEIGHT + CHIP_GAP),
     '--legend-bottom': px(state.isIntro === true ? MARGIN : MARGIN + RAIL_HEIGHT + LEGEND_GAP),

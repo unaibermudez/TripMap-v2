@@ -122,6 +122,29 @@ test.describe('duplicar un itinerario', () => {
     await expect(page.getByRole('dialog')).toBeHidden();
   });
 
+  // Los controles del mapa y la tarjeta tapaban «Duplicar» con un título largo.
+  for (const width of [360, 390, 768, 1140, 1280]) {
+    test(`a ${width} px nada tapa «Duplicar» en el visor`, async ({ page, isMobile }) => {
+      test.skip(isMobile, 'El ancho lo pone la prueba.');
+      await page.setViewportSize({ width, height: 800 });
+      await mockApi(page, true);
+      await page.route('**/api/v1/public/trips/dolomitas-5-dias', (route) =>
+        route.fulfill({ json: { ...template, title: 'Oeste de Estados Unidos en 15 días' } }),
+      );
+      await page.goto('/t/dolomitas-5-dias?stop=braies');
+      const duplicate = page.getByRole('button', { name: 'Duplicar', exact: true });
+      await expect(duplicate).toBeVisible();
+      const covered = await duplicate.evaluate((button) => {
+        const { left, right, top, bottom } = button.getBoundingClientRect();
+        const corners = [left + 2, right - 2].flatMap((x) => [top + 2, bottom - 2].map((y) => [x, y] as const));
+        return corners.some(([x, y]) => !button.contains(document.elementFromPoint(x, y)));
+      });
+      expect(covered).toBe(false);
+      await duplicate.click();
+      await expect(page.getByRole('dialog', { name: /^Duplicar/ })).toBeVisible();
+    });
+  }
+
   test('un viaje hecho no ofrece duplicar', async ({ page, isMobile }) => {
     test.skip(isMobile, 'El visor se prueba en escritorio.');
     await mockApi(page, true);
