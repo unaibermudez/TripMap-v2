@@ -37,6 +37,11 @@ class GoogleLoginDisabledTest {
     }
 
     @Test
+    void theProvidersEndpointSaysRegistrationIsOpen() {
+        assertThat(mvc.get().uri("/api/v1/auth/providers")).bodyJson().extractingPath("$.registration").isEqualTo(true);
+    }
+
+    @Test
     void theProvidersEndpointSaysGoogleIsOff() {
         assertThat(mvc.get().uri("/api/v1/auth/providers")).hasStatus(HttpStatus.OK)
                 .bodyJson().extractingPath("$.google").isEqualTo(false);

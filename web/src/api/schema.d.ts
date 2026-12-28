@@ -187,7 +187,7 @@ export interface paths {
         };
         /**
          * Formas de entrar disponibles
-         * @description Para saber si pintar el botón «Entrar con Google». El acceso con Google empieza en GET /oauth2/authorization/google, fuera de la API, y vuelve a /auth/callback con la cookie de refresh puesta, o a /login?error=<código>.
+         * @description Para saber si pintar el botón «Entrar con Google» y si ofrecer crear cuenta. El acceso con Google empieza en GET /oauth2/authorization/google, fuera de la API, y vuelve a /auth/callback con la cookie de refresh puesta, o a /login?error=<código>.
          */
         get: operations["authProviders"];
         put?: never;
@@ -735,10 +735,12 @@ export interface components {
             /** @example USER */
             role: string;
         };
-        /** @description Formas de entrar además de correo y contraseña */
+        /** @description Formas de entrar además de correo y contraseña, y si se admiten cuentas nuevas */
         AuthProvidersResponse: {
             /** @description Si está activo el acceso con Google (`GET /oauth2/authorization/google`) */
             google: boolean;
+            /** @description Si se pueden crear cuentas nuevas, con contraseña o con Google */
+            registration: boolean;
         };
         Catalog: {
             /** @description Viajes hechos, el más reciente primero. */

@@ -7,40 +7,53 @@ import { Dialog } from '@/components/Dialog';
 import { Notice } from '@/components/Notice';
 import { initAuth, useAuth } from '@/lib/auth';
 import { chapterSchedule, isIsoDate, toRequest, validateDuplicate } from '@/lib/duplicate';
+import { readCopyIntent, withCopyIntent, type CopyIntent } from '@/lib/intent';
 import { parseProblem, problemMessage } from '@/lib/problem';
+import { useProviders } from '@/lib/providers';
 
 /**
- * «Copiar y editar» un itinerario. `request(slug)` lleva al login (y de vuelta a esta página) si no
- * hay sesión y, con ella, abre el diálogo; `dialog` es lo que hay que pintar en la página.
+ * «Copiar y editar» un itinerario, con o sin sesión. `request(slug)` abre el diálogo y `dialog` es lo
+ * que hay que pintar en la página. Si la URL trae la intención (se vuelve de entrar, o es un enlace
+ * guardado), se abre solo, con la fecha puesta; la copia no se crea hasta que se confirma.
  */
 export function useDuplicate(): { request: (slug: string) => void; dialog: ReactNode } {
   const navigate = useNavigate();
-  const location = useLocation();
-  const [slug, setSlug] = useState<string | null>(null);
+  const [open, setOpen] = useState<CopyIntent | null>(() => readCopyIntent(window.location.search));
 
-  function request(target: string): void {
-    void initAuth().then(() => {
-      if (useAuth.getState().status === 'authenticated') setSlug(target);
-      else void navigate(`/login?next=${encodeURIComponent(location.pathname)}`);
-    });
+  function request(slug: string): void {
+    setOpen({ slug, startDate: '' });
+  }
+
+  function close(): void {
+    setOpen(null);
+    // De `window` y no del router: el visor escribe `?stop=` por fuera de él.
+    const { search, hash } = window.location;
+    if (readCopyIntent(search) !== null) {
+      void navigate({ search: withCopyIntent(search, null), hash }, { replace: true, preventScrollReset: true });
+    }
   }
 
   // Solo está en el DOM mientras está abierto: el visor tiene otro `<dialog>` (la galería) y los dos
   // no deben convivir.
-  return { request, dialog: slug === null ? null : <DuplicateContent key={slug} slug={slug} onClose={() => setSlug(null)} /> };
+  return { request, dialog: open === null ? null : <DuplicateContent key={open.slug} intent={open} onClose={close} /> };
 }
 
 type Loaded = { kind: 'loading' } | { kind: 'failed' } | { kind: 'ready'; template: TripView };
 
-function DuplicateContent({ slug, onClose }: { slug: string; onClose: () => void }) {
+function DuplicateContent({ intent: { slug, startDate: initialDate }, onClose }: { intent: CopyIntent; onClose: () => void }) {
   const navigate = useNavigate();
+  const status = useAuth((s) => s.status);
   const [loaded, setLoaded] = useState<Loaded>({ kind: 'loading' });
   const [title, setTitle] = useState('');
-  const [startDate, setStartDate] = useState('');
+  const [startDate, setStartDate] = useState(initialDate);
   const [fields, setFields] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const formId = useId();
+
+  useEffect(() => {
+    void initAuth();
+  }, []);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -85,7 +98,7 @@ function DuplicateContent({ slug, onClose }: { slug: string; onClose: () => void
     }
   }
 
-  if (loaded.kind === 'loading') {
+  if (loaded.kind === 'loading' || status === 'unknown') {
     return (
       <Dialog sheet open onClose={onClose} title="Copiar y editar" actions={<Button onClick={onClose}>Cancelar</Button>}>
         <p role="status">Cargando el itinerario…</p>
@@ -121,6 +134,10 @@ function DuplicateContent({ slug, onClose }: { slug: string; onClose: () => void
     <Field label="¿Qué día empiezas?" type="date" required value={startDate} onChange={(e) => setStartDate(e.target.value)} error={fields['startDate']} />
   );
   const schedule = <Schedule chapters={chapters} startDate={startDate} />;
+
+  if (status === 'anonymous') {
+    return <GuestContent slug={slug} title={template.title} startDate={startDate} onClose={onClose} dateField={dateField} schedule={schedule} />;
+  }
 
   return (
     <Dialog
@@ -165,5 +182,89 @@ function Schedule({ chapters, startDate }: { chapters: TripView['itinerary']['ch
         </ul>
       )}
     </div>
+  );
+}
+
+interface GuestContentProps {
+  slug: string;
+  title: string;
+  startDate: string;
+  onClose: () => void;
+  dateField: ReactNode;
+  schedule: ReactNode;
+}
+
+/** Sin sesión: se ven las fechas igual, y lo que se puede hacer depende de si el registro está abierto. */
+function GuestContent({ slug, title, startDate, onClose, dateField, schedule }: GuestContentProps) {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const providers = useProviders();
+  const [shared, setShared] = useState<'copied' | 'failed' | null>(null);
+
+  const intent = { slug, startDate };
+  const link = `${window.location.origin}/t/${encodeURIComponent(slug)}${withCopyIntent('', intent)}`;
+  // A dónde volver después de entrar: esta página, con el diálogo y la fecha.
+  const back = encodeURIComponent(`${location.pathname}${withCopyIntent(window.location.search, intent)}`);
+  const enter = () => void navigate(`/login?next=${back}`);
+
+  async function save(): Promise<void> {
+    setShared(null);
+    if (typeof navigator.share === 'function') {
+      try {
+        await navigator.share({ title, url: link });
+        return;
+      } catch (error) {
+        // Cerrar la hoja de compartir no es un fallo.
+        if (error instanceof DOMException && error.name === 'AbortError') return;
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(link);
+      setShared('copied');
+    } catch {
+      setShared('failed');
+    }
+  }
+
+  let actions: ReactNode = null;
+  if (providers?.registration === true) {
+    actions = (
+      <>
+        <Button onClick={enter}>Ya tengo cuenta: entrar</Button>
+        <Button variant="primary" onClick={() => void navigate(`/registro?next=${back}`)} className="max-md:order-first">
+          Crear cuenta
+        </Button>
+      </>
+    );
+  } else if (providers !== null) {
+    actions = (
+      <>
+        <Button onClick={enter}>Ya tengo cuenta: entrar</Button>
+        <Button variant="primary" onClick={() => void save()} className="max-md:order-first">
+          Guardar el enlace
+        </Button>
+      </>
+    );
+  }
+
+  return (
+    <Dialog sheet open onClose={onClose} title={`${title}, con tus fechas`} actions={actions}>
+      <div className="flex flex-col gap-3">
+        {dateField}
+        {schedule}
+      </div>
+      {providers?.registration === false && (
+        <p className="shrink-0 border-l-[3px] border-warn pl-3 text-sm">
+          <strong className="block font-semibold text-title">Ahora mismo no se pueden crear cuentas.</strong>
+          Mira tus fechas y guárdate el enlace. Si ya tienes cuenta, entra y la copia se crea con ellas.
+        </p>
+      )}
+      {shared === 'copied' && (
+        <p role="status" className="shrink-0 text-ok">
+          Enlace copiado.
+        </p>
+      )}
+      {shared === 'failed' && <Field label="Copia este enlace" readOnly value={link} onFocus={(e) => e.target.select()} />}
+    </Dialog>
   );
 }

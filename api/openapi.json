@@ -64,14 +64,18 @@
         "type" : "object"
       },
       "AuthProvidersResponse" : {
-        "description" : "Formas de entrar además de correo y contraseña",
+        "description" : "Formas de entrar además de correo y contraseña, y si se admiten cuentas nuevas",
         "properties" : {
           "google" : {
             "description" : "Si está activo el acceso con Google (`GET /oauth2/authorization/google`)",
             "type" : "boolean"
+          },
+          "registration" : {
+            "description" : "Si se pueden crear cuentas nuevas, con contraseña o con Google",
+            "type" : "boolean"
           }
         },
-        "required" : [ "google" ],
+        "required" : [ "google", "registration" ],
         "type" : "object"
       },
       "Catalog" : {
@@ -1660,7 +1664,7 @@
     },
     "/api/v1/auth/providers" : {
       "get" : {
-        "description" : "Para saber si pintar el botón «Entrar con Google». El acceso con Google empieza en GET /oauth2/authorization/google, fuera de la API, y vuelve a /auth/callback con la cookie de refresh puesta, o a /login?error=<código>.",
+        "description" : "Para saber si pintar el botón «Entrar con Google» y si ofrecer crear cuenta. El acceso con Google empieza en GET /oauth2/authorization/google, fuera de la API, y vuelve a /auth/callback con la cookie de refresh puesta, o a /login?error=<código>.",
         "operationId" : "authProviders",
         "responses" : {
           "200" : {
