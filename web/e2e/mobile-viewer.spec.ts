@@ -182,6 +182,19 @@ test('girar a ancho de escritorio con la búsqueda abierta no deja el teclado si
   await expect(page).toHaveURL(/\?stop=gullfoss$/);
 });
 
+test('recargar con la búsqueda abierta no deja un «atrás» sin efecto', async ({ page }) => {
+  await open(page, '?stop=thingvellir');
+  await days(page).getByRole('button', { name: 'Día 1', exact: true }).click();
+  await expect(page).toHaveURL(/\?stop=keflavik$/);
+  await searchButton(page).click();
+  await page.reload();
+  await expect(searchButton(page)).toBeVisible();
+  await expect.poll(() => page.evaluate(() => window.history.state?.search ?? false)).toBe(false);
+  await expect(page).toHaveURL(/\?stop=keflavik$/);
+  await page.goBack();
+  await expect(page).toHaveURL(/\?stop=thingvellir$/);
+});
+
 test('la portada y «atrás»: la hoja se recoge, se amplía y el foco no se pierde', async ({ page }) => {
   await open(page, '');
   const grabber = (name: string) => page.getByRole('button', { name: `${name} la ficha del viaje` });
@@ -213,6 +226,22 @@ test('la portada y «atrás»: la hoja se recoge, se amplía y el foco no se pie
   expect(new URL(page.url()).search).toBe('');
 });
 
+/** La hoja del viaje recién abierta: se ve mapa, y se llega a lo de arriba y a su acción. */
+async function expectTripSheetOpen(page: Page, action: Locator): Promise<void> {
+  await expectReachable(action);
+  await expectReachable(searchButton(page));
+  await expectReachable(days(page).getByRole('button', { name: 'Viaje' }));
+  await expectReachable(days(page).getByRole('button', { name: 'Día 1', exact: true }));
+  for (const button of roundButtons(page)) await expectReachable(button);
+  await expectReachable(page.getByRole('button', { name: 'Ampliar la ficha del viaje' }));
+  const sheetBox = await sheet(page).boundingBox();
+  const attribution = await page.locator('.maplibregl-ctrl-attrib').boundingBox();
+  const chips = await days(page).boundingBox();
+  if (sheetBox === null || attribution === null || chips === null) throw new Error('faltan cajas');
+  expect(attribution.y + attribution.height).toBeLessThanOrEqual(sheetBox.y + 1);
+  expect(attribution.y).toBeGreaterThanOrEqual(chips.y + chips.height);
+}
+
 /** Dentro de la ventana y sin nada encima en sus esquinas. */
 async function expectReachable(control: Locator): Promise<void> {
   await expect(control).toBeInViewport({ ratio: 1 });
@@ -236,7 +265,7 @@ const roundButtons = (page: Page) => [
   page.getByRole('button', { name: /^Cambiar a / }),
 ];
 
-for (const [width, height] of [[360, 640], [390, 844], [375, 553], [667, 375]] as const) {
+for (const [width, height] of [[360, 640], [390, 844], [360, 560], [375, 553], [667, 375]] as const) {
   test(`a ${width}×${height} ni los botones ni las hojas se salen o se tapan`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     await open(page);
@@ -252,7 +281,7 @@ for (const [width, height] of [[360, 640], [390, 844], [375, 553], [667, 375]] a
     await expectReachable(panel.getByRole('button', { name: 'Siguiente parada: Gullfoss' }));
     await expectReachable(panel.getByRole('button', { name: 'Cerrar el relato' }));
     if (low) {
-      // Abre completa: lo que tapa se esconde y no hay asa que amplíe.
+      // La de la parada abre completa: lo que tapa se esconde y no hay asa que amplíe.
       await expect(searchButton(page)).toBeHidden();
       await expect(page.getByRole('button', { name: 'Vista general' })).toBeHidden();
       await expect(page.getByRole('button', { name: /^(Ampliar|Reducir) el relato$/ })).toHaveCount(0);
@@ -261,14 +290,30 @@ for (const [width, height] of [[360, 640], [390, 844], [375, 553], [667, 375]] a
     }
     await panel.getByRole('button', { name: 'Cerrar el relato' }).click();
 
-    // Desde el botón redondo el foco no puede caer al `body`, aunque la hoja lo tape.
     await page.getByRole('button', { name: 'Vista general' }).click();
-    const resume = page.getByRole('button', { name: 'Seguir en Þingvellir' });
-    await expectReachable(resume);
-    if (low) {
-      await expect(page.getByRole('heading', { level: 1, name: 'Islandia' })).toBeFocused();
+    await expectTripSheetOpen(page, page.getByRole('button', { name: 'Seguir en Þingvellir' }));
+    await days(page).getByRole('button', { name: 'Viaje' }).click();
+    await expectTripSheetOpen(page, page.getByRole('button', { name: 'Seguir en Þingvellir' }));
+  });
+
+  test(`a ${width}×${height} la portada abre con el buscador, los días y las acciones a mano`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await open(page, '', true);
+    const start = page.getByRole('button', { name: 'Empezar el viaje' });
+    await expectTripSheetOpen(page, start);
+    await expectReachable(page.getByRole('button', { name: 'Cuenta', exact: true }));
+
+    if (height < 584) {
+      // Compacta: título, resumen y acciones; el asa la despliega entera.
+      await expect(sheet(page)).toContainText('11 días · 30 paradas');
+      await expect(sheet(page).getByRole('heading', { level: 2 })).toHaveCount(0);
+      await page.getByRole('button', { name: 'Ampliar la ficha del viaje' }).click();
+      await expect(sheet(page).getByRole('heading', { level: 2 }).first()).toBeVisible();
+      await expect(searchButton(page)).toBeHidden();
       await page.getByRole('button', { name: 'Reducir la ficha del viaje' }).click();
+      await expectTripSheetOpen(page, start);
     }
-    for (const button of roundButtons(page)) await expectReachable(button);
+    await start.click();
+    await expect(card(page, 'Aeropuerto de Keflavík')).toBeFocused();
   });
 }

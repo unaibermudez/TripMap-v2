@@ -391,6 +391,22 @@ describe('la búsqueda en el historial', () => {
     expect(currentUrl()).toBe('/?stop=b');
   });
 
+  it('al recargar con la búsqueda abierta se deshace su entrada', async () => {
+    connect('/?stop=b').getState().openSearch();
+    disconnect?.();
+    let pops = 0;
+    const count = () => pops++;
+    window.addEventListener('popstate', count);
+
+    const store = makeStore();
+    disconnect = syncStoreWithUrl(store);
+    await expect.poll(() => pops).toBe(1);
+    window.removeEventListener('popstate', count);
+    expect(window.history.state?.search).toBeUndefined();
+    expect(currentUrl()).toBe('/?stop=b');
+    expect(store.getState().currentStopIndex).toBe(1);
+  });
+
   it('elegir otra parada deja una sola entrada nueva', async () => {
     const store = connect('/?stop=b');
     store.getState().openSearch();

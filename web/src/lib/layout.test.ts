@@ -5,6 +5,7 @@ import {
   focusZoom,
   growPadding,
   hasHalfSheet,
+  isCompactRow,
   isGalleryWide,
   isSheetCovering,
   isMobileWidth,
@@ -17,6 +18,7 @@ import {
   sheetFullHeight,
   snapSheet,
   TRIP_PEEK_HEIGHT,
+  tripCompactHeight,
 } from '@/lib/layout';
 
 const DESKTOP = { width: 1440, height: 900 };
@@ -95,12 +97,31 @@ describe('isSheetCovering', () => {
     expect(isSheetCovering({ ...stop, isPanelOpen: false }, 375)).toBe(false);
   });
 
-  it('la ficha del viaje, igual', () => {
+  it('la ficha del viaje solo tapa desplegada', () => {
     const trip = { isOverview: true, isPanelOpen: false };
     expect(isSheetCovering(trip, 844)).toBe(false);
-    expect(isSheetCovering(trip, 375)).toBe(true);
-    expect(isSheetCovering({ ...trip, tripSheet: 'peek' }, 375)).toBe(false);
-    expect(isSheetCovering({ ...trip, tripSheet: 'full' }, 844)).toBe(true);
+    expect(isSheetCovering(trip, 375)).toBe(false);
+    expect(isSheetCovering({ ...trip, tripSheet: 'full' }, 375)).toBe(true);
+  });
+});
+
+describe('hoja del viaje compacta', () => {
+  it('solo donde no cabe la media, y en una fila si además es apaisado', () => {
+    expect(tripCompactHeight({ width: 390, height: 844 })).toBeUndefined();
+    expect(tripCompactHeight({ width: 360, height: 560 })).toBe(152);
+    expect(tripCompactHeight({ width: 375, height: 553 })).toBe(152);
+    expect(tripCompactHeight({ width: 667, height: 375 })).toBe(92);
+    expect(isCompactRow({ width: 400, height: 375 })).toBe(false);
+  });
+
+  it('la cámara y las variables dejan ese hueco, también desplegada', () => {
+    const low = { width: 360, height: 560 };
+    for (const tripSheet of ['peek', 'half', 'full'] as const) {
+      expect(cameraPadding(low, { isOverview: true, isPanelOpen: false, tripSheet }).bottom).toBe(152);
+    }
+    const state = { isOverview: true, isPanelOpen: false, compactTrip: 152 };
+    expect(layoutCssVars(state)['--sheet-h']).toBe('152px');
+    expect(layoutCssVars({ ...state, tripSheet: 'full' })['--sheet-h']).toBe('var(--sheet-full)');
   });
 });
 
