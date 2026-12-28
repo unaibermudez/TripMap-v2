@@ -922,6 +922,23 @@ test.describe('tarjetas en móvil', () => {
     expect(await historyLength(page)).toBe(before + 6);
   });
 
+  test('si un salto del carrusel acaba en otro sitio, lo repite', async ({ page }) => {
+    await openTrip(page, '?stop=keflavik');
+    // Lo que hace Chrome al lanzar un salto con otro desplazamiento en marcha: acaba pasado de largo.
+    await page.getByTestId('stop-carousel').evaluate((scroller) => {
+      const scrollTo = scroller.scrollTo.bind(scroller);
+      let first = true;
+      scroller.scrollTo = ((options: ScrollToOptions) => {
+        scroller.style.scrollSnapType = first ? 'none' : '';
+        scrollTo(first ? { ...options, left: (options.left ?? 0) + 282 } : options);
+        first = false;
+      }) as typeof scroller.scrollTo;
+    });
+    await page.keyboard.press('ArrowRight');
+    await expect(page).toHaveURL(/\?stop=hveragerdi$/);
+    await expect(carouselOf(page).getByRole('button', { name: 'Abrir el relato de Camping de Hveragerði' })).toBeInViewport({ ratio: 1 });
+  });
+
   test('anterior y siguiente se alcanzan con el teclado, sin deslizar', async ({ page }) => {
     await openTrip(page, '?stop=thingvellir');
     const carousel = carouselOf(page);
