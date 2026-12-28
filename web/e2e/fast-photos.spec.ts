@@ -24,7 +24,7 @@ interface Media {
   /** Retiene una grande hasta llamar a lo que devuelve. */
   hold: (n: number) => () => void;
   /** Las peticiones de esta grande fallan hasta llamar a lo que devuelve. */
-  fail: (n: number) => () => void;
+  fail: (n: number, variant?: 'large' | 'thumb') => () => void;
 }
 
 async function open(page: Page, stop: string): Promise<Media> {
@@ -37,9 +37,10 @@ async function open(page: Page, stop: string): Promise<Media> {
       held.set(large(n), new Promise<void>((resolve) => (release = resolve)));
       return release;
     },
-    fail: (n) => {
-      failing.add(large(n));
-      return () => void failing.delete(large(n));
+    fail: (n, variant = 'large') => {
+      const path = variant === 'large' ? large(n) : thumb(n);
+      failing.add(path);
+      return () => void failing.delete(path);
     },
   };
   await page.route('**/api/v1/**', async (route) => {
@@ -55,8 +56,8 @@ async function open(page: Page, stop: string): Promise<Media> {
     if (path.endsWith('/large')) {
       media.larges.push(path);
       await held.get(path);
-      if (failing.has(path)) return route.fulfill({ status: 500, body: '' });
     }
+    if (failing.has(path)) return route.fulfill({ status: 500, body: '' });
     return route.fulfill({ contentType: 'image/png', body: PNG });
   });
   await page.goto(`/t/islandia-2026?stop=${stop}`);
@@ -142,7 +143,63 @@ test('la siguiente se pide cuando la actual ha terminado, y solo ella', async ({
   expect(media.larges).toEqual([large(1), large(2)]);
 });
 
-for (const [name, connection] of [['ahorro de datos', { saveData: true }], ['3g', { effectiveType: '3g' }]] as const) {
+test('«Reintentar» vuelve a pedir también la miniatura', async ({ page, isMobile }) => {
+  const media = await open(page, first?.slug ?? '');
+  const restore = [media.fail(1), media.fail(1, 'thumb')];
+  if (isMobile) await page.getByRole('button', { name: /^Abrir el relato de / }).click({ timeout: 30_000 });
+  const thumbWidth = () => hero(page).locator(`img[src="${thumb(1)}"]`).evaluate((img: HTMLImageElement) => img.naturalWidth);
+
+  await expect(panel(page).getByText('No se ha podido cargar la foto')).toBeVisible({ timeout: 30_000 });
+  expect(await thumbWidth()).toBe(0);
+  restore.forEach((done) => done());
+  await panel(page).getByRole('button', { name: 'Reintentar' }).click();
+  await expect.poll(thumbWidth).toBe(1);
+});
+
+test('«Reintentar» con el teclado deja el foco en la foto, sin abrir la galería ni tragarse las flechas', async ({ page, isMobile }) => {
+  const media = await open(page, first?.slug ?? '');
+  const restore = media.fail(1);
+  if (isMobile) await page.getByRole('button', { name: /^Abrir el relato de / }).click({ timeout: 30_000 });
+  const retry = panel(page).getByRole('button', { name: 'Reintentar' });
+  await expect(retry).toBeVisible({ timeout: 30_000 });
+  await expect(hero(page).getByRole('status')).toHaveText('No se ha podido cargar la foto');
+  await retry.focus();
+  const top = () => hero(page).evaluate((figure) => figure.getBoundingClientRect().top);
+  const before = await top();
+
+  restore();
+  await page.keyboard.press('Enter');
+  await expect(hero(page).locator('[data-photo-box]')).toBeFocused();
+  await expect.poll(() => opacity(page, large(1))).toBe('1');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  expect(await top()).toBe(before);
+  await page.keyboard.press('ArrowRight');
+  await expect(panel(page).getByText('Pie 2')).toBeVisible();
+});
+
+test('en la galería «Reintentar» deja el foco en la foto y las flechas siguen pasando', async ({ page, isMobile }) => {
+  const media = await open(page, second?.slug ?? '');
+  const restore = media.fail(2);
+  if (isMobile) await page.getByRole('button', { name: /^Abrir el relato de / }).click({ timeout: 30_000 });
+  await panel(page).getByRole('button', { name: 'Ver las fotos a pantalla completa' }).click({ timeout: 30_000 });
+  const gallery = page.getByRole('dialog');
+  const retry = gallery.getByRole('button', { name: 'Reintentar' });
+  await retry.focus();
+
+  restore();
+  await page.keyboard.press('Enter');
+  await expect(gallery.locator('[data-photo-box]')).toBeFocused();
+  await page.keyboard.press('ArrowRight');
+  await expect(gallery.getByText('Foto 2 de 2')).toBeVisible();
+});
+
+test('en 3g, que es como Chrome llama a una 4G lenta, sí se precarga', async ({ page, isMobile }) => {
+  await page.addInitScript(() => Object.defineProperty(navigator, 'connection', { value: { effectiveType: '3g' } }));
+  const media = await openStop(page, isMobile);
+  await expect.poll(() => media.larges, { timeout: 30_000 }).toEqual([large(1), large(2)]);
+});
+
+for (const [name, connection] of [['ahorro de datos', { saveData: true }], ['2g', { effectiveType: '2g' }]] as const) {
   test(`con ${name} no se precarga`, async ({ page, isMobile }) => {
     await page.addInitScript((value) => Object.defineProperty(navigator, 'connection', { value }), connection);
     const media = await openStop(page, isMobile);

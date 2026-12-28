@@ -22,8 +22,8 @@ interface PhotoImageProps {
 }
 
 /**
- * La foto grande llenando su caja (que ha de ser `relative`), con la miniatura
- * debajo mientras llega. Se monta con la foto como `key`: la carga y el error
+ * La foto grande llenando su caja (que ha de ser `relative`, con
+ * `data-photo-box` y `tabIndex={-1}`), con la miniatura debajo mientras llega. Se monta con la foto como `key`: la carga y el error
  * son de esa foto. Sin miniatura se pinta como cualquier imagen.
  */
 export function PhotoImage({ photo, alt, fit }: PhotoImageProps) {
@@ -37,7 +37,7 @@ export function PhotoImage({ photo, alt, fit }: PhotoImageProps) {
 
   return (
     <>
-      {hasThumb && <img src={withBase(thumb)} alt="" className={box} style={style} />}
+      {hasThumb && <img key={`thumb-${attempt}`} src={withBase(thumb)} alt="" className={box} style={style} />}
       <img
         key={attempt}
         {...photoSource(photo.src)}
@@ -53,19 +53,25 @@ export function PhotoImage({ photo, alt, fit }: PhotoImageProps) {
         } ${status === 'failed' ? 'invisible' : ''}`}
         style={style}
       />
-      {status === 'failed' && (
-        // Por encima del botón de la galería, que puede cubrir la foto entera. En
-        // la hoja y el panel va arriba: el centro sigue abriendo la galería.
-        <div
-          role="status"
-          className={`pointer-events-none absolute inset-0 z-10 flex flex-col items-center gap-1 p-2 text-center ${
-            fit === 'object-cover' ? 'justify-start' : 'justify-center'
-          }`}
-        >
-          <p className="rounded-sm bg-basalt/80 px-2 py-1 text-[13px] text-ui">No se ha podido cargar la foto</p>
+      {/* Por encima del botón de la galería, que puede cubrir la foto entera. En
+          la hoja y el panel va arriba: el centro sigue abriendo la galería. */}
+      <div
+        className={`pointer-events-none absolute inset-0 z-10 flex flex-col items-center gap-1 p-2 text-center ${
+          fit === 'object-cover' ? 'justify-start' : 'justify-center'
+        }`}
+      >
+        {/* La región está desde el principio: insertada ya con texto puede no anunciarse. */}
+        <div role="status">
+          {status === 'failed' && (
+            <p className="rounded-sm bg-basalt/80 px-2 py-1 text-[13px] text-ui">No se ha podido cargar la foto</p>
+          )}
+        </div>
+        {status === 'failed' && (
           <button
             type="button"
-            onClick={() => {
+            onClick={(event) => {
+              // El botón se desmonta: sin esto el foco caería a `body`.
+              event.currentTarget.closest<HTMLElement>('[data-photo-box]')?.focus({ preventScroll: true });
               setStatus('loading');
               setAttempt(attempt + 1);
             }}
@@ -73,8 +79,8 @@ export function PhotoImage({ photo, alt, fit }: PhotoImageProps) {
           >
             Reintentar
           </button>
-        </div>
-      )}
+        )}
+      </div>
     </>
   );
 }

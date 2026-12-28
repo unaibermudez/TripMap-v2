@@ -186,6 +186,8 @@ function GalleryContent() {
           {/* Entera, sin recortar: aquí no hace falta el encuadre (`focus`). La
               proporción reserva su sitio mientras carga. */}
           <div
+            data-photo-box
+            tabIndex={-1}
             className="relative min-h-0 overflow-hidden rounded-[2px] gallery-wide:h-(--photo-h) gallery-wide:max-h-full gallery-wide:w-(--photo-w) gallery-wide:max-w-full gallery-wide:min-w-0"
             style={{ aspectRatio: `${photo.width} / ${photo.height}`, '--photo-w': `${photo.width}px`, '--photo-h': `${photo.height}px` } as CSSProperties}
           >

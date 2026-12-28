@@ -24,9 +24,15 @@ class SpaCacheTest {
 
     @Test
     void cachesAHashedAssetForAYear() {
-        MvcTestResult result = mvc.get().uri("/assets/app-3f2a9c1b.js").exchange();
+        MvcTestResult result = mvc.get().uri("/assets/app-3f2a9c1b.js").secure(true).exchange();
         assertThat(result).hasStatus(HttpStatus.OK);
         assertThat(cacheControl(result)).isEqualTo("max-age=31536000, public, immutable");
+        // Solo cambia la caché: las demás cabeceras de seguridad siguen.
+        assertThat(result).headers()
+                .hasValue("X-Content-Type-Options", "nosniff")
+                .hasValue("X-Frame-Options", "DENY")
+                .hasValue("X-XSS-Protection", "0")
+                .containsHeader("Strict-Transport-Security");
     }
 
     @Test
