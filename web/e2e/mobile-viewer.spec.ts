@@ -3,7 +3,7 @@ import dolomitas from '../../api/src/main/resources/seed/dolomitas-5-dias.json' 
 import type { TripGeometry, TripView } from '../src/api/client';
 import { islandiaTripGeometry, islandiaTripView } from '../src/fixtures/islandiaApi';
 import { tripFromApi } from '../src/lib/apiTrip';
-import { cameraPadding, overviewFitPadding, overviewMaxZoom } from '../src/lib/layout';
+import { cameraPadding, overviewFitPadding, OVERVIEW_MAX_ZOOM } from '../src/lib/layout';
 import { legGeometries, tripBounds } from '../src/lib/route';
 
 /** El visor en móvil: el buscador, los días, la hoja del viaje y las ventanas bajas. */
@@ -166,7 +166,7 @@ test('un viaje pequeño llena en la portada el hueco entre los días y la hoja',
   const free = { width: size.width - padding.left - padding.right, height: size.height - padding.top - padding.bottom };
   const [left, bottom] = mercator([west, south]);
   const [right, top] = mercator([east, north]);
-  const scale = Math.min(free.width / (right - left), free.height / (bottom - top), 512 * 2 ** overviewMaxZoom(size.width));
+  const scale = Math.min(free.width / (right - left), free.height / (bottom - top), 512 * 2 ** OVERVIEW_MAX_ZOOM);
   const target = trip.stops.reduce((a, b) => (b.coords[0] < a.coords[0] ? b : a));
   const [x, y] = mercator(target.coords);
   expect((right - left) * scale).toBeGreaterThan(free.width * 0.8);

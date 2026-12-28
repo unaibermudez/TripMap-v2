@@ -37,6 +37,9 @@ const TOOLBAR_STACK_GAP = 12;
 const CHIP_WIDTH = 340;
 /** Hueco entre la barra y la ficha: la deja a 84 px del borde, como el diseño. */
 const CHIP_GAP = 14;
+/** Alto de la leyenda, medido en el navegador: la cabecera y una fila por capítulo. */
+const LEGEND_HEAD_HEIGHT = 49;
+const LEGEND_ROW_HEIGHT = 40;
 /** Hueco entre el raíl y la leyenda. */
 const LEGEND_GAP = 20;
 /**
@@ -85,13 +88,11 @@ export const TRIP_PEEK_HEIGHT = 100;
  */
 const FOCUS_ZOOM_DESKTOP = 7.35;
 const FOCUS_ZOOM_MOBILE = 6.2;
-/** La vista general nunca se acerca más que esto por debajo del zoom de parada. */
-const OVERVIEW_ZOOM_OUT = 1;
 /**
- * En móvil el viaje tiene que llenar el hueco, por pequeño que sea: el tope solo
- * frena a un viaje de una parada o de un solo pueblo (unos 20 km de ancho).
+ * El viaje tiene que llenar el hueco de la vista general, por pequeño que sea: el
+ * tope solo frena a un viaje de una parada o de un solo pueblo (unos 20 km de ancho).
  */
-const OVERVIEW_MAX_ZOOM_MOBILE = 11;
+export const OVERVIEW_MAX_ZOOM = 11;
 /** Aire bajo el viaje en móvil: la atribución y medio marcador. */
 const MOBILE_OVERVIEW_BOTTOM = 40;
 
@@ -111,6 +112,8 @@ interface LayoutState {
   tripSheet?: TripSheetSize;
   /** `tripCompactHeight` de la ventana, para las variables CSS. */
   compactTrip?: number | undefined;
+  /** En la portada de escritorio, filas de la leyenda. */
+  chapterCount?: number;
   /** En móvil, hay fila de días bajo el buscador. */
   hasDayChips?: boolean;
 }
@@ -226,6 +229,21 @@ function mobileBottom(size: Size, state: LayoutState): number {
 }
 
 /**
+ * En la portada la presentación tapa la izquierda y la leyenda, abajo a la
+ * derecha; no hay raíl ni título aparte. El viaje va entre las dos o, si ahí
+ * queda un pasillo (a 1024, 140 px), encima de la leyenda y bajo la barra.
+ */
+function introPadding({ width, height }: Size, chapterCount: number): Padding {
+  // El mismo ancho que `TripIntro`, que en ventanas estrechas cede ante la leyenda.
+  const left = Math.min(INTRO_WIDTH, width - CHIP_WIDTH - 3 * MARGIN) + 2 * MARGIN;
+  const between = { top: MARGIN, right: CHIP_WIDTH + 2 * MARGIN, bottom: MARGIN, left };
+  const legend = LEGEND_HEAD_HEIGHT + chapterCount * LEGEND_ROW_HEIGHT;
+  const above = { top: MARGIN + TOOLBAR_HEIGHT, right: MARGIN, bottom: legend + MARGIN, left };
+  const shortSide = ({ top, right, bottom }: Padding) => Math.min(width - left - right, height - top - bottom);
+  return shortSide(above) > shortSide(between) ? above : between;
+}
+
+/**
  * El hueco de mapa que queda libre de placas, como padding de la cámara: así la
  * parada enfocada cae en el centro de lo que se ve, no debajo de la tarjeta.
  */
@@ -241,16 +259,7 @@ export function cameraPadding(size: Size, state: LayoutState): Padding {
     };
   }
 
-  // En la portada la presentación tapa la izquierda y la leyenda la derecha;
-  // no hay raíl abajo ni título aparte arriba.
-  if (state.isIntro === true) {
-    return {
-      top: MARGIN,
-      right: CHIP_WIDTH + 2 * MARGIN,
-      bottom: MARGIN,
-      left: INTRO_WIDTH + 2 * MARGIN,
-    };
-  }
+  if (state.isIntro === true) return introPadding(size, state.chapterCount ?? 0);
 
   // En la vista general solo tapa la ficha (y la leyenda, que mide lo mismo).
   const side = state.isOverview ? CHIP_WIDTH : CARD_WIDTH;
@@ -280,11 +289,6 @@ export function overviewFitPadding(size: Size, padding: Padding): Padding {
     bottom: padding.bottom + MOBILE_OVERVIEW_BOTTOM,
     left: padding.left + MOBILE_MARGIN,
   };
-}
-
-/** Lo más cerca que llega la vista general. En escritorio, más lejos que una parada. */
-export function overviewMaxZoom(width: number): number {
-  return isMobileWidth(width) ? OVERVIEW_MAX_ZOOM_MOBILE : FOCUS_ZOOM_DESKTOP - OVERVIEW_ZOOM_OUT;
 }
 
 /**

@@ -4,8 +4,7 @@ import {
   LngLatBounds,
   MapLibreMap,
   setWorkerUrl,
-  type MapLayerMouseEvent,
-} from 'maplibre-gl';
+  } from 'maplibre-gl';
 // MapLibre busca su worker con `new URL('./maplibre-gl-worker.mjs',
 // import.meta.url)`. Una vez empaquetado, esa URL apunta al directorio del
 // bundle, donde el fichero no está: sin worker no se procesa ningún tile y el
@@ -21,31 +20,26 @@ import {
   cameraPadding,
   focusZoom,
   isMobileWidth,
+  OVERVIEW_MAX_ZOOM,
   overviewFitPadding,
-  overviewMaxZoom,
   paddingDelta,
   type Padding,
   type Size,
 } from '@/lib/layout';
 import {
   legsCollection,
-  stopIndexOf,
   stopsCollection,
   type LegProperties,
   type StopProperties,
 } from '@/lib/mapData';
 import {
   badgeImages,
-  filtersFor,
   LAYER,
-  MOBILE_LAYER,
-  mobileState,
-  mobileTripLayers,
   SOURCE_LEGS,
   SOURCE_STOPS,
-  STOP_LAYER_IDS,
   tappedStop,
   tripLayers,
+  tripState,
 } from '@/lib/mapLayers';
 import { legGeometries, tripBounds, type GeometryTable } from '@/lib/route';
 import type { TripStore } from '@/lib/store';
@@ -55,7 +49,7 @@ const FLY_DURATION_MS = 1500;
 
 /**
  * Encuadra el viaje entero en el hueco que deja `padding`, sin acercarse más que
- * `overviewMaxZoom`. `fitBounds` suma su padding al de la cámara: se le pasa la diferencia.
+ * `OVERVIEW_MAX_ZOOM`. `fitBounds` suma su padding al de la cámara: se le pasa la diferencia.
  */
 function fitTrip(
   map: MapLibreMap,
@@ -66,7 +60,7 @@ function fitTrip(
 ): void {
   map.fitBounds(bounds, {
     padding: paddingDelta(overviewFitPadding(size, padding), map.getPadding()),
-    maxZoom: overviewMaxZoom(size.width),
+    maxZoom: OVERVIEW_MAX_ZOOM,
     ...(animate ? { duration: FLY_DURATION_MS } : { animate: false }),
   });
 }
@@ -78,13 +72,9 @@ interface TripData {
 }
 
 /**
- * Deja sobre el style cargado las capas del modo que toca (móvil o escritorio)
- * y las pone al día con el store. El modo se decide aquí, una sola vez y con el
- * ancho que tiene el contenedor ahora: el `size` de React llega un paso por
- * detrás al cruzar los 768 px, y filtrar según él tocaba capas que no estaban.
- *
- * Se llama en cada `style.load` (el style nuevo llega sin nada de esto, §3.8) y
- * en cada cambio de parada, de vista o de tamaño.
+ * Deja sobre el style cargado las capas del viaje y las pone al día con el
+ * store. Se llama en cada `style.load` (el style nuevo llega sin nada de esto,
+ * §3.8) y en cada cambio de parada o de vista.
  */
 function syncTripLayers(
   map: MapLibreMap,
@@ -92,27 +82,19 @@ function syncTripLayers(
   { legs, stops, chapterColors }: TripData,
 ): void {
   const { currentStopIndex, basemapId, isIntro, isOverview } = store.getState();
-  const { palette } = basemapById(basemapId);
-  const isMobile = isMobileWidth(map.getContainer().clientWidth);
+  const summary = isOverview || isIntro;
 
   if (map.getSource(SOURCE_LEGS) === undefined) {
     map.addSource(SOURCE_LEGS, { type: 'geojson', data: legs });
     map.addSource(SOURCE_STOPS, { type: 'geojson', data: stops });
   }
 
-  if (map.getLayer(isMobile ? MOBILE_LAYER.casing : LAYER.casing) === undefined) {
-    for (const id of Object.values(isMobile ? LAYER : MOBILE_LAYER)) {
-      if (map.getLayer(id) !== undefined) map.removeLayer(id);
+  if (map.getLayer(LAYER.casing) === undefined) {
+    for (const { id, image, pixelRatio } of badgeImages(chapterColors)) {
+      if (!map.hasImage(id)) map.addImage(id, image, { pixelRatio });
     }
-    if (isMobile) {
-      for (const { id, image, pixelRatio } of badgeImages(chapterColors)) {
-        if (!map.hasImage(id)) map.addImage(id, image, { pixelRatio });
-      }
-    }
-    const layers = isMobile
-      ? mobileTripLayers(palette, chapterColors, currentStopIndex, isOverview || isIntro)
-      : tripLayers(palette, chapterColors, currentStopIndex, isIntro);
-    for (const layer of layers) map.addLayer(layer);
+    const { palette } = basemapById(basemapId);
+    for (const layer of tripLayers(palette, chapterColors, currentStopIndex, summary)) map.addLayer(layer);
     // Qué capas del viaje hay puestas: el canvas no lo deja ver desde fuera.
     map.getContainer().dataset.tripLayers = map
       .getLayersOrder()
@@ -123,16 +105,10 @@ function syncTripLayers(
   // Cambiar de parada solo mueve los filtros: los datos no se tocan. MapLibre
   // vuelve a teselar la source GeoJSON con cada filtro, de sobra rápido para
   // cientos de paradas.
-  if (isMobile) {
-    const { filters, dotRadius, sortKey } = mobileState(currentStopIndex, isOverview || isIntro);
-    for (const [layerId, filter] of Object.entries(filters)) map.setFilter(layerId, filter);
-    map.setPaintProperty(MOBILE_LAYER.dots, 'circle-radius', dotRadius);
-    map.setLayoutProperty(MOBILE_LAYER.numbers, 'symbol-sort-key', sortKey);
-  } else {
-    for (const [layerId, filter] of Object.entries(filtersFor(currentStopIndex, isIntro))) {
-      map.setFilter(layerId, filter);
-    }
-  }
+  const { filters, dotRadius, sortKey } = tripState(currentStopIndex, summary);
+  for (const [layerId, filter] of Object.entries(filters)) map.setFilter(layerId, filter);
+  map.setPaintProperty(LAYER.dots, 'circle-radius', dotRadius);
+  map.setLayoutProperty(LAYER.numbers, 'symbol-sort-key', sortKey);
 }
 
 setWorkerUrl(workerUrl);
@@ -217,40 +193,35 @@ export function MapView({ geometries: roadGeometries, renderTitle }: MapViewProp
       flight.current = null;
     });
 
-    const onStopClick = (event: MapLayerMouseEvent) => {
-      const index = stopIndexOf(event.features?.[0]?.properties);
-      if (index !== null) tripStore.getState().goToStop(index);
-    };
-    const onStopEnter = () => {
-      map.getCanvas().style.cursor = 'pointer';
-    };
-    const onStopMove = (event: MapLayerMouseEvent) => {
-      const index = stopIndexOf(event.features?.[0]?.properties);
-      setHover(index === null ? null : { index, x: event.point.x, y: event.point.y });
-    };
-    const onStopLeave = () => {
+    // No hay capa que escuchar: cuenta la parada más cercana al dedo o al ratón.
+    const stopAt = (point: { x: number; y: number }) =>
+      tappedStop(
+        point,
+        trip.stops.map((stop) => map.project(stop.coords)),
+        tripStore.getState().currentStopIndex,
+      );
+    const leaveStop = () => {
       map.getCanvas().style.cursor = '';
       setHover(null);
     };
-
-    // Los listeners por capa se registran una sola vez, aunque sus capas todavía
-    // no existan: van por id, así que sobreviven al cambio de style.
-    const stopLayers = [...STOP_LAYER_IDS];
-    map.on('click', stopLayers, onStopClick);
-    map.on('mouseenter', stopLayers, onStopEnter);
-    map.on('mousemove', stopLayers, onStopMove);
-    map.on('mouseleave', stopLayers, onStopLeave);
-    // En móvil no hay capa que escuchar: cuenta la parada más cercana al dedo.
     map.on('click', (event) => {
-      if (!isMobileWidth(container.clientWidth)) return;
-      const state = tripStore.getState();
-      const index = tappedStop(
-        event.point,
-        trip.stops.map((stop) => map.project(stop.coords)),
-        state.currentStopIndex,
-      );
-      if (index !== null) state.goToStop(index);
+      const index = stopAt(event.point);
+      if (index !== null) tripStore.getState().goToStop(index);
     });
+    map.on('mousemove', (event) => {
+      // En móvil no hay ratón: el que emula un toque dejaría el nombre puesto.
+      if (isMobileWidth(container.clientWidth)) return;
+      const index = stopAt(event.point);
+      const stop = index === null ? undefined : trip.stops[index];
+      if (index === null || stop === undefined) {
+        leaveStop();
+        return;
+      }
+      map.getCanvas().style.cursor = 'pointer';
+      const { x, y } = map.project(stop.coords);
+      setHover({ index, x, y });
+    });
+    map.on('mouseout', leaveStop);
     // Si el mapa se mueve, el punto se va de debajo del ratón.
     map.on('movestart', () => setHover(null));
 
@@ -285,17 +256,13 @@ export function MapView({ geometries: roadGeometries, renderTitle }: MapViewProp
     map.setStyle(basemapById(basemapId).style, { diff: false });
   }, [basemapId]);
 
-  // Solo para que el efecto vuelva a correr al girar el móvil o cruzar los
-  // 768 px: las capas cambian, el style no.
-  const isMobile = size !== null && isMobileWidth(size.width);
-
   useEffect(() => {
     const map = mapRef.current;
     // La ref y no `isStyleReady`: si en el mismo render cambia el basemap, el
     // efecto de arriba ya ha pedido el style nuevo y el estado aún no lo sabe.
     if (map === null || !isStyleLoaded.current) return;
     syncTripLayers(map, tripStore, { legs, stops, chapterColors });
-  }, [isStyleReady, isMobile, currentStopIndex, isIntro, isOverview, tripStore, legs, stops, chapterColors]);
+  }, [isStyleReady, currentStopIndex, isIntro, isOverview, tripStore, legs, stops, chapterColors]);
 
   // La cámara sigue al store: la parada activa, la vista general y lo que tapan
   // las placas en cada momento.
@@ -304,7 +271,8 @@ export function MapView({ geometries: roadGeometries, renderTitle }: MapViewProp
     const stop = trip.stops[currentStopIndex];
     if (map === null || !isStyleReady || size === null || stop === undefined) return;
 
-    const padding = cameraPadding(size, { isOverview, isPanelOpen, isIntro, tripSheet, hasDayChips });
+    const chapterCount = chapterColors.length;
+    const padding = cameraPadding(size, { isOverview, isPanelOpen, isIntro, tripSheet, hasDayChips, chapterCount });
     const next = { stopIndex: currentStopIndex, isOverview, padding };
     const move = cameraMove({
       previous: framing.current,
@@ -337,7 +305,7 @@ export function MapView({ geometries: roadGeometries, renderTitle }: MapViewProp
         map.jumpTo({ padding });
         return;
     }
-  }, [isStyleReady, size, currentStopIndex, isOverview, isPanelOpen, isIntro, tripSheet, hasDayChips, trip, bounds]);
+  }, [isStyleReady, size, currentStopIndex, isOverview, isPanelOpen, isIntro, tripSheet, hasDayChips, trip, bounds, chapterColors]);
 
   const flyToStop = (map: MapLibreMap, target: Flight, padding?: Padding) => {
     map.flyTo({ ...target, ...(padding === undefined ? {} : { padding }), duration: FLY_DURATION_MS });
@@ -370,7 +338,8 @@ export function MapView({ geometries: roadGeometries, renderTitle }: MapViewProp
     }
     const map = mapRef.current;
     if (map === null || size === null) return;
-    const padding = cameraPadding(size, { ...state, isOverview: true, hasDayChips });
+    const chapterCount = chapterColors.length;
+    const padding = cameraPadding(size, { ...state, isOverview: true, hasDayChips, chapterCount });
     fitTrip(map, bounds, padding, size, true);
   };
 
