@@ -529,15 +529,13 @@ test.describe('galería a pantalla completa', () => {
   test('se abre desde la foto, pasa fotos sin tocar la URL y Esc la cierra', async ({
     page,
   }, testInfo) => {
-    const desktop = testInfo.project.name === 'escritorio';
+    test.skip(testInfo.project.name !== 'escritorio', 'La de móvil se prueba en photo-viewer.spec.ts.');
     // Al tamaño del diseño (Galeria), para la captura de referencia.
-    await page.setViewportSize(desktop ? { width: 1440, height: 900 } : { width: 390, height: 844 });
+    await page.setViewportSize({ width: 1440, height: 900 });
     await openTrip(page, '?stop=thingvellir');
     await expectMapPainted(page, 'bajo la galería');
 
     const panel = page.getByRole('complementary', { name: 'Detalle de la parada' });
-    // En móvil la foto va en la hoja.
-    if (!desktop) await openSheet(page);
     const fullscreen = panel.getByRole('button', { name: 'Ver las fotos a pantalla completa' });
     const gallery = page.getByRole('dialog', { name: 'Fotos de Þingvellir' });
     const counter = (n: number) => gallery.getByText(`Foto ${n} de 6`, { exact: true });
@@ -550,7 +548,7 @@ test.describe('galería a pantalla completa', () => {
     const historyLength = await page.evaluate(() => window.history.length);
 
     // Una placa que tiene que esconderse tras la galería.
-    const tripTitle = desktop ? panel.getByRole('button', { name: 'Paradas' }) : page.getByText('Islandia', { exact: true });
+    const tripTitle = panel.getByRole('button', { name: 'Paradas' });
     // Los del mapa grande: en escritorio la galería trae su minimapa.
     const attribution = page.locator('.maplibregl-ctrl-attrib:not(dialog *)');
     await expect(tripTitle).toBeVisible();
@@ -558,8 +556,7 @@ test.describe('galería a pantalla completa', () => {
     await fullscreen.click();
     await expect(gallery).toBeVisible();
     // Detrás del velo solo queda el mapa, como en el diseño: sin placas. Su
-    // atribución la lleva el minimapa (escritorio) o no hace falta (móvil:
-    // velo opaco).
+    // atribución la lleva el minimapa.
     await expect(page.locator('canvas.maplibregl-canvas:not(dialog *)')).toBeVisible();
     await expect(tripTitle).toBeHidden();
     await expect(attribution).toBeHidden();
@@ -583,14 +580,7 @@ test.describe('galería a pantalla completa', () => {
     await expect(thumbs.nth(1)).toHaveAttribute('aria-current', 'true');
     await expect(thumbs.first()).not.toHaveAttribute('aria-current');
 
-    // Las flechas laterales son solo de escritorio; en móvil, las miniaturas.
-    if (desktop) {
-      await next.click();
-    } else {
-      await expect(previous).toBeHidden();
-      await expect(next).toBeHidden();
-      await thumbs.nth(2).click();
-    }
+    await next.click();
     await expect(counter(3)).toBeVisible();
     await expect(thumbs.nth(2)).toHaveAttribute('aria-current', 'true');
     await expect(
@@ -604,7 +594,7 @@ test.describe('galería a pantalla completa', () => {
       foto: photoFigure.locator('img'),
       pie: photoFigure.locator('figcaption'),
       miniaturas: thumbs.first().locator('..'),
-      ...(desktop ? { minimapa: minimap } : {}),
+      minimapa: minimap,
     })) {
       const box = await boxOf(locator, nombre);
       expect(box.x, `${nombre} se sale por la izquierda`).toBeGreaterThanOrEqual(0);
@@ -617,28 +607,24 @@ test.describe('galería a pantalla completa', () => {
       );
     }
     // El minimapa, abajo a la derecha, no pisa ni el pie ni las miniaturas.
-    if (desktop) {
-      const map = await boxOf(minimap, 'minimapa');
-      for (const [nombre, locator] of Object.entries({
-        pie: photoFigure.locator('figcaption'),
-        miniaturas: thumbs.first().locator('..'),
-      })) {
-        expect(intersects(map, await boxOf(locator, nombre)), `el minimapa pisa ${nombre}`).toBe(false);
-      }
+    const map = await boxOf(minimap, 'minimapa');
+    for (const [nombre, locator] of Object.entries({
+      pie: photoFigure.locator('figcaption'),
+      miniaturas: thumbs.first().locator('..'),
+    })) {
+      expect(intersects(map, await boxOf(locator, nombre)), `el minimapa pisa ${nombre}`).toBe(false);
     }
     // Sin el ratón encima de «Foto siguiente», que saldría con su fondo de hover.
     await page.mouse.move(0, 0);
-    if (desktop) {
-      // El minimapa es otro MapLibre: se espera a que pinte sus teselas.
-      const minimapCanvas = gallery.getByRole('region', { name: 'Ubicación de Þingvellir en el mapa' });
-      await expect
-        .poll(async () => (await minimapCanvas.screenshot()).byteLength, {
-          message: 'el minimapa parece en blanco',
-          timeout: 30_000,
-        })
-        .toBeGreaterThan(CANVAS_BLANK_BYTES / 4);
-      await page.waitForLoadState('networkidle');
-    }
+    // El minimapa es otro MapLibre: se espera a que pinte sus teselas.
+    const minimapCanvas = gallery.getByRole('region', { name: 'Ubicación de Þingvellir en el mapa' });
+    await expect
+      .poll(async () => (await minimapCanvas.screenshot()).byteLength, {
+        message: 'el minimapa parece en blanco',
+        timeout: 30_000,
+      })
+      .toBeGreaterThan(CANVAS_BLANK_BYTES / 4);
+    await page.waitForLoadState('networkidle');
     await shoot(page, testInfo, 'ref-galeria');
 
     // Sin dar la vuelta en los extremos.
@@ -648,17 +634,15 @@ test.describe('galería a pantalla completa', () => {
     await thumbs.last().click();
     await page.keyboard.press('ArrowRight');
     await expect(counter(6)).toBeVisible();
-    if (desktop) {
-      await expect(next).toHaveAttribute('aria-disabled', 'true');
-      // Desactivado con `aria-disabled`: Playwright no lo pulsa sin `force`.
-      await next.click({ force: true });
-      await expect(counter(6)).toBeVisible();
-      await previous.click();
-      await expect(counter(5)).toBeVisible();
-      await expect(next).not.toHaveAttribute('aria-disabled');
-      await thumbs.first().click();
-      await expect(previous).toHaveAttribute('aria-disabled', 'true');
-    }
+    await expect(next).toHaveAttribute('aria-disabled', 'true');
+    // Desactivado con `aria-disabled`: Playwright no lo pulsa sin `force`.
+    await next.click({ force: true });
+    await expect(counter(6)).toBeVisible();
+    await previous.click();
+    await expect(counter(5)).toBeVisible();
+    await expect(next).not.toHaveAttribute('aria-disabled');
+    await thumbs.first().click();
+    await expect(previous).toHaveAttribute('aria-disabled', 'true');
     await thumbs.nth(2).click();
     await expect(counter(3)).toBeVisible();
 
@@ -747,46 +731,6 @@ test.describe('galería a pantalla completa', () => {
       await expect(gallery).toBeHidden();
       expect(await canvases()).toBe(1);
     }
-  });
-
-  test('en móvil la miniatura activa se ve siempre, y apaisado sigue siendo móvil', async ({
-    page,
-  }) => {
-    test.skip(test.info().project.name !== 'movil', 'la tira solo se desplaza en móvil');
-    await page.setViewportSize({ width: 390, height: 844 });
-    await openTrip(page, '?stop=thingvellir');
-    await openSheet(page);
-    const fullscreen = page
-      .getByRole('complementary', { name: 'Detalle de la parada' })
-      .getByRole('button', { name: 'Ver las fotos a pantalla completa' });
-    const gallery = page.getByRole('dialog', { name: 'Fotos de Þingvellir' });
-    const last = gallery.getByRole('button', { name: /^Foto 6: / });
-
-    // Seis miniaturas no caben en 390 px: la sexta empieza fuera de la tira.
-    await fullscreen.click();
-    await expect(last).not.toBeInViewport();
-
-    // Con las flechas, la tira sigue a la foto.
-    for (let i = 0; i < 5; i++) await page.keyboard.press('ArrowRight');
-    await expect(gallery.getByText('Foto 6 de 6', { exact: true })).toBeVisible();
-    await expect(last).toHaveAttribute('aria-current', 'true');
-    await expect(last).toBeInViewport({ ratio: 1 });
-
-    // Al volver a abrir, la tira es nueva y empieza en la activa.
-    await page.keyboard.press('Escape');
-    await expect(gallery).toBeHidden();
-    await fullscreen.click();
-    await expect(last).toBeInViewport({ ratio: 1 });
-
-    // Un móvil apaisado no tiene alto para la disposición de escritorio: sigue
-    // la de móvil, sin flechas laterales y con la foto a todo el ancho.
-    await page.setViewportSize({ width: 844, height: 390 });
-    await expect(gallery.getByRole('button', { name: 'Foto siguiente' })).toBeHidden();
-    const photo = await boxOf(gallery.locator('figure img'), 'foto apaisada');
-    expect(photo.height, 'la foto apaisada no se queda en una miniatura').toBeGreaterThan(150);
-    const caption = await boxOf(gallery.locator('figcaption'), 'pie apaisado');
-    expect(caption.y + caption.height, 'el pie cabe').toBeLessThanOrEqual(390);
-    await expect(last).toBeInViewport({ ratio: 1 });
   });
 });
 

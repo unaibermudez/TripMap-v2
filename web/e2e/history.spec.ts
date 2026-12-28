@@ -24,7 +24,7 @@ const sheet = (page: Page) => page.getByRole('complementary', { name: 'Detalle d
 const gallery = (page: Page) => page.getByRole('dialog');
 const openSheet = (page: Page) => page.getByRole('button', { name: /^Abrir el relato de / }).click();
 const openGallery = (page: Page) => page.getByRole('button', { name: 'Ver las fotos a pantalla completa' }).click();
-const closeGallery = (page: Page) => gallery(page).getByRole('button', { name: 'Volver al mapa' }).click();
+const closeGallery = (page: Page) => gallery(page).getByRole('button', { name: /^(Volver al mapa|Cerrar las fotos)$/ }).click();
 const closeSheet = (page: Page) => page.getByRole('button', { name: 'Cerrar el relato' }).click();
 
 test.describe('atrás en móvil', () => {
