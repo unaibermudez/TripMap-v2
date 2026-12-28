@@ -91,7 +91,12 @@ export function PhotoViewer() {
   useEffect(() => {
     const element = root.current;
     if (element === null) return;
-    const cancel = (event: Event) => event.preventDefault();
+    const cancel = (event: Event) => {
+      // El pie largo se desplaza con un dedo.
+      const scrolls = 'touches' in event && (event as TouchEvent).touches.length === 1;
+      if (scrolls && (event.target as Element).closest('[data-scroll]') !== null) return;
+      event.preventDefault();
+    };
     const types = ['touchmove', 'gesturestart', 'gesturechange'];
     for (const type of types) element.addEventListener(type, cancel, { passive: false });
     return () => types.forEach((type) => element.removeEventListener(type, cancel));
@@ -123,9 +128,12 @@ export function PhotoViewer() {
       // Con la galería aún abierta, lo que se desmonta es otra cosa (un giro a escritorio).
       const leaving = onScreen();
       if (state.isGalleryOpen || leaving === null) return;
-      const src = loadedSrc(slides.querySelector('[data-current]'), leaving.src);
+      const current = slides.querySelector('[data-current]');
+      const src = loadedSrc(current, leaving.src);
+      // Sale de donde está: ampliada o arrastrada no está en el centro.
+      const start = current?.getBoundingClientRect() ?? leaving.box;
       // Dos fotogramas: para entonces el diálogo está cerrado y la hoja, en la parada que toca.
-      requestAnimationFrame(() => requestAnimationFrame(() => flyPhoto(document.body, src, leaving.box, heroBox())));
+      requestAnimationFrame(() => requestAnimationFrame(() => flyPhoto(document.body, src, start, heroBox())));
     };
   }, [tripStore]);
 
@@ -159,6 +167,7 @@ export function PhotoViewer() {
               >
                 <div
                   data-photo-box={isCurrent ? '' : undefined}
+                  data-slide
                   data-current={isCurrent ? '' : undefined}
                   tabIndex={-1}
                   className="absolute"
@@ -249,7 +258,17 @@ export function PhotoViewer() {
           </button>
         )}
         <div className="low:col-start-1 low:row-start-1">
-          {photo.caption !== undefined && <p className="text-[15px] leading-5 text-title">{photo.caption}</p>}
+          {photo.caption !== undefined && (
+            <p
+              // Con la foto como `key`, cada pie se lee desde arriba.
+              key={key}
+              data-scroll
+              tabIndex={0}
+              className="max-h-[30dvh] touch-pan-y overflow-y-auto overscroll-contain text-[15px] leading-5 text-title"
+            >
+              {photo.caption}
+            </p>
+          )}
           <p className="flex flex-wrap items-center gap-x-2.5 text-xs text-secondary">
             {photo.date !== undefined && <time dateTime={photo.date}>{formatDateRange(photo.date)}</time>}
             <Link to="/creditos" target="_blank" className="-my-2.5 inline-flex min-h-11 min-w-11 items-center underline">

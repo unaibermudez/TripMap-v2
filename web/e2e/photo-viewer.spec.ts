@@ -21,14 +21,14 @@ interface Point {
   y: number;
 }
 
-async function openStop(page: Page): Promise<string[]> {
+async function openStop(page: Page, view = trip): Promise<string[]> {
   const requests: string[] = [];
   await page.route('**/api/v1/**', async (route) => {
     const path = new URL(route.request().url()).pathname.replace('/api/v1', '');
     if (path === '/auth/refresh') return route.fulfill({ status: 204 });
     if (path === '/auth/providers') return route.fulfill({ json: { google: false, registration: true } });
     if (path.endsWith('/geometry')) return route.fulfill({ json: islandiaTripGeometry });
-    if (path === '/public/trips/islandia-2026') return route.fulfill({ json: trip });
+    if (path === '/public/trips/islandia-2026') return route.fulfill({ json: view });
     return route.fulfill({ status: 404, json: { status: 404 } });
   });
   await page.route('**/media/**', (route) => {
@@ -331,6 +331,74 @@ test.describe('giro y transición', () => {
     await expect(viewer(page)).toHaveCount(0);
     await expect(hero(page)).toBeFocused();
     expect(page.url()).toBe(url);
+  });
+
+  for (const [name, key, to] of [['teclado', 'ArrowLeft', 1], ['botón', 'Foto siguiente', 3]] as const) {
+    test(`pasar de foto ampliada con ${name} no deja la anterior ampliada encima`, async ({ page }) => {
+      const { cdp, requests } = await start(page);
+      await page.keyboard.press('ArrowRight');
+      await expect(counter(page, 2)).toBeVisible();
+      await doubleTap(cdp, middle(page));
+      await expect.poll(() => scale(page)).toBeGreaterThanOrEqual(2);
+
+      if (name === 'teclado') await page.keyboard.press(key);
+      else await viewer(page).getByRole('button', { name: key }).press('Enter');
+      await expect(counter(page, to)).toBeVisible();
+      await atRest(page);
+      const transforms = () => viewer(page).locator('[data-slide]').evaluateAll((boxes) => boxes.map((box) => getComputedStyle(box).transform));
+      await expect.poll(async () => new Set(await transforms())).toEqual(new Set(['none']));
+      await expect(closeButton(page).locator('..')).toHaveCSS('opacity', '1');
+      // La que llega no se ha ampliado: no pide la grande.
+      await page.waitForTimeout(500);
+      expect(requests).not.toContain(`/media/${id(to)}/large`);
+    });
+  }
+
+  test('al cerrar, la foto sale de donde está: arrastrada o ampliada', async ({ page }) => {
+    const { cdp } = await start(page);
+    await page.evaluate(() => {
+      new MutationObserver((records) => {
+        for (const node of records.flatMap((record) => [...record.addedNodes])) {
+          if (!(node instanceof HTMLElement && 'flying' in node.dataset && node.parentElement === document.body)) continue;
+          const [from] = (node.getAnimations()[0]?.effect as KeyframeEffect).getKeyframes();
+          document.body.dataset.from = JSON.stringify([parseFloat(String(from?.top)), parseFloat(String(from?.width))]);
+        }
+      }).observe(document.body, { childList: true });
+    });
+    const from = async () => JSON.parse((await page.evaluate(() => document.body.dataset.from)) ?? '[0, 0]') as [number, number];
+    const centred = await viewer(page).locator('[data-current]').boundingBox();
+
+    await swipe(cdp, middle(page), 0, 200);
+    await expect(viewer(page)).toHaveCount(0);
+    await expect.poll(async () => (await from())[0]).toBeGreaterThan((centred?.y ?? 0) + 100);
+
+    await hero(page).tap();
+    await expect(page.locator('[data-flying]')).toHaveCount(0);
+    await doubleTap(cdp, middle(page));
+    await expect.poll(() => scale(page)).toBeGreaterThanOrEqual(2);
+    await page.waitForTimeout(300);
+    await page.keyboard.press('Escape');
+    await expect.poll(async () => (await from())[1]).toBeGreaterThan((centred?.width ?? 0) * 1.9);
+  });
+
+  test('un pie muy largo tiene tope y se desplaza con el dedo', async ({ page }) => {
+    const long = structuredClone(trip);
+    const [photo] = long.itinerary.chapters[0]?.stops[0]?.photos ?? [];
+    if (photo === undefined) throw new Error('sin foto');
+    photo.caption = 'Un pie que no se acaba nunca. '.repeat(80);
+    await openStop(page, long);
+    await hero(page).tap();
+    await expect(page.locator('[data-flying]')).toHaveCount(0);
+    const caption = viewer(page).locator('[data-scroll]');
+    const box = await caption.boundingBox();
+    if (box === null) throw new Error('sin pie');
+    expect(box.height).toBeLessThanOrEqual(844 * 0.3 + 1);
+    await expect(closeButton(page)).toBeInViewport({ ratio: 1 });
+
+    const cdp = await page.context().newCDPSession(page);
+    await swipe(cdp, { x: box.x + box.width / 2, y: box.y + box.height - 10 }, 0, -150);
+    await expect.poll(() => caption.evaluate((element) => element.scrollTop)).toBeGreaterThan(20);
+    await atRest(page);
   });
 
   test('deslizar sobre la foto de la hoja no la abre', async ({ page }) => {
