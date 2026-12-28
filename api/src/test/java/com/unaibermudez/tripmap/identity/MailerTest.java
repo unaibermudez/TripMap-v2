@@ -75,7 +75,7 @@ class MailerTest {
         Binder binder = Binder.get(environment);
 
         assertThat(binder.bind("tripmap.mail.log-links", Boolean.class).get()).isFalse();
-        assertThat(binder.bind("tripmap.mail.require-verified-email", Boolean.class).get()).isFalse();
+        assertThat(binder.bind("tripmap.mail.require-verified-email", Boolean.class).get()).isTrue();
 
         MailProperties properties = binder.bind("tripmap.mail", MailProperties.class).get();
         new Mailer(properties, environment, sender).send("ana@example.com", MailMessage.resetPassword(LINK));
