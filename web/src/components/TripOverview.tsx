@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { Link } from 'react-router';
 import { DayList } from '@/components/DayList';
-import { ShareTripButton } from '@/components/Share';
+import { ShareTripButton, useCanShare } from '@/components/Share';
 import { useTripStore, useTripStoreApi } from '@/components/TripStoreProvider';
 import { readableTextOn } from '@/lib/color';
 import { tripDateRange } from '@/lib/dates';
@@ -14,21 +14,9 @@ import { selectCurrentChapter, selectCurrentStop, selectSavedStopIndex } from '@
  */
 
 export const TRIP_TITLE_ID = 'trip-title';
-const SECONDARY_LOOK =
-  'flex h-12 cursor-pointer items-center justify-center rounded-full bg-raised-2 px-5 text-base font-semibold text-title no-underline max-[380px]:px-4 max-[340px]:px-2.5 max-[340px]:text-[15px]';
-const SECONDARY_ACTION = `${SECONDARY_LOOK} shrink-0`;
-
-/** Qué hace la acción que no es recorrer el viaje. */
-export function TripActionsNote({ origin }: { origin: TripOrigin }) {
-  if (origin === undefined) return null;
-  return (
-    <p className="px-4 pt-2.5 text-[13px] leading-[18px] text-secondary">
-      {origin === 'template'
-        ? 'Te quedas una copia con tus fechas, para cambiar lo que quieras.'
-        : 'Cambia paradas, fechas y textos en Editar. El itinerario original no cambia.'}
-    </p>
-  );
-}
+const NOTE_ID = 'trip-actions-note';
+const SECONDARY_ACTION =
+  'flex h-12 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full border border-line px-4 text-[15px] font-semibold text-title no-underline -outline-offset-2 hover:bg-white/5 max-[340px]:px-3 max-[340px]:text-sm';
 
 /** De dónde sale el viaje: un itinerario que se puede copiar, o la copia que se acaba de crear. */
 export type TripOrigin = 'template' | 'copy' | undefined;
@@ -72,68 +60,82 @@ export function TripHeading({
 interface TripActionsProps {
   editHref?: string | undefined;
   onDuplicate?: (() => void) | undefined;
-  resumeClassName: string;
-  /** En una hoja sin sitio: con «Seguir en…» delante, lo demás espera a que se despliegue. */
-  compact?: boolean;
+  /** En apaisado y sin alto: las dos filas, una al lado de la otra. */
+  inline?: boolean;
 }
 
-/** Empezar o seguir el viaje y, si se puede, duplicarlo o editarlo. */
-export function TripActions({ editHref, onDuplicate, resumeClassName, compact = false }: TripActionsProps) {
+/**
+ * Seguir donde se dejó o, si no hay dónde, empezar el viaje; debajo, en una sola
+ * fila que se desplaza, lo demás.
+ */
+export function TripActions({ editHref, onDuplicate, inline = false }: TripActionsProps) {
   const tripStore = useTripStoreApi();
   const trip = useTripStore((state) => state.trip);
   const isIntro = useTripStore((state) => state.isIntro);
   const stop = useTripStore(selectCurrentStop);
   const chapter = useTripStore(selectCurrentChapter);
   const savedIndex = useTripStore(selectSavedStopIndex);
+  const canShare = useCanShare();
   const saved = savedIndex === null ? undefined : trip.stops[savedIndex];
-  const showSecondary = !(compact && saved !== undefined);
-  const color = isIntro ? (trip.chapters[0]?.color ?? chapter.color) : chapter.color;
+  const shown = saved ?? (isIntro ? undefined : stop);
+  const color =
+    saved !== undefined
+      ? (trip.chapters.find((candidate) => candidate.id === saved.chapterId)?.color ?? chapter.color)
+      : isIntro
+        ? (trip.chapters[0]?.color ?? chapter.color)
+        : chapter.color;
 
-  const resume = () => {
+  const start = () => {
     const state = tripStore.getState();
     if (state.isIntro) state.startTrip();
     else state.exitOverview();
   };
 
   return (
-    <>
+    <div className={inline ? 'relative flex max-w-[60%] min-w-0 shrink-0 items-center gap-2 pr-4' : 'flex flex-col gap-2'}>
       <button
         type="button"
-        onClick={resume}
-        className={`flex h-12 min-w-0 cursor-pointer items-center justify-center rounded-full px-6 text-base font-semibold max-[380px]:px-4 max-[340px]:px-2.5 max-[340px]:text-[15px] ${resumeClassName}`}
+        onClick={savedIndex === null ? start : () => tripStore.getState().pickStop(savedIndex)}
+        className={`flex h-12 min-w-0 cursor-pointer items-center justify-center rounded-full px-6 text-base font-semibold max-[340px]:px-4 ${inline ? 'max-w-[240px] shrink-0' : 'mx-4'}`}
         style={{ backgroundColor: color, color: readableTextOn(color) }}
       >
-        <span className="truncate">{isIntro ? 'Empezar el viaje' : `Seguir en ${stop.name}`}</span>
+        <span className="truncate">{shown === undefined ? 'Empezar el viaje' : `Seguir en ${shown.name}`}</span>
       </button>
-      {savedIndex !== null && saved !== undefined && (
-        <button
-          type="button"
-          onClick={() => tripStore.getState().pickStop(savedIndex)}
-          className={`${SECONDARY_LOOK} max-w-full min-w-0`}
+      {(saved !== undefined || onDuplicate !== undefined || editHref !== undefined || canShare) && (
+        <div
+          data-trip-actions
+          // En la cabecera de la hoja, deslizar la fila no la arrastra.
+          onPointerMove={(event) => event.stopPropagation()}
+          // Chrome no acerca un botón que ya asoma: con el teclado se trae entero.
+          onFocus={(event) => {
+            if (event.target.matches(':focus-visible')) event.target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+          }}
+          className={`flex gap-2 overflow-x-auto overscroll-x-contain [scrollbar-width:none] ${inline ? 'min-w-0' : 'scroll-px-4 px-4 md:flex-wrap'}`}
         >
-          <span className="truncate">Seguir en {saved.name}</span>
-        </button>
+          {saved !== undefined && (
+            <button type="button" onClick={start} className={SECONDARY_ACTION}>
+              Empezar el viaje
+            </button>
+          )}
+          {onDuplicate !== undefined && (
+            <button type="button" onClick={onDuplicate} aria-describedby={NOTE_ID} className={SECONDARY_ACTION}>
+              Copiar y editar
+            </button>
+          )}
+          {editHref !== undefined && (
+            <Link to={editHref} aria-describedby={NOTE_ID} className={SECONDARY_ACTION}>
+              Editar
+            </Link>
+          )}
+          <ShareTripButton className={SECONDARY_ACTION} />
+        </div>
       )}
-      {showSecondary && onDuplicate !== undefined && (
-        <button type="button" onClick={onDuplicate} className={SECONDARY_ACTION}>
-          Copiar y editar
-        </button>
-      )}
-      {showSecondary && editHref !== undefined && (
-        <Link to={editHref} className={SECONDARY_ACTION}>
-          Editar
-        </Link>
-      )}
-      {/* En una hoja sin sitio no cabe junto a otra acción: está al desplegarla. */}
-      {(!compact || (saved === undefined && onDuplicate === undefined && editHref === undefined)) && (
-        <ShareTripButton compact={compact} />
-      )}
-    </>
+    </div>
   );
 }
 
-/** La descripción, las fechas, los capítulos y las paradas por día. */
-export function TripDetails({ currentIndex }: { currentIndex?: number | undefined }) {
+/** La descripción, las fechas, los capítulos, qué pasa al copiar y las paradas por día. */
+export function TripDetails({ currentIndex, origin }: { currentIndex?: number | undefined; origin?: TripOrigin }) {
   const tripStore = useTripStoreApi();
   const trip = useTripStore((state) => state.trip);
   const distances = useTripStore((state) => state.distances);
@@ -146,6 +148,13 @@ export function TripDetails({ currentIndex }: { currentIndex?: number | undefine
       <p className="px-4 pt-3 text-[13px] leading-[18px] text-secondary">
         {tripDateRange(trip)} · {chapters === 1 ? '1 capítulo' : `${chapters} capítulos`}
       </p>
+      {origin !== undefined && (
+        <p id={NOTE_ID} className="px-4 pt-2 text-[13px] leading-[18px] text-secondary">
+          {origin === 'template'
+            ? 'Te quedas una copia con tus fechas, para cambiar lo que quieras.'
+            : 'Cambia paradas, fechas y textos en Editar. El itinerario original no cambia.'}
+        </p>
+      )}
       <DayList groups={groups} currentIndex={currentIndex} onPick={(index) => tripStore.getState().pickStop(index)} />
     </>
   );

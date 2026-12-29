@@ -1,5 +1,5 @@
 import { GRABBER, GRABBER_BAR, SHEET } from '@/components/BottomSheet';
-import { TRIP_TITLE_ID, TripActions, TripActionsNote, TripDetails, TripHeading, type TripOrigin } from '@/components/TripOverview';
+import { TRIP_TITLE_ID, TripActions, TripDetails, TripHeading, type TripOrigin } from '@/components/TripOverview';
 import { useTripStore, useTripStoreApi } from '@/components/TripStoreProvider';
 import { useViewportHeight, useViewportWidth } from '@/components/useIsMobile';
 import { useSheetDrag } from '@/components/useSheetDrag';
@@ -58,19 +58,7 @@ export function TripSheet({ editHref, onDuplicate, origin, dragHeight, onDragHei
     tripStore.getState().setTripSheet(next);
   };
 
-  const actions = (
-    <div
-      // En la fila van por delante de la zona de toque del asa, que baja sobre ellas.
-      className={`flex gap-2.5 max-[340px]:gap-2 ${inRow ? 'relative min-w-0 shrink-0 pr-4' : `px-4 pt-1 ${isCompact ? '' : 'flex-wrap'}`}`}
-    >
-      <TripActions
-        editHref={editHref}
-        onDuplicate={onDuplicate}
-        resumeClassName={inRow ? 'max-w-[240px]' : ''}
-        compact={isCompact}
-      />
-    </div>
-  );
+  const actions = <TripActions editHref={editHref} onDuplicate={onDuplicate} inline={inRow} />;
 
   return (
     <section data-sheet aria-labelledby={TRIP_TITLE_ID} className={SHEET}>
@@ -111,14 +99,9 @@ export function TripSheet({ editHref, onDuplicate, origin, dragHeight, onDragHei
         id={CONTENT_ID}
         className={`thin-scroll min-h-0 flex-1 ${isCompact ? 'overflow-hidden' : 'overflow-y-auto overscroll-contain pb-4'} ${isPeek ? 'invisible' : ''}`}
       >
-        {!inRow && actions}
+        {!inRow && <div className="pt-1">{actions}</div>}
         {/* Compacta, lo demás no cabe: no se pinta a medias. */}
-        {!isCompact && (
-          <>
-            <TripActionsNote origin={origin} />
-            <TripDetails />
-          </>
-        )}
+        {!isCompact && <TripDetails origin={origin} />}
       </div>
     </section>
   );

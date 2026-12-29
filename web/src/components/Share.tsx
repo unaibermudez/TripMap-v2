@@ -105,20 +105,16 @@ export function ShareStopButton({ id, name }: { id: string; name: string }) {
   );
 }
 
-/** «Compartir» el viaje; en una hoja sin sitio, solo el icono. */
-export function ShareTripButton({ compact }: { compact: boolean }) {
+export const useCanShare = (): boolean => useContext(ShareContext) !== null;
+
+/** «Compartir» el viaje. */
+export function ShareTripButton({ className }: { className: string }) {
   const share = useContext(ShareContext);
   if (share === null) return null;
   return (
-    <button
-      type="button"
-      aria-label="Compartir el viaje"
-      title="Compartir el viaje"
-      onClick={() => share()}
-      className={`flex h-12 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full bg-raised-2 text-base font-semibold text-title ${compact ? 'w-12' : 'px-5'}`}
-    >
+    <button type="button" aria-label="Compartir el viaje" title="Compartir el viaje" onClick={() => share()} className={className}>
       <ShareIcon />
-      {!compact && 'Compartir'}
+      Compartir
     </button>
   );
 }

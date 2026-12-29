@@ -46,6 +46,17 @@ describe('seguir donde se dejó', () => {
     expect(readResumeStop(storage, 't:uno')).toBe('a');
   });
 
+  it('«Empezar» guarda la primera parada aunque antes se saliera de la portada sin elegir', () => {
+    const storage = memory();
+    const store = createTripStore(trip, { intro: true, resumeStopId: 'c' });
+    rememberStop(store, storage, 't:uno');
+
+    store.getState().exitOverview();
+    store.getState().showIntro();
+    store.getState().startTrip();
+    expect(readResumeStop(storage, 't:uno')).toBe('a');
+  });
+
   it('solo se ofrece en la portada, y ni la primera ni una que ya no existe', () => {
     const saved = (resumeStopId: string, intro = true) =>
       selectSavedStopIndex(createTripStore(trip, { intro, resumeStopId }).getState());

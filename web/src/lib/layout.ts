@@ -104,8 +104,8 @@ interface LayoutState {
 
 export type TripSheetSize = 'peek' | 'half' | 'full';
 
-/** La hoja del viaje donde no cabe la media altura: asa, título, resumen y acciones. */
-const TRIP_COMPACT_HEIGHT = 152;
+/** La hoja del viaje donde no cabe la media altura: asa, título, resumen y las dos filas de acciones. */
+const TRIP_COMPACT_HEIGHT = 200;
 /** Lo mismo en apaisado, con las acciones al lado del título. */
 const TRIP_COMPACT_ROW_HEIGHT = 92;
 const COMPACT_ROW_MIN_WIDTH = 560;

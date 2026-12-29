@@ -34,6 +34,8 @@ export interface CameraContext {
   /** El vuelo a una parada que está en marcha, si lo hay. */
   flight: Flight | null;
   zoom: number;
+  /** La persona ha movido o ampliado el mapa y lo que cambia es el panel o el tamaño: su vista se queda. */
+  keepView?: boolean;
 }
 
 export type CameraMove =
@@ -43,7 +45,9 @@ export type CameraMove =
   | { type: 'fly'; center: Coords; zoom: number }
   | { type: 'jump'; center: Coords; zoom: number }
   /** Solo cambiar el padding, sin mover el centro ni el zoom. */
-  | { type: 'repad' };
+  | { type: 'repad' }
+  /** Cambiar el padding sin reencuadrar (`keptAnchor`). */
+  | { type: 'keep' };
 
 /**
  * Cómo tiene que moverse la cámara para pasar del encuadre anterior al nuevo.
@@ -58,6 +62,7 @@ export function cameraMove({
   isMoving,
   flight,
   zoom,
+  keepView = false,
 }: CameraContext): CameraMove {
   const viewChanged =
     previous === null ||
@@ -69,6 +74,8 @@ export function cameraMove({
   // Lo primero salta: no hay nada de donde venir. Y si solo ha cambiado lo que
   // tapan las placas (la hoja, el tamaño), se reencuadra en el sitio.
   const animate = previous !== null && viewChanged;
+
+  if (!viewChanged && keepView) return { type: 'keep' };
 
   if (next.isOverview) return { type: 'fit', animate: animate || isMoving };
 
@@ -89,6 +96,31 @@ export function cameraMove({
   return { type: animate ? 'fly' : 'jump', center: stopCoords, zoom: targetZoom };
 }
 
+interface Viewport {
+  size: Size;
+  padding: Padding;
+}
+
+/** El centro del hueco de mapa que deja `padding`. */
+const gapCentre = ({ size, padding }: Viewport): [number, number] => [
+  (padding.left + size.width - padding.right) / 2,
+  (padding.top + size.height - padding.bottom) / 2,
+];
+
+/**
+ * El píxel de ahora cuyo punto del mapa tiene que ser el centro al pasar a `next`
+ * sin reencuadrar. Si solo cambian las placas, nada se mueve en pantalla. Si
+ * cambia el tamaño, lo que estaba en el centro del hueco sigue en él: MapLibre ya
+ * lo ha desplazado la mitad de lo que ha crecido la ventana.
+ */
+export function keptAnchor(previous: Viewport, next: Viewport): [number, number] {
+  const dx = next.size.width - previous.size.width;
+  const dy = next.size.height - previous.size.height;
+  if (dx === 0 && dy === 0) return gapCentre(next);
+  const [x, y] = gapCentre(previous);
+  return [x + dx / 2, y + dy / 2];
+}
+
 /** Lo que se puede desviar la cámara sin que deje de darse por encuadrada. */
 const FRAMED_OFFSET = 32;
 const FRAMED_ZOOM = 0.35;
@@ -103,8 +135,7 @@ interface Point {
  * que debería caer en el centro del hueco que deja `padding`, al zoom `targetZoom`.
  */
 export function isFramed(target: Point, size: Size, padding: Padding, zoom: number, targetZoom: number): boolean {
-  const x = (padding.left + size.width - padding.right) / 2;
-  const y = (padding.top + size.height - padding.bottom) / 2;
+  const [x, y] = gapCentre({ size, padding });
   return Math.hypot(target.x - x, target.y - y) <= FRAMED_OFFSET && Math.abs(zoom - targetZoom) <= FRAMED_ZOOM;
 }
 
