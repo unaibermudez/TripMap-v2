@@ -94,7 +94,9 @@ public class ItineraryStops {
         }
         String country = stop.country() != null ? stop.country() : previous == null ? null : previous.country();
         UUID id = UUID.randomUUID();
-        StopDoc added = new StopDoc(id, uniqueSlug(chapters, stop.name()), stop.name(), stop.name(), country,
+        Set<String> slugs = new HashSet<>();
+        chapters.forEach(c -> c.stops().forEach(s -> slugs.add(s.slug())));
+        StopDoc added = new StopDoc(id, uniqueSlug(slugs, stop.name()), stop.name(), stop.name(), country,
                 List.of(stop.lng(), stop.lat()), dayStart, dayEnd, "",
                 first ? null : previous.arrivalMode() != null ? previous.arrivalMode() : Stop.TravelMode.CAR,
                 List.of(), stop.photos().subList(0, Math.min(MAX_PHOTOS, stop.photos().size())));
@@ -179,9 +181,7 @@ public class ItineraryStops {
     }
 
     /** Del nombre, como el slug del viaje; si choca con otro del viaje, sufijo {@code -2}, {@code -3}... */
-    private static String uniqueSlug(List<ChapterDoc> chapters, String name) {
-        Set<String> taken = new HashSet<>();
-        chapters.forEach(chapter -> chapter.stops().forEach(stop -> taken.add(stop.slug())));
+    static String uniqueSlug(Set<String> taken, String name) {
         String base = TripService.slugify(name == null ? "" : name, "parada");
         base = base.length() > ItineraryValidator.MAX_SLUG - 10
                 ? base.substring(0, ItineraryValidator.MAX_SLUG - 10).replaceAll("-$", "") : base;

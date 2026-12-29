@@ -570,8 +570,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Duplica un viaje de tipo itinerario como un viaje tuyo
-         * @description El viaje nuevo es un viaje hecho, privado, con la fecha de inicio que se pide, y recuerda de qué viaje se copió. Cuenta para la cuota de viajes. El slug sale del título.
+         * Copia un viaje que puedes leer como un viaje tuyo
+         * @description De un itinerario se copia todo, textos incluidos. De un viaje hecho, aunque sea tuyo, solo la ruta: los capítulos con su nombre y su color, y las paradas con su nombre, país, punto, días y forma de llegar. Las fotos, las descripciones, los subtítulos y el relato se quedan en el original; el título de cada parada pasa a ser su nombre. La fecha del original nunca se copia. El viaje nuevo es un viaje hecho, privado, con la fecha de inicio que se pide, y recuerda de qué viaje se copió. Cuenta para la cuota de viajes. El slug sale del título.
          */
         post: operations["duplicateTrip"];
         delete?: never;
@@ -923,7 +923,7 @@ export interface components {
             /** @description La contraseña; solo si la cuenta tiene una. */
             password?: string | null;
         };
-        /** @description Copia un viaje de tipo itinerario como un viaje tuyo, privado y con fechas. */
+        /** @description Copia un viaje como un viaje tuyo, privado y con fechas. */
         DuplicateTripRequest: {
             /**
              * Format: date
@@ -2852,15 +2852,6 @@ export interface operations {
             };
             /** @description Cuota de viajes de la cuenta agotada (`quota-exceeded`) */
             409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-            /** @description El viaje no es de tipo itinerario (`not-a-template`) */
-            422: {
                 headers: {
                     [name: string]: unknown;
                 };

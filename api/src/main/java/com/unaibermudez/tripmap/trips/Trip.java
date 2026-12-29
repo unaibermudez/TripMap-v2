@@ -175,7 +175,7 @@ public class Trip {
         return sourceTripId;
     }
 
-    /** De qué plantilla viene, si es un duplicado. */
+    /** De qué viaje viene, si es una copia. */
     void setSourceTripId(UUID sourceTripId) {
         this.sourceTripId = sourceTripId;
     }

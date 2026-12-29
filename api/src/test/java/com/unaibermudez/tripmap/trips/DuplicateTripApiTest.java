@@ -1,13 +1,19 @@
 package com.unaibermudez.tripmap.trips;
 
+import static java.util.Map.entry;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.jayway.jsonpath.DocumentContext;
 import com.jayway.jsonpath.JsonPath;
 import com.unaibermudez.tripmap.TestcontainersConfiguration;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.locationtech.jts.geom.Coordinate;
@@ -30,7 +36,7 @@ import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
-/** Duplicar una plantilla: qué se copia, qué cambia y quién puede. */
+/** Copiar un itinerario o un viaje hecho: qué se copia, qué cambia y quién puede. */
 @SpringBootTest
 @AutoConfigureMockMvc
 @Import(TestcontainersConfiguration.class)
@@ -56,6 +62,14 @@ class DuplicateTripApiTest {
 
     @Value("${tripmap.jwt.issuer}")
     private String issuer;
+
+    /** Lo que se espera de una columna de la copia; cualquier otro texto es su valor exacto. */
+    private static final String SAME = "=";
+    private static final String NEW = "nuevo";
+    private static final String NOTHING = "nulo";
+
+    @Autowired
+    private PhotoReferences photoReferences;
 
     private UUID userId;
     private String user;
@@ -134,12 +148,109 @@ class DuplicateTripApiTest {
         assertThat(second).isNotEqualTo(first);
     }
 
+    /** Una columna nueva hace fallar el test hasta que se decide aquí si se copia. */
     @Test
-    void aJourneyCannotBeDuplicated() throws Exception {
-        Trip journey = trip(Trip.Kind.JOURNEY, Trip.Visibility.PUBLIC);
-        MvcTestResult result = duplicate(user, journey.getId(), "Copia", "2027-06-12");
-        assertThat(result).hasStatus(HttpStatus.UNPROCESSABLE_CONTENT);
-        assertThat(json(result).<String>read("$.type")).isEqualTo("urn:tripmap:problem:not-a-template");
+    void aCopyOfAJourneyTakesTheRouteAndNothingTheAuthorWrote() throws Exception {
+        UUID source = fullTrip(Trip.Kind.JOURNEY, AUTHOR_ID);
+        UUID copy = copyOf(user, source);
+
+        assertColumns("trip", source, copy, Map.ofEntries(
+                entry("id", NEW), entry("owner_id", userId.toString()), entry("slug", NEW),
+                entry("title", "Mi copia"), entry("description", NOTHING), entry("kind", "JOURNEY"),
+                entry("start_date", "2027-06-12"), entry("visibility", "PRIVATE"), entry("featured", "false"),
+                entry("cover_photo_id", NOTHING), entry("source_trip_id", source.toString()),
+                entry("version", "0"), entry("created_at", NEW), entry("updated_at", NEW)));
+        assertColumns("chapter", source, copy, Map.of("id", NEW, "trip_id", copy.toString(), "position", SAME,
+                "title", SAME, "subtitle", NOTHING, "color", SAME));
+        assertColumns("stop", source, copy, Map.ofEntries(
+                entry("id", NEW), entry("trip_id", copy.toString()), entry("chapter_id", NEW),
+                entry("position", SAME), entry("slug", NEW), entry("name", SAME), entry("title", NEW),
+                entry("country", SAME), entry("point", SAME), entry("day_start", SAME), entry("day_end", SAME),
+                entry("body", ""), entry("arrival_mode", SAME), entry("arrival_via", SAME), entry("photos", "[]")));
+        assertColumns("route_segment", source, copy, Map.of("stop_id", NEW, "geometry", SAME, "distance_m", SAME,
+                "duration_s", SAME, "source", SAME, "input_hash", SAME, "computed_at", NEW));
+
+        // El título y el slug son obligatorios: salen del nombre, sin repetirse.
+        assertThat(jdbc.queryForList("SELECT title FROM stop WHERE trip_id = ? ORDER BY position", String.class, copy))
+                .containsExactly("Playa Negra", "Playa Negra");
+        assertThat(jdbc.queryForList("SELECT slug FROM stop WHERE trip_id = ? ORDER BY position", String.class, copy))
+                .containsExactly("playa-negra", "playa-negra-2");
+        assertThat(snapshot(copy)).doesNotContainIgnoringCase("secreto").doesNotContain("/media/", "2026-04-28");
+        // Y lo que se copia vale como itinerario: se puede volver a guardar tal cual (la primera parada, sin la
+        // llegada que solo lleva aquí para que no haya columnas vacías).
+        jdbc.update("UPDATE stop SET arrival_mode = NULL, arrival_via = NULL WHERE trip_id = ? AND position = 0", copy);
+        MvcTestResult itinerary = mvc.get().uri("/api/v1/trips/" + copy + "/itinerary")
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + user).exchange();
+        assertThat(mvc.put().uri("/api/v1/trips/" + copy + "/itinerary")
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + user).header(HttpHeaders.IF_MATCH, "\"0\"")
+                .contentType(MediaType.APPLICATION_JSON).content(itinerary.getResponse().getContentAsString()))
+                .hasStatus(HttpStatus.OK);
+    }
+
+    @Test
+    void aCopyOfATemplateKeepsItsTexts() throws Exception {
+        UUID source = fullTrip(Trip.Kind.TEMPLATE, AUTHOR_ID);
+        UUID copy = copyOf(user, source);
+
+        assertThat(jdbc.queryForObject("SELECT description FROM trip WHERE id = ?", String.class, copy))
+                .isEqualTo("Secreto de la descripción");
+        assertColumns("chapter", source, copy, Map.of("id", NEW, "trip_id", copy.toString(), "position", SAME,
+                "title", SAME, "subtitle", SAME, "color", SAME));
+        assertColumns("stop", source, copy, Map.ofEntries(
+                entry("id", NEW), entry("trip_id", copy.toString()), entry("chapter_id", NEW),
+                entry("position", SAME), entry("slug", SAME), entry("name", SAME), entry("title", SAME),
+                entry("country", SAME), entry("point", SAME), entry("day_start", SAME), entry("day_end", SAME),
+                entry("body", SAME), entry("arrival_mode", SAME), entry("arrival_via", SAME), entry("photos", SAME)));
+    }
+
+    @Test
+    void copyingYourOwnJourneyFollowsTheSameRule() throws Exception {
+        UUID source = fullTrip(Trip.Kind.JOURNEY, userId);
+        jdbc.update("UPDATE trip SET visibility = 'PRIVATE' WHERE id = ?", source);
+
+        assertThat(snapshot(copyOf(user, source))).doesNotContainIgnoringCase("secreto").doesNotContain("/media/");
+    }
+
+    @Test
+    void whatHangsFromTheOriginalIsNotCopiedAndTheTwoTripsAreIndependent() throws Exception {
+        UUID source = fullTrip(Trip.Kind.JOURNEY, AUTHOR_ID);
+        jdbc.update("INSERT INTO share_link (id, trip_id, token_hash) VALUES (?, ?, ?)", UUID.randomUUID(), source,
+                UUID.randomUUID().toString());
+        jdbc.update("INSERT INTO stop_proposal_batch (id, trip_id, status) VALUES (?, ?, 'READY')", UUID.randomUUID(),
+                source);
+        UUID highlighter = user("USER");
+        jdbc.update("INSERT INTO profile_highlight (user_id, position, trip_id) VALUES (?, 0, ?)", highlighter, source);
+        String before = snapshot(source);
+
+        UUID copy = copyOf(user, source);
+        for (String table : List.of("share_link", "stop_proposal_batch", "profile_highlight", "photo")) {
+            assertThat(jdbc.queryForObject("SELECT count(*) FROM " + table + " WHERE trip_id = ?", Integer.class, copy))
+                    .as(table).isZero();
+        }
+        assertThat(snapshot(source)).isEqualTo(before);
+
+        // Borrar la copia no suelta las fotos del original.
+        UUID second = copyOf(user, source);
+        assertThat(mvc.delete().uri("/api/v1/trips/" + copy).header(HttpHeaders.AUTHORIZATION, "Bearer " + user))
+                .hasStatus(HttpStatus.NO_CONTENT);
+        assertThat(snapshot(source)).isEqualTo(before);
+        assertThat(photoReferences.referencedAmong(List.of(photoOf(source)))).containsExactly(photoOf(source));
+
+        // Ni borrar el original cambia la copia, que tampoco retiene sus fotos.
+        UUID photo = photoOf(source);
+        String kept = snapshot(second);
+        jdbc.update("DELETE FROM trip WHERE id = ?", source);
+        assertThat(snapshot(second)).isEqualTo(kept);
+        assertThat(photoReferences.referencedAmong(List.of(photo))).isEmpty();
+    }
+
+    @Test
+    void aJourneyYouCannotReadIsA404() throws Exception {
+        for (Trip.Visibility visibility : List.of(Trip.Visibility.PRIVATE, Trip.Visibility.LINK)) {
+            Trip journey = trip(Trip.Kind.JOURNEY, visibility);
+            assertThat(duplicate(user, journey.getId(), "Copia", "2027-06-12")).hasStatus(HttpStatus.NOT_FOUND);
+        }
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM trip WHERE owner_id = ?", Integer.class, userId)).isZero();
     }
 
     @Test
@@ -179,6 +290,101 @@ class DuplicateTripApiTest {
                 .isEqualTo(20);
         // Otra cuenta tiene su propia cuota.
         assertThat(duplicate(other, template.getId(), "De otra", "2027-06-12")).hasStatus(HttpStatus.CREATED);
+    }
+
+    /** Un viaje público con todas las columnas rellenas; lo que no debe salir de él lleva «secreto». */
+    private UUID fullTrip(Trip.Kind kind, UUID ownerId) {
+        Trip trip = new Trip(ownerId, "secreto-" + UUID.randomUUID(), "Secreto del título", kind,
+                Trip.Visibility.PUBLIC);
+        trip.setDescription("Secreto de la descripción");
+        trip.setFeatured(true);
+        Chapter chapter = trip.addChapter(0, "Costa Sur", "#c2410c");
+        chapter.setSubtitle("Secreto del subtítulo");
+        for (int i = 0; i < 2; i++) {
+            Stop stop = chapter.addStop(UUID.randomUUID(), i, "secreto-" + i, "Playa Negra", "Secreto de la parada",
+                    "IS", point(-19.0 + i, 63.4), 1 + i);
+            stop.setDayEnd(2 + i);
+            stop.setBody("Secreto del relato");
+            stop.setArrival(Stop.TravelMode.CAR, WGS84.createMultiPoint(
+                    new org.locationtech.jts.geom.Point[] {point(-19.5 + i, 63.5)}));
+            stop.setPhotos(List.of(new ItineraryDocument.PhotoDoc("/media/" + UUID.randomUUID() + "/large",
+                    "Secreto de la foto", "2026-04-28", 1600, 900, "50% 62%")));
+        }
+        trips.saveAndFlush(trip);
+        for (Stop stop : chapter.getStops()) {
+            RouteSegment segment = new RouteSegment(stop.getId(),
+                    WGS84.createLineString(new Coordinate[] {new Coordinate(-20, 64), new Coordinate(-19, 63)}),
+                    RouteSegment.Source.OSRM, "hash-" + stop.getPosition(), Instant.parse("2026-05-01T00:00:00Z"));
+            segment.setMetrics(1234.0, 600);
+            routeSegments.saveAndFlush(segment);
+        }
+        jdbc.update("UPDATE trip SET cover_photo_id = ?, source_trip_id = ?, version = 7, start_date = ? WHERE id = ?",
+                photoOf(trip.getId()), UUID.randomUUID(),
+                kind == Trip.Kind.JOURNEY ? LocalDate.parse("2026-04-28") : null, trip.getId());
+        return trip.getId();
+    }
+
+    private UUID copyOf(String token, UUID source) throws Exception {
+        MvcTestResult result = duplicate(token, source, "Mi copia", "2027-06-12");
+        assertThat(result).hasStatus(HttpStatus.CREATED);
+        return UUID.fromString(json(result).read("$.id"));
+    }
+
+    private UUID photoOf(UUID trip) {
+        return jdbc.queryForObject("""
+                SELECT split_part(photos->0->>'src', '/', 3)::uuid FROM stop WHERE trip_id = ? AND position = 0""",
+                UUID.class, trip);
+    }
+
+    /** Compara cada columna con lo esperado, fila a fila; exige que estén todas y que el origen las tenga rellenas. */
+    private void assertColumns(String table, UUID source, UUID copy, Map<String, String> expected) {
+        List<Map<String, String>> from = rows(table, source);
+        List<Map<String, String>> to = rows(table, copy);
+        assertThat(to).as(table).hasSameSizeAs(from).isNotEmpty();
+        for (int i = 0; i < from.size(); i++) {
+            Map<String, String> original = from.get(i);
+            Map<String, String> copied = to.get(i);
+            assertThat(original.keySet()).as(table).containsExactlyInAnyOrderElementsOf(expected.keySet());
+            expected.forEach((column, value) -> {
+                String at = table + "." + column;
+                assertThat(original.get(column)).as(at + " del origen").isNotNull();
+                switch (value) {
+                    case SAME -> assertThat(copied.get(column)).as(at).isEqualTo(original.get(column));
+                    case NEW -> assertThat(copied.get(column)).as(at).isNotNull().isNotEqualTo(original.get(column));
+                    case NOTHING -> assertThat(copied.get(column)).as(at).isNull();
+                    default -> assertThat(copied.get(column)).as(at).isEqualTo(value);
+                }
+            });
+        }
+    }
+
+    /** Las filas de una tabla que son del viaje, con cada columna como texto. */
+    private List<Map<String, String>> rows(String table, UUID trip) {
+        String where = switch (table) {
+            case "trip" -> "t.id = ?";
+            case "route_segment" -> "t.stop_id IN (SELECT id FROM stop WHERE trip_id = ?)";
+            default -> "t.trip_id = ?";
+        };
+        String order = switch (table) {
+            case "trip" -> "t.id";
+            case "route_segment" -> "t.input_hash";
+            default -> "t.position";
+        };
+        return jdbc.query("SELECT t.* FROM " + table + " t WHERE " + where + " ORDER BY " + order, (rs, n) -> {
+            Map<String, String> row = new LinkedHashMap<>();
+            for (int i = 1; i <= rs.getMetaData().getColumnCount(); i++) {
+                String value = rs.getString(i);
+                row.put(rs.getMetaData().getColumnName(i),
+                        "bool".equals(rs.getMetaData().getColumnTypeName(i)) ? String.valueOf(rs.getBoolean(i)) : value);
+            }
+            return row;
+        }, trip);
+    }
+
+    /** Todo lo guardado del viaje en sus cuatro tablas. */
+    private String snapshot(UUID trip) {
+        return Stream.of("trip", "chapter", "stop", "route_segment")
+                .map(table -> table + rows(table, trip)).collect(Collectors.joining("\n"));
     }
 
     /** Una plantilla de dos capítulos y tres paradas, con dos tramos calculados. */
