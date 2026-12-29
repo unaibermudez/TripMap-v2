@@ -20,8 +20,8 @@ export async function shareLink(target: ShareTarget, data: { title: string; url:
       await target.share(data);
       return 'shared';
     } catch (error) {
-      // Cerrar el diálogo del sistema no es un fallo.
-      if (error instanceof Error && error.name === 'AbortError') return 'cancelled';
+      // Ni cerrar el diálogo del sistema ni tocar otra vez con él abierto (`InvalidStateError`) es un fallo.
+      if (error instanceof Error && (error.name === 'AbortError' || error.name === 'InvalidStateError')) return 'cancelled';
     }
   }
   try {

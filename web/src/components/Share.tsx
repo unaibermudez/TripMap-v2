@@ -18,6 +18,10 @@ type Outcome = { kind: 'copied' } | { kind: 'failed'; url: string } | null;
 export function ShareProvider({ slug, children }: { slug: string | undefined; children: ReactNode }) {
   const title = useTripStore((state) => state.trip.title);
   const [outcome, setOutcome] = useState<Outcome>(null);
+  const view = useTripStore((state) => `${state.isIntro} ${state.isOverview} ${state.currentStopIndex}`);
+
+  // El aviso, y sobre todo el enlace a mano, son de lo que se estaba viendo.
+  useEffect(() => setOutcome(null), [view]);
 
   useEffect(() => {
     if (outcome?.kind !== 'copied') return;
