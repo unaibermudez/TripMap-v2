@@ -65,11 +65,11 @@ export function TripHeading({
       {author !== undefined && !brief && <AuthorName author={author} className="-my-1" />}
       {author !== undefined && brief ? (
         <div className="flex min-w-0 text-[15px] leading-5 text-secondary">
-          {/* 44 px de zona táctil sin que la línea, que es de 20, ocupe más. */}
+          {/* 44 px de zona táctil hacia abajo, para no pisar el título: la línea ocupa 32 y los otros 12 caen en el hueco. */}
           {author.username === undefined ? (
             <span className="max-w-1/2 shrink-0 truncate">{author.name}</span>
           ) : (
-            <Link to={`/u/${author.username}`} className="relative -my-3 flex h-11 max-w-1/2 min-w-11 shrink-0 items-center hover:underline">
+            <Link to={`/u/${author.username}`} className="relative -mb-3 flex h-11 max-w-1/2 min-w-11 shrink-0 items-start hover:underline">
               <span className="truncate">{author.name}</span>
             </Link>
           )}

@@ -38,7 +38,7 @@ export function TripSheet({ editHref, onDuplicate, origin, author, dragHeight, o
   // Sin sitio para la media, la recogida y la media son la compacta.
   const canShare = useCanShare();
   const hasActionRow = editHref !== undefined || onDuplicate !== undefined || canShare;
-  const compactHeight = tripCompactHeight({ width, height: viewport }, hasActionRow);
+  const compactHeight = tripCompactHeight({ width, height: viewport }, hasActionRow, author?.username !== undefined);
   const size: TripSheetSize = compactHeight !== undefined && stored !== 'full' ? 'half' : stored;
   const isFull = size === 'full';
   const isPeek = size === 'peek' && dragHeight === null;

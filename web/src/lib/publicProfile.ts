@@ -27,3 +27,13 @@ export function profileStats({ trips, countries, days, stops }: PublicProfile['s
   const stat = (value: number, one: string, many: string) => ({ label: value === 1 ? one : many, value });
   return [stat(trips, 'Viaje', 'Viajes'), stat(countries, 'País', 'Países'), stat(days, 'Día', 'Días'), stat(stops, 'Parada', 'Paradas')];
 }
+
+/** Si puede ser el usuario de alguien. Con otra cosa (una barra codificada, un punto) ni se pregunta a la API. */
+export function isPossibleUsername(username: string): boolean {
+  return /^[a-z0-9-]+$/i.test(username);
+}
+
+/** Dónde caen los viajes que tienen punto, para el mapa del perfil. */
+export function profilePoints(trips: readonly { point: number[] | null }[]): number[][] {
+  return trips.flatMap(({ point }) => (point === null || point.length < 2 ? [] : [point]));
+}

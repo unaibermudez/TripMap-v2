@@ -109,7 +109,7 @@ export function App({ geometries, distances, editHref, onDuplicate, kind, author
             isSheetFull: isSheetFull || (isMobile && covering),
             tripSheet,
             width: viewportWidth,
-            compactTrip: isMobile ? tripCompactHeight({ width: viewportWidth, height: viewport }, hasActionRow) : undefined,
+            compactTrip: isMobile ? tripCompactHeight({ width: viewportWidth, height: viewport }, hasActionRow, author?.username !== undefined) : undefined,
           },
           sheetDragHeight,
         ) as CSSProperties

@@ -192,7 +192,8 @@ body {
   }
 }
 
-.maplibregl-ctrl-bottom-left .maplibregl-ctrl.maplibregl-ctrl-attrib {
+.maplibregl-ctrl-bottom-left .maplibregl-ctrl.maplibregl-ctrl-attrib,
+[data-testid='profile-map'] .maplibregl-ctrl.maplibregl-ctrl-attrib {
   margin: 0;
   padding: 3px 6px;
   font-family: var(--font-sans);

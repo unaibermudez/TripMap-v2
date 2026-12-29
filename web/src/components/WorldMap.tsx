@@ -18,7 +18,7 @@ const TITLES = 'trip-titles';
 let remembered: (Camera & { globe: boolean }) | null = null;
 
 /** El satélite sin topónimos, que a escala de mundo solo tapan las fotos, sobre un océano de fondo. */
-function worldStyle(): StyleSpec | string {
+export function worldStyle(): StyleSpec | string {
   const style = minimapStyle(basemapById('satellite'));
   if (typeof style === 'string') return style;
   return { ...style, layers: [{ id: 'ocean', type: 'background', paint: { 'background-color': '#0b2230' } }, ...style.layers] };
