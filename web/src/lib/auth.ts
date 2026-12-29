@@ -169,6 +169,18 @@ export async function register(account: components['schemas']['RegisterRequest']
   return response.status === 202 ? { ok: true } : { ok: false, status: response.status, body: error };
 }
 
+/** Pone o cambia el nombre visible y el @usuario; el usuario de la sesión queda al día con la respuesta. */
+export async function updateProfile(profile: components['schemas']['ProfileRequest']): Promise<AuthResult> {
+  try {
+    const { data, response, error } = await api.PUT('/api/v1/me/profile', { body: profile });
+    if (data === undefined) return { ok: false, status: response.status, body: error };
+    useAuth.setState({ user: data });
+    return { ok: true };
+  } catch {
+    return { ok: false, status: 0, body: null };
+  }
+}
+
 /** Borra la cuenta con su email y, si la tiene, su contraseña. Si sale bien, la sesión se da por cerrada. */
 export async function deleteAccount(email: string, password: string): Promise<AuthResult> {
   const { response, error } = await api.DELETE('/api/v1/me', {

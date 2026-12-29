@@ -22,7 +22,6 @@ import org.springframework.test.web.servlet.assertj.MvcTestResult;
         "tripmap.rate-limit.login-ip.capacity=3", "tripmap.rate-limit.login-ip.period=1h",
         "tripmap.rate-limit.login-email.capacity=2", "tripmap.rate-limit.login-email.period=1h",
         "tripmap.rate-limit.login-email-ip.capacity=100", "tripmap.rate-limit.login-email-ip.period=1h",
-        "tripmap.rate-limit.register.capacity=2", "tripmap.rate-limit.register.period=1h",
         "tripmap.rate-limit.refresh.capacity=2", "tripmap.rate-limit.refresh.period=1h",
         "tripmap.rate-limit.oauth.capacity=2", "tripmap.rate-limit.oauth.period=1h"})
 @AutoConfigureMockMvc
@@ -68,10 +67,11 @@ class RateLimitTest {
         assertThat(login(newIp(), email, PASSWORD)).hasStatus(HttpStatus.OK);
     }
 
+    /** Con el límite de {@code application.yaml}: probar usuarios ocupados también lo gasta. */
     @Test
     void registerIsLimitedPerIp() {
         String ip = newIp();
-        for (int i = 0; i < 2; i++) {
+        for (int i = 0; i < 10; i++) {
             assertThat(register(ip, email())).hasStatus(HttpStatus.ACCEPTED);
         }
         assertRateLimited(register(ip, email()));

@@ -88,6 +88,10 @@ function AccountMenu({ user, section, withExtras, buttonClassName = AVATAR, menu
         <Icon name="map" />
         Mis viajes
       </MenuLink>
+      <MenuLink to="/editar-perfil">
+        <Icon name="user" />
+        Editar perfil
+      </MenuLink>
       <MenuLink to="/mi-cuenta">
         <Icon name="user" />
         Mi cuenta

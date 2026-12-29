@@ -33,6 +33,10 @@ export function PrivacyPage() {
               además los datos básicos de tu perfil, como el nombre, que no se guardan.
             </li>
             <li>
+              <strong className="text-title">Tu perfil:</strong> el nombre visible y el nombre de usuario que eliges, los que hayas usado antes
+              y los viajes que destaques.
+            </li>
+            <li>
               <strong className="text-title">Tus viajes:</strong> los textos, las fechas, los lugares y los enlaces para compartir que crees.
             </li>
             <li>
@@ -51,6 +55,13 @@ export function PrivacyPage() {
             <li>Para darte el servicio que pides al crear la cuenta: guardar y mostrar tus viajes, y enviarte los correos de la cuenta. La base legal es la ejecución de ese acuerdo.</li>
             <li>Para proteger el servicio de abusos y resolver fallos. La base legal es el interés legítimo en que funcione de forma segura.</li>
           </List>
+        </Section>
+
+        <Section title="Qué es público">
+          <p>
+            Tu nombre visible, tu nombre de usuario y tu perfil son públicos: el perfil reúne tus viajes públicos, sus estadísticas y los que
+            destaques. Tu correo no se enseña.
+          </p>
         </Section>
 
         <Section title="Quién puede ver tus viajes">
@@ -95,6 +106,10 @@ export function PrivacyPage() {
         <Section title="Cuánto tiempo se guardan">
           <List>
             <li>La cuenta, los viajes y las fotos, hasta que los borres.</li>
+            <li>
+              Los nombres de usuario que hayas usado antes quedan reservados para ti mientras exista la cuenta, para que nadie se haga pasar
+              por ti, y se borran con ella.
+            </li>
             <li>Las copias de seguridad de la base de datos, unas 5 semanas. Lo que borres desaparece de ellas al pasar ese plazo.</li>
             <li>Las sesiones caducan a los 30 días sin usarse, o a los 90 como máximo, y se eliminan una semana después.</li>
             <li>Los registros del servidor se sobrescriben al llegar a un tamaño máximo.</li>

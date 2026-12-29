@@ -1,6 +1,6 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { createBrowserRouter, RouterProvider } from 'react-router';
+import { createBrowserRouter, RouterProvider, type RouteObject } from 'react-router';
 import '@fontsource-variable/newsreader/opsz.css';
 import '@fontsource/schibsted-grotesk/400.css';
 import '@fontsource/schibsted-grotesk/500.css';
@@ -14,6 +14,8 @@ import { initAuth, settleSignOut } from '@/lib/auth';
 import { AuthCallbackPage } from '@/routes/AuthCallbackPage';
 import { HomeFallback, HomePage, loader as homeLoader, shouldRevalidate as homeShouldRevalidate } from '@/routes/HomePage';
 import { AccountPage } from '@/routes/AccountPage';
+import { EditProfilePage } from '@/routes/EditProfilePage';
+import { ProfileGate } from '@/routes/ProfileGate';
 import { AdminPage } from '@/routes/AdminPage';
 import { ForgotPasswordPage } from '@/routes/ForgotPasswordPage';
 import { LoginPage } from '@/routes/LoginPage';
@@ -24,7 +26,7 @@ import { VerifyEmailPage } from '@/routes/VerifyEmailPage';
 import { RegisterPage } from '@/routes/RegisterPage';
 import { TripsPage } from '@/routes/TripsPage';
 
-const router = createBrowserRouter([
+const routes: RouteObject[] = [
   { path: '/', Component: HomePage, loader: homeLoader, shouldRevalidate: homeShouldRevalidate, HydrateFallback: HomeFallback },
   { path: '/login', element: <LoginPage />, HydrateFallback: () => null },
   { path: '/recuperar-contrasena', element: <ForgotPasswordPage />, HydrateFallback: () => null },
@@ -45,6 +47,7 @@ const router = createBrowserRouter([
   { path: '/auth/callback', element: <AuthCallbackPage />, HydrateFallback: () => null },
   { path: '/mis-viajes', element: <TripsPage />, HydrateFallback: () => null },
   { path: '/mi-cuenta', element: <AccountPage />, HydrateFallback: () => null },
+  { path: '/editar-perfil', element: <EditProfilePage />, HydrateFallback: () => null },
   { path: '/admin', element: <AdminPage />, HydrateFallback: () => null },
   {
     path: '/t/:slug',
@@ -93,7 +96,9 @@ const router = createBrowserRouter([
     element: <MessagePage title="Página no encontrada" />,
     HydrateFallback: () => null,
   },
-]);
+];
+
+const router = createBrowserRouter([{ Component: ProfileGate, children: routes }]);
 
 let lastPath = router.state.location.pathname;
 router.subscribe((state) => {

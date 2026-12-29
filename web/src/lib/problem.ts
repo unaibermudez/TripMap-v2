@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-const violationSchema = z.object({ pointer: z.string(), message: z.string().nullish() });
+const violationSchema = z.object({ pointer: z.string(), message: z.string().nullish(), code: z.string().nullish() });
 
 const problemSchema = z.object({
   type: z.string().optional(),
@@ -43,6 +43,14 @@ export function problemViolations(body: unknown): Violation[] {
   if (!parsed.success) return [];
   const { errors, properties } = parsed.data;
   return (errors ?? properties?.errors ?? []).map(({ pointer, message }) => ({ pointer, message: message ?? 'No es válido.' }));
+}
+
+/** El `code` de cada error con su puntero, para elegir el texto sin mirar el del servidor. */
+export function problemCodes(body: unknown): { pointer: string; code: string }[] {
+  const parsed = problemSchema.safeParse(body);
+  if (!parsed.success) return [];
+  const { errors, properties } = parsed.data;
+  return (errors ?? properties?.errors ?? []).map(({ pointer, code }) => ({ pointer, code: code ?? '' }));
 }
 
 /** El `type` de un problema (en TripMap, `urn:tripmap:problem:<código>`), o `undefined`. */

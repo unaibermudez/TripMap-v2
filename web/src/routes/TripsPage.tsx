@@ -7,6 +7,7 @@ import { Field, FormError } from '@/components/Field';
 import { LoadingPage } from '@/components/MessagePage';
 import { SkeletonList } from '@/components/Skeleton';
 import { Button, ButtonLink } from '@/components/Button';
+import { TripThumb } from '@/components/TripThumb';
 import { CatalogCard } from '@/components/CatalogCard';
 import { Dialog } from '@/components/Dialog';
 import { useDuplicate } from '@/components/DuplicateFlow';
@@ -34,7 +35,6 @@ import {
   visibilityLabel,
   visibilityTone,
   type ChipTone,
-  type Thumb as ThumbData,
   type TripKind,
   type TripVisibility,
 } from '@/lib/tripList';
@@ -122,44 +122,14 @@ function Chip({ tone = 'neutral', children }: { tone?: ChipTone; children: strin
   );
 }
 
-const THUMB_BOX_CLASS = 'h-14 w-[72px] shrink-0 overflow-hidden rounded-md border border-hairline bg-raised sm:h-[88px] sm:w-[132px]';
+const THUMB_BOX_CLASS = 'h-14 w-[72px] sm:h-[88px] sm:w-[132px]';
 
 /** Miniatura de la fila: la portada, el trazo en un mini mapa o, sin nada de eso, un marcador. Es decorativa: el título va al lado. */
-function Thumb({ thumb }: { thumb: ThumbData }) {
-  if (thumb.kind === 'cover') {
-    const { src, width, height, focus } = thumb.cover;
-    return (
-      <div aria-hidden="true" className={THUMB_BOX_CLASS}>
-        <img src={src} alt="" width={width} height={height} loading="lazy" decoding="async" className="block size-full object-cover" style={focus === null ? undefined : { objectPosition: focus }} />
-      </div>
-    );
-  }
-  if (thumb.kind === 'trace') {
-    return (
-      <div aria-hidden="true" className={THUMB_BOX_CLASS}>
-        <svg viewBox={`0 0 ${THUMB_BOX.width} ${THUMB_BOX.height}`} fill="none" className="block size-full">
-          <path d={thumb.d} className="stroke-accent" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-          <circle cx={thumb.start[0]} cy={thumb.start[1]} r="3.5" className="fill-title" />
-        </svg>
-      </div>
-    );
-  }
-  return (
-    <div aria-hidden="true" className={`${THUMB_BOX_CLASS} flex items-center justify-center`}>
-      <svg viewBox="0 0 60 36" fill="none" className="w-3/5">
-        <path d="M6 30c10 0 8-12 18-12s8-12 18-12 6 6 12 6" className="stroke-muted" strokeWidth="1.5" strokeLinecap="round" strokeDasharray="2 4" />
-        <circle cx="6" cy="30" r="3" className="fill-title" />
-        <circle cx="54" cy="12" r="3" className="fill-accent" />
-      </svg>
-    </div>
-  );
-}
-
 function TripRow({ trip, onDelete }: { trip: TripSummary; onDelete: (trip: TripSummary) => void }) {
   const actions = rowActions(trip);
   return (
     <li className="relative flex items-center gap-3 border-b border-hairline px-3 py-3 first:rounded-t-lg last:rounded-b-lg last:border-b-0 hover:bg-raised/60 sm:gap-5 sm:px-5 sm:py-4">
-      <Thumb thumb={thumbOf(trip)} />
+      <TripThumb thumb={thumbOf(trip)} className={THUMB_BOX_CLASS} />
       <div className="min-w-0 flex-1">
         <h2 className="font-serif text-xl leading-tight text-title sm:text-2xl">
           {/* Enlace extendido: toda la fila lleva al editor; los controles de la derecha quedan por encima. */}

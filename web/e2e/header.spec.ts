@@ -107,11 +107,11 @@ test.describe('cabecera en escritorio', () => {
     const menu = page.getByRole('menu', { name: 'Cuenta' });
     await expect(page.getByText('Sesión iniciada como')).toBeVisible();
     await expect(page.getByText('ana@example.com')).toBeVisible();
-    await expect(menu.getByRole('menuitem')).toHaveText(['Mis viajes', 'Mi cuenta', 'Salir']);
+    await expect(menu.getByRole('menuitem')).toHaveText(['Mis viajes', 'Editar perfil', 'Mi cuenta', 'Salir']);
     await expect(menu.getByRole('menuitem', { name: 'Mis viajes' })).toBeFocused();
 
     await page.keyboard.press('ArrowDown');
-    await expect(menu.getByRole('menuitem', { name: 'Mi cuenta' })).toBeFocused();
+    await expect(menu.getByRole('menuitem', { name: 'Editar perfil' })).toBeFocused();
     await page.keyboard.press('End');
     await expect(menu.getByRole('menuitem', { name: 'Salir' })).toBeFocused();
     await page.keyboard.press('ArrowDown');
@@ -191,7 +191,7 @@ for (const width of [360, 390]) {
       await expectHeaderFits(page);
 
       await account(page).click();
-      await expect(page.getByRole('menuitem')).toHaveText(['Explorar', 'Nuevo viaje', 'Mis viajes', 'Mi cuenta', 'Administración', 'Salir']);
+      await expect(page.getByRole('menuitem')).toHaveText(['Explorar', 'Nuevo viaje', 'Mis viajes', 'Editar perfil', 'Mi cuenta', 'Administración', 'Salir']);
       await expect(page.getByRole('menuitem', { name: 'Explorar' })).toBeFocused();
       const box = await page.getByRole('menu').boundingBox();
       expect((box?.x ?? -1) >= 0 && (box?.x ?? 0) + (box?.width ?? 0) <= width).toBe(true);

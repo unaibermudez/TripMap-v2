@@ -145,8 +145,8 @@ test('un login fallido muestra un error genérico y se queda en la página', asy
 test('el registro entra directamente con las mismas credenciales', async ({ page }) => {
   await mockApi(page);
   await page.goto('/registro');
-  await page.getByLabel('Nombre visible').fill('Ana');
-  await page.getByLabel(/^Usuario/).fill('ana-viaja');
+  await page.getByLabel('Nombre').fill('Ana');
+  await page.getByLabel('Usuario').fill('ana-viaja');
   await page.getByLabel('Correo').fill('ana@example.com');
   await page.getByLabel(/Contraseña/).fill(PASSWORD);
   await page.getByRole('button', { name: 'Crear cuenta' }).click();
@@ -156,8 +156,8 @@ test('el registro entra directamente con las mismas credenciales', async ({ page
 test('si tras el registro no se puede entrar, avisa de que la cuenta está creada', async ({ page }) => {
   await mockApi(page);
   await page.goto('/registro');
-  await page.getByLabel('Nombre visible').fill('Ana');
-  await page.getByLabel(/^Usuario/).fill('ana-viaja');
+  await page.getByLabel('Nombre').fill('Ana');
+  await page.getByLabel('Usuario').fill('ana-viaja');
   await page.getByLabel('Correo').fill('ana@example.com');
   await page.getByLabel(/Contraseña/).fill('otra-contraseña-1');
   await page.getByRole('button', { name: 'Crear cuenta' }).click();
@@ -216,8 +216,8 @@ test('la vuelta de Google lleva a donde se estaba, y solo dentro de la aplicaci�
 test('un error de validación se pinta en su campo', async ({ page }) => {
   await mockApi(page, { registration: 'invalid' });
   await page.goto('/registro');
-  await page.getByLabel('Nombre visible').fill('Ana');
-  await page.getByLabel(/^Usuario/).fill('ana-viaja');
+  await page.getByLabel('Nombre').fill('Ana');
+  await page.getByLabel('Usuario').fill('ana-viaja');
   await page.getByLabel('Correo').fill('ana');
   await page.getByLabel(/Contraseña/).fill(PASSWORD);
   await page.getByRole('button', { name: 'Crear cuenta' }).click();
