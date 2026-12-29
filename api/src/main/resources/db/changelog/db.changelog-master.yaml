@@ -48,3 +48,7 @@ databaseChangeLog:
       file: db/changelog/15.1-username.sql
   - include:
       file: db/changelog/15.2-profile-highlight.sql
+  - include:
+      file: db/changelog/15.8-islandia-autor.sql
+  - include:
+      file: db/changelog/15.8b-semilla-entregada.sql

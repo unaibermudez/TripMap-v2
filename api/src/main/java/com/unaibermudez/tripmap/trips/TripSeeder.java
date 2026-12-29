@@ -30,7 +30,9 @@ import tools.jackson.databind.json.JsonMapper;
  * de inspiración del catálogo. Cada uno lo genera su
  * {@code web/scripts/export-*.ts}. Es idempotente por slug: si ya existe no
  * toca el viaje, salvo para añadirle los tramos de carretera de la semilla que
- * le falten. Para recargar una semilla cambiada hay que borrar antes el viaje
+ * le falten, y solo si sigue siendo de {@link #AUTHOR_ID}. Una semilla que ha
+ * pasado a otra cuenta queda apuntada en {@code seed_handover} y no se vuelve a
+ * crear aunque su dueño la borre. Para recargar una semilla cambiada hay que borrar antes el viaje
  * con un changelog, como hace 11.1 con Dolomitas. Sirve en cada arranque. Las
  * fotos no van en la semilla, solo su {@code src}: los ficheros se suben
  * aparte al almacén de fotos. Se desactiva con
@@ -83,6 +85,9 @@ class TripSeeder implements ApplicationRunner {
             Boolean created = tx.execute(status -> {
                 if (trips.existsBySlug(seed.trip().slug())) {
                     backfillRoutes(seed);
+                    return false;
+                }
+                if (trips.isSeedHandedOver(seed.trip().slug())) {
                     return false;
                 }
                 insert(seed);
@@ -142,7 +147,8 @@ class TripSeeder implements ApplicationRunner {
     /** Añade los tramos de la semilla que el viaje ya guardado no tiene; los que tiene, los respeta. */
     private void backfillRoutes(Seed seed) {
         Trip trip = trips.findBySlug(seed.trip().slug()).orElse(null);
-        if (trip == null || seed.geometries().isEmpty()) {
+        // El dueño nuevo puede haber cambiado la ruta: sus tramos son cosa suya.
+        if (trip == null || !trip.getOwnerId().equals(AUTHOR_ID) || seed.geometries().isEmpty()) {
             return;
         }
         Set<UUID> stored = trip.getChapters().stream().flatMap(c -> c.getStops().stream()).map(Stop::getId)
