@@ -48,6 +48,61 @@ public interface TripRepository extends JpaRepository<Trip, UUID> {
             countQuery = "select count(t) from Trip t where t.ownerId = :ownerId")
     Page<TripRow> findSummariesByOwner(UUID ownerId, Pageable pageable);
 
+    /** Una tarjeta de las listas públicas antes de añadirle portada, punto y autor. */
+    record CardRow(UUID id, UUID ownerId, String slug, String title, String description, Trip.Kind kind,
+            java.time.LocalDate startDate, long stopCount, Integer days) {
+    }
+
+    /**
+     * Lo que sale en las listas públicas: viajes públicos de cuentas activas y con el correo verificado (ver
+     * {@code PublicAuthors}). El estado de la cuenta se mira aquí, en la consulta, para que la paginación y
+     * el total cuadren.
+     */
+    String LISTED = """
+            from Trip t
+            where t.visibility = com.unaibermudez.tripmap.trips.Trip.Visibility.PUBLIC
+              and exists (select 1 from AppUser u where u.id = t.ownerId
+                  and u.disabledAt is null and u.emailVerifiedAt is not null)""";
+
+    String CARD = """
+            select new com.unaibermudez.tripmap.trips.TripRepository$CardRow(t.id, t.ownerId, t.slug, t.title,
+                t.description, t.kind, t.startDate, (select count(s) from Stop s where s.trip = t),
+                (select coalesce(max(coalesce(s.dayEnd, s.dayStart)), 0) from Stop s where s.trip = t))
+            """;
+
+    /** Primero los viajes con fecha, del más reciente al más antiguo; el resto, por título. */
+    String CARD_ORDER = " order by t.startDate desc nulls last, lower(t.title), t.id";
+
+    @Query(value = CARD + LISTED + " and t.kind in :kinds" + CARD_ORDER,
+            countQuery = "select count(t) " + LISTED + " and t.kind in :kinds")
+    Page<CardRow> findListed(java.util.Collection<Trip.Kind> kinds, Pageable pageable);
+
+    @Query(value = CARD + LISTED + " and t.ownerId = :ownerId" + CARD_ORDER,
+            countQuery = "select count(t) " + LISTED + " and t.ownerId = :ownerId")
+    Page<CardRow> findListedByOwner(UUID ownerId, Pageable pageable);
+
+    @Query(CARD + LISTED + " and t.id in :ids")
+    List<CardRow> findListedByIds(java.util.Collection<UUID> ids);
+
+    /** Las cifras de un viaje público con paradas, para las del perfil. */
+    record TripFigures(long stops, int days) {
+    }
+
+    @Query("""
+            select new com.unaibermudez.tripmap.trips.TripRepository$TripFigures(count(s),
+                max(coalesce(s.dayEnd, s.dayStart)))
+            from Stop s
+            where s.trip.ownerId = :ownerId
+              and s.trip.visibility = com.unaibermudez.tripmap.trips.Trip.Visibility.PUBLIC
+            group by s.trip.id""")
+    List<TripFigures> findPublicFigures(UUID ownerId);
+
+    @Query("""
+            select count(distinct s.country) from Stop s
+            where s.trip.ownerId = :ownerId
+              and s.trip.visibility = com.unaibermudez.tripmap.trips.Trip.Visibility.PUBLIC""")
+    int countPublicCountries(UUID ownerId);
+
     /** Lo mínimo de las paradas de varios viajes para la portada y el trazo: sin relato ni el resto. */
     record StopPhotos(UUID tripId, int position, org.locationtech.jts.geom.Point point,
             List<ItineraryDocument.PhotoDoc> photos) {
