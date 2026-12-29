@@ -1,4 +1,5 @@
 import { useEffect, useState, type CSSProperties } from 'react';
+import type { Author } from '@/lib/author';
 import { CopiedNotice } from '@/components/CopiedNotice';
 import { DesktopTopBar } from '@/components/DesktopTopBar';
 import { Gallery } from '@/components/Gallery';
@@ -30,7 +31,7 @@ interface AppProps {
   /** Qué se duplica: decide lo que se explica de la copia. */
   kind?: TripView['kind'];
   /** Quién firma un viaje público; en un enlace secreto no se pasa. */
-  author?: string | undefined;
+  author?: Author | undefined;
   /** El slug de un viaje público: con él se puede compartir. */
   shareSlug?: string | undefined;
   /** La copia recién creada. */

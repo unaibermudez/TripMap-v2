@@ -13,7 +13,7 @@ import { useIsMobile } from '@/components/useIsMobile';
 import type { WorldMapProps } from '@/components/WorldMap';
 import { completeSignOut, endSignOut, useAuth } from '@/lib/auth';
 import { applyFilter, emptyFilterText, FILTERS, onlyFilterChanged, readFilter, writeFilter, type CatalogFilter } from '@/lib/catalogFilter';
-import { authorName } from '@/lib/author';
+import { authorOf } from '@/lib/author';
 import { asksForList, readView, saveView, type HomeView } from '@/lib/homeView';
 import { useProviders } from '@/lib/providers';
 import { cardEntry, fetchAllTrips, PAGE_SIZE, tripKind, type PublicTrip } from '@/lib/publicTrips';
@@ -300,7 +300,7 @@ export function HomePage() {
                       key={trip.id}
                       entry={cardEntry(trip)}
                       kind={tripKind(trip)}
-                      author={authorName(trip)}
+                      author={authorOf(trip)}
                       onDuplicate={() => duplicate.request(trip.slug)}
                     />
                   ))}

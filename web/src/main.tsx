@@ -15,6 +15,7 @@ import { AuthCallbackPage } from '@/routes/AuthCallbackPage';
 import { HomeFallback, HomePage, loader as homeLoader, shouldRevalidate as homeShouldRevalidate } from '@/routes/HomePage';
 import { AccountPage } from '@/routes/AccountPage';
 import { EditProfilePage } from '@/routes/EditProfilePage';
+import { ProfilePage } from '@/routes/ProfilePage';
 import { ProfileGate } from '@/routes/ProfileGate';
 import { AdminPage } from '@/routes/AdminPage';
 import { ForgotPasswordPage } from '@/routes/ForgotPasswordPage';
@@ -48,6 +49,7 @@ const routes: RouteObject[] = [
   { path: '/mis-viajes', element: <TripsPage />, HydrateFallback: () => null },
   { path: '/mi-cuenta', element: <AccountPage />, HydrateFallback: () => null },
   { path: '/editar-perfil', element: <EditProfilePage />, HydrateFallback: () => null },
+  { path: '/u/:username', element: <ProfilePage />, HydrateFallback: () => null },
   { path: '/admin', element: <AdminPage />, HydrateFallback: () => null },
   {
     path: '/t/:slug',

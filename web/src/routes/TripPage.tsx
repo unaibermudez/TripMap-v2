@@ -5,10 +5,10 @@ import { useDuplicate } from '@/components/DuplicateFlow';
 import { MessagePage } from '@/components/MessagePage';
 import { TripStoreProvider } from '@/components/TripStoreProvider';
 import { tripFromApi, type LoadedTrip } from '@/lib/apiTrip';
-import { authorName } from '@/lib/author';
+import { authorOf, type Author } from '@/lib/author';
 
 /** El autor va aparte de `LoadedTrip`: un enlace secreto, que comparte el modelo, nunca lo lleva. */
-type PublicLoadedTrip = LoadedTrip & { author: string | undefined };
+type PublicLoadedTrip = LoadedTrip & { author: Author | undefined };
 
 /** Pide el viaje y su geometría a la vez; un 404 de cualquiera de los dos es «no encontrado». */
 export async function loader({ params, request }: LoaderFunctionArgs): Promise<PublicLoadedTrip> {
@@ -25,7 +25,7 @@ export async function loader({ params, request }: LoaderFunctionArgs): Promise<P
   if (trip.data === undefined || geometry.data === undefined) {
     throw new Error(`La API respondió ${trip.response.status} y ${geometry.response.status}.`);
   }
-  return { ...tripFromApi(trip.data, geometry.data), author: authorName(trip.data) };
+  return { ...tripFromApi(trip.data, geometry.data), author: authorOf(trip.data) };
 }
 
 export function TripPage() {

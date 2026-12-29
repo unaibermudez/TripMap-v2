@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { authorName, initials } from '@/lib/author';
+import { authorName, authorOf, initials } from '@/lib/author';
 
 describe('authorName', () => {
   it('prefiere el nombre visible y, sin él, el usuario', () => {
@@ -19,5 +19,12 @@ describe('initials', () => {
     expect(initials('unai bermúdez osaba')).toBe('UB');
     expect(initials('  ana  ')).toBe('A');
     expect(initials('ñandú 🌍 viajero')).toBe('Ñ🌍');
+  });
+});
+
+describe('authorOf', () => {
+  it('lleva el usuario para enlazar y, sin nombre que enseñar, nada', () => {
+    expect(authorOf({ authorDisplayName: 'Ana', authorUsername: 'ana' })).toEqual({ name: 'Ana', username: 'ana' });
+    expect(authorOf({ authorDisplayName: null, authorUsername: null })).toBeUndefined();
   });
 });
