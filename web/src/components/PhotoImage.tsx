@@ -22,6 +22,8 @@ interface PhotoImageProps {
   fit: 'object-cover' | 'object-contain';
   /** Un indicador si la foto tarda más de 300 ms. */
   spinner?: boolean;
+  /** Falso en una foto que no se puede enfocar (la vecina de la tira): sin «Reintentar». */
+  canRetry?: boolean;
   onLoad?: () => void;
 }
 
@@ -30,7 +32,7 @@ interface PhotoImageProps {
  * `data-photo-box` y `tabIndex={-1}`), con la miniatura debajo mientras llega. Se monta con la foto como `key`: la carga y el error
  * son de esa foto. Sin miniatura se pinta como cualquier imagen.
  */
-export function PhotoImage({ photo, alt, fit, spinner = false, onLoad }: PhotoImageProps) {
+export function PhotoImage({ photo, alt, fit, spinner = false, canRetry = true, onLoad }: PhotoImageProps) {
   const tripStore = useTripStoreApi();
   const [status, setStatus] = useState<'loading' | 'loaded' | 'failed'>('loading');
   const [attempt, setAttempt] = useState(0);
@@ -75,7 +77,7 @@ export function PhotoImage({ photo, alt, fit, spinner = false, onLoad }: PhotoIm
             <p className="rounded-sm bg-basalt/80 px-2 py-1 text-[13px] text-ui">No se ha podido cargar la foto</p>
           )}
         </div>
-        {status === 'failed' && (
+        {status === 'failed' && canRetry && (
           <button
             type="button"
             onClick={(event) => {

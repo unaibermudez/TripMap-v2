@@ -177,19 +177,25 @@ for (const [width, height] of [[390, 844], [360, 640]] as const) {
       expect(await duration()).toBe('0.2s');
 
       const from = await middle();
-      await swipe(cdp, from, 0, -60, { end: 'hold' });
+      // Se decide en el primer paso, ya fuera del margen de toque de Chrome: la hoja sube lo que quede.
+      const hold = async () => {
+        await touch(cdp, 'touchStart', [from]);
+        await touch(cdp, 'touchMove', [{ x: from.x, y: from.y - 20 }]);
+        await touch(cdp, 'touchMove', [{ x: from.x, y: from.y - 60 }]);
+      };
+      await hold();
       await expect.poll(duration).toBe('0s');
-      await expectHeight(page, half + 60);
+      await expectHeight(page, half + 40);
       await touch(cdp, 'touchCancel', []);
       await expectHeight(page, half);
       expect(await duration()).toBe('0.2s');
 
       // Un segundo dedo con la hoja ya en la mano no la mueve ni la suelta.
-      await swipe(cdp, from, 0, -60, { end: 'hold' });
+      await hold();
       const held = { x: from.x, y: from.y - 60 };
       await touch(cdp, 'touchStart', [held, { x: from.x + 60, y: from.y }]);
       await touch(cdp, 'touchMove', [held, { x: from.x + 60, y: from.y + 80 }]);
-      await expectHeight(page, half + 60);
+      await expectHeight(page, half + 40);
       await touch(cdp, 'touchEnd', []);
       await expect.poll(async () => [half, full].includes(await heightOf(page))).toBe(true);
       await expect.poll(duration).toBe('0.2s');
@@ -203,6 +209,36 @@ for (const [width, height] of [[390, 844], [360, 640]] as const) {
 
       await page.emulateMedia({ reducedMotion: 'reduce' });
       expect(await duration()).toBe('0s');
+    });
+
+    test('un temblor diagonal al empezar no decide de quién es el gesto, y la hoja no salta', async ({ page }) => {
+      const { cdp, half, full } = await openSheet(page);
+      const from = await centerOf(content(page));
+      const at = (dx: number, dy: number) => [{ x: from.x + dx, y: from.y + dy }];
+      await touch(cdp, 'touchStart', at(0, 0));
+      for (const [dx, dy] of [[1, 0], [3, 2], [4, -1]] as const) await touch(cdp, 'touchMove', at(dx, dy));
+      await expectHeight(page, half);
+      await touch(cdp, 'touchMove', at(4, -20));
+      // Acaba de decidirse: la hoja sigue en su sitio.
+      await expectHeight(page, half);
+      await touch(cdp, 'touchMove', at(4, -60));
+      await expectHeight(page, half + 40);
+      await touch(cdp, 'touchEnd', []);
+      await expect.poll(async () => [half, full].includes(await heightOf(page))).toBe(true);
+    });
+
+    test('si falla la foto vecina no deja un «Reintentar» enfocable escondido', async ({ page }) => {
+      await mock(page);
+      await page.route(`**/media/${id(2)}/**`, (route) => route.fulfill({ status: 500 }));
+      await page.goto(`/t/islandia-2026?stop=${first?.slug}`);
+      await expect(card(page)).toBeVisible({ timeout: 30_000 });
+      await card(page).tap();
+      const strip = page.locator('[data-hero-strip]');
+      await expect(strip.getByText('No se ha podido cargar la foto')).toHaveCount(1);
+      await expect(strip.locator('button', { hasText: 'Reintentar' })).toHaveCount(0);
+      // Al llegar a ella, sí.
+      await strip.evaluate((element) => element.scrollTo({ left: element.clientWidth }));
+      await expect(sheet(page).getByRole('button', { name: 'Reintentar' })).toBeVisible();
     });
 
     test('la foto se desliza sin mover la hoja, y al tocarla abre esa', async ({ page }) => {
@@ -310,4 +346,31 @@ test('«Cómo llegar» abre Google Maps en la parada, en otra pestaña y sin ped
   await expect(link).toBeInViewport({ ratio: 1 });
   await page.screenshot({ path: `e2e/screenshots/13.5/${isMobile ? 'hoja-movil' : 'panel-escritorio'}.png` });
   expect(google).toEqual([]);
+});
+
+test('en apaisado, arrastrar desde un botón de la ficha compacta suelta la hoja encajada', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'Gestos táctiles.');
+  await page.setViewportSize({ width: 667, height: 375 });
+  await mock(page);
+  await page.goto('/t/islandia-2026');
+  const action = page.getByRole('button', { name: 'Empezar el viaje' });
+  await expect(action).toBeVisible({ timeout: 30_000 });
+  await expectHeight(page, 92);
+  const cdp = await page.context().newCDPSession(page);
+  // Por el borde de abajo del botón: al soltar, el dedo queda fuera de la cabecera.
+  const low = async () => {
+    const box = await action.boundingBox();
+    if (box === null) throw new Error('no se ve');
+    return { x: box.x + box.width / 2, y: box.y + box.height - 2 };
+  };
+  await swipe(cdp, await low(), 0, -60, { slow: true });
+  await expectHeight(page, 92);
+  await expect(page.locator('[data-viewer]')).not.toHaveAttribute('data-dragging');
+  // Más arriba del tope de la hoja: el dedo acaba sobre el mapa.
+  const from = await low();
+  await swipe(cdp, from, 0, 10 - from.y);
+  await expect(page.locator('[data-viewer]')).not.toHaveAttribute('data-dragging');
+  await expectHeight(page, 375 - 56);
+  // El arrastre no ha pulsado el botón.
+  await expect(action).toBeVisible();
 });

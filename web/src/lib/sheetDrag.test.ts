@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { dragOwner, nearestSlide, releaseVelocity } from '@/lib/sheetDrag';
 
 describe('dragOwner', () => {
-  const gesture = { dx: 0, dy: -10, canExpand: true, scrollTop: 0 };
+  const gesture = { dx: 0, dy: -20, canExpand: true, scrollTop: 0 };
 
   it('hacia arriba es de la hoja solo si puede crecer', () => {
     expect(dragOwner(gesture)).toBe('sheet');
@@ -11,14 +11,20 @@ describe('dragOwner', () => {
   });
 
   it('hacia abajo es de la hoja solo con el scroll arriba del todo', () => {
-    expect(dragOwner({ ...gesture, dy: 10 })).toBe('sheet');
-    expect(dragOwner({ ...gesture, dy: 10, canExpand: false })).toBe('sheet');
-    expect(dragOwner({ ...gesture, dy: 10, scrollTop: 1 })).toBe('native');
+    expect(dragOwner({ ...gesture, dy: 20 })).toBe('sheet');
+    expect(dragOwner({ ...gesture, dy: 20, canExpand: false })).toBe('sheet');
+    expect(dragOwner({ ...gesture, dy: 20, scrollTop: 1 })).toBe('native');
+  });
+
+  it('espera a tener recorrido y decide por el sentido que domina', () => {
+    expect(dragOwner({ ...gesture, dx: 3, dy: 2 })).toBe('wait');
+    expect(dragOwner({ ...gesture, dx: -5, dy: -5 })).toBe('wait');
+    expect(dragOwner({ ...gesture, dx: 4, dy: -20 })).toBe('sheet');
   });
 
   it('lo horizontal nunca es de la hoja', () => {
-    expect(dragOwner({ ...gesture, dx: 12 })).toBe('native');
-    expect(dragOwner({ ...gesture, dx: -10 })).toBe('native');
+    expect(dragOwner({ ...gesture, dx: 30 })).toBe('native');
+    expect(dragOwner({ ...gesture, dx: -20 })).toBe('native');
   });
 });
 

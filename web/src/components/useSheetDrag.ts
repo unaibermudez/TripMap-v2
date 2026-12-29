@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, type MouseEvent, type PointerEvent } from 'react';
 import { snapSheet, viewerHeight, sheetFullHeight, type SheetSize } from '@/lib/layout';
 import type { Sample } from '@/lib/photoGestures';
-import { dragOwner, releaseVelocity } from '@/lib/sheetDrag';
+import { dragOwner, releaseVelocity, takes } from '@/lib/sheetDrag';
 
 /** Lo que tiene que moverse el dedo para que un toque cuente como arrastre. */
 const DRAG_THRESHOLD_PX = 4;
@@ -88,7 +88,7 @@ export function useSheetDrag(options: SheetDrag) {
   // Con `touchmove` y sin `passive`: es la única forma de quitarle el gesto al
   // scroll nativo, y solo si se le quita al primer movimiento.
   const contentRef = useCallback((element: HTMLDivElement) => {
-    let pending: { id: number; x: number; y: number; time: number; scrollTop: number } | null = null;
+    let pending: { id: number; x: number; y: number; scrollTop: number } | null = null;
     let owned: number | null = null;
     const find = (touches: TouchList, id: number) => [...touches].find((touch) => touch.identifier === id);
 
@@ -97,22 +97,26 @@ export function useSheetDrag(options: SheetDrag) {
       // Un segundo dedo antes de decidir es un pellizco: no se toca.
       pending =
         event.touches.length === 1 && touch !== undefined
-          ? { id: touch.identifier, x: touch.clientX, y: touch.clientY, time: event.timeStamp, scrollTop: element.scrollTop }
+          ? { id: touch.identifier, x: touch.clientX, y: touch.clientY, scrollTop: element.scrollTop }
           : null;
     };
     const onMove = (event: TouchEvent) => {
       if (owned === null) {
         const touch = pending === null ? undefined : find(event.touches, pending.id);
         if (pending === null || touch === undefined) return;
-        const dx = touch.clientX - pending.x;
-        const dy = touch.clientY - pending.y;
-        if (dx === 0 && dy === 0) return;
-        const { id, x, y, time, scrollTop } = pending;
+        const { id, x, y, scrollTop } = pending;
+        const gesture = { dx: touch.clientX - x, dy: touch.clientY - y, scrollTop, canExpand: latest.current.canExpand };
+        const owner = dragOwner(gesture);
+        if (owner === 'wait') {
+          if (event.cancelable && takes(gesture)) event.preventDefault();
+          return;
+        }
         pending = null;
         // Si no se puede cancelar, el navegador ya está desplazando.
-        if (!event.cancelable || dragOwner({ dx, dy, scrollTop, canExpand: latest.current.canExpand }) === 'native') return;
+        if (!event.cancelable || owner === 'native') return;
         owned = id;
-        begin(id, sampleOf(x, y, time), element);
+        // Desde donde está el dedo: lo recorrido hasta decidir no hace saltar la hoja.
+        begin(id, sampleOf(touch.clientX, touch.clientY, event.timeStamp), element);
       }
       if (event.cancelable) event.preventDefault();
       const touch = find(event.changedTouches, owned);
@@ -157,8 +161,13 @@ export function useSheetDrag(options: SheetDrag) {
       begin(event.pointerId, sampleOf(event.clientX, event.clientY, event.timeStamp), event.currentTarget);
     },
     onPointerMove: (event: PointerEvent<HTMLDivElement>) => {
-      if (drag.current?.pointerId !== event.pointerId) return;
-      move(drag.current, sampleOf(event.clientX, event.clientY, event.timeStamp));
+      const current = drag.current;
+      if (current?.pointerId !== event.pointerId) return;
+      const wasMoved = current.moved;
+      move(current, sampleOf(event.clientX, event.clientY, event.timeStamp));
+      // Al arrastrar, la ficha compacta recoloca sus botones: si el gesto empezó en
+      // uno, desaparece, y la captura tiene que estar ya en la cabecera.
+      if (!wasMoved && current.moved) event.currentTarget.setPointerCapture(event.pointerId);
     },
     onPointerUp: (event: PointerEvent<HTMLDivElement>) => {
       if (drag.current?.pointerId !== event.pointerId) return;
