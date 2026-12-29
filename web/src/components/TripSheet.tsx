@@ -98,7 +98,7 @@ export function TripSheet({ editHref, onDuplicate, origin, dragHeight, onDragHei
           <div className={`min-w-0 px-4 ${inRow ? 'flex-1' : 'pb-2'}`}>
             <TripHeading
               titleClassName={isPeek || isCompact ? 'truncate' : 'line-clamp-2'}
-              summaryClassName={isPeek || isCompact ? 'truncate' : undefined}
+              brief={isPeek || isCompact}
               origin={origin}
             />
           </div>

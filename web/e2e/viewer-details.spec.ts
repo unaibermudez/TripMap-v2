@@ -87,6 +87,28 @@ test.describe('kilómetros por día', () => {
     await expect(page.getByRole('heading', { level: 2 }).filter({ hasText: `Día 2 · ${carKm(2)} km en coche` })).toHaveCount(1);
   });
 
+  test('con un tramo en coche sin ruta dice «al menos», y cabe', async ({ page, isMobile }) => {
+    await mockApi(page);
+    const missing = stops.find((stop) => stop.dayStart === 2 && stop.arrivalMode === 'car' && hasLeg.has(stop.id));
+    await page.route('**/geometry', (route) =>
+      route.fulfill({ json: { ...geometry, features: geometry.features.filter((feature) => feature.properties.stopId !== missing?.id) } }),
+    );
+    await open(page, '/t/islandia-2026');
+    const total = `al menos ${carKm() - 10} km en coche`;
+    await expect(page.getByRole('heading', { level: 2 }).filter({ hasText: `Día 2 · al menos ${carKm(2) - 10} km en coche` })).toHaveCount(1);
+    const summary = page.getByText(`paradas · ${total}`);
+    await expect(summary).toBeVisible();
+    if (!isMobile) return;
+
+    await page.setViewportSize({ width: 360, height: 640 });
+    await fits(summary);
+    // En una ventana baja va en una línea: sin las paradas, para que entre la cifra.
+    await page.setViewportSize({ width: 360, height: 560 });
+    const short = page.getByText(`días · ${total}`);
+    await expect(short).toBeVisible();
+    await fits(short);
+  });
+
   test('un día sin tramos en coche no enseña cifra', async ({ page }) => {
     const chapters = islandiaTripView.itinerary.chapters.map((chapter) => ({
       ...chapter,
@@ -118,6 +140,16 @@ test.describe('seguir donde se dejó', () => {
     await atStop(page, 'thingvellir');
     await expect(resume(page)).toHaveCount(0);
     expect(await savedKeys(page)).toEqual(['tripmap_stop:t:islandia-2026']);
+  });
+
+  test('salir de la portada sin elegir parada no pisa la guardada', async ({ page, isMobile }) => {
+    test.skip(isMobile, '«Centrar en la parada actual» en la portada es del escritorio.');
+    await open(page, '/t/islandia-2026?stop=gullfoss');
+    await open(page, '/t/islandia-2026');
+    await page.getByRole('button', { name: 'Centrar en la parada actual' }).click();
+    await atStop(page, stops[0]?.slug ?? '');
+    await open(page, '/t/islandia-2026');
+    await expect(page.getByRole('button', { name: 'Seguir en Gullfoss' })).toBeVisible();
   });
 
   test('una parada guardada que ya no existe se ignora', async ({ page }) => {
@@ -218,31 +250,52 @@ test.describe('sin conexión', () => {
     await expect(notice(page)).toHaveCount(0);
   });
 
-  test('avisa si las teselas no llegan aunque el navegador se crea conectado', async ({ page }) => {
-    await page.route('**/*arcgisonline.com/**', (route) => route.abort('internetdisconnected'));
+  test('un host ajeno caído, con el nuestro vivo, no avisa', async ({ page }) => {
+    let asked = 0;
+    await page.route('**/*arcgisonline.com/**', (route) => {
+      asked++;
+      return route.abort('internetdisconnected');
+    });
+    const probe = page.waitForResponse((response) => response.request().method() === 'HEAD' && response.url().endsWith('/favicon-32.png'), {
+      timeout: 30_000,
+    });
+    await open(page, '/t/islandia-2026?stop=gullfoss');
+    await probe;
+    expect(asked).toBeGreaterThan(0);
+    await page.waitForTimeout(500);
+    await expect(notice(page)).toHaveCount(0);
+  });
+
+  test('sin respuesta de fuera ni de nuestro origen avisa, y se quita al volver', async ({ page }) => {
+    const tiles = '**/*arcgisonline.com/**';
+    const own = '**/favicon-32.png';
+    await page.route(tiles, (route) => route.abort('internetdisconnected'));
+    await page.route(own, (route) => route.abort('internetdisconnected'));
     await open(page, '/t/islandia-2026?stop=gullfoss');
     await expect(notice(page)).toBeVisible({ timeout: 30_000 });
 
-    await page.unroute('**/*arcgisonline.com/**');
-    await page.route('**/*arcgisonline.com/**', (route) => route.fulfill({ status: 404 }));
-    await expect(notice(page)).toHaveCount(0, { timeout: 15_000 });
+    // Vuelve el nuestro: basta con eso, aunque el ajeno siga caído.
+    await page.unroute(own);
+    await expect(notice(page)).toHaveCount(0, { timeout: 30_000 });
   });
 
-  test('una foto que no llega avisa; una que no existe, no', async ({ page }) => {
-    let missing = true;
+  test('una foto que no llega, sin nuestro origen, avisa; con él, no', async ({ page }) => {
+    let down = false;
     let asked = 0;
     await page.route('**/*arcgisonline.com/**', (route) => route.fulfill({ status: 404 }));
+    await page.route('**/favicon-32.png', (route) => (down ? route.abort('internetdisconnected') : route.continue()));
     await page.route('**/*.{jpg,jpeg,webp}', (route) => {
       asked++;
-      return missing ? route.fulfill({ status: 404 }) : route.abort('internetdisconnected');
+      return route.abort('internetdisconnected');
     });
     await open(page, '/t/islandia-2026?stop=gullfoss');
     await expect.poll(() => asked, { timeout: 30_000 }).toBeGreaterThan(0);
-    await page.waitForLoadState('networkidle');
+    await page.waitForTimeout(500);
     await expect(notice(page)).toHaveCount(0);
 
-    missing = false;
+    down = true;
     await nextStop(page);
     await expect(notice(page)).toBeVisible();
   });
+
 });

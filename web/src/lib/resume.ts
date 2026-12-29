@@ -17,11 +17,11 @@ export function readResumeStop(storage: StorageSource, key: string): string | nu
   }
 }
 
-/** Guarda cada parada que se ve; la portada no cuenta. Devuelve cómo dejar de hacerlo. */
+/** Guarda cada parada que se ve; la portada no cuenta, ni salir de ella sin elegir. Devuelve cómo dejar de hacerlo. */
 export function rememberStop(store: TripStore, storage: StorageSource, key: string): () => void {
-  const save = ({ isIntro, trip, currentStopIndex, resumeStopId }: TripState) => {
+  const save = ({ isIntro, isStopUnpicked, trip, currentStopIndex, resumeStopId }: TripState) => {
     const id = trip.stops[currentStopIndex]?.id;
-    if (isIntro || id === undefined || id === resumeStopId) return;
+    if (isIntro || isStopUnpicked || id === undefined || id === resumeStopId) return;
     store.setState({ resumeStopId: id });
     try {
       storage().setItem(PREFIX + key, id);
