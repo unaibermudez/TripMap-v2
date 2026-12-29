@@ -48,7 +48,7 @@ const touch = (cdp: CDPSession, type: 'touchStart' | 'touchMove' | 'touchEnd', p
 const frame = (page: Page) => page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
 
 /** Cada dedo recorre sus puntos y se para antes de soltar: sin inercia. */
-async function gesture(page: Page, cdp: CDPSession, fingers: Point[][]): Promise<void> {
+async function gesture(page: Page, cdp: CDPSession, fingers: Point[][]): Promise<Buffer> {
   const [path = []] = fingers;
   const at = (leg: number, t: number) =>
     fingers.map((points) => {
@@ -66,7 +66,7 @@ async function gesture(page: Page, cdp: CDPSession, fingers: Point[][]): Promise
   await touch(cdp, 'touchEnd', []);
   // «Centrar» se decide en el `moveend`, que llega después de soltar: sin esperar
   // a que el mapa se asiente, «no sale» pasaría siempre.
-  await settled(page);
+  return settled(page);
 }
 
 /**
@@ -91,10 +91,9 @@ const drag = (page: Page, cdp: CDPSession, dx: number, dy: number) => {
 
 /** Un desvío pequeño: se comprueba que el mapa se ha movido, o no probaría nada. */
 async function nudge(page: Page, cdp: CDPSession, dx: number, dy: number): Promise<void> {
-  await settled(page);
-  const before = await shot(page);
-  await drag(page, cdp, dx, dy);
-  expect((await shot(page)).equals(before), 'el mapa no se ha movido').toBe(false);
+  const before = await settled(page);
+  const after = await drag(page, cdp, dx, dy);
+  expect(after.equals(before), 'el mapa no se ha movido').toBe(false);
 }
 
 const pinch = (page: Page, cdp: CDPSession, from: number, to: number) => {
@@ -105,20 +104,21 @@ const pinch = (page: Page, cdp: CDPSession, from: number, to: number) => {
   ]);
 };
 
-/** La cámara ha llegado: el mapa deja de cambiar. */
-async function settled(page: Page): Promise<void> {
-  let previous: Buffer | null = null;
+/** La cámara ha llegado: el mapa deja de cambiar. Devuelve su última captura. */
+async function settled(page: Page): Promise<Buffer> {
+  let previous: Buffer = Buffer.from([]);
   await expect
     .poll(
       async () => {
         const next = await shot(page);
-        const same = previous !== null && next.equals(previous);
+        const same = next.equals(previous);
         previous = next;
         return same;
       },
       { intervals: [400], timeout: 30_000 },
     )
     .toBe(true);
+  return previous;
 }
 
 async function boxOf(locator: Locator) {
@@ -170,27 +170,26 @@ test.describe('móvil', () => {
     }
   });
 
-  test('en la vista general «Centrar» y «Viaje» vuelven a encuadrar la ruta', async ({ page }) => {
-    const cdp = await open(page);
-    await tripChip(page).tap();
-    await expect(tripChip(page)).toHaveAttribute('aria-pressed', 'true');
-    await settled(page);
-    await expect(pill(page)).toHaveCount(0);
-    await nudge(page, cdp, 10, 10);
-    await expect(pill(page)).toHaveCount(0);
-
-    for (const recenter of [() => pill(page).tap(), () => tripChip(page).tap()]) {
-      await drag(page, cdp, -150, 40);
-      await expect(pill(page)).toBeVisible();
-      await expectClear(page, [page.locator('.maplibregl-ctrl-attrib'), days(page), page.getByRole('region', { name: 'Islandia' })]);
-      await recenter();
-      await expect(pill(page)).toHaveCount(0);
-      await settled(page);
+  // Uno por botón: los dos seguidos no caben en el plazo de un test con la CPU cargada.
+  for (const [button, control] of [['«Centrar»', pill], ['«Viaje»', tripChip]] as const) {
+    test(`en la vista general ${button} vuelve a encuadrar la ruta`, async ({ page }) => {
+      const cdp = await open(page);
+      await tripChip(page).tap();
       await expect(tripChip(page)).toHaveAttribute('aria-pressed', 'true');
       await nudge(page, cdp, 10, 10);
       await expect(pill(page)).toHaveCount(0);
-    }
-  });
+
+      await drag(page, cdp, -150, 40);
+      await expect(pill(page)).toBeVisible();
+      await expectClear(page, [page.locator('.maplibregl-ctrl-attrib'), days(page), page.getByRole('region', { name: 'Islandia' })]);
+      await control(page).tap();
+      await expect(pill(page)).toHaveCount(0);
+      await expect(tripChip(page)).toHaveAttribute('aria-pressed', 'true');
+      // `nudge` espera primero a que la cámara llegue.
+      await nudge(page, cdp, 10, 10);
+      await expect(pill(page)).toHaveCount(0);
+    });
+  }
 
   for (const [width, height] of [[360, 640], [390, 844]] as const) {
     test(`a ${width}×${height}, de la parada a «Viaje» la ruta se da por encuadrada donde está`, async ({ page }) => {
