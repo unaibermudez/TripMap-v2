@@ -288,10 +288,34 @@ describe('showOverview y exitOverview', () => {
     expect(listener).not.toHaveBeenCalled();
 
     store.getState().showOverview();
-    store.getState().showOverview();
     store.getState().exitOverview();
     store.getState().exitOverview();
     expect(listener).toHaveBeenCalledTimes(2);
+  });
+
+  it('pedirla estando ya en ella la vuelve a encuadrar y quita «Centrar»', () => {
+    const store = makeStore();
+    store.getState().showOverview();
+    store.getState().setMapMoved(true);
+    const before = store.getState().framingRequest;
+
+    store.getState().showOverview();
+
+    expect(store.getState().isOverview).toBe(true);
+    expect(store.getState().isMapMoved).toBe(false);
+    expect(store.getState().framingRequest).toBe(before + 1);
+  });
+
+  it('mover el mapa solo avisa cuando cambia', () => {
+    const store = makeStore();
+    const listener = vi.fn();
+    store.subscribe(listener);
+
+    store.getState().setMapMoved(false);
+    store.getState().setMapMoved(true);
+    store.getState().setMapMoved(true);
+
+    expect(listener).toHaveBeenCalledTimes(1);
   });
 
   it('volver a pedirla con la hoja abierta sí la recoge', () => {

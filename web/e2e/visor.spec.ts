@@ -84,11 +84,22 @@ test.describe('visor de Basalto 2', () => {
   test('los controles del mapa tienen nombre accesible y miden al menos 36 px', async ({ page }, testInfo) => {
     await openStop(page);
     const desktop = testInfo.project.name === 'escritorio';
+    if (!desktop) {
+      // En móvil solo queda el de capas; la vista general es el chip «Viaje».
+      const round = page.getByRole('button', { name: /^Cambiar a / });
+      await expect(page.locator('[data-map-controls]').getByRole('button')).toHaveCount(1);
+      const box = await round.boundingBox();
+      expect(box?.height ?? 0).toBeGreaterThanOrEqual(36);
+      expect(box?.width ?? 0).toBeGreaterThanOrEqual(36);
+      const trip = page.getByRole('navigation', { name: 'Días del viaje' }).getByRole('button', { name: 'Viaje' });
+      await expect(trip).toHaveAttribute('aria-pressed', 'false');
+      await trip.click();
+      await expect(trip).toHaveAttribute('aria-pressed', 'true');
+      return;
+    }
     const focus = page.getByRole('button', { name: 'Centrar en la parada actual' });
     const overview = page.getByRole('button', { name: 'Vista general' });
-    const basemap = desktop
-      ? page.getByRole('group', { name: 'Tipo de mapa' }).getByRole('button')
-      : page.getByRole('button', { name: /^Cambiar a / });
+    const basemap = page.getByRole('group', { name: 'Tipo de mapa' }).getByRole('button');
 
     for (const control of [focus.last(), overview.last(), basemap.first()]) {
       await expect(control).toBeVisible();
@@ -103,7 +114,7 @@ test.describe('visor de Basalto 2', () => {
   });
 
   test('«Vista general» está una sola vez, en los controles del mapa', async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== 'escritorio', 'En móvil va en la columna de iconos.');
+    test.skip(testInfo.project.name !== 'escritorio', 'En móvil no hay botón: es el chip «Viaje».');
     await openStop(page);
     // La de móvil está oculta y no cuenta como rol.
     await expect(page.getByRole('button', { name: 'Vista general' })).toHaveCount(1);

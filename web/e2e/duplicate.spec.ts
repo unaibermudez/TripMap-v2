@@ -278,7 +278,7 @@ test.describe('copiar y editar un itinerario', () => {
       );
       await page.goto('/t/dolomitas-5-dias?stop=thingvellir');
       // En móvil está en la hoja del viaje.
-      if (width < 768) await page.getByRole('button', { name: 'Vista general' }).click();
+      if (width < 768) await page.getByRole('button', { name: 'Viaje', exact: true }).click();
       const button = action(page);
       await expect(button).toBeVisible({ timeout: 30_000 });
       await expectUncovered(button);

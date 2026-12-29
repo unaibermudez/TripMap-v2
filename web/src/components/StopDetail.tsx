@@ -25,10 +25,11 @@ export function StopDetail({ header, afterPhoto, ...hero }: StopDetailProps) {
 
   return (
     <>
-      <ChapterStart />
+      {!hero.swipeable && <ChapterStart />}
       {header}
       <StopHero {...hero} />
       {afterPhoto}
+      {hero.swipeable && <ChapterStart compact />}
       <div className="px-4 pt-4 pb-6 wrap-anywhere">
         <h2 id={STOP_TITLE_ID} tabIndex={-1} className="text-[19px] leading-[25px] font-semibold text-title outline-none">
           {stop.title}

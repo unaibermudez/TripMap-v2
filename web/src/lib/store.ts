@@ -23,6 +23,10 @@ export interface TripState {
   isOverview: boolean;
   /** En móvil, la altura de la hoja del viaje (portada y vista general). */
   tripSheet: TripSheetSize;
+  /** El usuario ha movido el mapa y la parada (o el viaje entero) ya no está encuadrada. */
+  isMapMoved: boolean;
+  /** Cuenta las veces que se ha pedido volver a encuadrar: la cámara se mueve con cada una. */
+  framingRequest: number;
   /** En móvil, la búsqueda de paradas a pantalla completa. */
   isSearchOpen: boolean;
   /**
@@ -56,7 +60,11 @@ export interface TripState {
   closeSearch: () => void;
   /** Ir a una parada desde una lista: con su tarjeta, y cerrando la búsqueda. */
   pickStop: (index: number) => void;
+  /** Entra en la vista general; si ya se está en ella, la vuelve a encuadrar. */
   showOverview: () => void;
+  setMapMoved: (isMoved: boolean) => void;
+  /** Vuelve a encuadrar la parada o, en la vista general, el viaje. */
+  recenter: () => void;
   exitOverview: () => void;
   openStory: () => void;
   /** Sale de la portada a la primera parada. */
@@ -111,6 +119,8 @@ export function createTripStore(
     isSheetFull: false,
     isOverview: intro,
     tripSheet: 'half',
+    isMapMoved: false,
+    framingRequest: 0,
     isSearchOpen: false,
     hasIntro: intro,
     isIntro: intro,
@@ -195,10 +205,17 @@ export function createTripStore(
 
     showOverview: () => {
       const { isOverview, isPanelOpen } = get();
-      if (isOverview && !isPanelOpen) return;
+      if (isOverview && !isPanelOpen) {
+        get().recenter();
+        return;
+      }
       // La hoja móvil se recoge para que se vea el viaje entero.
       set({ isOverview: true, isPanelOpen: false, isSheetFull: false, tripSheet: 'half' });
     },
+    setMapMoved: (isMoved) => {
+      if (isMoved !== get().isMapMoved) set({ isMapMoved: isMoved });
+    },
+    recenter: () => set({ isMapMoved: false, framingRequest: get().framingRequest + 1 }),
     exitOverview: () => {
       if (get().isOverview) set({ isOverview: false, isIntro: false });
     },

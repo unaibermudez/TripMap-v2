@@ -15,7 +15,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { MapControls } from '@/components/MapControls';
 import { type StopHover, StopTooltip } from '@/components/StopTooltip';
 import { basemapById } from '@/lib/basemap';
-import { cameraMove, neighbourZoom, zoomEdges, type Flight, type Framing } from '@/lib/camera';
+import { cameraMove, isFramed, neighbourZoom, zoomEdges, type Flight, type Framing } from '@/lib/camera';
 import {
   cameraPadding,
   focusZoom,
@@ -50,9 +50,14 @@ const FLY_DURATION_MS = 1500;
 const SHEET_SETTLE_MS = 200;
 
 /**
- * Encuadra el viaje entero en el hueco que deja `padding`, sin acercarse más que
- * `OVERVIEW_MAX_ZOOM`. `fitBounds` suma su padding al de la cámara: se le pasa la diferencia.
+ * El viaje entero en el hueco que deja `padding`, sin acercarse más que
+ * `OVERVIEW_MAX_ZOOM`. MapLibre suma este padding al de la cámara: va la diferencia.
  */
+const fitOptions = (map: MapLibreMap, padding: Padding, size: Size) => ({
+  padding: paddingDelta(overviewFitPadding(size, padding), map.getPadding()),
+  maxZoom: OVERVIEW_MAX_ZOOM,
+});
+
 function fitTrip(
   map: MapLibreMap,
   bounds: LngLatBounds,
@@ -61,8 +66,7 @@ function fitTrip(
   animate: boolean,
 ): void {
   map.fitBounds(bounds, {
-    padding: paddingDelta(overviewFitPadding(size, padding), map.getPadding()),
-    maxZoom: OVERVIEW_MAX_ZOOM,
+    ...fitOptions(map, padding, size),
     ...(animate ? { duration: FLY_DURATION_MS } : { animate: false }),
   });
 }
@@ -150,6 +154,7 @@ export function MapView({ geometries: roadGeometries }: MapViewProps) {
   const isPanelOpen = useTripStore((state) => state.isPanelOpen);
   const isPanelFolded = useTripStore((state) => state.isPanelFolded);
   const isIntro = useTripStore((state) => state.isIntro);
+  const framingRequest = useTripStore((state) => state.framingRequest);
   const tripSheet = useTripStore((state) => state.tripSheet);
   // Los días van bajo el buscador solo si hay más de uno (`MobileTopBar`).
   const hasDayChips = useTripStore((state) => new Set(state.trip.stops.map((stop) => stop.dayStart)).size > 1);
@@ -191,7 +196,7 @@ export function MapView({ geometries: roadGeometries }: MapViewProps) {
       if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
       if (event.altKey || event.ctrlKey || event.metaKey) return;
       event.preventDefault();
-      map.panBy([0, event.key === 'ArrowUp' ? -100 : 100]);
+      map.panBy([0, event.key === 'ArrowUp' ? -100 : 100], {}, { originalEvent: event });
     });
     mapRef.current = map;
     framing.current = null;
@@ -207,9 +212,24 @@ export function MapView({ geometries: roadGeometries }: MapViewProps) {
     map.on('resize', measureZoom);
     // `flyTo` para el movimiento anterior antes de empezar, y eso también
     // dispara `moveend`: el destino se apunta después de llamarlo.
-    map.on('moveend', () => {
+    map.on('moveend', (event) => {
       flight.current = null;
+      // Solo lo que mueve la persona lleva el evento que lo ha causado: ni
+      // nuestros encuadres ni un giro del móvil sacan «Centrar».
+      if (event.originalEvent !== undefined) tripStore.getState().setMapMoved(!isStillFramed());
     });
+
+    const isStillFramed = (): boolean => {
+      const last = framing.current;
+      const stop = last === null ? undefined : trip.stops[last.stopIndex];
+      if (last === null || stop === undefined) return true;
+      const size = { width: container.clientWidth, height: container.clientHeight };
+      const target = last.isOverview
+        ? map.cameraForBounds(bounds, fitOptions(map, last.padding, size))
+        : { center: stop.coords, zoom: neighbourZoom(trip.stops, last.stopIndex, size, last.padding, focusZoom(size.width)) };
+      if (target?.center === undefined || target.zoom === undefined) return true;
+      return isFramed(map.project(target.center), size, last.padding, map.getZoom(), target.zoom);
+    };
 
     // No hay capa que escuchar: cuenta la parada más cercana al dedo o al ratón.
     const stopAt = (point: { x: number; y: number }) =>
@@ -258,7 +278,7 @@ export function MapView({ geometries: roadGeometries }: MapViewProps) {
       map.remove();
       delete container.dataset.tripLayers;
     };
-  }, [tripStore, trip, legs, stops, chapterColors]);
+  }, [tripStore, trip, legs, stops, chapterColors, bounds]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -294,7 +314,7 @@ export function MapView({ geometries: roadGeometries }: MapViewProps) {
     if (map === null || !isStyleReady || size === null || stop === undefined) return;
 
     const padding = cameraPadding(size, { isOverview, isPanelOpen, isPanelFolded, tripSheet, hasDayChips });
-    const next = { stopIndex: currentStopIndex, isOverview, padding };
+    const next = { stopIndex: currentStopIndex, isOverview, padding, request: framingRequest };
     // En móvil, si ya había encuadre, la cámara acompaña a la hoja en vez de
     // saltar. Con movimiento reducido MapLibre lo deja en un salto.
     const settleMs = framing.current !== null && isMobileWidth(size.width) ? SHEET_SETTLE_MS : 0;
@@ -315,60 +335,30 @@ export function MapView({ geometries: roadGeometries }: MapViewProps) {
         return;
       case 'fit':
         fitTrip(map, bounds, padding, size, move.animate);
-        return;
-      case 'fly':
-        flyToStop(map, { center: move.center, zoom: move.zoom }, padding);
-        return;
+        break;
+      case 'fly': {
+        const target = { center: move.center, zoom: move.zoom };
+        map.flyTo({ ...target, padding, duration: FLY_DURATION_MS });
+        flight.current = target;
+        break;
+      }
       case 'jump':
         map.easeTo({ center: move.center, zoom: move.zoom, padding, duration: settleMs });
-        return;
+        break;
       case 'repad':
         map.easeTo({ padding, duration: settleMs });
         return;
     }
-  }, [isStyleReady, size, currentStopIndex, isOverview, isPanelOpen, isPanelFolded, isIntro, tripSheet, hasDayChips, trip, bounds]);
-
-  const flyToStop = (map: MapLibreMap, target: Flight, padding?: Padding) => {
-    map.flyTo({ ...target, ...(padding === undefined ? {} : { padding }), duration: FLY_DURATION_MS });
-    flight.current = target;
-  };
-
-  // «Parada actual» saca de la vista general; si ya se está en la parada, vuelve
-  // a ella por si el usuario ha desplazado el mapa. «Vista general», igual al
-  // revés. El cambio de estado lo atiende el efecto de la cámara.
-  const focusCurrentStop = () => {
-    const state = tripStore.getState();
-    if (state.isOverview) {
-      state.exitOverview();
-      return;
-    }
-    const map = mapRef.current;
-    const stop = trip.stops[state.currentStopIndex];
-    if (map === null || stop === undefined || size === null) return;
-    const padding = cameraPadding(size, { ...state, hasDayChips });
-    const zoom = neighbourZoom(trip.stops, state.currentStopIndex, size, padding, focusZoom(size.width));
-    flyToStop(map, { center: stop.coords, zoom });
-  };
-
-  const showOverview = () => {
-    const state = tripStore.getState();
-    if (!state.isOverview) {
-      state.showOverview();
-      return;
-    }
-    const map = mapRef.current;
-    if (map === null || size === null) return;
-    const padding = cameraPadding(size, { ...state, isOverview: true, hasDayChips });
-    fitTrip(map, bounds, padding, size, true);
-  };
+    // La cámara acaba de encuadrar. Va después de moverla: cortar una inercia
+    // del usuario avisa como si fuera suya.
+    tripStore.getState().setMapMoved(false);
+  }, [isStyleReady, size, currentStopIndex, isOverview, isPanelOpen, isPanelFolded, isIntro, tripSheet, hasDayChips, framingRequest, trip, bounds, tripStore]);
 
   return (
     <div className="absolute inset-0">
       <div ref={containerRef} className="h-full w-full" />
       <StopTooltip hover={hover} />
       <MapControls
-        onFocusStop={focusCurrentStop}
-        onShowOverview={showOverview}
         onZoomIn={() => mapRef.current?.zoomIn()}
         onZoomOut={() => mapRef.current?.zoomOut()}
         {...edges}

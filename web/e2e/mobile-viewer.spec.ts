@@ -210,7 +210,7 @@ test('la búsqueda filtra sin tildes y elegir lleva a la parada con su tarjeta',
   const field = search(page).getByRole('searchbox', { name: 'Buscar una parada' });
   await expect(field).toBeFocused();
   // Modal: lo de detrás queda inerte.
-  await page.getByRole('button', { name: 'Vista general' }).evaluate((button) => (button as HTMLElement).focus());
+  await page.getByRole('button', { name: /^Cambiar a / }).evaluate((button) => (button as HTMLElement).focus());
   await expect(field).toBeFocused();
   await expect(search(page).getByRole('heading', { level: 2 }).first()).toContainText('Día 1');
   await expect(search(page).locator('img').first()).toHaveAttribute('loading', 'lazy');
@@ -342,11 +342,7 @@ async function expectReachable(control: Locator): Promise<void> {
   expect(covered).toBe(false);
 }
 
-const roundButtons = (page: Page) => [
-  page.getByRole('button', { name: 'Centrar en la parada actual' }),
-  page.getByRole('button', { name: 'Vista general' }),
-  page.getByRole('button', { name: /^Cambiar a / }),
-];
+const roundButtons = (page: Page) => [page.getByRole('button', { name: /^Cambiar a / })];
 
 for (const [width, height] of [[360, 640], [390, 844], [360, 560], [375, 553], [667, 375]] as const) {
   test(`a ${width}×${height} ni los botones ni las hojas se salen o se tapan`, async ({ page }) => {
@@ -366,15 +362,13 @@ for (const [width, height] of [[360, 640], [390, 844], [360, 560], [375, 553], [
     if (low) {
       // La de la parada abre completa: lo que tapa se esconde y no hay asa que amplíe.
       await expect(searchButton(page)).toBeHidden();
-      await expect(page.getByRole('button', { name: 'Vista general' })).toBeHidden();
+      await expect(page.getByRole('button', { name: /^Cambiar a / })).toBeHidden();
       await expect(page.getByRole('button', { name: /^(Ampliar|Reducir) el relato$/ })).toHaveCount(0);
     } else {
       for (const button of roundButtons(page)) await expectReachable(button);
     }
     await panel.getByRole('button', { name: 'Cerrar el relato' }).click();
 
-    await page.getByRole('button', { name: 'Vista general' }).click();
-    await expectTripSheetOpen(page, page.getByRole('button', { name: 'Seguir en Þingvellir' }));
     await days(page).getByRole('button', { name: 'Viaje' }).click();
     await expectTripSheetOpen(page, page.getByRole('button', { name: 'Seguir en Þingvellir' }));
   });

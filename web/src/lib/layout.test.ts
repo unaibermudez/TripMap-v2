@@ -221,10 +221,10 @@ describe('encuadre de la vista general', () => {
     expect(OVERVIEW_MAX_ZOOM).toBeLessThanOrEqual(12);
   });
 
-  it('en móvil deja libres los botones redondos, en columna o en fila', () => {
+  it('en móvil deja libre el botón de capas, también en una ventana baja', () => {
     const padding = cameraPadding(PHONE, { isOverview: true, isPanelOpen: false });
     expect(overviewFitPadding(PHONE, padding)).toEqual({ top: 128, right: 72, bottom: 524, left: 24 });
-    expect(overviewFitPadding({ width: 667, height: 375 }, padding).right).toBe(188);
+    expect(overviewFitPadding({ width: 667, height: 375 }, padding).right).toBe(72);
   });
 
   it('en los móviles de referencia queda sitio para el viaje', () => {
