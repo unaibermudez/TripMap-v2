@@ -119,7 +119,7 @@ export function RegisterPage() {
             onChange={(e) => setPassword(e.target.value)}
             error={fields['password']}
           />
-          <p className="text-sm text-muted">Tu nombre y tu usuario son públicos. El correo no lo ve nadie.</p>
+          <p className="text-sm text-muted">Tu nombre y tu usuario son públicos. El correo no se enseña.</p>
           <p className="text-sm text-muted">
             Al crear la cuenta aceptas las{' '}
             <Link to="/condiciones" className="text-accent underline">

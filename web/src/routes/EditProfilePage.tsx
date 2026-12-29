@@ -117,7 +117,7 @@ function EditProfile({ user }: { user: User }) {
     <FormPage title="Editar perfil">
       <form ref={form} onSubmit={(e) => void submit(e)} className="flex flex-col gap-3" noValidate>
         <ProfileFields displayName={displayName} username={username} onDisplayName={setDisplayName} onUsername={setUsername} errors={fields} />
-        <p className="text-sm text-muted">Tu nombre y tu usuario son públicos. El correo no lo ve nadie.</p>
+        <p className="text-sm text-muted">Tu nombre y tu usuario son públicos. El correo no se enseña.</p>
         <Highlights choices={choices} selected={selected} onToggle={(id) => setSelected((current) => toggleHighlight(current, id))} />
         <FormError message={errors.length === 0 ? null : errors.join(' ')} />
         <p role="status" className="text-sm text-ok">

@@ -185,15 +185,15 @@ test('tras entrar con contraseña pide el perfil y sigue a donde se iba', async 
 test('la vuelta de Google y la recarga también lo piden', async ({ page }, info) => {
   await mockApi(page, { username: null });
   await page.goto('/privacidad');
-  await page.evaluate(() => sessionStorage.setItem('tripmap_next', '/mi-cuenta'));
+  await page.evaluate(() => sessionStorage.setItem('tripmap_next', '/mis-viajes'));
   await page.goto('/auth/callback');
   await expect(setup(page)).toBeVisible();
-  await expect(page).toHaveURL(/\/mi-cuenta$/);
+  await expect(page).toHaveURL(/\/mis-viajes$/);
   await page.reload();
   await expect(setup(page)).toBeVisible();
   await shot(page, 'primera-entrada', info.project.name);
   await choose(page);
-  await expect(page.getByRole('heading', { name: 'Mi cuenta', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Mis viajes' })).toBeVisible();
 });
 
 test('la intención de copiar no se pierde ni crea la copia sola', async ({ page }) => {
@@ -229,6 +229,15 @@ test('sin perfil se puede ver lo público, leer los textos legales y cerrar sesi
   await page.getByRole('button', { name: 'Cerrar sesión' }).click();
   await expect(page).toHaveURL(/localhost:\d+\/$/);
   await expect(page.getByRole('link', { name: 'Entrar' })).toBeVisible();
+});
+
+test('sin perfil se puede exportar o borrar la cuenta', async ({ page }) => {
+  await mockApi(page, { username: null });
+  await page.goto('/mi-cuenta');
+  await expect(page.getByRole('heading', { level: 1, name: 'Mi cuenta' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Descargar/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Borrar mi cuenta' })).toBeVisible();
+  await expect(setup(page)).toHaveCount(0);
 });
 
 test('si /me no responde no se pide el usuario', async ({ page }) => {
