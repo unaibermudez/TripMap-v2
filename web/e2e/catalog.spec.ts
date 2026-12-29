@@ -21,8 +21,8 @@ const TEMPLATES = [
 const IMAGE = { status: 200, contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="9"/>' };
 const TITLE = 'Viajes parada a parada, sobre el mapa';
 
-/** La tarjeta del viaje elegido: en móvil es la única que no está inerte. */
-const card = (page: Page) => page.locator('article:not([inert])');
+/** La tarjeta del viaje elegido: en móvil, la única sin `data-idle`. */
+const card = (page: Page) => page.locator('article:not([data-idle])');
 const catalogRegion = (page: Page) => page.getByRole('region', { name: 'Viajes e itinerarios' });
 const row = (page: Page, title: string) => catalogRegion(page).getByRole('listitem').getByRole('button', { name: new RegExp(title) });
 const map = (page: Page) => page.getByTestId('home-map');
@@ -163,6 +163,24 @@ test.describe('la portada es el mapa del viaje elegido', () => {
     await touch('touchMove', box.x + box.width * 0.2);
     await touch('touchEnd');
     await expect(map(page)).toHaveAttribute('data-slug', 'dolomitas-5-dias');
+  });
+
+  test('en móvil, el botón de la tarjeta recién deslizada responde sin esperar', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await mockCatalog(page, todos);
+    await page.goto('/');
+    await expect(map(page)).toHaveAttribute('data-slug', 'islandia-2026');
+    // En el mismo turno: desliza hasta la segunda y pulsa lo que hay bajo el dedo, antes de que se asiente.
+    const pressed = await page.getByTestId('home-carousel').evaluate((carousel) => {
+      const second = carousel.children[1] as HTMLElement;
+      carousel.scrollTo({ left: second.offsetLeft - (carousel.clientWidth - second.offsetWidth) / 2, behavior: 'instant' });
+      const { left, top, width, height } = second.querySelector('a')!.getBoundingClientRect();
+      const target = document.elementFromPoint(left + width / 2, top + height / 2);
+      if (target instanceof HTMLElement) target.click();
+      return target?.textContent;
+    });
+    expect(pressed).toBe('Ver el itinerario');
+    await expect(page).toHaveURL(/\/t\/dolomitas-5-dias$/);
   });
 
   test('con el teclado: el foco cambia el mapa, Intro pasa a la tarjeta y se abre el viaje', async ({ page }) => {

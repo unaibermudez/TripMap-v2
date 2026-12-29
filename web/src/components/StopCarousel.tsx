@@ -17,8 +17,8 @@ interface StopCarouselProps {
 
 /**
  * Las paradas en móvil, con la hoja recogida: una tarjeta por parada, con
- * *scroll snap* nativo. Deslizar cambia de parada al pararse; tocar la activa
- * abre la hoja y tocar otra va a ella. Si la parada cambia por otra vía (mapa,
+ * *scroll snap* nativo. Deslizar cambia de parada al pararse; tocar la del centro
+ * abre la hoja, también recién deslizada, y tocar otra va a ella. Si la parada cambia por otra vía (mapa,
  * teclado, URL), el carrusel se coloca, y ese desplazamiento propio no vuelve a
  * escribir en el store.
  */
@@ -28,12 +28,18 @@ export function StopCarousel({ distances }: StopCarouselProps) {
   const current = useTripStore((state) => state.currentStopIndex);
   const { back, next, showWholeTrip } = useStopSteps();
   const goTo = useCallback((index: number) => tripStore.getState().goToStop(index), [tripStore]);
-  const { scroller, seen, handlers } = useSnapCarousel(current, goTo);
+  const { scroller, seen, centered, handlers } = useSnapCarousel(current, goTo);
 
   const openStory = () => {
     tripStore.getState().openStory();
     // Las tarjetas se van y el foco se iría con ellas: pasa al título del relato.
     requestAnimationFrame(() => document.getElementById(STOP_TITLE_ID)?.focus({ preventScroll: true }));
+  };
+
+  const press = (index: number) => {
+    const open = index === current || index === centered();
+    if (index !== current) goTo(index);
+    if (open) openStory();
   };
 
   return (
@@ -72,7 +78,7 @@ export function StopCarousel({ distances }: StopCarouselProps) {
               aria-current={active ? 'true' : undefined}
               aria-label={active ? `Abrir el relato de ${stop.name}` : `Ir a ${stop.name}`}
               aria-describedby={`card-${stop.id}`}
-              onClick={() => (active ? openStory() : tripStore.getState().goToStop(index))}
+              onClick={() => press(index)}
               className="flex h-[136px] w-[calc(100%)] max-w-[420px] shrink-0 cursor-pointer snap-center overflow-hidden rounded-[18px] border border-line bg-plate text-left -outline-offset-2"
             >
               <StopCardBody

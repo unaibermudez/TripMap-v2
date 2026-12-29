@@ -394,3 +394,22 @@ for (const [width, height] of [[360, 640], [390, 844], [360, 560], [375, 553], [
     await expect(card(page, 'Aeropuerto de Keflavík')).toBeFocused();
   });
 }
+
+test('tocar la tarjeta recién deslizada abre su relato sin esperar', async ({ page }) => {
+  await mockApi(page);
+  const [first, second] = islandiaTripView.itinerary.chapters.flatMap((chapter) => chapter.stops);
+  if (first === undefined || second === undefined) throw new Error('Faltan paradas');
+  await page.goto(`/t/islandia-2026?stop=${first.slug}`);
+  const carousel = page.getByTestId('stop-carousel');
+  await expect(page.getByRole('button', { name: `Abrir el relato de ${first.name}` })).toBeVisible({ timeout: 30_000 });
+  // En el mismo turno: desliza hasta la segunda y toca el centro, antes de que se asiente.
+  await carousel.evaluate((element) => {
+    const card = element.children[1] as HTMLElement;
+    element.scrollTo({ left: card.offsetLeft - (element.clientWidth - card.offsetWidth) / 2, behavior: 'instant' });
+    const { left, top, width, height } = element.getBoundingClientRect();
+    const target = document.elementFromPoint(left + width / 2, top + height / 2);
+    target?.closest('button')?.click();
+  });
+  await expect(page.locator('#stop-title')).toHaveText(second.title);
+  await expect(page.locator('[data-sheet]')).toBeVisible();
+});
