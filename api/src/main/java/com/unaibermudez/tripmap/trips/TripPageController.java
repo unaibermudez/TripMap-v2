@@ -42,7 +42,10 @@ class TripPageController {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).contentType(HTML).body(index.get());
         }
         String origin = ServletUriComponentsBuilder.fromContextPath(request).build().toUriString();
+        // Con `?stop=` repetido no se elige ninguna. Se leen los valores tal cual: `@RequestParam` parte por comas.
+        String[] stops = request.getParameterValues("stop");
+        String stop = stops != null && stops.length == 1 ? stops[0] : null;
         return ResponseEntity.ok().contentType(HTML)
-                .body(TripPages.inject(index.get(), trip.get(), origin, "/t/" + trip.get().slug(), false));
+                .body(TripPages.injectPublic(index.get(), trip.get(), stop, origin, "/t/" + trip.get().slug()));
     }
 }

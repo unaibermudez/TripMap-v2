@@ -3,9 +3,13 @@ package com.unaibermudez.tripmap.trips;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.unaibermudez.tripmap.TestcontainersConfiguration;
+import java.net.URI;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import org.locationtech.jts.geom.Coordinate;
+import org.locationtech.jts.geom.GeometryFactory;
+import org.locationtech.jts.geom.PrecisionModel;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -22,6 +26,8 @@ import org.springframework.test.web.servlet.assertj.MvcTestResult;
 class TripPageTest {
 
     private static final UUID AUTHOR_ID = UUID.fromString("00000000-0000-0000-0000-000000000001");
+
+    private static final String PHOTO_ID = "11111111-2222-3333-4444-555555555555";
 
     @Autowired
     private MockMvcTester mvc;
@@ -89,6 +95,93 @@ class TripPageTest {
             String html = result.getResponse().getContentAsString();
             assertThat(html).contains("<title>TripMap</title>").doesNotContain("og:").doesNotContain("Privado");
         }
+    }
+
+    @Test
+    void aStopOfAPublicTripGetsItsOwnPreview() throws Exception {
+        String slug = "parada-" + UUID.randomUUID();
+        savePhotoTrip(slug, Trip.Visibility.PUBLIC);
+
+        MvcTestResult result = mvc.get().uri("/t/" + slug + "?stop=cascada&utm=x").exchange();
+        assertThat(result).hasStatus(HttpStatus.OK);
+        String html = result.getResponse().getContentAsString();
+        String image = "http://localhost/media/" + PHOTO_ID + "/w1200";
+
+        assertThat(html)
+                .contains("<title>Cascada &quot;A&quot; &lt;b&gt; · Viaje · TripMap</title>")
+                .contains("<meta property=\"og:title\" content=\"Cascada &quot;A&quot; &lt;b&gt; · Viaje · TripMap\" />")
+                .contains("property=\"og:description\" content=\"Agua y enlace con &lt;script&gt;.\"")
+                .contains("property=\"og:url\" content=\"http://localhost/t/" + slug + "?stop=cascada\"")
+                .contains("<link rel=\"canonical\" href=\"http://localhost/t/" + slug + "\" />")
+                .contains("property=\"og:image\" content=\"" + image + "\"")
+                .contains("name=\"twitter:image\" content=\"" + image + "\"")
+                .contains("property=\"og:image:width\" content=\"1200\"")
+                .contains("property=\"og:image:height\" content=\"900\"")
+                .contains("property=\"og:image:alt\" content=\"El salto &amp; la niebla\"")
+                .doesNotContain("<script>").doesNotContain("utm");
+        // Cada parada es otra URL y ninguna caché puede guardar la página sin la query.
+        assertThat(result.getResponse().getHeader("Cache-Control")).contains("no-store");
+    }
+
+    @Test
+    void aStopWithoutPhotosShowsTheTripPhoto() throws Exception {
+        String slug = "sin-foto-" + UUID.randomUUID();
+        savePhotoTrip(slug, Trip.Visibility.PUBLIC);
+
+        String html = page("/t/" + slug + "?stop=mirador");
+
+        assertThat(html).contains("<title>Mirador · Viaje · TripMap</title>")
+                .contains("property=\"og:description\" content=\"Un alto\"")
+                .contains("property=\"og:image\" content=\"http://localhost/media/" + PHOTO_ID + "/w1200\"");
+    }
+
+    @Test
+    void anInvalidStopAnswersExactlyLikeTheTrip() throws Exception {
+        String slug = "invalida-" + UUID.randomUUID();
+        savePhotoTrip(slug, Trip.Visibility.PUBLIC);
+        String plain = page("/t/" + slug);
+
+        for (String query : List.of("?stop=no-existe", "?stop=", "?stop", "?stop=cascada&stop=mirador",
+                "?stop=cascada,mirador", "?stop=%22%3E%3Cscript%3E", "?stop=%00", "?stop=" + "a".repeat(4000))) {
+            MvcTestResult result = mvc.get().uri(URI.create("/t/" + slug + query)).exchange();
+            assertThat(result).hasStatus(HttpStatus.OK);
+            assertThat(result.getResponse().getContentAsString()).as(query).isEqualTo(plain);
+        }
+    }
+
+    @Test
+    void theStopOfAPrivateTripRevealsNothing() throws Exception {
+        String slug = "oculto-" + UUID.randomUUID();
+        savePhotoTrip(slug, Trip.Visibility.PRIVATE);
+
+        MvcTestResult result = mvc.get().uri("/t/" + slug + "?stop=cascada").exchange();
+
+        assertThat(result).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(result.getResponse().getContentAsString()).contains("<title>TripMap</title>")
+                .doesNotContain("og:").doesNotContain("Cascada").doesNotContain(PHOTO_ID);
+    }
+
+    private String page(String path) throws Exception {
+        return mvc.get().uri(path).exchange().getResponse().getContentAsString();
+    }
+
+    private void savePhotoTrip(String slug, Trip.Visibility visibility) {
+        Trip trip = new Trip(AUTHOR_ID, slug, "Viaje", Trip.Kind.JOURNEY, visibility);
+        Chapter chapter = trip.addChapter(0, "Uno", "#2a7f62");
+        var photo = new ItineraryDocument.PhotoDoc("/media/" + PHOTO_ID + "/large", "El salto & la niebla", null,
+                2048, 1536, null);
+        addStop(chapter, 0, "mirador", "Mirador", "Un alto", "", List.of());
+        addStop(chapter, 1, "cascada", "Cascada \"A\" <b>", "Salto",
+                "## **Agua** y [enlace](https://example.com) con <script>.", List.of(photo));
+        trips.save(trip);
+    }
+
+    private static void addStop(Chapter chapter, int position, String slug, String name, String title, String body,
+            List<ItineraryDocument.PhotoDoc> photos) {
+        var point = new GeometryFactory(new PrecisionModel(), 4326).createPoint(new Coordinate(-20, 64));
+        Stop stop = chapter.addStop(UUID.randomUUID(), position, slug, name, title, "IS", point, 1);
+        stop.setBody(body);
+        stop.setPhotos(photos);
     }
 
     @Test
