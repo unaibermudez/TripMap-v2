@@ -1,4 +1,12 @@
-import { formatDays, tripDateRange, tripDayCount } from '@/lib/dates';
+import {
+  dayToIso,
+  formatDays,
+  formatShortDay,
+  formatShortRange,
+  formatWeekDay,
+  tripDateRange,
+  tripDayCount,
+} from '@/lib/dates';
 import { formatDistance } from '@/lib/distances';
 import type { Photo, Stop, Trip } from '@/lib/schema';
 import type { ChapterSegment } from '@/lib/chapterSegments';
@@ -103,14 +111,39 @@ export function endSummary(trip: Pick<Trip, 'stops' | 'chapters' | 'startDate'>)
   };
 }
 
-/** "Día 2 · 3 de 14": la primera línea de la tarjeta de móvil. */
-export function cardEyebrow(stop: Pick<Stop, 'dayStart' | 'dayEnd'>, index: number, total: number): string {
-  return `${formatDays(undefined, stop.dayStart, stop.dayEnd)} · ${index + 1} de ${total}`;
+/**
+ * Cuándo es una parada, en la tarjeta, la hoja y el panel: "Vie 1 may" (o
+ * "1–2 may" si se queda) con fecha de inicio; sin ella, "Día 3". El año se calla
+ * siempre: ya lo dice la ficha del viaje y aquí no cabe.
+ */
+export function stopDayLabel(startDate: string | undefined, { dayStart, dayEnd }: Pick<Stop, 'dayStart' | 'dayEnd'>): string {
+  if (startDate === undefined) return formatDays(undefined, dayStart, dayEnd);
+  const start = dayToIso(startDate, dayStart);
+  if (dayEnd === undefined || dayEnd === dayStart) return formatWeekDay(start);
+  const end = dayToIso(startDate, dayEnd);
+  return start.slice(0, 4) === end.slice(0, 4)
+    ? formatShortRange(start, end)
+    : `${formatShortDay(start)} – ${formatShortDay(end)}`;
 }
 
-/** "Día 2 · parada 3 de 14": bajo el nombre, en la hoja de móvil. */
-export function sheetEyebrow(stop: Pick<Stop, 'dayStart' | 'dayEnd'>, index: number, total: number): string {
-  return `${formatDays(undefined, stop.dayStart, stop.dayEnd)} · parada ${index + 1} de ${total}`;
+/** "Vie 1 may · 3 de 14": la primera línea de la tarjeta de móvil. */
+export function cardEyebrow(
+  startDate: string | undefined,
+  stop: Pick<Stop, 'dayStart' | 'dayEnd'>,
+  index: number,
+  total: number,
+): string {
+  return `${stopDayLabel(startDate, stop)} · ${index + 1} de ${total}`;
+}
+
+/** "Vie 1 may · parada 3 de 14": bajo el nombre, en la hoja de móvil y en el panel. */
+export function sheetEyebrow(
+  startDate: string | undefined,
+  stop: Pick<Stop, 'dayStart' | 'dayEnd'>,
+  index: number,
+  total: number,
+): string {
+  return `${stopDayLabel(startDate, stop)} · parada ${index + 1} de ${total}`;
 }
 
 /**

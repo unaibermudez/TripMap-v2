@@ -63,7 +63,12 @@ export function TripSheet({ editHref, onDuplicate, origin, dragHeight, onDragHei
       // En la fila van por delante de la zona de toque del asa, que baja sobre ellas.
       className={`flex gap-2.5 max-[340px]:gap-2 ${inRow ? 'relative min-w-0 shrink-0 pr-4' : `px-4 pt-1 ${isCompact ? '' : 'flex-wrap'}`}`}
     >
-      <TripActions editHref={editHref} onDuplicate={onDuplicate} resumeClassName={inRow ? 'max-w-[240px]' : ''} />
+      <TripActions
+        editHref={editHref}
+        onDuplicate={onDuplicate}
+        resumeClassName={inRow ? 'max-w-[240px]' : ''}
+        compact={isCompact}
+      />
     </div>
   );
 
@@ -91,7 +96,11 @@ export function TripSheet({ editHref, onDuplicate, origin, dragHeight, onDragHei
         </button>
         <div className={inRow ? 'flex items-center gap-3' : ''}>
           <div className={`min-w-0 px-4 ${inRow ? 'flex-1' : 'pb-2'}`}>
-            <TripHeading titleClassName={isPeek || isCompact ? 'truncate' : 'line-clamp-2'} origin={origin} />
+            <TripHeading
+              titleClassName={isPeek || isCompact ? 'truncate' : 'line-clamp-2'}
+              summaryClassName={isPeek || isCompact ? 'truncate' : undefined}
+              origin={origin}
+            />
           </div>
           {inRow && actions}
         </div>

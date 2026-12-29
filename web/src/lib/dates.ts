@@ -13,6 +13,9 @@ const MONTHS = [
   'dic',
 ] as const;
 
+/** Desde el domingo, como `getUTCDay`. */
+const WEEKDAYS = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'] as const;
+
 interface DateParts {
   year: number;
   month: number;
@@ -52,6 +55,13 @@ function fullDate(parts: DateParts): string {
 /** "10 ene": para etiquetas donde el año ya lo dice el contexto. */
 export function formatShortDay(iso: string): string {
   return dayAndMonth(parseIsoDate(iso));
+}
+
+/** "Vie 1 may". El día de la semana sale en UTC puro, como `dayToIso`: sin husos. */
+export function formatWeekDay(iso: string): string {
+  const parts = parseIsoDate(iso);
+  const weekday = WEEKDAYS[new Date(Date.UTC(parts.year, parts.month - 1, parts.day)).getUTCDay()];
+  return `${weekday} ${dayAndMonth(parts)}`;
 }
 
 /**

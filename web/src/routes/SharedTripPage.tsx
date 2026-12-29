@@ -32,7 +32,7 @@ export function SharedTripPage() {
 
   return (
     // La `key` remonta el store al cambiar de enlace: hay un store por viaje.
-    <TripStoreProvider key={token} trip={trip}>
+    <TripStoreProvider key={token} trip={trip} distances={distances}>
       <App geometries={geometries} distances={distances} />
     </TripStoreProvider>
   );

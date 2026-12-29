@@ -49,6 +49,7 @@ export function StopPanel({ distances, editHref, onDuplicate, origin }: StopPane
   const index = useTripStore((state) => state.currentStopIndex);
   const trip = useTripStore((state) => state.trip);
   const total = trip.stops.length;
+  const { startDate } = trip;
   const isOverview = useTripStore((state) => state.isOverview);
   const isIntro = useTripStore((state) => state.isIntro);
   const isFolded = useTripStore((state) => state.isPanelFolded);
@@ -235,7 +236,7 @@ export function StopPanel({ distances, editHref, onDuplicate, origin }: StopPane
                     <p ref={name} className="font-serif text-[26px] leading-[1.2] font-medium text-title">
                       {stop.name}
                     </p>
-                    <p className="mt-0.5 text-[15px] leading-5 text-secondary">{sheetEyebrow(stop, index, total)}</p>
+                    <p className="mt-0.5 text-[15px] leading-5 text-secondary">{sheetEyebrow(startDate, stop, index, total)}</p>
                     {arrival !== '' && <p className="text-[15px] leading-5 text-secondary">{arrival}</p>}
                   </div>
                 }

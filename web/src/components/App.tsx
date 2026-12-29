@@ -6,12 +6,14 @@ import type { TripOrigin } from '@/components/TripOverview';
 import { MapView } from '@/components/MapView';
 import { MobileTopBar } from '@/components/MobileTopBar';
 import { MobileViewer } from '@/components/MobileViewer';
+import { OfflineNotice } from '@/components/OfflineNotice';
 import { StopPanel } from '@/components/StopPanel';
 import type { GeometryTable } from '@/lib/route';
 import { keyAction } from '@/lib/keyboard';
 import { isMobileWidth, isSheetCovering, layoutCssVars, tripCompactHeight } from '@/lib/layout';
 import { useTripStore, useTripStoreApi } from '@/components/TripStoreProvider';
 import { useIsMobile, useViewportHeight, useViewportWidth } from '@/components/useIsMobile';
+import { watchConnection } from '@/lib/connection';
 import { syncStoreWithUrl } from '@/lib/urlSync';
 
 interface AppProps {
@@ -54,6 +56,8 @@ export function App({ geometries, distances, editHref, onDuplicate, isCopy = fal
 
   // `?stop=<id>` en los dos sentidos (§3.2). La URL se aplica al montar.
   useEffect(() => syncStoreWithUrl(tripStore, () => isMobileWidth(window.innerWidth)), [tripStore]);
+
+  useEffect(() => watchConnection(tripStore), [tripStore]);
 
   // Un único listener para toda la página: qué hace cada tecla depende del
   // estado (galería abierta, vista general) y eso lo decide `keyAction`.
@@ -122,6 +126,7 @@ export function App({ geometries, distances, editHref, onDuplicate, isCopy = fal
         />
       )}
       {isCopy && <CopiedNotice />}
+      <OfflineNotice />
       <Gallery />
     </div>
   );

@@ -1,3 +1,4 @@
+import { useTripStore } from '@/components/TripStoreProvider';
 import { withBase } from '@/lib/assets';
 import { arrivalSummary, cardEyebrow } from '@/lib/panelText';
 import { thumbSrc } from '@/lib/photos';
@@ -18,6 +19,7 @@ interface StopCardBodyProps {
  */
 export function StopCardBody({ stop, index, total, distance, showPhoto = true }: StopCardBodyProps) {
   const photo = stop.photos[0];
+  const startDate = useTripStore((state) => state.trip.startDate);
   return (
     <>
       {photo !== undefined && (
@@ -35,7 +37,7 @@ export function StopCardBody({ stop, index, total, distance, showPhoto = true }:
         </span>
       )}
       <span id={`card-${stop.id}`} className="flex min-w-0 flex-1 flex-col gap-[3px] px-3.5 py-[13px]">
-        <span className="text-[13px] leading-[18px] text-secondary">{cardEyebrow(stop, index, total)}</span>
+        <span className="truncate text-[13px] leading-[18px] text-secondary">{cardEyebrow(startDate, stop, index, total)}</span>
         <span className="truncate font-serif text-[21px] leading-[25px] font-medium text-title">{stop.name}</span>
         <span className="line-clamp-2 h-10 text-[15px] leading-5 text-ui">{stop.title}</span>
         <span className="truncate text-[13px] leading-[18px] text-secondary">{arrivalSummary(index, stop.arrivalMode, distance)}</span>

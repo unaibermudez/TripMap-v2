@@ -50,7 +50,7 @@ export function OwnerTripPage() {
   }
   return (
     // La `key` remonta el store al cambiar de viaje: hay un store por viaje.
-    <TripStoreProvider key={id} trip={loaded.trip}>
+    <TripStoreProvider key={id} trip={loaded.trip} distances={loaded.distances} resumeKey={`mi:${id}`}>
       <App geometries={loaded.geometries} distances={loaded.distances} editHref={`/mis-viajes/${id}/editar`} isCopy={isCopy} />
     </TripStoreProvider>
   );

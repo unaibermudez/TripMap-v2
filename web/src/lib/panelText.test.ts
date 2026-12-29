@@ -13,6 +13,7 @@ import {
   arrivalSummary,
   cardEyebrow,
   sheetEyebrow,
+  stopDayLabel,
 } from '@/lib/panelText';
 import type { Trip } from '@/lib/schema';
 import { testStop, testTrip } from '@/lib/testing';
@@ -36,8 +37,19 @@ function makeTrip(): Trip {
 }
 describe('textos de móvil', () => {
   it('el día y el número de parada, en la tarjeta y en la hoja', () => {
-    expect(cardEyebrow({ dayStart: 2 }, 2, 14)).toBe('Día 2 · 3 de 14');
-    expect(sheetEyebrow({ dayStart: 2, dayEnd: 3 }, 2, 14)).toBe('Días 2–3 · parada 3 de 14');
+    expect(cardEyebrow(undefined, { dayStart: 2 }, 2, 14)).toBe('Día 2 · 3 de 14');
+    expect(sheetEyebrow(undefined, { dayStart: 2, dayEnd: 3 }, 2, 14)).toBe('Días 2–3 · parada 3 de 14');
+  });
+
+  it('con fecha de inicio, la misma fecha en la tarjeta y en la hoja', () => {
+    expect(cardEyebrow('2026-04-29', { dayStart: 3 }, 8, 30)).toBe('Vie 1 may · 9 de 30');
+    expect(sheetEyebrow('2026-04-29', { dayStart: 3, dayEnd: 3 }, 8, 30)).toBe('Vie 1 may · parada 9 de 30');
+  });
+
+  it('una parada de varios días, sin día de la semana ni año', () => {
+    expect(stopDayLabel('2026-04-29', { dayStart: 3, dayEnd: 4 })).toBe('1–2 may');
+    expect(stopDayLabel('2026-04-29', { dayStart: 2, dayEnd: 3 })).toBe('30 abr – 1 may');
+    expect(stopDayLabel('2026-12-31', { dayStart: 1, dayEnd: 2 })).toBe('31 dic – 1 ene');
   });
 
   it('la llegada, con los kilómetros si se saben', () => {

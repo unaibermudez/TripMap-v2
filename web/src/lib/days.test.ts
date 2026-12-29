@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dayGroups, filterDayGroups, searchKey, tripSummary } from '@/lib/days';
+import { dayGroups, drivingLabel, filterDayGroups, searchKey, tripSummary } from '@/lib/days';
 import type { Chapter, Stop } from '@/lib/schema';
 
 const stop = (id: string, chapterId: string, dayStart: number, extra: Partial<Stop> = {}): Stop => ({
@@ -77,5 +77,31 @@ describe('tripSummary', () => {
 
   it('en singular y sin modo si no hay llegadas', () => {
     expect(tripSummary({ stops: [stop('x', 'a', 1)] })).toBe('1 día · 1 parada');
+  });
+});
+
+describe('kilómetros en coche', () => {
+  const leg = (id: string, dayStart: number, arrivalMode: Stop['arrivalMode'], dayEnd?: number): Stop => ({
+    ...stop(id, 'a', dayStart),
+    ...(dayEnd === undefined ? {} : { dayEnd }),
+    ...(arrivalMode === undefined ? {} : { arrivalMode }),
+  });
+  const stops = [leg('a', 1, undefined), leg('b', 1, 'car'), leg('c', 2, 'car', 4), leg('d', 2, 'boat'), leg('e', 5, 'car')];
+  const distances = { b: 40_000, c: 65_000, d: 9_000 };
+
+  it('suma solo los tramos en coche con ruta por carretera', () => {
+    expect(drivingLabel(stops, distances)).toBe('105 km en coche');
+    expect(drivingLabel(stops, {})).toBeUndefined();
+  });
+
+  it('cada tramo cuenta el día en que empieza la parada a la que llega', () => {
+    const groups = dayGroups({ stops, chapters: trip.chapters, startDate: undefined }, distances);
+    expect(groups.map((group) => group.driving)).toEqual(['40 km en coche', '65 km en coche', undefined]);
+  });
+
+  it('el total va en el resumen, aunque el coche no sea el modo principal', () => {
+    expect(tripSummary({ stops }, distances)).toBe('5 días · 5 paradas · 105 km en coche');
+    const boats = [leg('a', 1, undefined), leg('b', 1, 'car'), leg('c', 1, 'boat'), leg('d', 1, 'boat')];
+    expect(tripSummary({ stops: boats }, distances)).toBe('1 día · 4 paradas · en barco · 40 km en coche');
   });
 });

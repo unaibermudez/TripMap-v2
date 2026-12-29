@@ -3,6 +3,7 @@ import {
   dayToIso,
   formatDateRange,
   formatDays,
+  formatWeekDay,
   formatShortDay,
   formatShortRange,
   tripDateRange,
@@ -132,5 +133,13 @@ describe('tripDayCount', () => {
 
   it('un viaje de un solo día dura uno', () => {
     expect(tripDayCount({ stops: [{ dayStart: 3 }] })).toBe(1);
+  });
+});
+
+describe('formatWeekDay', () => {
+  it('es el día del calendario, también al cambiar de mes, de año y en bisiesto', () => {
+    expect(formatWeekDay('2026-05-01')).toBe('Vie 1 may');
+    expect(formatWeekDay('2027-01-03')).toBe('Dom 3 ene');
+    expect(formatWeekDay('2028-02-29')).toBe('Mar 29 feb');
   });
 });
