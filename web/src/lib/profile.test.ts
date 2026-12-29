@@ -11,7 +11,7 @@ describe('needsProfile', () => {
 
 describe('requiresProfile', () => {
   it('deja ver lo público, entrar y leer los textos legales', () => {
-    for (const path of ['/', '/t/islandia', '/s/abc', '/mi-cuenta', '/login', '/registro', '/auth/callback', '/privacidad', '/condiciones']) {
+    for (const path of ['/', '/t/islandia', '/s/abc', '/u/ana', '/mi-cuenta', '/login', '/registro', '/auth/callback', '/privacidad', '/condiciones']) {
       expect(requiresProfile(path, ''), path).toBe(false);
     }
   });

@@ -1,4 +1,5 @@
 import { GRABBER, GRABBER_BAR, SHEET } from '@/components/BottomSheet';
+import type { Author } from '@/lib/author';
 import { useCanShare } from '@/components/Share';
 import { TRIP_TITLE_ID, TripActions, TripDetails, TripHeading, type TripOrigin } from '@/components/TripOverview';
 import { useTripStore, useTripStoreApi } from '@/components/TripStoreProvider';
@@ -17,7 +18,7 @@ interface TripSheetProps {
   editHref?: string | undefined;
   onDuplicate?: (() => void) | undefined;
   origin?: TripOrigin;
-  author?: string | undefined;
+  author?: Author | undefined;
   /** La altura mientras se arrastra, o `null`. */
   dragHeight: number | null;
   onDragHeight: (height: number | null) => void;

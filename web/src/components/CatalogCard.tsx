@@ -3,12 +3,13 @@ import { Link } from 'react-router';
 import { AuthorName } from '@/components/AuthorName';
 import { Button } from '@/components/Button';
 import { CatalogCover } from '@/components/CatalogCover';
+import type { Author } from '@/lib/author';
 import { entryCover, entryStats, type CardEntry } from '@/lib/catalog';
 
 interface CatalogCardProps {
   entry: CardEntry;
   kind: 'journey' | 'template';
-  author?: string | undefined;
+  author?: Author | undefined;
   onDuplicate?: (() => void) | undefined;
 }
 
@@ -29,7 +30,7 @@ export function CatalogCard({ entry, kind, author, onDuplicate }: CatalogCardPro
         <span className={`font-semibold ${kind === 'journey' ? 'text-accent' : 'text-warn'}`}>{kind === 'journey' ? 'Viaje hecho' : 'Itinerario'}</span>
         {entryStats(entry).map((text) => `, ${text}`)}
       </p>
-      {author === undefined ? null : <AuthorName name={author} className="mt-2" />}
+      {author === undefined ? null : <AuthorName author={author} />}
       {onDuplicate === undefined ? null : (
         <Button variant="secondary" size="sm" aria-describedby={titleId} onClick={onDuplicate} className="mt-3 self-start">
           Copiar y editar

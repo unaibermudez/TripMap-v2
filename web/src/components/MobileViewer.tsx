@@ -1,4 +1,5 @@
 import { ACTIVE_CARD_ID, BottomSheet } from '@/components/BottomSheet';
+import type { Author } from '@/lib/author';
 import { STOP_TITLE_ID } from '@/components/StopDetail';
 import { StopCarousel } from '@/components/StopCarousel';
 import { TRIP_TITLE_ID, type TripOrigin } from '@/components/TripOverview';
@@ -12,7 +13,7 @@ interface MobileViewerProps {
   editHref?: string | undefined;
   onDuplicate?: (() => void) | undefined;
   origin?: TripOrigin;
-  author?: string | undefined;
+  author?: Author | undefined;
   dragHeight: number | null;
   onDragHeight: (height: number | null) => void;
 }

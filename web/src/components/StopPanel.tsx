@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import type { Author } from '@/lib/author';
 import { leavesSearch, PanelSearch, searchKeyDown } from '@/components/PanelSearch';
 import { PhotoStrip } from '@/components/PhotoStrip';
 import { SearchResults } from '@/components/SearchResults';
@@ -34,7 +35,7 @@ interface StopPanelProps {
   editHref?: string | undefined;
   onDuplicate?: (() => void) | undefined;
   origin?: TripOrigin;
-  author?: string | undefined;
+  author?: Author | undefined;
 }
 
 /**

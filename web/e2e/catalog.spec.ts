@@ -371,7 +371,7 @@ test.describe('tarjetas con tipo y autor', () => {
     const islandia = list(page).getByRole('article', { name: 'Islandia 2026' });
     await expect(islandia).toContainText('Viaje hecho, 11 días, 30 paradas');
     await expect(islandia).toContainText('Autor: Ana Pérez');
-    await expect(islandia.getByRole('link', { name: 'Ana Pérez' })).toHaveCount(0);
+    await expect(islandia.getByRole('link', { name: 'Ana Pérez' })).toHaveAttribute('href', '/u/autor');
     await expect(islandia.getByRole('button', { name: 'Copiar y editar' })).toBeVisible();
     const namibia = list(page).getByRole('article', { name: 'Namibia' });
     await expect(namibia).toContainText('Itinerario, 11 días, 30 paradas');

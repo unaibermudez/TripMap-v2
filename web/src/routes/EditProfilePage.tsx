@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Navigate, useLocation } from 'react-router';
 import { api } from '@/api/client';
 import type { components } from '@/api/schema';
-import { Button } from '@/components/Button';
+import { Button, ButtonLink } from '@/components/Button';
 import { FormError } from '@/components/Field';
 import { FormPage } from '@/components/FormPage';
 import { LoadingPage } from '@/components/MessagePage';
@@ -123,10 +123,15 @@ function EditProfile({ user }: { user: User }) {
         <p role="status" className="text-sm text-ok">
           {done}
         </p>
-        <div>
+        <div className="flex flex-wrap gap-2">
           <Button variant="primary" size="lg" type="submit" disabled={busy} className="rounded-full!">
             Guardar
           </Button>
+          {user.username ? (
+            <ButtonLink to={`/u/${user.username}`} variant="secondary" size="lg" className="rounded-full!">
+              Ver mi perfil
+            </ButtonLink>
+          ) : null}
         </div>
         <p className="text-sm text-muted">
           Si cambias el usuario, el anterior queda reservado para ti y los enlaces antiguos a tu perfil dejan de funcionar.

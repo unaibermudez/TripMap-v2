@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import type { Author } from '@/lib/author';
 import { Link } from 'react-router';
 import { AuthorName } from '@/components/AuthorName';
 import { DayList } from '@/components/DayList';
@@ -39,10 +40,18 @@ export function TripHeading({
   /** En una hoja sin sitio: el resumen, en una sola línea, con el autor delante. */
   brief?: boolean;
   origin?: TripOrigin;
-  author?: string | undefined;
+  author?: Author | undefined;
 }) {
   const trip = useTripStore((state) => state.trip);
   const distances = useTripStore((state) => state.distances);
+  const summary =
+    origin === 'copy' ? (
+      <>
+        <span className="font-semibold text-ok">Tu copia</span> · {tripDateRange(trip)} · solo la ves tú
+      </>
+    ) : (
+      `${origin === 'template' ? 'Itinerario · ' : ''}${tripSummary(trip, distances, brief)}`
+    );
 
   return (
     <>
@@ -53,17 +62,22 @@ export function TripHeading({
       >
         {trip.title}
       </h1>
-      {author !== undefined && !brief && <AuthorName name={author} className="py-1" />}
-      <p className={`text-[15px] leading-5 text-secondary ${brief ? 'truncate' : 'line-clamp-2'}`}>
-        {author !== undefined && brief && `${author} · `}
-        {origin === 'copy' ? (
-          <>
-            <span className="font-semibold text-ok">Tu copia</span> · {tripDateRange(trip)} · solo la ves tú
-          </>
-        ) : (
-          `${origin === 'template' ? 'Itinerario · ' : ''}${tripSummary(trip, distances, brief)}`
-        )}
-      </p>
+      {author !== undefined && !brief && <AuthorName author={author} className="-my-1" />}
+      {author !== undefined && brief ? (
+        <div className="flex min-w-0 text-[15px] leading-5 text-secondary">
+          {/* 44 px de zona táctil sin que la línea, que es de 20, ocupe más. */}
+          {author.username === undefined ? (
+            <span className="max-w-1/2 shrink-0 truncate">{author.name}</span>
+          ) : (
+            <Link to={`/u/${author.username}`} className="relative -my-3 flex h-11 max-w-1/2 min-w-11 shrink-0 items-center hover:underline">
+              <span className="truncate">{author.name}</span>
+            </Link>
+          )}
+          <p className="min-w-0 truncate whitespace-pre"> · {summary}</p>
+        </div>
+      ) : (
+        <p className={`text-[15px] leading-5 text-secondary ${brief ? 'truncate' : 'line-clamp-2'}`}>{summary}</p>
+      )}
     </>
   );
 }
