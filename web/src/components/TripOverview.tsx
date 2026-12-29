@@ -85,6 +85,10 @@ export function TripActions({ editHref, onDuplicate, inline = false }: TripActio
         ? (trip.chapters[0]?.color ?? chapter.color)
         : chapter.color;
 
+  const hasRow = saved !== undefined || onDuplicate !== undefined || editHref !== undefined || canShare;
+  // En apaisado, con fila, el principal le deja su ancho mínimo; solo, ese hueco no se descuenta.
+  const inlineWidth = hasRow ? 'max-w-[min(240px,100%-184px)]' : 'max-w-[240px]';
+
   const start = () => {
     const state = tripStore.getState();
     if (state.isIntro) state.startTrip();
@@ -96,12 +100,12 @@ export function TripActions({ editHref, onDuplicate, inline = false }: TripActio
       <button
         type="button"
         onClick={savedIndex === null ? start : () => tripStore.getState().pickStop(savedIndex)}
-        className={`flex h-12 min-w-0 cursor-pointer items-center justify-center rounded-full text-base font-semibold ${inline ? 'max-w-[min(240px,100%-184px)] shrink-0 px-3' : 'mx-4 px-6 max-[340px]:px-4'}`}
+        className={`flex h-12 min-w-0 cursor-pointer items-center justify-center rounded-full text-base font-semibold ${inline ? `${inlineWidth} shrink-0 px-3` : 'mx-4 px-6 max-[340px]:px-4'}`}
         style={{ backgroundColor: color, color: readableTextOn(color) }}
       >
         <span className="truncate">{shown === undefined ? 'Empezar el viaje' : `Seguir en ${shown.name}`}</span>
       </button>
-      {(saved !== undefined || onDuplicate !== undefined || editHref !== undefined || canShare) && (
+      {hasRow && (
         <div
           data-trip-actions
           // En la cabecera de la hoja, deslizar la fila no la arrastra.
