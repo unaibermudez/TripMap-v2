@@ -13,6 +13,7 @@ import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.stream.Collectors;
+import org.awaitility.Awaitility;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -27,6 +28,8 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /** El perfil público y los destacados que elige cada persona. */
 @SpringBootTest
@@ -48,6 +51,9 @@ class PublicProfileApiTest {
 
     @Value("${tripmap.jwt.issuer}")
     private String issuer;
+
+    @Autowired
+    private PlatformTransactionManager transactionManager;
 
     private PublicFixtures fixtures;
 
@@ -198,6 +204,25 @@ class PublicProfileApiTest {
             assertThat(two.join()).hasStatus(HttpStatus.OK);
             assertThat(mine(owner)).isIn(List.of(a.toString(), b.toString()), List.of(c.toString(), a.toString()));
         }
+    }
+
+    /** El borrado bloquea la cuenta y luego sus viajes; guardar destacados tiene que seguir ese orden. */
+    @Test
+    void savingHighlightsWhileTheAccountIsDeletedDoesNotDeadlock() {
+        Account owner = fixtures.account();
+        UUID trip = publicTrip(owner).getId();
+
+        CompletableFuture<MvcTestResult> save = new TransactionTemplate(transactionManager).execute(status -> {
+            jdbc.queryForList("SELECT id FROM app_user WHERE id = ? FOR UPDATE", owner.id());
+            CompletableFuture<MvcTestResult> saving = CompletableFuture.supplyAsync(() -> put(owner, trip));
+            Awaitility.await().pollInSameThread().until(() -> jdbc.queryForObject("""
+                    SELECT EXISTS (SELECT 1 FROM pg_locks
+                    WHERE NOT granted AND pg_backend_pid() = ANY (pg_blocking_pids(pid)))""", Boolean.class));
+            jdbc.update("DELETE FROM app_user WHERE id = ?", owner.id());
+            return saving;
+        });
+
+        assertThat(save.join()).hasStatus(HttpStatus.BAD_REQUEST);
     }
 
     @Test
