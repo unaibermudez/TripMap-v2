@@ -6,7 +6,7 @@ import { StopDetail, StopDetailFooter } from '@/components/StopDetail';
 import { STOP_TITLE_ID } from '@/components/StopDetail';
 import { Arrow } from '@/components/Arrow';
 import { FoldedStopCard } from '@/components/FoldedStopCard';
-import { TRIP_TITLE_ID, TripActions, TripActionsNote, TripDetails, TripHeading, type TripOrigin } from '@/components/TripOverview';
+import { TRIP_TITLE_ID, TripActions, TripDetails, TripHeading, type TripOrigin } from '@/components/TripOverview';
 import { useTripStore, useTripStoreApi } from '@/components/TripStoreProvider';
 import { useViewportHeight, useViewportWidth } from '@/components/useIsMobile';
 import { useKeepFocus } from '@/components/useKeepFocus';
@@ -221,11 +221,10 @@ export function StopPanel({ distances, editHref, onDuplicate, origin }: StopPane
                 <div className="px-4 pt-4 wrap-anywhere">
                   <TripHeading titleClassName="outline-none" origin={origin} />
                 </div>
-                <div className="flex flex-wrap gap-2.5 px-4 pt-3">
-                  <TripActions editHref={editHref} onDuplicate={onDuplicate} resumeClassName="" />
+                <div className="pt-3">
+                  <TripActions editHref={editHref} onDuplicate={onDuplicate} />
                 </div>
-                <TripActionsNote origin={origin} />
-                <TripDetails currentIndex={isIntro ? undefined : index} />
+                <TripDetails currentIndex={isIntro ? undefined : index} origin={origin} />
               </section>
             ) : (
               <StopDetail

@@ -16,7 +16,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { MapControls } from '@/components/MapControls';
 import { type StopHover, StopTooltip } from '@/components/StopTooltip';
 import { basemapById } from '@/lib/basemap';
-import { cameraMove, isFramed, neighbourZoom, zoomEdges, type Flight, type Framing } from '@/lib/camera';
+import { cameraMove, isFramed, keptAnchor, neighbourZoom, zoomEdges, type Flight, type Framing } from '@/lib/camera';
 import {
   cameraPadding,
   focusZoom,
@@ -137,6 +137,11 @@ export function MapView({ geometries: roadGeometries }: MapViewProps) {
   // con el mismo encuadre, no mueve la cámara ni deshace lo que el usuario haya
   // desplazado.
   const framing = useRef<Framing | null>(null);
+  // Si la persona ha movido o ampliado el mapa desde el último encuadre, y cómo
+  // estaban entonces el panel y la ventana.
+  const isUserView = useRef(false);
+  const wasPanelFolded = useRef(false);
+  const framedSize = useRef<Size | null>(null);
   // El vuelo a una parada que está en marcha. Cambiar el padding con `jumpTo` lo
   // cortaría a medias; en su lugar se retoma hacia el mismo sitio.
   const flight = useRef<Flight | null>(null);
@@ -217,7 +222,9 @@ export function MapView({ geometries: roadGeometries }: MapViewProps) {
       flight.current = null;
       // Solo lo que mueve la persona lleva el evento que lo ha causado: ni
       // nuestros encuadres ni un giro del móvil sacan «Centrar».
-      if (event.originalEvent !== undefined) tripStore.getState().setMapMoved(!isStillFramed());
+      if (event.originalEvent === undefined) return;
+      isUserView.current = true;
+      tripStore.getState().setMapMoved(!isStillFramed());
     });
 
     const isStillFramed = (): boolean => {
@@ -330,8 +337,11 @@ export function MapView({ geometries: roadGeometries }: MapViewProps) {
     // En móvil, si ya había encuadre, la cámara acompaña a la hoja en vez de
     // saltar. Con movimiento reducido MapLibre lo deja en un salto.
     const settleMs = framing.current !== null && isMobileWidth(size.width) ? SHEET_SETTLE_MS : 0;
+    const previous = framing.current;
+    const previousSize = framedSize.current ?? size;
+    const isResized = previousSize.width !== size.width || previousSize.height !== size.height;
     const move = cameraMove({
-      previous: framing.current,
+      previous,
       next,
       stopCoords: stop.coords,
       focusZoom: focusZoom(size.width),
@@ -339,8 +349,11 @@ export function MapView({ geometries: roadGeometries }: MapViewProps) {
       isMoving: map.isMoving(),
       flight: flight.current,
       zoom: map.getZoom(),
+      keepView: isUserView.current && (isResized || isPanelFolded !== wasPanelFolded.current),
     });
     framing.current = next;
+    wasPanelFolded.current = isPanelFolded;
+    framedSize.current = size;
 
     switch (move.type) {
       case 'none':
@@ -360,7 +373,13 @@ export function MapView({ geometries: roadGeometries }: MapViewProps) {
       case 'repad':
         map.easeTo({ padding, duration: settleMs });
         return;
+      case 'keep': {
+        const anchor = keptAnchor({ size: previousSize, padding: previous?.padding ?? padding }, { size, padding });
+        map.jumpTo({ center: map.unproject(anchor), padding });
+        return;
+      }
     }
+    isUserView.current = false;
     // La cámara acaba de encuadrar. Va después de moverla: cortar una inercia
     // del usuario avisa como si fuera suya.
     tripStore.getState().setMapMoved(false);
@@ -371,8 +390,9 @@ export function MapView({ geometries: roadGeometries }: MapViewProps) {
       <div ref={containerRef} className="h-full w-full" />
       <StopTooltip hover={hover} />
       <MapControls
-        onZoomIn={() => mapRef.current?.zoomIn()}
-        onZoomOut={() => mapRef.current?.zoomOut()}
+        // Con el evento, como la rueda: es la persona quien amplía.
+        onZoomIn={(originalEvent) => mapRef.current?.zoomIn({}, { originalEvent })}
+        onZoomOut={(originalEvent) => mapRef.current?.zoomOut({}, { originalEvent })}
         {...edges}
       />
     </div>

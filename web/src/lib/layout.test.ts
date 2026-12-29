@@ -124,8 +124,8 @@ describe('isSheetCovering', () => {
 describe('hoja del viaje compacta', () => {
   it('solo donde no cabe la media, y en una fila si además es apaisado', () => {
     expect(tripCompactHeight({ width: 390, height: 844 })).toBeUndefined();
-    expect(tripCompactHeight({ width: 360, height: 560 })).toBe(152);
-    expect(tripCompactHeight({ width: 375, height: 553 })).toBe(152);
+    expect(tripCompactHeight({ width: 360, height: 560 })).toBe(200);
+    expect(tripCompactHeight({ width: 375, height: 553 })).toBe(200);
     expect(tripCompactHeight({ width: 667, height: 375 })).toBe(92);
     expect(isCompactRow({ width: 400, height: 375 })).toBe(false);
   });
@@ -133,10 +133,10 @@ describe('hoja del viaje compacta', () => {
   it('la cámara y las variables dejan ese hueco, también desplegada', () => {
     const low = { width: 360, height: 560 };
     for (const tripSheet of ['peek', 'half', 'full'] as const) {
-      expect(cameraPadding(low, { isOverview: true, isPanelOpen: false, tripSheet }).bottom).toBe(152);
+      expect(cameraPadding(low, { isOverview: true, isPanelOpen: false, tripSheet }).bottom).toBe(200);
     }
-    const state = { isOverview: true, isPanelOpen: false, compactTrip: 152 };
-    expect(layoutCssVars(state)['--sheet-h']).toBe('152px');
+    const state = { isOverview: true, isPanelOpen: false, compactTrip: 200 };
+    expect(layoutCssVars(state)['--sheet-h']).toBe('200px');
     expect(layoutCssVars({ ...state, tripSheet: 'full' })['--sheet-h']).toBe('var(--sheet-full)');
   });
 });

@@ -259,7 +259,7 @@ export function createTripStore(
 
     startTrip: () => {
       if (!get().isIntro) return;
-      set({ isIntro: false, isOverview: false });
+      set({ isIntro: false, isOverview: false, isStopUnpicked: false });
     },
     showIntro: () => {
       if (get().isIntro) return;

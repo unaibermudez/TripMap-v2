@@ -5,8 +5,8 @@ import { useViewportHeight } from '@/components/useIsMobile';
 import { isSheetCovering } from '@/lib/layout';
 
 interface MapControlsProps {
-  onZoomIn: () => void;
-  onZoomOut: () => void;
+  onZoomIn: (event: MouseEvent) => void;
+  onZoomOut: (event: MouseEvent) => void;
   atMin: boolean;
   atMax: boolean;
 }
@@ -65,14 +65,14 @@ export function MapControls({ onZoomIn, onZoomOut, atMin, atMax }: MapControlsPr
     if (document.activeElement === button) document.getElementById(BASEMAP_ID)?.focus({ preventScroll: true });
   }, []);
 
-  const zoomButton = (label: string, atEdge: boolean, onClick: () => void, path: string) => (
+  const zoomButton = (label: string, atEdge: boolean, onClick: (event: MouseEvent) => void, path: string) => (
     <button
       type="button"
       aria-label={label}
       title={label}
       // `aria-disabled` y no `disabled`: al llegar al tope no pierde el foco.
       aria-disabled={atEdge}
-      onClick={atEdge ? undefined : onClick}
+      onClick={atEdge ? undefined : (event) => onClick(event.nativeEvent)}
       className={ZOOM_BUTTON}
     >
       <Icon>

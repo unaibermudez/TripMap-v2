@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cameraMove, isFramed, neighbourZoom, zoomEdges, NEIGHBOUR_MAX_ZOOM, NEIGHBOUR_MIN_ZOOM, type CameraContext, type Framing } from '@/lib/camera';
+import { cameraMove, isFramed, keptAnchor, neighbourZoom, zoomEdges, NEIGHBOUR_MAX_ZOOM, NEIGHBOUR_MIN_ZOOM, type CameraContext, type Framing } from '@/lib/camera';
 import type { Padding } from '@/lib/layout';
 
 const PADDING: Padding = { top: 130, right: 496, bottom: 132, left: 24 };
@@ -23,7 +23,29 @@ function context(overrides: Partial<CameraContext>): CameraContext {
   };
 }
 
+describe('keptAnchor', () => {
+  const previous = { size: { width: 390, height: 740 }, padding: { top: 116, right: 12, bottom: 436, left: 12 } };
+
+  it('si solo cambian las placas, el punto del nuevo centro: nada se mueve', () => {
+    expect(keptAnchor(previous, { size: previous.size, padding: { ...previous.padding, bottom: 160 } })).toEqual([195, 348]);
+  });
+
+  it('si cambia la ventana, lo que estaba en el centro del hueco, donde lo ha dejado MapLibre', () => {
+    const next = { size: { width: 390, height: 680 }, padding: { ...previous.padding, bottom: 376 } };
+    expect(keptAnchor(previous, next)).toEqual([195, 180]);
+  });
+});
+
 describe('cameraMove', () => {
+  it('si la persona ha movido el mapa y solo cambia el panel, su vista se queda', () => {
+    const next = framing(0, { padding: SHEET_OPEN });
+    expect(cameraMove(context({ next, keepView: true, frameZoom: 8 }))).toEqual({ type: 'keep' });
+    const overview = { previous: framing(0, { isOverview: true }), next: framing(0, { isOverview: true, padding: SHEET_OPEN }) };
+    expect(cameraMove(context({ ...overview, keepView: true }))).toEqual({ type: 'keep' });
+    // Con otra parada, se encuadra como siempre.
+    expect(cameraMove(context({ keepView: true }))).toMatchObject({ type: 'fly' });
+  });
+
   it('no se mueve si no cambia nada', () => {
     expect(cameraMove(context({ next: framing(0) }))).toEqual({ type: 'none' });
   });
