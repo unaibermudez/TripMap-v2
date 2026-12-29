@@ -29,9 +29,10 @@ interface Media {
   fail: (n: number, variant?: 'large' | 'thumb') => () => void;
 }
 
-async function open(page: Page, stop: string, view = trip): Promise<Media> {
+/** `broken`: grandes que fallan desde antes de cargar la página. */
+async function open(page: Page, stop: string, view = trip, broken: number[] = []): Promise<Media> {
   const held = new Map<string, Promise<void>>();
-  const failing = new Set<string>();
+  const failing = new Set<string>(broken.map(large));
   const media: Media = {
     requests: [],
     larges: [],
@@ -126,8 +127,10 @@ test('si la grande falla se dice y «Reintentar» la trae', async ({ page, isMob
 });
 
 test('en la galería el error no quita el contador ni el paso de fotos', async ({ page, isMobile }) => {
-  const media = await openStop(page, isMobile, second?.slug);
-  media.fail(3);
+  // La 3 es la vecina de la 2 y se precarga sola: si el fallo llega después de
+  // abrir, puede estar ya cargada y la galería no tiene error que enseñar.
+  await open(page, second?.slug ?? '', trip, [3]);
+  if (isMobile) await page.getByRole('button', { name: /^Abrir el relato de / }).click({ timeout: 30_000 });
   await panel(page).getByRole('button', { name: 'Ver las fotos a pantalla completa' }).click({ timeout: 30_000 });
   const gallery = page.getByRole('dialog');
   await goToPhoto(page, isMobile, 2);
