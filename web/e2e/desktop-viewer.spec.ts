@@ -64,7 +64,7 @@ test.describe('visor de escritorio', () => {
     await expect(page.getByRole('menuitem')).toHaveText(['Inicio', 'Explorar', 'Nuevo viaje']);
     await page.keyboard.press('Escape');
     await page.getByRole('button', { name: 'Cuenta', exact: true }).click();
-    await expect(page.getByRole('menuitem')).toHaveText(['Mis viajes', 'Mi cuenta', 'Salir']);
+    await expect(page.getByRole('menuitem')).toHaveText(['Mis viajes', 'Editar perfil', 'Mi cuenta', 'Salir']);
   });
 
   test('escribir filtra la lista, la X vacía, Esc cierra y Enter abre el primero', async ({ page }) => {

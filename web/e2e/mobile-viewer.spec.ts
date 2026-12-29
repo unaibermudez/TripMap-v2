@@ -127,7 +127,7 @@ test('con sesión, el avatar abre el menú de cuenta', async ({ page }) => {
   await open(page, '?stop=thingvellir', true);
   await expect(page.getByRole('link', { name: 'Entrar' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Cuenta', exact: true }).click();
-  await expect(page.getByRole('menuitem')).toHaveText(['Mis viajes', 'Mi cuenta', 'Salir']);
+  await expect(page.getByRole('menuitem')).toHaveText(['Mis viajes', 'Editar perfil', 'Mi cuenta', 'Salir']);
 });
 
 test('un día lleva a su primera parada y queda marcado y a la vista', async ({ page }) => {
