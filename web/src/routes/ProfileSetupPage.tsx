@@ -42,7 +42,7 @@ export function ProfileSetupPage() {
       <p className="text-body">Ya has entrado. Falta tu nombre y un usuario para firmar tus viajes.</p>
       <form ref={form} onSubmit={(e) => void submit(e)} className="flex flex-col gap-3" noValidate>
         <ProfileFields displayName={displayName} username={username} onDisplayName={setDisplayName} onUsername={setUsername} errors={fields} />
-        <p className="text-sm text-muted">Son públicos. El correo no lo ve nadie.</p>
+        <p className="text-sm text-muted">Son públicos. El correo no se enseña.</p>
         <FormError message={error} />
         <Button variant="primary" size="lg" type="submit" disabled={busy} className="rounded-full!">
           Guardar y seguir

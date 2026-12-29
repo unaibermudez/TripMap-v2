@@ -10,7 +10,7 @@ export function needsProfile(user: { username: string | null } | null): boolean 
 }
 
 /** Ver lo público, entrar y leer los textos legales no exige tener nombre de usuario. */
-const OPEN_PATHS = /^\/($|t\/|s\/|(login|registro|auth\/callback|verificar-email|recuperar-contrasena|restablecer|privacidad|condiciones|creditos)\/?$)/;
+const OPEN_PATHS = /^\/($|t\/|s\/|(mi-cuenta|login|registro|auth\/callback|verificar-email|recuperar-contrasena|restablecer|privacidad|condiciones|creditos)\/?$)/;
 
 /** Si esta dirección pide antes el perfil. Copiar un itinerario lo pide aunque la página sea pública. */
 export function requiresProfile(pathname: string, search: string): boolean {

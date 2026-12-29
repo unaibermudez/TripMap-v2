@@ -11,13 +11,13 @@ describe('needsProfile', () => {
 
 describe('requiresProfile', () => {
   it('deja ver lo público, entrar y leer los textos legales', () => {
-    for (const path of ['/', '/t/islandia', '/s/abc', '/login', '/registro', '/auth/callback', '/privacidad', '/condiciones']) {
+    for (const path of ['/', '/t/islandia', '/s/abc', '/mi-cuenta', '/login', '/registro', '/auth/callback', '/privacidad', '/condiciones']) {
       expect(requiresProfile(path, ''), path).toBe(false);
     }
   });
 
   it('lo pide en lo propio', () => {
-    for (const path of ['/mis-viajes', '/mis-viajes/1/editar', '/mi-cuenta', '/editar-perfil', '/admin']) {
+    for (const path of ['/mis-viajes', '/mis-viajes/1/editar', '/editar-perfil', '/admin']) {
       expect(requiresProfile(path, ''), path).toBe(true);
     }
   });
