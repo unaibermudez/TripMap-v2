@@ -5,6 +5,7 @@ import com.unaibermudez.tripmap.platform.QuotaService;
 import com.unaibermudez.tripmap.trips.SharedTrips;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicBoolean;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -47,17 +48,31 @@ class PhotoService {
         UUID owner = CurrentUser.id();
         long bytes = photo.large().length + photo.thumb().length;
         // La fila y la cuota van juntas; si el almacén falla, se deshacen.
-        tx.executeWithoutResult(status -> {
-            quota.reserve(owner, QuotaService.Resource.PHOTOS, 1);
-            quota.reserve(owner, QuotaService.Resource.BYTES, bytes);
-            jdbc.update("""
-                    INSERT INTO photo (id, trip_id, owner_id, width, height, bytes, taken_at, gps_lat, gps_lng)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""", id, tripId, owner, photo.width(), photo.height(), bytes,
-                    photo.takenAt(), photo.lat(), photo.lng());
-            storage.put(key(id, "large"), photo.large());
-            storage.put(key(id, "thumb"), photo.thumb());
-            photo.variants().forEach((variant, jpeg) -> storage.put(key(id, variant), jpeg));
-        });
+        AtomicBoolean writing = new AtomicBoolean();
+        try {
+            tx.executeWithoutResult(status -> {
+                quota.reserve(owner, QuotaService.Resource.PHOTOS, 1);
+                quota.reserve(owner, QuotaService.Resource.BYTES, bytes);
+                jdbc.update("""
+                        INSERT INTO photo (id, trip_id, owner_id, width, height, bytes, taken_at, gps_lat, gps_lng)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""", id, tripId, owner, photo.width(), photo.height(),
+                        bytes, photo.takenAt(), photo.lat(), photo.lng());
+                writing.set(true);
+                storage.put(key(id, "large"), photo.large());
+                storage.put(key(id, "thumb"), photo.thumb());
+                photo.variants().forEach((variant, jpeg) -> storage.put(key(id, variant), jpeg));
+            });
+        } catch (RuntimeException e) {
+            // Sin fila nadie volvería a por lo que sí se llegó a escribir.
+            if (writing.get()) {
+                try {
+                    deleteFiles(storage, id);
+                } catch (RuntimeException cleanup) {
+                    e.addSuppressed(cleanup);
+                }
+            }
+            throw e;
+        }
         return new UploadedPhoto(id, "/media/" + id + "/large", photo.width(), photo.height());
     }
 

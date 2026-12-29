@@ -1,6 +1,9 @@
 package com.unaibermudez.tripmap.media;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.doAnswer;
 
 import com.jayway.jsonpath.JsonPath;
 import com.unaibermudez.tripmap.TestcontainersConfiguration;
@@ -8,6 +11,7 @@ import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import javax.imageio.ImageIO;
@@ -28,6 +32,7 @@ import org.springframework.security.oauth2.jwt.JwsHeader;
 import org.springframework.security.oauth2.jwt.JwtClaimsSet;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
@@ -51,7 +56,7 @@ class AccountDeletionTest {
     @Autowired
     private PasswordEncoder passwords;
 
-    @Autowired
+    @MockitoSpyBean
     private PhotoStorage storage;
 
     @Value("${tripmap.jwt.issuer}")
@@ -201,6 +206,32 @@ class AccountDeletionTest {
         for (String variant : List.of("large", "thumb", "w800", "w1200")) {
             assertThat(storage.exists(PhotoService.key(id, variant))).as(variant).isFalse();
         }
+    }
+
+    @Test
+    void aFailedUploadLeavesNoFilesAndNoRow() throws Exception {
+        Account me = account(true);
+        jdbc.update("UPDATE app_user SET email_verified_at = now() WHERE id = ?", me.id());
+        String trip = createTrip(me, "Falla");
+        ByteArrayOutputStream jpeg = new ByteArrayOutputStream();
+        ImageIO.write(new BufferedImage(2400, 1600, BufferedImage.TYPE_INT_RGB), "jpg", jpeg);
+        List<String> written = new ArrayList<>();
+        // Falla el último de los cuatro ficheros.
+        doAnswer(call -> {
+            if (written.size() == 3) {
+                throw new IllegalStateException("S3 no responde");
+            }
+            written.add(call.getArgument(0));
+            return call.callRealMethod();
+        }).when(storage).put(anyString(), any());
+
+        MvcTestResult uploaded = mvc.post().uri("/api/v1/trips/{id}/photos", trip).multipart()
+                .file(new MockMultipartFile("file", "a.jpg", "image/jpeg", jpeg.toByteArray()))
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + me.token()).exchange();
+
+        assertThat(uploaded).failure().hasRootCauseMessage("S3 no responde");
+        assertThat(written).hasSize(3).allSatisfy(key -> assertThat(storage.exists(key)).as(key).isFalse());
+        assertThat(count("photo", "owner_id", me.id())).isZero();
     }
 
     @Test
