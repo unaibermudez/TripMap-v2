@@ -13,7 +13,6 @@ import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.stream.Collectors;
-import org.awaitility.Awaitility;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -215,9 +214,7 @@ class PublicProfileApiTest {
         CompletableFuture<MvcTestResult> save = new TransactionTemplate(transactionManager).execute(status -> {
             jdbc.queryForList("SELECT id FROM app_user WHERE id = ? FOR UPDATE", owner.id());
             CompletableFuture<MvcTestResult> saving = CompletableFuture.supplyAsync(() -> put(owner, trip));
-            Awaitility.await().pollInSameThread().until(() -> jdbc.queryForObject("""
-                    SELECT EXISTS (SELECT 1 FROM pg_locks
-                    WHERE NOT granted AND pg_backend_pid() = ANY (pg_blocking_pids(pid)))""", Boolean.class));
+            LockWaits.untilDoneOrWaiting(jdbc, saving, 1);
             jdbc.update("DELETE FROM app_user WHERE id = ?", owner.id());
             return saving;
         });

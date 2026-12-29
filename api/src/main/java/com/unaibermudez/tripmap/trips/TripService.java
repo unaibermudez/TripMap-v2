@@ -32,6 +32,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Propagation;
@@ -123,10 +124,13 @@ class TripService {
     private final TripAccessPolicy policy;
     private final QuotaService quota;
     private final RoadRoutes roads;
+    private final JdbcTemplate jdbc;
     private final TransactionTemplate transactions;
 
     TripService(TripRepository trips, RouteSegmentRepository routeSegments, TripAccessPolicy policy,
-            QuotaService quota, PlatformTransactionManager transactionManager, RoadRoutes roads) {
+            QuotaService quota, PlatformTransactionManager transactionManager, RoadRoutes roads,
+            JdbcTemplate jdbc) {
+        this.jdbc = jdbc;
         this.roads = roads;
         this.trips = trips;
         this.routeSegments = routeSegments;
@@ -197,6 +201,10 @@ class TripService {
     }
 
     private TripDetails copy(UUID sourceId, DuplicateTripRequest request) {
+        // El original se lee en varias consultas: con FOR SHARE nadie lo cambia entre ellas, porque todo lo que
+        // toca su itinerario escribe o bloquea antes la fila del viaje. La cuenta va primero, como en su borrado.
+        jdbc.queryForList("SELECT id FROM app_user WHERE id = ? FOR KEY SHARE", CurrentUser.id());
+        jdbc.queryForList("SELECT id FROM trip WHERE id = ? FOR SHARE", sourceId);
         Trip source = policy.requireReadable(sourceId);
         // En un viaje hecho solo viaja lo que se copia sin mirar withTexts. Un campo nuevo no se copia
         // hasta que se añade aquí, y DuplicateTripApiTest falla hasta que se decide qué hacer con él.

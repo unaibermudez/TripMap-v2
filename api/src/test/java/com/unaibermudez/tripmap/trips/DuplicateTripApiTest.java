@@ -12,6 +12,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
@@ -35,6 +36,8 @@ import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /** Copiar un itinerario o un viaje hecho: qué se copia, qué cambia y quién puede. */
 @SpringBootTest
@@ -70,6 +73,9 @@ class DuplicateTripApiTest {
 
     @Autowired
     private PhotoReferences photoReferences;
+
+    @Autowired
+    private PlatformTransactionManager transactionManager;
 
     private UUID userId;
     private String user;
@@ -242,6 +248,80 @@ class DuplicateTripApiTest {
         jdbc.update("DELETE FROM trip WHERE id = ?", source);
         assertThat(snapshot(second)).isEqualTo(kept);
         assertThat(photoReferences.referencedAmong(List.of(photo))).isEmpty();
+    }
+
+    /**
+     * La copia se queda parada entre leer las paradas y leer los tramos: su alta espera a otro viaje sin confirmar con
+     * el mismo slug. Ahí el autor guarda una parada nueva, a la que le llega su tramo.
+     */
+    @Test
+    void aCopyIsWholeEvenIfTheAuthorSavesInTheMiddle() throws Exception {
+        UUID source = fullTrip(Trip.Kind.JOURNEY, userId);
+        jdbc.update("UPDATE stop SET arrival_mode = NULL, arrival_via = NULL WHERE trip_id = ? AND position = 0", source);
+        UUID added = UUID.randomUUID();
+        DocumentContext document = json(mvc.get().uri("/api/v1/trips/" + source + "/itinerary")
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + user).exchange());
+        Map<String, Object> stop = new LinkedHashMap<>(document.<Map<String, Object>>read("$.chapters[0].stops[1]"));
+        stop.put("id", added.toString());
+        stop.put("slug", "nueva");
+        document.add("$.chapters[0].stops", stop);
+        String title = "A la vez " + UUID.randomUUID();
+
+        CompletableFuture<?>[] running = new TransactionTemplate(transactionManager).execute(status -> {
+            jdbc.update("""
+                    INSERT INTO trip (id, owner_id, slug, title, kind, visibility)
+                    VALUES (?, ?, ?, 'Otro', 'JOURNEY', 'PRIVATE')""", UUID.randomUUID(), userId,
+                    TripService.slugify(title));
+            CompletableFuture<MvcTestResult> copying = CompletableFuture.supplyAsync(
+                    () -> duplicate(other, source, title, "2027-06-12"));
+            LockWaits.untilDoneOrWaiting(jdbc, copying, 1);
+            CompletableFuture<MvcTestResult> saving = CompletableFuture.supplyAsync(() -> {
+                MvcTestResult saved = mvc.put().uri("/api/v1/trips/" + source + "/itinerary")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + user).header(HttpHeaders.IF_MATCH, "\"7\"")
+                        .contentType(MediaType.APPLICATION_JSON).content(document.jsonString()).exchange();
+                jdbc.update("""
+                        INSERT INTO route_segment (stop_id, geometry, source, input_hash)
+                        VALUES (?, 'LINESTRING(-20 64, -19 63)', 'OSRM', 'nuevo')""", added);
+                return saved;
+            });
+            LockWaits.untilDoneOrWaiting(jdbc, saving, 2);
+            status.setRollbackOnly();
+            return new CompletableFuture<?>[] {copying, saving};
+        });
+
+        MvcTestResult copied = (MvcTestResult) running[0].join();
+        assertThat(copied).hasStatus(HttpStatus.CREATED);
+        assertThat((MvcTestResult) running[1].join()).hasStatus(HttpStatus.OK);
+        // La copia es el viaje de antes de guardar, con sus dos paradas; el original tiene ya las tres.
+        assertThat(rows("stop", UUID.fromString(json(copied).read("$.id")))).hasSize(2);
+        assertThat(rows("stop", source)).hasSize(3);
+    }
+
+    @Test
+    void aTripUnpublishedWhileTheCopyWaitsIsA404() {
+        UUID source = fullTrip(Trip.Kind.JOURNEY, AUTHOR_ID);
+        CompletableFuture<MvcTestResult> copy = new TransactionTemplate(transactionManager).execute(status -> {
+            jdbc.update("UPDATE trip SET visibility = 'PRIVATE' WHERE id = ?", source);
+            CompletableFuture<MvcTestResult> copying = CompletableFuture.supplyAsync(
+                    () -> duplicate(user, source, "Mi copia", "2027-06-12"));
+            LockWaits.untilDoneOrWaiting(jdbc, copying, 1);
+            return copying;
+        });
+        assertThat(copy.join()).hasStatus(HttpStatus.NOT_FOUND);
+    }
+
+    @Test
+    void copyingYourOwnTripWhileTheAccountIsDeletedDoesNotDeadlock() {
+        UUID source = fullTrip(Trip.Kind.JOURNEY, userId);
+        CompletableFuture<MvcTestResult> copy = new TransactionTemplate(transactionManager).execute(status -> {
+            jdbc.queryForList("SELECT id FROM app_user WHERE id = ? FOR UPDATE", userId);
+            CompletableFuture<MvcTestResult> copying = CompletableFuture.supplyAsync(
+                    () -> duplicate(user, source, "Mi copia", "2027-06-12"));
+            LockWaits.untilDoneOrWaiting(jdbc, copying, 1);
+            jdbc.update("DELETE FROM app_user WHERE id = ?", userId);
+            return copying;
+        });
+        assertThat(copy.join()).hasStatus(HttpStatus.NOT_FOUND);
     }
 
     @Test

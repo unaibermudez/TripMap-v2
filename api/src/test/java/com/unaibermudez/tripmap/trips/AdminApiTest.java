@@ -7,6 +7,7 @@ import com.unaibermudez.tripmap.TestcontainersConfiguration;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -25,6 +26,8 @@ import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /** Administración mínima: desactivar cuentas y despublicar viajes. */
 @SpringBootTest
@@ -45,6 +48,9 @@ class AdminApiTest {
 
     @Autowired
     private PasswordEncoder passwords;
+
+    @Autowired
+    private PlatformTransactionManager transactionManager;
 
     @Value("${tripmap.jwt.issuer}")
     private String issuer;
@@ -140,6 +146,39 @@ class AdminApiTest {
         assertThat(publicStatus(othersPublic)).isEqualTo(200);
         // Repetir no falla.
         assertThat(post(admin, "/api/v1/admin/users/" + abuser.id() + "/disable")).hasStatus(HttpStatus.NO_CONTENT);
+    }
+
+    /**
+     * La desactivación espera por el primer viaje que va a cambiar y el guardado, que ya tiene el segundo, se pone
+     * detrás: al soltarlo, sin un orden común cada uno pide lo que tiene el otro.
+     */
+    @Test
+    void disablingAnAccountWhileItSavesItsHighlightsDoesNotDeadlock() throws Exception {
+        Account admin = account("ADMIN");
+        Account owner = account("USER");
+        trip(owner, "PUBLIC");
+        trip(owner, "PUBLIC");
+        // El orden en que los recorre el UPDATE de la desactivación.
+        List<String> ids = jdbc.queryForList("SELECT id::text FROM trip WHERE owner_id = ? ORDER BY ctid", String.class,
+                owner.id());
+
+        List<CompletableFuture<MvcTestResult>> results = new TransactionTemplate(transactionManager).execute(status -> {
+            jdbc.queryForList("SELECT id FROM trip WHERE id = ?::uuid FOR UPDATE", ids.get(0));
+            CompletableFuture<MvcTestResult> disabling = CompletableFuture.supplyAsync(
+                    () -> post(admin, "/api/v1/admin/users/" + owner.id() + "/disable"));
+            LockWaits.untilDoneOrWaiting(jdbc, disabling, 1);
+            CompletableFuture<MvcTestResult> saving = CompletableFuture.supplyAsync(() -> mvc.put()
+                    .uri("/api/v1/me/highlights").header(HttpHeaders.AUTHORIZATION, "Bearer " + owner.token())
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content("{\"tripIds\":[\"" + ids.get(1) + "\",\"" + ids.get(0) + "\"]}").exchange());
+            LockWaits.untilDoneOrWaiting(jdbc, saving, 2);
+            return List.of(disabling, saving);
+        });
+
+        assertThat(results.get(0).join()).hasStatus(HttpStatus.NO_CONTENT);
+        // Cuando le toca, ya no son públicos.
+        assertThat(results.get(1).join()).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(ids).allSatisfy(id -> assertThat(visibility(id)).isEqualTo("PRIVATE"));
     }
 
     @Test
