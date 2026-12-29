@@ -107,6 +107,7 @@ export function PrivacyPage() {
             <li>Una cookie que mantiene tu sesión abierta y otra temporal mientras entras con Google.</li>
             <li>Un par de marcas en tu navegador: si has tenido sesión y qué ayudas del mapa has visto ya.</li>
             <li>Mientras confirmas tu correo, el código de verificación, en esa pestaña.</li>
+            <li>La última parada que has visto de cada viaje, para ofrecerte seguir por ella. No se envía, y en los enlaces secretos no se guarda.</li>
           </List>
         </Section>
 

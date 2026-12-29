@@ -14,8 +14,13 @@ export function DayList({ groups, onPick, currentIndex }: DayListProps) {
   return groups.map((group) => (
     <section key={group.day} aria-label={group.label}>
       <h2 className="px-4 pt-4 pb-1 text-[15px] leading-5 text-secondary">
-        <span className="font-semibold text-title">{group.label}</span> {group.chapters}
-        {group.dates !== undefined && ` · ${group.dates}`}
+        <span className="font-semibold text-title">{group.label}</span>
+        {/* Con kilómetros, van con el día y lo demás baja: seguido se leería junto. */}
+        {group.driving === undefined ? ' ' : ` · ${group.driving}`}
+        <span className={group.driving === undefined ? undefined : 'block'}>
+          {group.chapters}
+          {group.dates !== undefined && ` · ${group.dates}`}
+        </span>
       </h2>
       <ul>
         {group.stops.map(({ stop, index }) => {

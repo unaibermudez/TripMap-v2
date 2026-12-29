@@ -1,5 +1,6 @@
 import type { FeatureCollection, LineString, Point } from 'geojson';
 import {
+  type AJAXError,
   AttributionControl,
   LngLatBounds,
   MapLibreMap,
@@ -265,6 +266,14 @@ export function MapView({ geometries: roadGeometries }: MapViewProps) {
     map.on('mouseout', leaveStop);
     // Si el mapa se mueve, el punto se va de debajo del ratón.
     map.on('movestart', () => setHover(null));
+
+    // Un 0 es que la tesela (o el style) no ha llegado a su servidor; un 404 trae
+    // su código. Con un oyente, MapLibre deja de escribir el error: se escribe aquí.
+    map.on('error', ({ error }) => {
+      console.error(error);
+      const { status, url } = error as Partial<AJAXError>;
+      if (status === 0 && url !== undefined) tripStore.getState().reportLoadFailure(url);
+    });
 
     // `style.load` salta con el primer style y con cada uno que venga después.
     map.on('style.load', () => {

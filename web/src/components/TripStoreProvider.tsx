@@ -1,12 +1,22 @@
-import { createContext, useContext, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { useStore } from 'zustand';
+import { readResumeStop, rememberStop } from '@/lib/resume';
 import { createTripStore, type TripState, type TripStore } from '@/lib/store';
 import type { Trip } from '@/lib/schema';
+
+/** Como función: con el almacenamiento bloqueado, ya leer `localStorage` lanza. */
+const browserStorage = () => window.localStorage;
 
 const TripStoreContext = createContext<TripStore | null>(null);
 
 interface TripStoreProviderProps {
   trip: Trip;
+  distances: Readonly<Record<string, number>>;
+  /**
+   * Con qué nombre se guarda en el navegador la última parada vista. Sin él no se
+   * guarda: es lo que pasa en los enlaces secretos.
+   */
+  resumeKey?: string;
   children: ReactNode;
 }
 
@@ -14,9 +24,17 @@ interface TripStoreProviderProps {
  * Crea el store del viaje y lo sirve a todo el visor. Es un store por viaje:
  * para cambiar de viaje hay que remontar el provider (con `key`).
  */
-export function TripStoreProvider({ trip, children }: TripStoreProviderProps) {
+export function TripStoreProvider({ trip, distances, resumeKey, children }: TripStoreProviderProps) {
   // Con portada: sin `?stop=` el visor se abre presentando el viaje.
-  const [store] = useState(() => createTripStore(trip, { intro: true }));
+  const [store] = useState(() =>
+    createTripStore(trip, {
+      intro: true,
+      distances,
+      resumeStopId: resumeKey === undefined ? null : readResumeStop(browserStorage, resumeKey),
+    }),
+  );
+
+  useEffect(() => (resumeKey === undefined ? undefined : rememberStop(store, browserStorage, resumeKey)), [store, resumeKey]);
 
   return <TripStoreContext.Provider value={store}>{children}</TripStoreContext.Provider>;
 }

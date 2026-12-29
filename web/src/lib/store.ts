@@ -6,6 +6,14 @@ import type { Chapter, Photo, Stop, Trip } from '@/lib/schema';
 export interface TripState {
   /** El viaje ya validado. Constante durante toda la vida del store. */
   readonly trip: Trip;
+  /** Metros por carretera del tramo que llega a cada parada, donde se saben. Constante. */
+  readonly distances: Readonly<Record<string, number>>;
+  /** La última parada vista, la de esta visita o la guardada en el navegador (`resume.ts`). */
+  resumeStopId: string | null;
+  /** Sin red, o con cargas que no llegan a su servidor (`connection.ts`). */
+  isOffline: boolean;
+  /** La última foto o tesela que no se ha podido pedir; un objeto nuevo cada vez. */
+  failedLoad: { readonly url: string } | null;
   /** Posición en `trip.stops`, que es el orden canónico del viaje (§2.7). */
   currentStopIndex: number;
   /** Basemap elegido. El mapa lo lee de aquí como todo lo demás (§3.8). */
@@ -48,6 +56,8 @@ export interface TripState {
   /** Galería a pantalla completa abierta sobre las fotos de la parada activa. */
   isGalleryOpen: boolean;
   goToStop: (index: number) => void;
+  setOffline: (isOffline: boolean) => void;
+  reportLoadFailure: (url: string) => void;
   setBasemap: (id: BasemapId) => void;
   next: () => void;
   prev: () => void;
@@ -95,7 +105,11 @@ const stepTo = (from: number, to: number): Step => (to < from ? -1 : 1);
  */
 export function createTripStore(
   trip: Trip,
-  { intro = false }: { intro?: boolean } = {},
+  {
+    intro = false,
+    distances = {},
+    resumeStopId = null,
+  }: { intro?: boolean; distances?: Readonly<Record<string, number>>; resumeStopId?: string | null } = {},
 ): TripStore {
   const lastIndex = trip.stops.length - 1;
 
@@ -111,6 +125,10 @@ export function createTripStore(
 
   return createStore<TripState>()((set, get) => ({
     trip,
+    distances,
+    resumeStopId,
+    isOffline: false,
+    failedLoad: null,
     currentStopIndex: 0,
     basemapId: DEFAULT_BASEMAP_ID,
     // Cerrada de entrada: en un móvil el mapa es lo primero que hay que ver.
@@ -152,6 +170,11 @@ export function createTripStore(
         isIntro: false,
       });
     },
+
+    setOffline: (isOffline) => {
+      if (isOffline !== get().isOffline) set({ isOffline });
+    },
+    reportLoadFailure: (url) => set({ failedLoad: { url } }),
 
     setBasemap: (id) => {
       // Repetir el basemap activo haría que el mapa recargara el style entero,
@@ -283,6 +306,16 @@ export function selectCurrentStop(state: TripState): Stop {
   const stop = state.trip.stops[state.currentStopIndex];
   if (stop === undefined) invariant(`No hay parada en el índice ${state.currentStopIndex}.`);
   return stop;
+}
+
+/**
+ * La parada a la que ofrecer seguir desde la portada, o `null`: la guardada, si
+ * aún existe y no es la primera, que ya es a donde lleva «Empezar el viaje».
+ */
+export function selectSavedStopIndex({ trip, isIntro, resumeStopId }: TripState): number | null {
+  if (!isIntro) return null;
+  const index = trip.stops.findIndex((stop) => stop.id === resumeStopId);
+  return index > 0 ? index : null;
 }
 
 /** La siguiente parada con fotos, o `null` si no queda ninguna. */

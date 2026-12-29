@@ -1,5 +1,6 @@
 /** El viaje por días, para las fichas, la lista y la búsqueda del visor en móvil. */
 import { formatDays, tripDayCount } from '@/lib/dates';
+import { formatDistance } from '@/lib/distances';
 import type { Stop, Trip } from '@/lib/schema';
 import { travelModeLabel } from '@/lib/travel';
 
@@ -18,11 +19,33 @@ export interface DayGroup {
   dates: string | undefined;
   /** El capítulo, o los capítulos si el día cae a caballo entre dos. */
   chapters: string;
+  /** "105 km en coche": lo que se conduce para llegar a sus paradas, si se sabe. */
+  driving: string | undefined;
   stops: DayStop[];
 }
 
+/**
+ * "105 km en coche", o `undefined` sin ningún tramo que sumar. Un tramo cuenta
+ * entero el día en que empieza la parada a la que llega, aunque se salga la
+ * víspera o la parada dure varios días. Solo los que van en coche y tienen ruta
+ * por carretera (`distances`, por parada de llegada).
+ */
+export function drivingLabel(
+  stops: readonly Pick<Stop, 'id' | 'arrivalMode'>[],
+  distances: Readonly<Record<string, number>>,
+): string | undefined {
+  let meters = 0;
+  for (const { id, arrivalMode } of stops) {
+    if (arrivalMode === 'car') meters += distances[id] ?? 0;
+  }
+  return meters === 0 ? undefined : `${formatDistance(meters)} ${travelModeLabel('car')}`;
+}
+
 /** Las paradas agrupadas por el día en que empiezan, en el orden del viaje. */
-export function dayGroups(trip: Pick<Trip, 'stops' | 'chapters' | 'startDate'>): DayGroup[] {
+export function dayGroups(
+  trip: Pick<Trip, 'stops' | 'chapters' | 'startDate'>,
+  distances: Readonly<Record<string, number>> = {},
+): DayGroup[] {
   const byDay = new Map<number, DayStop[]>();
   trip.stops.forEach((stop, index) => {
     const group = byDay.get(stop.dayStart);
@@ -42,6 +65,7 @@ export function dayGroups(trip: Pick<Trip, 'stops' | 'chapters' | 'startDate'>):
         .filter((chapter) => ids.has(chapter.id))
         .map((chapter) => chapter.title)
         .join(' · '),
+      driving: drivingLabel(stops.map(({ stop }) => stop), distances),
       stops,
     };
   });
@@ -71,8 +95,11 @@ export function filterDayGroups(groups: readonly DayGroup[], query: string): Day
     .filter((group) => group.stops.length > 0);
 }
 
-/** "5 días · 14 paradas · en coche": el modo es el de más llegadas; sin ninguna, no sale. */
-export function tripSummary(trip: Pick<Trip, 'stops'>): string {
+/**
+ * "5 días · 14 paradas · 420 km en coche": el modo es el de más llegadas; sin
+ * ninguna, no sale. Los kilómetros en coche se dicen aunque no sea el modo principal.
+ */
+export function tripSummary(trip: Pick<Trip, 'stops'>, distances: Readonly<Record<string, number>> = {}): string {
   const days = tripDayCount(trip);
   const stops = trip.stops.length;
   const counts = new Map<NonNullable<Stop['arrivalMode']>, number>();
@@ -80,9 +107,11 @@ export function tripSummary(trip: Pick<Trip, 'stops'>): string {
     if (arrivalMode !== undefined) counts.set(arrivalMode, (counts.get(arrivalMode) ?? 0) + 1);
   }
   const main = [...counts].sort((a, b) => b[1] - a[1])[0]?.[0];
+  const driving = drivingLabel(trip.stops, distances);
   return [
     days === 1 ? '1 día' : `${days} días`,
     stops === 1 ? '1 parada' : `${stops} paradas`,
-    ...(main === undefined ? [] : [travelModeLabel(main)]),
+    ...(main === undefined || (main === 'car' && driving !== undefined) ? [] : [travelModeLabel(main)]),
+    ...(driving === undefined ? [] : [driving]),
   ].join(' · ');
 }

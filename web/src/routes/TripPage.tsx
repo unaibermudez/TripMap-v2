@@ -31,7 +31,7 @@ export function TripPage() {
 
   return (
     // La `key` remonta el store al cambiar de viaje: hay un store por viaje.
-    <TripStoreProvider key={slug} trip={trip}>
+    <TripStoreProvider key={slug} trip={trip} distances={distances} resumeKey={`t:${slug}`}>
       <App geometries={geometries} distances={distances} {...(kind === 'TEMPLATE' ? { onDuplicate: () => duplicate.request(slug) } : {})} />
       {duplicate.dialog}
     </TripStoreProvider>
