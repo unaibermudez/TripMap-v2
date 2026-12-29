@@ -164,8 +164,8 @@ export async function startSession(token: { accessToken: string; expiresIn: numb
   return (await loadUser()) === 'loaded';
 }
 
-export async function register(email: string, password: string): Promise<AuthResult> {
-  const { response, error } = await api.POST('/api/v1/auth/register', { body: { email, password } });
+export async function register(account: components['schemas']['RegisterRequest']): Promise<AuthResult> {
+  const { response, error } = await api.POST('/api/v1/auth/register', { body: account });
   return response.status === 202 ? { ok: true } : { ok: false, status: response.status, body: error };
 }
 

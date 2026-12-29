@@ -20,13 +20,16 @@ class GoogleAccountService {
     private final AppUserRepository users;
     private final RegistrationProperties registration;
     private final RefreshTokenRepository refreshTokens;
+    private final Usernames usernames;
 
     GoogleAccountService(UserIdentityRepository identities, AppUserRepository users,
-            RegistrationProperties registration, RefreshTokenRepository refreshTokens) {
+            RegistrationProperties registration, RefreshTokenRepository refreshTokens,
+            Usernames usernames) {
         this.identities = identities;
         this.users = users;
         this.registration = registration;
         this.refreshTokens = refreshTokens;
+        this.usernames = usernames;
     }
 
     @Transactional
@@ -66,8 +69,12 @@ class GoogleAccountService {
             if (unverified) {
                 // Esa cuenta se creó con contraseña sin que nadie demostrara que el email es suyo:
                 // pudo registrarla otra persona antes de que su dueño entrara con Google. Se
-                // descartan la contraseña y las sesiones que ya tuviera.
+                // descartan la contraseña, las sesiones y el nombre público que ya tuviera, que
+                // elegirá su dueño.
                 user.clearPassword();
+                user.clearProfile();
+                users.flush();
+                usernames.releaseAll(user.getId());
             }
             user.markEmailVerified(now);
             if (unverified) {

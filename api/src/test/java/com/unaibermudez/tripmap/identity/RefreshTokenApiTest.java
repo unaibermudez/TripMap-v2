@@ -3,6 +3,7 @@ package com.unaibermudez.tripmap.identity;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.jayway.jsonpath.JsonPath;
+import com.unaibermudez.tripmap.RegisterBody;
 import com.unaibermudez.tripmap.TestcontainersConfiguration;
 import jakarta.servlet.http.Cookie;
 import java.util.ArrayList;
@@ -266,7 +267,7 @@ class RefreshTokenApiTest {
     private UUID newUser() {
         String email = "u-" + UUID.randomUUID() + "@example.com";
         assertThat(mvc.post().uri("/api/v1/auth/register").contentType(MediaType.APPLICATION_JSON)
-                .content(body(email))).hasStatus(HttpStatus.ACCEPTED);
+                .content(RegisterBody.of(email, PASSWORD))).hasStatus(HttpStatus.ACCEPTED);
         return jdbc.queryForObject("SELECT id FROM app_user WHERE email = ?", UUID.class, email);
     }
 

@@ -20,14 +20,16 @@ class AccountService {
     private final AppUserRepository users;
     private final UserIdentityRepository identities;
     private final PasswordEncoder encoder;
+    private final Usernames usernames;
     private final ApplicationEventPublisher events;
     private final List<AccountDataContributor> contributors;
 
     AccountService(AppUserRepository users, UserIdentityRepository identities, PasswordEncoder encoder,
-            ApplicationEventPublisher events, List<AccountDataContributor> contributors) {
+            Usernames usernames, ApplicationEventPublisher events, List<AccountDataContributor> contributors) {
         this.users = users;
         this.identities = identities;
         this.encoder = encoder;
+        this.usernames = usernames;
         this.events = events;
         this.contributors = contributors;
     }
@@ -39,6 +41,9 @@ class AccountService {
         account.put("id", user.getId());
         account.put("email", user.getEmail());
         account.put("emailVerified", user.getEmailVerifiedAt() != null);
+        account.put("username", user.getUsername());
+        account.put("displayName", user.getDisplayName());
+        account.put("formerUsernames", usernames.former(userId));
         account.put("createdAt", user.getCreatedAt());
         account.put("hasPassword", user.getPasswordHash() != null);
         account.put("linkedProviders", identities.findByUserId(userId).stream()
@@ -50,8 +55,17 @@ class AccountService {
         return out;
     }
 
+    /** Pone el username y el nombre visible. El username anterior sigue siendo de la cuenta. */
+    @Transactional
+    AppUser updateProfile(UUID userId, String username, String displayName) {
+        AppUser user = users.findForUpdate(userId).orElseThrow(AccountService::gone);
+        usernames.claim(userId, username);
+        user.changeProfile(username, displayName);
+        return user;
+    }
+
     /**
-     * Borra la cuenta y, por las FK en cascada, sus viajes, tramos, enlaces y sesiones. Pide escribir el
+     * Borra la cuenta y, por las FK en cascada, sus viajes, tramos, enlaces, sesiones y usernames. Pide escribir el
      * email y, si la cuenta tiene contraseña, la contraseña: con solo el token de acceso no basta.
      */
     @Transactional
@@ -72,7 +86,11 @@ class AccountService {
     private AppUser require(UUID userId) {
         Optional<AppUser> user = users.findById(userId);
         // El token de acceso sigue siendo válido unos minutos aunque la cuenta ya no exista.
-        return user.orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "La cuenta ya no existe"));
+        return user.orElseThrow(AccountService::gone);
+    }
+
+    private static ResponseStatusException gone() {
+        return new ResponseStatusException(HttpStatus.UNAUTHORIZED, "La cuenta ya no existe");
     }
 
     private static ResponseStatusException forbidden(String reason) {

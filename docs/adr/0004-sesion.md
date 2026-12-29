@@ -61,7 +61,10 @@ instancia y ningún proveedor de identidad externo.
   un 201 sería falso cuando no se crea nada. En M4, cuando el alta pida
   verificar el email, el 202 ya significa lo correcto («mira tu correo») y al
   dueño de una cuenta existente se le podrá avisar por correo en vez de por la
-  respuesta.
+  respuesta. El alta pide también un username, que es público: si está ocupado
+  sí se dice (409). Para que eso no delate el email, con uno existente se
+  comprueba igual y se aparta para esa cuenta; si quedara libre, volver a
+  pedirlo diría que el alta no se hizo (2026-12-29).
 - **CSRF:** desactivado en `/api/**`. Con el token en la cabecera
   `Authorization` el navegador no manda credenciales por su cuenta, así que
   otra web no puede hacer peticiones autenticadas. La cookie de refresh sí va

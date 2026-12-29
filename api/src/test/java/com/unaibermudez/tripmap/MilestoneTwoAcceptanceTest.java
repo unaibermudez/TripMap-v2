@@ -147,7 +147,7 @@ class MilestoneTwoAcceptanceTest {
     private String signInWithPassword(String email) throws Exception {
         String credentials = "{\"email\":\"" + email + "\",\"password\":\"una contraseña larga\"}";
         assertThat(mvc.post().uri("/api/v1/auth/register").contentType(MediaType.APPLICATION_JSON)
-                .content(credentials)).hasStatus(HttpStatus.ACCEPTED);
+                .content(RegisterBody.of(email, "una contraseña larga"))).hasStatus(HttpStatus.ACCEPTED);
         MvcTestResult login = mvc.post().uri("/api/v1/auth/login").contentType(MediaType.APPLICATION_JSON)
                 .content(credentials).exchange();
         assertThat(login).hasStatus(HttpStatus.OK);

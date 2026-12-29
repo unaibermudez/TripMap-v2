@@ -77,12 +77,16 @@ class AuthController {
     @ResponseStatus(HttpStatus.ACCEPTED)
     @Operation(operationId = "register", summary = "Alta con correo y contraseña",
             description = "Responde 202 tanto si la cuenta se crea como si el correo ya existía, para no revelar "
-                    + "qué correos tienen cuenta. Después se entra con `/login`. Con el registro cerrado, 403.")
+                    + "qué correos tienen cuenta. Después se entra con `/login`. Con el registro cerrado, 403. "
+                    + "El nombre de usuario se guarda en minúsculas. " + MeController.USERNAME_CONFLICTS)
     @ApiResponse(responseCode = "202", description = "Solicitud aceptada", content = @Content)
-    @ApiResponse(responseCode = "400", description = "Correo o contraseña no válidos",
+    @ApiResponse(responseCode = "400", description = "Correo, contraseña, nombre de usuario o nombre no válidos",
             content = @Content(mediaType = "application/problem+json",
                     schema = @Schema(implementation = ProblemDetail.class)))
     @ApiResponse(responseCode = "403", description = "El registro está cerrado",
+            content = @Content(mediaType = "application/problem+json",
+                    schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(responseCode = "409", description = "El nombre de usuario no está disponible",
             content = @Content(mediaType = "application/problem+json",
                     schema = @Schema(implementation = ProblemDetail.class)))
     @ApiResponse(responseCode = "429", description = "Demasiadas peticiones; `Retry-After` dice cuánto esperar",

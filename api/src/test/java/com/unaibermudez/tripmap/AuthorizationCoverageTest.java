@@ -140,7 +140,7 @@ class AuthorizationCoverageTest {
         admin = token(user("ADMIN"), "ADMIN");
         passwordUser = "cov-" + UUID.randomUUID() + "@example.com";
         assertThat(mvc.post().uri("/api/v1/auth/register").contentType(MediaType.APPLICATION_JSON)
-                .content(credentials(passwordUser))).hasStatus(HttpStatus.ACCEPTED);
+                .content(RegisterBody.of(passwordUser, PASSWORD))).hasStatus(HttpStatus.ACCEPTED);
     }
 
     private List<Rule> rules() {
@@ -179,7 +179,7 @@ class AuthorizationCoverageTest {
                         t -> mvc.get().uri("/api/v1/auth/providers")),
                 new Rule("POST /api/v1/auth/register", Expect.everyone(202), null,
                         t -> mvc.post().uri("/api/v1/auth/register").contentType(MediaType.APPLICATION_JSON)
-                                .content(credentials("cov-" + UUID.randomUUID() + "@example.com"))),
+                                .content(RegisterBody.of("cov-" + UUID.randomUUID() + "@example.com", PASSWORD))),
                 new Rule("POST /api/v1/auth/login", Expect.everyone(200), null,
                         t -> mvc.post().uri("/api/v1/auth/login").contentType(MediaType.APPLICATION_JSON)
                                 .content(credentials(passwordUser))),
@@ -204,6 +204,11 @@ class AuthorizationCoverageTest {
 
                 // La cuenta y «Mis viajes»: solo con token.
                 new Rule("GET /api/v1/me", protectedEndpoint, null, t -> mvc.get().uri("/api/v1/me")),
+                // Cada llamante cambia solo su propia cuenta: la ruta no lleva id.
+                new Rule("PUT /api/v1/me/profile", protectedEndpoint, null,
+                        t -> mvc.put().uri("/api/v1/me/profile").contentType(MediaType.APPLICATION_JSON)
+                                .content("{\"username\":\"" + RegisterBody.randomUsername()
+                                        + "\",\"displayName\":\"Ana\"}")),
                 new Rule("POST /api/v1/me/verify-email", new Expect(401, 202, 202, 202), null,
                         t -> mvc.post().uri("/api/v1/me/verify-email")),
                 // Administración: solo el rol ADMIN. El dueño de la prueba es un usuario normal, y con un id

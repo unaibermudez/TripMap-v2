@@ -3,6 +3,7 @@ package com.unaibermudez.tripmap.identity;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.util.Locale;
 
@@ -24,10 +25,19 @@ final class Credentials {
             String email,
             @NotNull(message = "La contraseña es obligatoria")
             @Size(min = 10, max = 128, message = "La contraseña tiene que tener entre 10 y 128 caracteres")
-            String password) {
+            String password,
+            @NotNull(message = "El nombre de usuario es obligatorio")
+            @Pattern(regexp = Usernames.PATTERN, message = Usernames.PATTERN_MESSAGE)
+            String username,
+            @NotNull(message = "El nombre es obligatorio")
+            @Size(max = 50, message = "El nombre no puede pasar de 50 caracteres")
+            @VisibleText(message = "El nombre tiene que tener algún carácter visible y ninguno de control")
+            String displayName) {
 
         RegisterRequest {
             email = normalize(email);
+            username = Usernames.normalize(username);
+            displayName = displayName == null ? null : displayName.strip();
         }
     }
 

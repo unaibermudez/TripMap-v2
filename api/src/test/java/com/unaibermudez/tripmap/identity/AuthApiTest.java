@@ -7,6 +7,7 @@ import com.jayway.jsonpath.JsonPath;
 import com.nimbusds.jose.jwk.JWKSet;
 import com.nimbusds.jose.jwk.RSAKey;
 import com.nimbusds.jose.jwk.source.ImmutableJWKSet;
+import com.unaibermudez.tripmap.RegisterBody;
 import com.unaibermudez.tripmap.TestcontainersConfiguration;
 import java.time.Duration;
 import java.time.Instant;
@@ -84,6 +85,8 @@ class AuthApiTest {
         DocumentContext body = json(me);
         assertThat(body.<String>read("$.id")).isEqualTo(jwt.getSubject());
         assertThat(body.<String>read("$.email")).isEqualTo(email);
+        assertThat(body.<String>read("$.username")).startsWith("u-");
+        assertThat(body.<String>read("$.displayName")).isEqualTo("Ana");
         assertThat(body.<List<String>>read("$.roles")).containsExactly("USER");
         assertThat(body.<Boolean>read("$.emailVerified")).isFalse();
         assertThat(body.<Boolean>read("$.emailVerificationRequired")).isFalse();
@@ -204,7 +207,7 @@ class AuthApiTest {
 
     private MvcTestResult register(String email, String password) {
         return mvc.post().uri("/api/v1/auth/register").contentType(MediaType.APPLICATION_JSON)
-                .content(body(email, password)).exchange();
+                .content(RegisterBody.of(email, password)).exchange();
     }
 
     private MvcTestResult login(String email, String password) {

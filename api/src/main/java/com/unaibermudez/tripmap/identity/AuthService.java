@@ -19,6 +19,7 @@ class AuthService {
     private final AccountEmails emails;
     private final RefreshTokenRepository refreshTokens;
     private final RefreshTokenService sessions;
+    private final Usernames usernames;
     private final TransactionTemplate tx;
 
     /**
@@ -29,7 +30,7 @@ class AuthService {
     private final String decoyHash;
 
     AuthService(AppUserRepository users, UserIdentityRepository identities, PasswordEncoder encoder, EmailTokens tokens, AccountEmails emails,
-            RefreshTokenRepository refreshTokens, RefreshTokenService sessions,
+            RefreshTokenRepository refreshTokens, RefreshTokenService sessions, Usernames usernames,
             PlatformTransactionManager transactionManager) {
         this.users = users;
         this.identities = identities;
@@ -38,30 +39,45 @@ class AuthService {
         this.emails = emails;
         this.refreshTokens = refreshTokens;
         this.sessions = sessions;
+        this.usernames = usernames;
         this.tx = new TransactionTemplate(transactionManager);
         this.decoyHash = encoder.encode(UUID.randomUUID().toString());
     }
 
     /**
      * Da de alta la cuenta si el email no existe y encola el correo de
-     * verificación. Si ya existe no hace nada y no lo dice (ADR 0004); el hash
-     * se calcula igual en los dos casos.
+     * verificación. Si ya existe no lo dice (ADR 0004); el hash se calcula
+     * igual en los dos casos.
+     *
+     * <p>El username sí puede decir que está ocupado, y no debe servir para
+     * averiguar lo del email. Por eso con un email existente también se
+     * comprueba, con los mismos errores, y se aparta para esa cuenta: si
+     * quedara libre, bastaría con volver a pedirlo para saber que el alta no
+     * se hizo.
      */
     void register(Credentials.RegisterRequest request) {
         String hash = encoder.encode(request.password());
-        if (users.findByEmail(request.email()).isPresent()) {
-            return;
-        }
         try {
-            // La cuenta y su correo van juntos. La excepción se coge fuera: dentro, la transacción
-            // ya estaría marcada para deshacerse y el commit fallaría.
-            tx.executeWithoutResult(status -> {
-                AppUser user = users.saveAndFlush(new AppUser(request.email(), hash));
-                emails.enqueue(user.getId(), EmailTokens.Purpose.VERIFY_EMAIL);
-            });
+            createOrHold(request, hash);
         } catch (DataIntegrityViolationException e) {
-            // Otra alta con el mismo email ganó la carrera: mismo caso que el email existente.
+            // Otra alta con el mismo email ganó la carrera y ya está confirmada: ahora es un email existente.
+            createOrHold(request, hash);
         }
+    }
+
+    /** La cuenta, su username y su correo van juntos. */
+    private void createOrHold(Credentials.RegisterRequest request, String hash) {
+        tx.executeWithoutResult(status -> {
+            Optional<AppUser> existing = users.findByEmail(request.email());
+            if (existing.isPresent()) {
+                usernames.hold(existing.get().getId(), request.username());
+                return;
+            }
+            AppUser user = users.saveAndFlush(new AppUser(request.email(), hash));
+            usernames.claim(user.getId(), request.username());
+            user.changeProfile(request.username(), request.displayName());
+            emails.enqueue(user.getId(), EmailTokens.Purpose.VERIFY_EMAIL);
+        });
     }
 
     AppUser login(Credentials.LoginRequest request) {
