@@ -30,6 +30,12 @@ describe('shareLink', () => {
     expect(target.clipboard.writeText).not.toHaveBeenCalled();
   });
 
+  it('un segundo toque con el diálogo abierto no copia', async () => {
+    const target = { share: rejects('InvalidStateError'), clipboard: clipboard() };
+    await expect(shareLink(target, data)).resolves.toBe('cancelled');
+    expect(target.clipboard.writeText).not.toHaveBeenCalled();
+  });
+
   it.each([
     ['no hay diálogo', {}],
     ['el diálogo falla', { share: rejects('NotAllowedError') }],

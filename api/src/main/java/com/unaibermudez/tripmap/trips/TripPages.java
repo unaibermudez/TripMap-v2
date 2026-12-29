@@ -15,6 +15,8 @@ public final class TripPages {
     private static final int PREVIEW_SIZE = 1200;
     private static final Pattern UPLOADED = Pattern.compile("/media/[0-9a-f-]{36}/large");
     private static final int DESCRIPTION_LENGTH = 200;
+    /** Lo que se mira del relato: de sobra para la descripción, y acota las regex de Markdown. */
+    private static final int BODY_PREFIX = 2000;
 
     private TripPages() {
     }
@@ -141,7 +143,7 @@ public final class TripPages {
 
     /** El principio del relato sin las marcas de Markdown; sin relato, el título de la parada. */
     private static String description(TripView trip, ItineraryDocument.StopDoc stop) {
-        String text = stop.body()
+        String text = stop.body().substring(0, Math.min(stop.body().length(), BODY_PREFIX))
                 .replaceAll("!\\[[^\\]]*]\\([^)]*\\)", "")
                 .replaceAll("\\[([^\\]]*)]\\([^)]*\\)", "$1")
                 .replaceAll("(?m)^\\s*(#{1,6}|>|[-*+]|\\d+\\.)\\s+", "")
