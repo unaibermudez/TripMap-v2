@@ -1,5 +1,6 @@
 package com.unaibermudez.tripmap.trips;
 
+import com.unaibermudez.tripmap.identity.PublicAuthors;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -18,14 +19,22 @@ class PublicTripService {
 
     private final TripRepository trips;
     private final RouteSegmentRepository routeSegments;
+    private final PublicAuthors authors;
 
-    PublicTripService(TripRepository trips, RouteSegmentRepository routeSegments) {
+    PublicTripService(TripRepository trips, RouteSegmentRepository routeSegments, PublicAuthors authors) {
         this.trips = trips;
         this.routeSegments = routeSegments;
+        this.authors = authors;
     }
 
     Optional<TripView> findTrip(String slug) {
         return findPublic(slug).map(this::view);
+    }
+
+    /** {@link #findTrip} con el autor, que solo se da por la dirección pública. */
+    Optional<PublicTripView> findTripWithAuthor(String slug) {
+        return findPublic(slug).map(trip -> PublicTripView.of(view(trip),
+                authors.findById(trip.getOwnerId()).orElse(null)));
     }
 
     Optional<GeometryView> findGeometry(String slug) {

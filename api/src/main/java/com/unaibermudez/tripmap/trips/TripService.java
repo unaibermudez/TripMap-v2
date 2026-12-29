@@ -443,7 +443,7 @@ class TripService {
     }
 
     /** El mismo formato que los 400 de Bean Validation de {@code platform}. */
-    private static ErrorResponseException invalid(List<ItineraryViolation> errors) {
+    static ErrorResponseException invalid(List<ItineraryViolation> errors) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST,
                 "La petición no cumple las reglas de validación.");
         problem.setType(INVALID_REQUEST);

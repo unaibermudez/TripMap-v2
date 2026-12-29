@@ -175,6 +175,10 @@ class AuthorizationCoverageTest {
                         t -> mvc.get().uri("/media/{id}/large", UUID.randomUUID())),
                 new Rule("GET /api/v1/public/catalog", Expect.everyone(200), null,
                         t -> mvc.get().uri("/api/v1/public/catalog")),
+                new Rule("GET /api/v1/public/trips", Expect.everyone(200), null,
+                        t -> mvc.get().uri("/api/v1/public/trips")),
+                new Rule("GET /api/v1/public/users/{username}", Expect.everyone(200), null,
+                        t -> mvc.get().uri("/api/v1/public/users/{username}", "tripmap")),
                 new Rule("GET /api/v1/auth/providers", Expect.everyone(200), null,
                         t -> mvc.get().uri("/api/v1/auth/providers")),
                 new Rule("POST /api/v1/auth/register", Expect.everyone(202), null,
@@ -223,6 +227,11 @@ class AuthorizationCoverageTest {
                         t -> mvc.post().uri("/api/v1/admin/users/{id}/enable", UUID.randomUUID())),
                 new Rule("POST /api/v1/admin/trips/{id}/unpublish", new Expect(401, 403, 403, 404), null,
                         t -> mvc.post().uri("/api/v1/admin/trips/{id}/unpublish", UUID.randomUUID())),
+                new Rule("GET /api/v1/me/highlights", protectedEndpoint, null,
+                        t -> mvc.get().uri("/api/v1/me/highlights")),
+                new Rule("PUT /api/v1/me/highlights", protectedEndpoint, null,
+                        t -> mvc.put().uri("/api/v1/me/highlights").contentType(MediaType.APPLICATION_JSON)
+                                .content("{\"tripIds\":[]}")),
                 new Rule("GET /api/v1/me/export", protectedEndpoint, null, t -> mvc.get().uri("/api/v1/me/export")),
                 // Con un email que no es el suyo: aquí solo se prueba que pide token y que no borra a nadie.
                 // Que borra de verdad, y qué se lleva, lo prueba AccountDeletionTest.

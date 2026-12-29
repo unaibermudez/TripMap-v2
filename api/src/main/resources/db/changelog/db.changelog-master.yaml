@@ -46,3 +46,5 @@ databaseChangeLog:
       file: db/changelog/13.3-photo-variants.sql
   - include:
       file: db/changelog/15.1-username.sql
+  - include:
+      file: db/changelog/15.2-profile-highlight.sql

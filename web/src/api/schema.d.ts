@@ -319,6 +319,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/highlights": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Los destacados de tu perfil
+         * @description Solo los que se están enseñando: uno que ya no es público no sale.
+         */
+        get: operations["getMyHighlights"];
+        /**
+         * Cambia los destacados de tu perfil
+         * @description Sustituye la lista: hasta dos viajes tuyos y públicos; vacía los quita. Un viaje ajeno, inexistente o no público da el mismo error `not-eligible` en `/tripIds/{n}`.
+         */
+        put: operations["updateMyHighlights"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/profile": {
         parameters: {
             query?: never;
@@ -416,6 +440,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/public/trips": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Todos los viajes públicos, paginados
+         * @description Viajes hechos e itinerarios de cuentas activas y verificadas. Primero los que tienen fecha, del más reciente al más antiguo; el resto, por título. Sin traza ni ruta.
+         */
+        get: operations["listPublicTrips"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/public/trips/{slug}": {
         parameters: {
             query?: never;
@@ -445,6 +489,26 @@ export interface paths {
          * @description Lleva ETag débil: con `If-None-Match` coincidente responde 304.
          */
         get: operations["getPublicTripGeometry"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/users/{username}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * El perfil público de una persona
+         * @description El usuario no distingue mayúsculas. Las cifras y los viajes salen solo de sus viajes públicos (hechos e itinerarios). `page` y `size` paginan `trips`.
+         */
+        get: operations["getPublicProfile"];
         put?: never;
         post?: never;
         delete?: never;
@@ -983,9 +1047,74 @@ export interface components {
             /** Format: uri */
             type?: string;
         };
+        ProfileHighlights: {
+            /** @description Ids de viajes, en el orden en que salen. */
+            tripIds: string[];
+        };
         ProfileRequest: {
             displayName: string;
             username: string;
+        };
+        /** @description Cifras de los viajes públicos, hechos e itinerarios. */
+        ProfileStats: {
+            /**
+             * Format: int32
+             * @description Países distintos.
+             */
+            countries: number;
+            /**
+             * Format: int32
+             * @description La suma de los días de cada viaje.
+             */
+            days: number;
+            /** Format: int64 */
+            stops: number;
+            /** Format: int64 */
+            trips: number;
+        };
+        PublicProfile: {
+            displayName: string;
+            /** @description Los que ha elegido, en su orden; como mucho dos. Vacía si no hay. */
+            highlights: components["schemas"]["TripCard"][];
+            stats: components["schemas"]["ProfileStats"];
+            /** @description Todos sus viajes públicos, también los destacados. */
+            trips: components["schemas"]["PublicTripPage"];
+            username: string;
+        };
+        PublicTripPage: {
+            items: components["schemas"]["TripCard"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            /** Format: int64 */
+            totalItems: number;
+        };
+        /** @description Un viaje público con su itinerario y su autor. */
+        PublicTripView: {
+            /** @description Nulo a la vez que `authorUsername`. */
+            authorDisplayName: string | null;
+            /** @description Nulo si el autor aún no ha elegido usuario (o no se puede enseñar). */
+            authorUsername: string | null;
+            description: string | null;
+            featured: boolean;
+            /** Format: uuid */
+            id: string;
+            itinerary: components["schemas"]["ItineraryDocument"];
+            /** @enum {string} */
+            kind: "JOURNEY" | "TEMPLATE";
+            /** @description Identificador de la URL pública. */
+            slug: string;
+            /**
+             * Format: date
+             * @description Fecha del día 1; sin ella (un viaje de tipo itinerario) se muestra «Día N».
+             */
+            startDate: string | null;
+            title: string;
+            /** Format: int64 */
+            version: number;
+            /** @enum {string} */
+            visibility: "PRIVATE" | "LINK" | "PUBLIC";
         };
         PublishedTrip: {
             featured: boolean;
@@ -1206,6 +1335,41 @@ export interface components {
              * @description Metros en línea recta del orden sugerido.
              */
             suggestedDistanceM: number;
+        };
+        /** @description Un viaje público, con lo justo para su tarjeta y su punto en el mapa. */
+        TripCard: {
+            /** @description Nulo a la vez que `authorUsername`. */
+            authorDisplayName: string | null;
+            /** @description Nulo si el autor aún no ha elegido usuario. */
+            authorUsername: string | null;
+            /** @description Punto de interés de la foto, `x% y%`. */
+            coverFocus: string | null;
+            /** Format: int32 */
+            coverHeight: number | null;
+            coverSrc: string | null;
+            /** Format: int32 */
+            coverWidth: number | null;
+            /**
+             * Format: int32
+             * @description El último día del viaje.
+             */
+            days: number;
+            description: string | null;
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: "JOURNEY" | "TEMPLATE";
+            /** @description [lng, lat] de una parada del viaje: la de la portada o, sin fotos, la del medio. Nulo si no tiene paradas. */
+            point: number[] | null;
+            slug: string;
+            /**
+             * Format: date
+             * @description Fecha del día 1; los itinerarios no la llevan.
+             */
+            startDate: string | null;
+            /** Format: int32 */
+            stops: number;
+            title: string;
         };
         /** @description Los metadatos de un viaje, sin su itinerario. */
         TripDetails: {
@@ -2030,6 +2194,77 @@ export interface operations {
             };
         };
     };
+    getMyHighlights: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Los destacados */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileHighlights"];
+                };
+            };
+            /** @description Sin token o con un token no válido */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    updateMyHighlights: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProfileHighlights"];
+            };
+        };
+        responses: {
+            /** @description Los destacados guardados */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileHighlights"];
+                };
+            };
+            /** @description Más de dos, repetidos o que no se pueden destacar */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Sin token o con un token no válido */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
     updateMyProfile: {
         parameters: {
             query?: never;
@@ -2206,6 +2441,40 @@ export interface operations {
             };
         };
     };
+    listPublicTrips: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+                /** @description Solo los de este tipo; sin él, todos. */
+                kind?: "JOURNEY" | "TEMPLATE";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Una página de tarjetas */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicTripPage"];
+                };
+            };
+            /** @description Página, tamaño o tipo no válidos */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
     getPublicTrip: {
         parameters: {
             query?: never;
@@ -2223,7 +2492,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["TripView"];
+                    "application/json": components["schemas"]["PublicTripView"];
                 };
             };
             /** @description El viaje no existe o no es público */
@@ -2265,6 +2534,49 @@ export interface operations {
                 content?: never;
             };
             /** @description El viaje no existe o no es público */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    getPublicProfile: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path: {
+                username: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description El perfil */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicProfile"];
+                };
+            };
+            /** @description Página o tamaño fuera de rango */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description No hay un perfil con ese usuario */
             404: {
                 headers: {
                     [name: string]: unknown;

@@ -35,6 +35,8 @@ class RateLimitPublicReadTest {
         assertRateLimited(mvc.get().uri("/api/v1/public/trips/no-existe").with(from(ip)).exchange());
         // La página del viaje comparte el cubo, y otra IP tiene el suyo.
         assertRateLimited(mvc.get().uri("/t/no-existe").with(from(ip)).exchange());
+        assertRateLimited(mvc.get().uri("/api/v1/public/trips").with(from(ip)).exchange());
+        assertRateLimited(mvc.get().uri("/api/v1/public/users/tripmap").with(from(ip)).exchange());
         assertThat(mvc.get().uri("/api/v1/public/trips/no-existe").with(from(newIp())).exchange())
                 .hasStatus(HttpStatus.NOT_FOUND);
     }

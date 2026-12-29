@@ -13,6 +13,8 @@ public interface AppUserRepository extends JpaRepository<AppUser, UUID> {
     @Query("select u from AppUser u where lower(u.email) = lower(:email)")
     Optional<AppUser> findByEmail(String email);
 
+    Optional<AppUser> findByUsername(String username);
+
     /** Solo el id: así la cuenta no entra en el contexto de persistencia antes de bloquearla. */
     @Query("select u.id from AppUser u where lower(u.email) = lower(:email)")
     Optional<UUID> findIdByEmail(String email);
