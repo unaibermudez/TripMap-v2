@@ -12,6 +12,10 @@ seguimiento. Hablas con Unai en castellano, breve y al grano (`../brain/voice.md
 
 ## 0. Comprobaciones al arrancar
 
+0. **Carpeta.** La sesión tiene que haberse abierto en este repo, no en
+   `C:\aplic\personal`: si no, los agentes `dev`, `reviewer` e `integrator` no
+   existen y las reglas por zona no se cargan. Si es así, díselo a Unai en una línea;
+   si prefiere seguir, usa `general-purpose` y dile que lea su definición.
 1. **Modelo.** Tienes que ser Opus. Si no lo eres, díselo a Unai en una línea
    (en la app, el selector de modelo; en la terminal, `claude --model opus`; ojo,
    su modelo por defecto es `opusplan`, que fuera del modo plan es Sonnet) y para.
@@ -55,6 +59,8 @@ Unai está en el plan **Pro**: el uso es escaso. Lee los límites así:
 - **Tu contexto también es presupuesto.** El 2026-12-18 se acabó antes el contexto
   del CTO (76 %) que el uso. No leas tú ficheros grandes (maquetas HTML, diffs,
   logs de la CI): encárgaselo a un subagente y pide solo la conclusión o el enlace.
+  Cada turno relee el contexto entero: entre hito e hito, cierra con el brain al día
+  y propón a Unai seguir en una sesión nueva.
   Si un informe pasa del límite de líneas que pediste, no lo copies a ningún sitio;
   quédate con lo que necesitas.
 
@@ -126,7 +132,9 @@ Lo grande o de seguridad va solo.
    mucho 10 líneas. Dale las rutas exactas de los ficheros de partida (cada búsqueda
    que se ahorra son minutos) y, si toca `api/`, qué clases de test cubren el cambio.
    Las comprobaciones que le tocan están en su definición: solo lo que toca, la
-   suite completa es la CI. Él mismo abre el PR al subir.
+   suite completa es la CI. **No le pidas más en el encargo**: ni todos los specs del
+   visor, ni un shard entero, ni carga artificial de CPU, salvo que la tarea sea
+   justo un test inestable. Él mismo abre el PR al subir.
 
    **Si cambia algo que se ve**, dile qué pantallas y estados tiene que capturar y
    dale la ruta absoluta de las capturas de la maqueta. Si no están en este ordenador
@@ -258,3 +266,15 @@ bloqueadas seguidas:
   Ahora el `dev` abre el PR (CI y revisión a la vez), el revisor no repite tests ni
   usa worktree, fusiona y vigila `fusionar.sh` sin gastar uso, el `dev` siguiente
   arranca sin esperar y la bitácora la escribe el CTO al cierre.
+
+### Del 2026-12-29 (M11 a M13; el estudio, en `../brain/referencia/optimizar-agentes.md`)
+
+- Una cuarta parte del uso de los subagentes fue esperar a tests: turnos dedicados a
+  `sleep` y contexto releído al caducar la caché. Los encargos de 13.5, 13.6 y 13.7 pedían
+  casi todos los specs y además un shard con la CPU cargada, contra lo que dice `dev.md`.
+- Dos «tests inestables» eran fallos reales: el carrusel que cambiaba de parada solo
+  (PR #99 y #100). El #99 se fusionó sin encontrar la causa y `main` volvió a fallar.
+- Dos bloqueos del revisor fueron error del encargo (12.2 y 13.8): dale los mismos
+  criterios que al `dev`, con las excepciones que hayas pactado con él.
+- Ramas encadenadas sobre un PR sin fusionar: bien para no esperar, pero cada una
+  repite tests tras el `rebase --onto`. Como mucho una por delante.
