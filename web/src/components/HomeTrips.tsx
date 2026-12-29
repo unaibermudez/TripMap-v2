@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type Ref } from 'react';
+import { useCallback, useEffect, useRef, useState, type MouseEvent, type Ref } from 'react';
 import { Link } from 'react-router';
 import { buttonClasses } from '@/lib/buttonClass';
 import { useSnapCarousel } from '@/components/useSnapCarousel';
@@ -113,13 +113,14 @@ function CardActions({ trip: { entry, kind }, onDuplicate, active = true, classN
     <div className={`flex flex-wrap gap-2 ${className}`}>
       <Link
         id={active ? OPEN_TRIP_ID : undefined}
+        tabIndex={active ? undefined : -1}
         to={`/t/${entry.slug}`}
         className={`${buttonClasses('primary', 'lg')} ${pill} ${kind === 'template' ? 'border-warn! bg-warn!' : ''}`}
       >
         {kind === 'journey' ? 'Abrir el viaje' : 'Ver el itinerario'}
       </Link>
       {kind === 'template' ? (
-        <button type="button" onClick={() => onDuplicate(entry.slug)} className={`${buttonClasses('secondary', 'lg')} ${pill}`}>
+        <button type="button" tabIndex={active ? undefined : -1} onClick={() => onDuplicate(entry.slug)} className={`${buttonClasses('secondary', 'lg')} ${pill}`}>
           Copiar y editar
         </button>
       ) : null}
@@ -161,7 +162,17 @@ export function TripCards({ trips, current, onSelect, onDuplicate }: {
     },
     [trips, onSelect],
   );
-  const { scroller, handlers } = useSnapCarousel(current, settle);
+  const { scroller, centered, handlers } = useSnapCarousel(current, settle);
+
+  /** La que se ve en el centro responde aunque acabe de llegar; tocar una que asoma solo la elige. */
+  const press = (event: MouseEvent, index: number) => {
+    if (index === current) return;
+    if (index !== centered()) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+    settle(index);
+  };
 
   return (
     <div
@@ -171,10 +182,11 @@ export function TripCards({ trips, current, onSelect, onDuplicate }: {
       className="relative flex snap-x snap-mandatory gap-2.5 overflow-x-auto overscroll-x-contain px-4 [scrollbar-width:none]"
     >
       {trips.map((trip, index) => (
-        // Solo la elegida se puede tocar y enfocar; las demás asoman y llegan deslizando o desde la lista.
+        // Con el teclado solo se llega a la elegida; a las demás, deslizando o desde la lista.
         <article
           key={trip.entry.id}
-          inert={index !== current}
+          data-idle={index === current ? undefined : ''}
+          onClickCapture={(event) => press(event, index)}
           aria-label={trip.entry.title}
           className={`flex w-[calc(100%-2rem)] max-w-[420px] shrink-0 snap-center flex-col rounded-[18px] border bg-plate p-3 ${index === current ? 'border-line' : 'border-hairline'}`}
         >

@@ -42,6 +42,9 @@ export function useSheetDrag(options: SheetDrag) {
   useLayoutEffect(() => {
     latest.current = options;
   });
+  // Pone o quita la escucha del `touchmove` del contenido, según pueda hacer falta.
+  const arm = useRef<(() => void) | null>(null);
+  useLayoutEffect(() => arm.current?.(), [options.canExpand]);
   const drag = useRef<Drag | null>(null);
   // El `click` que sigue al `pointerup` de un arrastre con ratón no debe hacer
   // nada. Con el dedo ese `click` no llega, así que se olvida en el siguiente
@@ -86,7 +89,9 @@ export function useSheetDrag(options: SheetDrag) {
   useEffect(() => cancel, []);
 
   // Con `touchmove` y sin `passive`: es la única forma de quitarle el gesto al
-  // scroll nativo, y solo si se le quita al primer movimiento.
+  // scroll nativo, y solo si se le quita al primer movimiento. Mientras está
+  // puesto, el navegador espera a JavaScript para empezar a desplazar: a mitad
+  // del relato y con la hoja completa, que no puede quedarse nada, se quita.
   const contentRef = useCallback((element: HTMLDivElement) => {
     let pending: { id: number; x: number; y: number; scrollTop: number } | null = null;
     let owned: number | null = null;
@@ -124,25 +129,39 @@ export function useSheetDrag(options: SheetDrag) {
         move(drag.current, sampleOf(touch.clientX, touch.clientY, event.timeStamp));
       }
     };
+    let armed = false;
+    const sync = () => {
+      const needed = owned !== null || latest.current.canExpand || element.scrollTop <= 0;
+      if (needed === armed) return;
+      armed = needed;
+      if (needed) element.addEventListener('touchmove', onMove, { passive: false });
+      else element.removeEventListener('touchmove', onMove);
+    };
     const onEnd = (event: TouchEvent) => {
       pending = null;
       const touch = owned === null ? undefined : find(event.changedTouches, owned);
       if (touch === undefined) return;
       if (drag.current?.pointerId === owned) end(drag.current, sampleOf(touch.clientX, touch.clientY, event.timeStamp));
       owned = null;
+      sync();
     };
     const onCancel = () => {
       pending = null;
       if (owned !== null && drag.current?.pointerId === owned) cancel();
       owned = null;
+      sync();
     };
 
+    arm.current = sync;
+    sync();
+    element.addEventListener('scroll', sync, { passive: true });
     element.addEventListener('touchstart', onStart, { passive: true });
-    element.addEventListener('touchmove', onMove, { passive: false });
     element.addEventListener('touchend', onEnd);
     element.addEventListener('touchcancel', onCancel);
     return () => {
       onCancel();
+      if (arm.current === sync) arm.current = null;
+      element.removeEventListener('scroll', sync);
       element.removeEventListener('touchstart', onStart);
       element.removeEventListener('touchmove', onMove);
       element.removeEventListener('touchend', onEnd);

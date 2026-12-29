@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type TouchEvent, type WheelEvent } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type TouchEvent, type UIEvent, type WheelEvent } from 'react';
 import { centeredCard, centeredScroll, type CardBox } from '@/lib/carousel';
 
 /** Sin más desplazamiento durante este rato, el dedo ha terminado de deslizar. */
@@ -18,7 +18,8 @@ const boxesOf = (scroller: HTMLElement): CardBox[] =>
  * Una fila de tarjetas con *scroll snap* nativo y una activa. Deslizar la cambia al pararse
  * (`onSettle`); si `current` cambia por otra vía, la fila se coloca. Solo elige lo que ha movido la
  * persona (arrastre horizontal, rueda o flechas): cualquier otro desplazamiento vuelve a la activa.
- * `seen` es la tarjeta del centro mientras pasa.
+ * `seen` es la tarjeta del centro mientras pasa. `centered` la mide al momento: quien toca justo
+ * después de deslizar toca la que ve en el centro, aunque aún no sea la activa.
  */
 export function useSnapCarousel(current: number, onSettle: (index: number) => void) {
   const scroller = useRef<HTMLDivElement>(null);
@@ -78,6 +79,7 @@ export function useSnapCarousel(current: number, onSettle: (index: number) => vo
   };
 
   const settle = () => {
+    window.clearTimeout(timer.current);
     timer.current = undefined;
     // Oculto (la portada de móvil en una ventana ancha) no hay tarjeta a la vista que elegir.
     if (touch.current !== null || scroller.current?.clientWidth === 0) return;
@@ -105,10 +107,15 @@ export function useSnapCarousel(current: number, onSettle: (index: number) => vo
   return {
     scroller,
     seen,
+    centered,
     handlers: {
       onScroll: () => {
         setSeen(centered());
         scheduleSettle();
+      },
+      // Donde existe (Safari desde la 26.2) avisa antes que el temporizador, que se queda para los demás.
+      onScrollEnd: (event: UIEvent) => {
+        if (event.target === scroller.current && timer.current !== undefined) settle();
       },
       onWheel: (event: WheelEvent) => {
         if (event.shiftKey || Math.abs(event.deltaX) > Math.abs(event.deltaY)) byHand.current = true;
