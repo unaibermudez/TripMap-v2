@@ -17,6 +17,7 @@ public final class TripPages {
     private static final int DESCRIPTION_LENGTH = 200;
     /** Lo que se mira del relato: de sobra para la descripción, y acota las regex de Markdown. */
     private static final int BODY_PREFIX = 2000;
+    private static final Pattern UNFINISHED_LINK = Pattern.compile("!?\\[[^\\[\\]]*+(](\\([^)]*+)?)?$");
 
     private TripPages() {
     }
@@ -143,7 +144,7 @@ public final class TripPages {
 
     /** El principio del relato sin las marcas de Markdown; sin relato, el título de la parada. */
     private static String description(TripView trip, ItineraryDocument.StopDoc stop) {
-        String text = stop.body().substring(0, Math.min(stop.body().length(), BODY_PREFIX))
+        String text = prefix(stop.body())
                 .replaceAll("!\\[[^\\]]*]\\([^)]*\\)", "")
                 .replaceAll("\\[([^\\]]*)]\\([^)]*\\)", "$1")
                 .replaceAll("(?m)^\\s*(#{1,6}|>|[-*+]|\\d+\\.)\\s+", "")
@@ -162,6 +163,15 @@ public final class TripPages {
             cut = text.offsetByCodePoints(0, text.codePointCount(0, DESCRIPTION_LENGTH) - 1);
         }
         return text.substring(0, cut) + "…";
+    }
+
+    /** El principio del relato, sin dejar a medias un emoji ni un enlace de Markdown. */
+    private static String prefix(String body) {
+        if (body.length() <= BODY_PREFIX) {
+            return body;
+        }
+        int end = Character.isHighSurrogate(body.charAt(BODY_PREFIX - 1)) ? BODY_PREFIX - 1 : BODY_PREFIX;
+        return UNFINISHED_LINK.matcher(body.substring(0, end)).replaceFirst("");
     }
 
     private static Optional<ItineraryDocument.PhotoDoc> firstPhoto(TripView trip) {

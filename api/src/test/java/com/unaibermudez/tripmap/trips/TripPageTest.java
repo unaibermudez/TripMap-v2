@@ -136,6 +136,19 @@ class TripPageTest {
     }
 
     @Test
+    void theCutOfALongStoryDoesNotLeaveHalfALinkNorHalfAnEmoji() throws Exception {
+        // Los espacios se quedan en nada: lo que cae en el corte llega a la descripción.
+        for (String tail : List.of(" ".repeat(1985) + "[un enlace](https://example.com/largo)", " ".repeat(1998) + "😀")) {
+            String slug = "corte-" + UUID.randomUUID();
+            Trip trip = new Trip(AUTHOR_ID, slug, "Viaje", Trip.Kind.JOURNEY, Trip.Visibility.PUBLIC);
+            addStop(trip.addChapter(0, "Uno", "#2a7f62"), 0, "larga", "Larga", "Larga", "x" + tail, List.of());
+            trips.save(trip);
+
+            assertThat(page("/t/" + slug + "?stop=larga")).contains("property=\"og:description\" content=\"x\"");
+        }
+    }
+
+    @Test
     void anInvalidStopAnswersExactlyLikeTheTrip() throws Exception {
         String slug = "invalida-" + UUID.randomUUID();
         savePhotoTrip(slug, Trip.Visibility.PUBLIC);
