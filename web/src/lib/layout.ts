@@ -96,6 +96,8 @@ interface LayoutState {
   tripSheet?: TripSheetSize;
   /** `tripCompactHeight` de la ventana, para las variables CSS. */
   compactTrip?: number | undefined;
+  /** En móvil, la ficha del viaje tiene fila de acciones bajo el botón principal. */
+  hasActionRow?: boolean;
   /** En móvil, hay fila de días bajo el buscador. */
   hasDayChips?: boolean;
   /** Ancho de la ventana: en escritorio decide el del panel. */
@@ -106,6 +108,8 @@ export type TripSheetSize = 'peek' | 'half' | 'full';
 
 /** La hoja del viaje donde no cabe la media altura: asa, título, resumen y las dos filas de acciones. */
 const TRIP_COMPACT_HEIGHT = 200;
+/** Sin fila de acciones bajo el principal (un enlace secreto). */
+const TRIP_COMPACT_SINGLE_HEIGHT = 144;
 /** Lo mismo en apaisado, con las acciones al lado del título. */
 const TRIP_COMPACT_ROW_HEIGHT = 92;
 const COMPACT_ROW_MIN_WIDTH = 560;
@@ -119,9 +123,10 @@ export function isCompactRow({ width, height }: Size): boolean {
  * La altura con la que abre la hoja del viaje en una ventana baja, o `undefined`
  * si cabe la media altura. Sustituye a la recogida y a la media.
  */
-export function tripCompactHeight(size: Size): number | undefined {
+export function tripCompactHeight(size: Size, hasActionRow = true): number | undefined {
   if (hasHalfSheet(size.height)) return undefined;
-  return isCompactRow(size) ? TRIP_COMPACT_ROW_HEIGHT : TRIP_COMPACT_HEIGHT;
+  if (isCompactRow(size)) return TRIP_COMPACT_ROW_HEIGHT;
+  return hasActionRow ? TRIP_COMPACT_HEIGHT : TRIP_COMPACT_SINGLE_HEIGHT;
 }
 
 export interface Padding {
@@ -218,7 +223,7 @@ export function isSheetCovering(state: LayoutState, viewportHeight: number): boo
  */
 function mobileBottom(size: Size, state: LayoutState): number {
   if (state.isOverview) {
-    return tripCompactHeight(size) ?? (state.tripSheet === 'peek' ? TRIP_PEEK_HEIGHT : sheetHalfHeight(size.height));
+    return tripCompactHeight(size, state.hasActionRow) ?? (state.tripSheet === 'peek' ? TRIP_PEEK_HEIGHT : sheetHalfHeight(size.height));
   }
   return state.isPanelOpen && hasHalfSheet(size.height) ? sheetHalfHeight(size.height) : CARDS_HEIGHT;
 }

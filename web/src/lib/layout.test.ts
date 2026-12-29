@@ -127,6 +127,9 @@ describe('hoja del viaje compacta', () => {
     expect(tripCompactHeight({ width: 360, height: 560 })).toBe(200);
     expect(tripCompactHeight({ width: 375, height: 553 })).toBe(200);
     expect(tripCompactHeight({ width: 667, height: 375 })).toBe(92);
+    // Con un solo botón no queda hueco debajo.
+    expect(tripCompactHeight({ width: 360, height: 560 }, false)).toBe(144);
+    expect(tripCompactHeight({ width: 667, height: 375 }, false)).toBe(92);
     expect(isCompactRow({ width: 400, height: 375 })).toBe(false);
   });
 

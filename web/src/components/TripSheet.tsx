@@ -1,4 +1,5 @@
 import { GRABBER, GRABBER_BAR, SHEET } from '@/components/BottomSheet';
+import { useCanShare } from '@/components/Share';
 import { TRIP_TITLE_ID, TripActions, TripDetails, TripHeading, type TripOrigin } from '@/components/TripOverview';
 import { useTripStore, useTripStoreApi } from '@/components/TripStoreProvider';
 import { useViewportHeight, useViewportWidth } from '@/components/useIsMobile';
@@ -33,7 +34,9 @@ export function TripSheet({ editHref, onDuplicate, origin, dragHeight, onDragHei
   const width = useViewportWidth();
 
   // Sin sitio para la media, la recogida y la media son la compacta.
-  const compactHeight = tripCompactHeight({ width, height: viewport });
+  const canShare = useCanShare();
+  const hasActionRow = editHref !== undefined || onDuplicate !== undefined || canShare;
+  const compactHeight = tripCompactHeight({ width, height: viewport }, hasActionRow);
   const size: TripSheetSize = compactHeight !== undefined && stored !== 'full' ? 'half' : stored;
   const isFull = size === 'full';
   const isPeek = size === 'peek' && dragHeight === null;
