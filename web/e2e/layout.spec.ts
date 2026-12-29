@@ -148,8 +148,8 @@ function overlays(page: Page) {
     // El panel de escritorio o la hoja de la parada.
     tarjeta: page.getByRole('complementary', { name: 'Detalle de la parada' }),
     cuenta: page.getByRole('link', { name: 'Entrar' }),
-    // La columna de botones redondos.
-    controles: page.getByRole('group', { name: 'Encuadre del mapa' }).locator('..'),
+    // Los botones de abajo a la derecha.
+    controles: page.locator('[data-map-controls]'),
     tarjetas: page.getByRole('navigation', { name: 'Paradas del viaje' }),
     // Solo en móvil: el buscador, los días y la hoja del viaje.
     buscador: page.getByRole('button', { name: /^Buscar en / }),
@@ -159,6 +159,12 @@ function overlays(page: Page) {
 }
 
 const fichaViaje = (page: Page) => page.getByRole('region', { name: 'Islandia' });
+
+/** En móvil la vista general es el chip «Viaje»; en escritorio, además, su botón. */
+const vistaGeneral = (page: Page, isMobile: boolean) =>
+  isMobile
+    ? page.getByRole('navigation', { name: 'Días del viaje' }).getByRole('button', { name: 'Viaje' })
+    : page.getByRole('button', { name: 'Vista general' });
 
 /** La atribución no la tapa ninguna placa, en el estado que haya. */
 async function expectAttributionClear(page: Page, estado: string): Promise<void> {
@@ -472,7 +478,7 @@ test.describe('tarjeta de la parada', () => {
     await expect(whole).toBeFocused();
     // Es el mismo botón: Enter lleva a la vista general.
     await page.keyboard.press('Enter');
-    await expect(page.getByRole('button', { name: 'Vista general' })).toHaveAttribute(
+    await expect(vistaGeneral(page, isMobile)).toHaveAttribute(
       'aria-pressed',
       'true',
     );
@@ -1027,9 +1033,9 @@ test.describe('hoja inferior en móvil', () => {
     await expect(page.getByRole('button', { name: 'Reducir el relato' })).toBeVisible();
   });
 
-  test('en la vista general, una parada de cualquier capítulo lleva a ella y vuelven las tarjetas', async ({ page }, testInfo) => {
+  test('en la vista general, una parada de cualquier capítulo lleva a ella y vuelven las tarjetas', async ({ page, isMobile }, testInfo) => {
     await openTrip(page);
-    await page.getByRole('button', { name: 'Vista general' }).click();
+    await vistaGeneral(page, isMobile).click();
     const sheet = fichaViaje(page);
     await expect(sheet).toBeVisible();
     await expect(carouselOf(page)).toHaveCount(0);
@@ -1096,18 +1102,18 @@ test.describe('vista general', () => {
   }, testInfo) => {
     await openTrip(page);
     const desktop = testInfo.project.name === 'escritorio';
-    const todo = page.getByRole('button', { name: 'Vista general' });
+    const todo = vistaGeneral(page, !desktop);
     const parada = page.getByRole('button', { name: 'Centrar en la parada actual' });
     const seguir = page.getByRole('button', { name: 'Seguir en Aeropuerto de Keflavík' });
     const siguiente = page.getByRole('button', { name: /Siguiente/ });
 
     await expect(todo).toHaveAttribute('aria-pressed', 'false');
-    await expect(parada).toHaveAttribute('aria-pressed', 'true');
+    if (desktop) await expect(parada).toHaveAttribute('aria-pressed', 'true');
     await expect(seguir).toHaveCount(0);
 
     await todo.click();
     await expect(todo).toHaveAttribute('aria-pressed', 'true');
-    await expect(parada).toHaveAttribute('aria-pressed', 'false');
+    if (desktop) await expect(parada).toHaveAttribute('aria-pressed', 'false');
     // El viaje sustituye a la parada, navegación incluida, con los capítulos en la lista.
     await expect(fichaViaje(page)).toContainText('Círculo Dorado');
     await expect(fichaViaje(page)).toContainText('Costa Sur');
@@ -1151,12 +1157,14 @@ test.describe('vista general', () => {
     await expect(page).toHaveURL(/\?stop=hveragerdi$/);
     await expect(todo).toHaveAttribute('aria-pressed', 'false');
 
-    // «Parada actual» también sale de la vista general.
-    await todo.click();
-    await expect(todo).toHaveAttribute('aria-pressed', 'true');
-    await parada.click();
-    await expect(todo).toHaveAttribute('aria-pressed', 'false');
-    await expect(siguiente).toHaveCount(1);
+    // «Parada actual», que solo tiene el escritorio, también sale de la vista general.
+    if (desktop) {
+      await todo.click();
+      await expect(todo).toHaveAttribute('aria-pressed', 'true');
+      await parada.click();
+      await expect(todo).toHaveAttribute('aria-pressed', 'false');
+      await expect(siguiente).toHaveCount(1);
+    }
 
     // Y Esc, también.
     await todo.click();
@@ -1190,7 +1198,7 @@ test.describe('capturas de referencia', () => {
       await shoot(page, testInfo, 'ref-kerid-media');
     }
 
-    await page.getByRole('button', { name: 'Vista general' }).click();
+    await vistaGeneral(page, !desktop).click();
     await chooseBasemap(page, 'Mapa');
     await expect(page.getByRole('link', { name: /CARTO/i })).toBeVisible({ timeout: 30_000 });
     await page.waitForLoadState('networkidle');

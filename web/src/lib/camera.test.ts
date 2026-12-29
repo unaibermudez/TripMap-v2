@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cameraMove, neighbourZoom, zoomEdges, NEIGHBOUR_MAX_ZOOM, NEIGHBOUR_MIN_ZOOM, type CameraContext, type Framing } from '@/lib/camera';
+import { cameraMove, isFramed, neighbourZoom, zoomEdges, NEIGHBOUR_MAX_ZOOM, NEIGHBOUR_MIN_ZOOM, type CameraContext, type Framing } from '@/lib/camera';
 import type { Padding } from '@/lib/layout';
 
 const PADDING: Padding = { top: 130, right: 496, bottom: 132, left: 24 };
@@ -7,7 +7,7 @@ const SHEET_OPEN: Padding = { top: 54, right: 12, bottom: 560, left: 12 };
 const FOCUS_ZOOM = 7.35;
 
 function framing(stopIndex: number, overrides: Partial<Framing> = {}): Framing {
-  return { stopIndex, isOverview: false, padding: PADDING, ...overrides };
+  return { stopIndex, isOverview: false, padding: PADDING, request: 0, ...overrides };
 }
 
 function context(overrides: Partial<CameraContext>): CameraContext {
@@ -26,6 +26,16 @@ function context(overrides: Partial<CameraContext>): CameraContext {
 describe('cameraMove', () => {
   it('no se mueve si no cambia nada', () => {
     expect(cameraMove(context({ next: framing(0) }))).toEqual({ type: 'none' });
+  });
+
+  it('al pedir que se vuelva a encuadrar, vuela a la parada o encuadra el viaje', () => {
+    expect(cameraMove(context({ next: framing(0, { request: 1 }), frameZoom: 8 }))).toEqual({
+      type: 'fly',
+      center: [-21.9, 64.1],
+      zoom: 8,
+    });
+    const overview = { previous: framing(0, { isOverview: true }), next: framing(0, { isOverview: true, request: 1 }) };
+    expect(cameraMove(context(overview))).toEqual({ type: 'fit', animate: true });
   });
 
   it('el primer encuadre salta a la parada con el zoom de parada', () => {
@@ -178,5 +188,21 @@ describe('zoomEdges', () => {
   it('por abajo manda el alto de la ventana: el mundo no puede ser más bajo', () => {
     expect(zoomEdges(Math.log2(900 / 512), 0, 22, 900).atMin).toBe(true);
     expect(zoomEdges(0, 0, 22, 400).atMin).toBe(true);
+  });
+});
+
+describe('isFramed', () => {
+  const size = { width: 390, height: 844 };
+  const padding = { top: 116, right: 12, bottom: 160, left: 12 };
+  // El centro del hueco: (195, 400).
+
+  it('da por encuadrado lo que se ha desviado poco', () => {
+    expect(isFramed({ x: 215, y: 420 }, size, padding, 9.2, 9)).toBe(true);
+  });
+
+  it('deja de estarlo al desplazar o al ampliar', () => {
+    expect(isFramed({ x: 195, y: 440 }, size, padding, 9, 9)).toBe(false);
+    expect(isFramed({ x: 195, y: 400 }, size, padding, 9.5, 9)).toBe(false);
+    expect(isFramed({ x: 195, y: 400 }, size, padding, 8.5, 9)).toBe(false);
   });
 });

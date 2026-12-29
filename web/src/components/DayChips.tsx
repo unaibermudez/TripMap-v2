@@ -5,7 +5,7 @@ import { dayGroups } from '@/lib/days';
 
 const CHIP = 'flex h-11 shrink-0 cursor-pointer items-center';
 const PILL =
-  'flex h-9 items-center rounded-full border border-line bg-plate px-3.5 text-[15px] font-semibold whitespace-nowrap text-title group-aria-pressed:border-title group-aria-pressed:bg-title group-aria-pressed:text-basalt';
+  'flex h-9 items-center rounded-full border border-line bg-plate px-3.5 text-[15px] font-semibold whitespace-nowrap text-title group-aria-pressed:border-title group-aria-pressed:bg-title group-aria-pressed:text-basalt max-md:shadow-[0_2px_8px_rgb(0_0_0/0.5)] max-md:group-aria-pressed:border-basalt';
 
 const ARROW =
   'pointer-events-auto flex size-9 shrink-0 cursor-pointer items-center justify-center self-center rounded-full border border-line bg-plate text-title aria-disabled:cursor-default aria-disabled:text-muted';

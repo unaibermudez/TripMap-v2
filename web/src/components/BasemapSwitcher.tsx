@@ -2,13 +2,14 @@ import { otherBasemap } from '@/lib/basemap';
 import { useTripStore, useTripStoreApi } from '@/components/TripStoreProvider';
 
 /** Botón redondo del mapa: cambia al otro basemap. */
-export function BasemapButton({ className }: { className: string }) {
+export function BasemapButton({ className, id }: { className: string; id?: string }) {
   const tripStore = useTripStoreApi();
   const basemapId = useTripStore((state) => state.basemapId);
   const target = otherBasemap(basemapId);
 
   return (
     <button
+      id={id}
       type="button"
       aria-label={`Cambiar a ${target.label.toLowerCase()}`}
       title={`Cambiar a ${target.label.toLowerCase()}`}

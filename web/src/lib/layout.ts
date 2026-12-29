@@ -47,8 +47,6 @@ const SEARCH_HEIGHT = 52;
 /** Lo que ocupa arriba el buscador, y con él la fila de días (12 + 52 + 8 + 44). */
 const MOBILE_TOP = MOBILE_MARGIN + SEARCH_HEIGHT + MOBILE_MARGIN;
 const MOBILE_TOP_WITH_DAYS = MOBILE_MARGIN + SEARCH_HEIGHT + 8 + 44;
-/** La columna de los tres botones redondos, con sus huecos de 10 px. */
-const BUTTON_COLUMN = 3 * ICON_BUTTON + 2 * 10;
 const MOBILE_ATTRIBUTION_GAP = 6;
 const MOBILE_ATTRIBUTION_INSET = 8;
 /** El carrusel de tarjetas: 4 px arriba, la tarjeta (136) y 20 px abajo. */
@@ -56,10 +54,11 @@ export const CARDS_HEIGHT = 160;
 const SHEET_HALF_MAX_HEIGHT = 484;
 /** Por debajo de esto la hoja a media altura no deja sitio a su contenido. */
 const SHEET_HALF_MIN_HEIGHT = 280;
-/** Por debajo de este alto los botones redondos van en fila (`MapControls`). */
+/** Por debajo de este alto «Centrar» va al lado del botón de capas (`MapControls`). */
 const LOW_HEIGHT = 480;
-/** Encima de la hoja a media altura caben el buscador, los días y los botones. */
-const SHEET_HALF_MAP_ROOM = MOBILE_TOP_WITH_DAYS + BUTTON_COLUMN + 2 * MOBILE_MARGIN;
+/** El mapa que queda entre los días y la hoja a media altura: caben capas y «Centrar». */
+const SHEET_HALF_MAP_CONTROLS = 164;
+const SHEET_HALF_MAP_ROOM = MOBILE_TOP_WITH_DAYS + SHEET_HALF_MAP_CONTROLS + 2 * MOBILE_MARGIN;
 /** A altura completa queda una franja de mapa para la atribución. */
 const SHEET_FULL_MAP_ROOM = 56;
 /** La hoja del viaje recogida: el asa, el título y el resumen. */
@@ -257,15 +256,13 @@ export function focusZoom(width: number): number {
 
 /**
  * El padding con el que se encuadra el viaje entero: el de la cámara más aire.
- * En móvil, además, se deja libre el lado de los botones redondos, que en una
- * ventana baja van en fila.
+ * En móvil, además, se deja libre el lado del botón de capas.
  */
 export function overviewFitPadding(size: Size, padding: Padding): Padding {
   if (!isMobileWidth(size.width)) return growPadding(padding, OVERVIEW_AIR);
-  const buttons = size.height < LOW_HEIGHT ? BUTTON_COLUMN : ICON_BUTTON;
   return {
     top: padding.top + MOBILE_MARGIN,
-    right: padding.right + buttons + MOBILE_MARGIN,
+    right: padding.right + ICON_BUTTON + MOBILE_MARGIN,
     bottom: padding.bottom + MOBILE_OVERVIEW_BOTTOM,
     left: padding.left + MOBILE_MARGIN,
   };

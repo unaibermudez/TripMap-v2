@@ -12,6 +12,8 @@ export interface Framing {
   stopIndex: number;
   isOverview: boolean;
   padding: Padding;
+  /** `framingRequest` del store: si cambia, hay que volver a encuadrar. */
+  request: number;
 }
 
 /** Lo que la cámara sabe de sí misma en el momento de decidir. */
@@ -60,7 +62,8 @@ export function cameraMove({
   const viewChanged =
     previous === null ||
     previous.stopIndex !== next.stopIndex ||
-    previous.isOverview !== next.isOverview;
+    previous.isOverview !== next.isOverview ||
+    previous.request !== next.request;
   if (!viewChanged && samePadding(previous.padding, next.padding)) return { type: 'none' };
 
   // Lo primero salta: no hay nada de donde venir. Y si solo ha cambiado lo que
@@ -84,6 +87,25 @@ export function cameraMove({
   const targetZoom =
     frameZoom ?? (previous === null || previous.isOverview ? focusZoom : (flight?.zoom ?? zoom));
   return { type: animate ? 'fly' : 'jump', center: stopCoords, zoom: targetZoom };
+}
+
+/** Lo que se puede desviar la cámara sin que deje de darse por encuadrada. */
+const FRAMED_OFFSET = 32;
+const FRAMED_ZOOM = 0.35;
+
+interface Point {
+  x: number;
+  y: number;
+}
+
+/**
+ * Si lo encuadrado sigue en su sitio: `target` es donde está ahora en pantalla,
+ * que debería caer en el centro del hueco que deja `padding`, al zoom `targetZoom`.
+ */
+export function isFramed(target: Point, size: Size, padding: Padding, zoom: number, targetZoom: number): boolean {
+  const x = (padding.left + size.width - padding.right) / 2;
+  const y = (padding.top + size.height - padding.bottom) / 2;
+  return Math.hypot(target.x - x, target.y - y) <= FRAMED_OFFSET && Math.abs(zoom - targetZoom) <= FRAMED_ZOOM;
 }
 
 /** Topes del encuadre con las vecinas: paradas a miles de kilómetros o a pocos metros. */

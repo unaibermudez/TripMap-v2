@@ -6,9 +6,10 @@ import { useTripStore } from '@/components/TripStoreProvider';
 /**
  * Cabecera que marca la entrada en un capítulo: solo en su primera parada, en
  * el color del capítulo, con su nombre, su subtítulo, sus fechas y cuántas
- * paradas tiene. Así el cambio de capítulo se nota al leer.
+ * paradas tiene. Así el cambio de capítulo se nota al leer. En la hoja del móvil
+ * (`compact`) es una línea bajo la foto, para que no la empuje fuera.
  */
-export function ChapterStart() {
+export function ChapterStart({ compact = false }: { compact?: boolean }) {
   const trip = useTripStore((state) => state.trip);
   const currentStopIndex = useTripStore((state) => state.currentStopIndex);
   const segments = useMemo(() => chapterSegments(trip), [trip]);
@@ -17,6 +18,20 @@ export function ChapterStart() {
   const segment = segments[position];
   if (segment === undefined) return null;
   const { chapter } = segment;
+
+  if (compact) {
+    return (
+      <section aria-label={`Capítulo ${chapter.title}`} className="px-4 pt-3 text-[13px] leading-[1.4]">
+        <p className="font-semibold" style={{ color: chapter.color }}>
+          Capítulo {position + 1} de {segments.length} · {chapter.title}
+        </p>
+        <p className="text-secondary">
+          {chapter.subtitle !== undefined && `${chapter.subtitle} · `}
+          {chapterDetail(trip.startDate, segment)}
+        </p>
+      </section>
+    );
+  }
 
   return (
     <section

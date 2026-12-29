@@ -104,7 +104,7 @@ async function openSheet(page: Page) {
   return { requests, cdp: await page.context().newCDPSession(page), half, full: height - 56 };
 }
 
-/** A 360×640 la franja de capítulo deja la foto a medio ver: se desplaza antes de tocarla. */
+/** A 360×640 la foto no cabe entera a media altura: se desplaza antes de tocarla. */
 async function shownHero(page: Page): Promise<Locator> {
   await hero(page).scrollIntoViewIfNeeded();
   return hero(page);
