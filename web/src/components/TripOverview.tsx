@@ -35,12 +35,12 @@ export type TripOrigin = 'template' | 'copy' | undefined;
 /** El título y el resumen. */
 export function TripHeading({
   titleClassName,
-  summaryClassName = 'line-clamp-2',
+  brief = false,
   origin,
 }: {
   titleClassName: string;
-  /** En una hoja sin sitio, una sola línea. */
-  summaryClassName?: string | undefined;
+  /** En una hoja sin sitio: el resumen, en una sola línea. */
+  brief?: boolean;
   origin?: TripOrigin;
 }) {
   const trip = useTripStore((state) => state.trip);
@@ -55,13 +55,13 @@ export function TripHeading({
       >
         {trip.title}
       </h1>
-      <p className={`text-[15px] leading-5 text-secondary ${summaryClassName}`}>
+      <p className={`text-[15px] leading-5 text-secondary ${brief ? 'truncate' : 'line-clamp-2'}`}>
         {origin === 'copy' ? (
           <>
             <span className="font-semibold text-ok">Tu copia</span> · {tripDateRange(trip)} · solo la ves tú
           </>
         ) : (
-          `${origin === 'template' ? 'Itinerario · ' : ''}${tripSummary(trip, distances)}`
+          `${origin === 'template' ? 'Itinerario · ' : ''}${tripSummary(trip, distances, brief)}`
         )}
       </p>
     </>

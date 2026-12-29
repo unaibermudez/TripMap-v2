@@ -28,18 +28,26 @@ export interface DayGroup {
  * "105 km en coche", o `undefined` sin ningún tramo que sumar. Un tramo cuenta
  * entero el día en que empieza la parada a la que llega, aunque se salga la
  * víspera o la parada dure varios días. Solo los que van en coche y tienen ruta
- * por carretera (`distances`, por parada de llegada).
+ * por carretera (`distances`, por parada de llegada); si a alguno en coche le
+ * falta (pendiente o fallida), la suma se queda corta y es "al menos 40 km en coche".
  */
 export function drivingLabel(
   stops: readonly Pick<Stop, 'id' | 'arrivalMode'>[],
   distances: Readonly<Record<string, number>>,
 ): string | undefined {
   let meters = 0;
+  let missing = false;
   for (const { id, arrivalMode } of stops) {
-    if (arrivalMode === 'car') meters += distances[id] ?? 0;
+    if (arrivalMode !== 'car') continue;
+    const leg = distances[id];
+    if (leg === undefined) missing = true;
+    else meters += leg;
   }
-  return meters === 0 ? undefined : `${formatDistance(meters)} ${travelModeLabel('car')}`;
+  if (meters === 0) return undefined;
+  return `${missing ? AT_LEAST : ''}${formatDistance(meters)} ${travelModeLabel('car')}`;
 }
+
+const AT_LEAST = 'al menos ';
 
 /** Las paradas agrupadas por el día en que empiezan, en el orden del viaje. */
 export function dayGroups(
@@ -98,8 +106,13 @@ export function filterDayGroups(groups: readonly DayGroup[], query: string): Day
 /**
  * "5 días · 14 paradas · 420 km en coche": el modo es el de más llegadas; sin
  * ninguna, no sale. Los kilómetros en coche se dicen aunque no sea el modo principal.
+ * `brief` es para una sola línea: con «al menos» no caben también las paradas.
  */
-export function tripSummary(trip: Pick<Trip, 'stops'>, distances: Readonly<Record<string, number>> = {}): string {
+export function tripSummary(
+  trip: Pick<Trip, 'stops'>,
+  distances: Readonly<Record<string, number>> = {},
+  brief = false,
+): string {
   const days = tripDayCount(trip);
   const stops = trip.stops.length;
   const counts = new Map<NonNullable<Stop['arrivalMode']>, number>();
@@ -110,7 +123,7 @@ export function tripSummary(trip: Pick<Trip, 'stops'>, distances: Readonly<Recor
   const driving = drivingLabel(trip.stops, distances);
   return [
     days === 1 ? '1 día' : `${days} días`,
-    stops === 1 ? '1 parada' : `${stops} paradas`,
+    ...(brief && driving?.startsWith(AT_LEAST) ? [] : [stops === 1 ? '1 parada' : `${stops} paradas`]),
     ...(main === undefined || (main === 'car' && driving !== undefined) ? [] : [travelModeLabel(main)]),
     ...(driving === undefined ? [] : [driving]),
   ].join(' · ');

@@ -272,7 +272,7 @@ export function MapView({ geometries: roadGeometries }: MapViewProps) {
     map.on('error', ({ error }) => {
       console.error(error);
       const { status, url } = error as Partial<AJAXError>;
-      if (status === 0 && url !== undefined) tripStore.getState().reportLoadFailure(url);
+      if (status === 0 && url !== undefined) tripStore.getState().reportLoadFailure();
     });
 
     // `style.load` salta con el primer style y con cada uno que venga después.

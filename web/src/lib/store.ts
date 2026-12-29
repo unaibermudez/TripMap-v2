@@ -10,10 +10,12 @@ export interface TripState {
   readonly distances: Readonly<Record<string, number>>;
   /** La última parada vista, la de esta visita o la guardada en el navegador (`resume.ts`). */
   resumeStopId: string | null;
+  /** Fuera de la portada sin haber elegido parada: la primera no se guarda como vista. */
+  isStopUnpicked: boolean;
   /** Sin red, o con cargas que no llegan a su servidor (`connection.ts`). */
   isOffline: boolean;
-  /** La última foto o tesela que no se ha podido pedir; un objeto nuevo cada vez. */
-  failedLoad: { readonly url: string } | null;
+  /** Cuántas fotos o teselas no se han podido pedir: cada una es motivo para comprobar la red. */
+  loadFailures: number;
   /** Posición en `trip.stops`, que es el orden canónico del viaje (§2.7). */
   currentStopIndex: number;
   /** Basemap elegido. El mapa lo lee de aquí como todo lo demás (§3.8). */
@@ -57,7 +59,7 @@ export interface TripState {
   isGalleryOpen: boolean;
   goToStop: (index: number) => void;
   setOffline: (isOffline: boolean) => void;
-  reportLoadFailure: (url: string) => void;
+  reportLoadFailure: () => void;
   setBasemap: (id: BasemapId) => void;
   next: () => void;
   prev: () => void;
@@ -128,7 +130,8 @@ export function createTripStore(
     distances,
     resumeStopId,
     isOffline: false,
-    failedLoad: null,
+    isStopUnpicked: false,
+    loadFailures: 0,
     currentStopIndex: 0,
     basemapId: DEFAULT_BASEMAP_ID,
     // Cerrada de entrada: en un móvil el mapa es lo primero que hay que ver.
@@ -155,7 +158,7 @@ export function createTripStore(
       if (target === get().currentStopIndex) {
         // Elegir la parada que ya está activa sí saca de la vista general (y de
         // la portada).
-        if (get().isOverview) set({ isOverview: false, isIntro: false });
+        if (get().isOverview || get().isStopUnpicked) set({ isOverview: false, isIntro: false, isStopUnpicked: false });
         return;
       }
       // Todo en un solo `set` para que nadie vea la foto o la galería de una
@@ -168,13 +171,14 @@ export function createTripStore(
         isGalleryOpen: false,
         isOverview: false,
         isIntro: false,
+        isStopUnpicked: false,
       });
     },
 
     setOffline: (isOffline) => {
       if (isOffline !== get().isOffline) set({ isOffline });
     },
-    reportLoadFailure: (url) => set({ failedLoad: { url } }),
+    reportLoadFailure: () => set({ loadFailures: get().loadFailures + 1 }),
 
     setBasemap: (id) => {
       // Repetir el basemap activo haría que el mapa recargara el style entero,
@@ -220,6 +224,7 @@ export function createTripStore(
           : { photoIndex: 0, photoStep: 1, stopStep: stepTo(get().currentStopIndex, index) }),
         isOverview: false,
         isIntro: false,
+        isStopUnpicked: false,
         isPanelOpen: false,
         isSheetFull: false,
         isSearchOpen: false,
@@ -240,7 +245,8 @@ export function createTripStore(
     },
     recenter: () => set({ isMapMoved: false, framingRequest: get().framingRequest + 1 }),
     exitOverview: () => {
-      if (get().isOverview) set({ isOverview: false, isIntro: false });
+      const { isOverview, isIntro } = get();
+      if (isOverview) set({ isOverview: false, isIntro: false, ...(isIntro ? { isStopUnpicked: true } : {}) });
     },
     openStory: () => {
       const { isOverview, isPanelOpen } = get();

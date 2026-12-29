@@ -87,20 +87,28 @@ describe('kilómetros en coche', () => {
     ...(arrivalMode === undefined ? {} : { arrivalMode }),
   });
   const stops = [leg('a', 1, undefined), leg('b', 1, 'car'), leg('c', 2, 'car', 4), leg('d', 2, 'boat'), leg('e', 5, 'car')];
-  const distances = { b: 40_000, c: 65_000, d: 9_000 };
+  const distances = { b: 40_000, c: 65_000, d: 9_000, e: 1_000 };
 
   it('suma solo los tramos en coche con ruta por carretera', () => {
-    expect(drivingLabel(stops, distances)).toBe('105 km en coche');
+    expect(drivingLabel(stops, distances)).toBe('106 km en coche');
     expect(drivingLabel(stops, {})).toBeUndefined();
+  });
+
+  it('si falta la ruta de un tramo en coche, lo dice; sin ninguna, no hay cifra', () => {
+    expect(drivingLabel(stops, { b: 40_000 })).toBe('al menos 40 km en coche');
+    expect(drivingLabel(stops, { d: 9_000 })).toBeUndefined();
+    expect(tripSummary({ stops }, { b: 40_000 })).toBe('5 días · 5 paradas · al menos 40 km en coche');
+    expect(tripSummary({ stops }, { b: 40_000 }, true)).toBe('5 días · al menos 40 km en coche');
+    expect(tripSummary({ stops }, distances, true)).toBe('5 días · 5 paradas · 106 km en coche');
   });
 
   it('cada tramo cuenta el día en que empieza la parada a la que llega', () => {
     const groups = dayGroups({ stops, chapters: trip.chapters, startDate: undefined }, distances);
-    expect(groups.map((group) => group.driving)).toEqual(['40 km en coche', '65 km en coche', undefined]);
+    expect(groups.map((group) => group.driving)).toEqual(['40 km en coche', '65 km en coche', '1,0 km en coche']);
   });
 
   it('el total va en el resumen, aunque el coche no sea el modo principal', () => {
-    expect(tripSummary({ stops }, distances)).toBe('5 días · 5 paradas · 105 km en coche');
+    expect(tripSummary({ stops }, distances)).toBe('5 días · 5 paradas · 106 km en coche');
     const boats = [leg('a', 1, undefined), leg('b', 1, 'car'), leg('c', 1, 'boat'), leg('d', 1, 'boat')];
     expect(tripSummary({ stops: boats }, distances)).toBe('1 día · 4 paradas · en barco · 40 km en coche');
   });
