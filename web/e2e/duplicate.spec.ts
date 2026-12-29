@@ -101,6 +101,7 @@ test.describe('copiar y editar un itinerario', () => {
     const dialog = mine(page);
     await expect(dialog.getByLabel('Nombre')).toHaveValue('Dolomitas en 5 días');
     await expect(dialog.getByText('Las 30 paradas, con sus textos y fotos. Solo la ves tú.')).toBeVisible();
+    await expect(dialog.getByText('Las fotos y el relato', { exact: false })).toHaveCount(0);
     await expect(dialog.getByText('Elige el día 1 y verás las fechas de cada capítulo.')).toBeVisible();
 
     // Sin fecha no se envía.
@@ -341,13 +342,34 @@ test.describe('copiar y editar un itinerario', () => {
     });
   }
 
-  test('un viaje hecho no ofrece copiar', async ({ page, isMobile }) => {
-    test.skip(isMobile, 'El visor se prueba en escritorio.');
-    await mockApi(page, true);
-    await page.route('**/api/v1/public/trips/dolomitas-5-dias', (route) => route.fulfill({ json: { ...template, kind: 'JOURNEY', startDate: '2026-04-29' } }));
+  const journey = { ...template, kind: 'JOURNEY', startDate: '2026-04-29', authorUsername: 'ana', authorDisplayName: 'Ana Pérez' };
+  const NOTE = 'Te llevas la ruta y las 30 paradas con sus días. Las fotos y el relato son de Ana Pérez y se quedan en su viaje.';
+  const asJourney = (page: Page) => page.route('**/api/v1/public/trips/dolomitas-5-dias', (route) => route.fulfill({ json: journey }));
+
+  test('un viaje hecho también se copia, y dice que las fotos y el relato se quedan en el original', async ({ page, isMobile }) => {
+    const server = await mockApi(page, true);
+    await asJourney(page);
     await page.goto('/t/dolomitas-5-dias');
-    await expect(page.getByRole('heading', { name: 'Dolomitas en 5 días' })).toBeVisible({ timeout: 30_000 });
-    await expect(action(page)).toHaveCount(0);
+    await expect(action(page)).toBeInViewport({ ratio: 1, timeout: 30_000 });
+    await expect(page.getByText('Ana Pérez')).toBeVisible();
     await expect(page.getByText(/^Itinerario · /)).toHaveCount(0);
+    if (!isMobile) {
+      await expect(page.getByText('Las fotos y el relato se quedan en el original.')).toBeVisible();
+    }
+    await action(page).click();
+    await expect(mine(page).getByText(`${NOTE} Solo la ves tú.`)).toBeVisible();
+    await page.screenshot({ path: `e2e/screenshots/15.6/copiar-${isMobile ? 390 : 1440}.png` });
+    await date(page).fill('2027-06-12');
+    await mine(page).getByRole('button', { name: 'Crear mi copia' }).click();
+    await expect(page).toHaveURL(/\/mis-viajes\/new-1\/ver$/);
+    expect(server.posts).toEqual([{ id: 'tpl-1', body: { title: 'Dolomitas en 5 días', startDate: '2027-06-12' } }]);
+  });
+
+  test('sin sesión, la copia pendiente de un viaje hecho se reabre con su frase', async ({ page }) => {
+    await mockApi(page, false);
+    await asJourney(page);
+    await page.goto('/?copiar=dolomitas-5-dias&desde=2027-06-12');
+    await expect(guest(page).getByText(NOTE)).toBeVisible();
+    await expect(date(page)).toHaveValue('2027-06-12');
   });
 });

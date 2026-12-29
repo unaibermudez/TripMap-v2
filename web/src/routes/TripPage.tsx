@@ -5,9 +5,13 @@ import { useDuplicate } from '@/components/DuplicateFlow';
 import { MessagePage } from '@/components/MessagePage';
 import { TripStoreProvider } from '@/components/TripStoreProvider';
 import { tripFromApi, type LoadedTrip } from '@/lib/apiTrip';
+import { authorName } from '@/lib/author';
+
+/** El autor va aparte de `LoadedTrip`: un enlace secreto, que comparte el modelo, nunca lo lleva. */
+type PublicLoadedTrip = LoadedTrip & { author: string | undefined };
 
 /** Pide el viaje y su geometría a la vez; un 404 de cualquiera de los dos es «no encontrado». */
-export async function loader({ params, request }: LoaderFunctionArgs): Promise<LoadedTrip> {
+export async function loader({ params, request }: LoaderFunctionArgs): Promise<PublicLoadedTrip> {
   const slug = params['slug'] ?? '';
   const path = { slug };
   const [trip, geometry] = await Promise.all([
@@ -21,18 +25,18 @@ export async function loader({ params, request }: LoaderFunctionArgs): Promise<L
   if (trip.data === undefined || geometry.data === undefined) {
     throw new Error(`La API respondió ${trip.response.status} y ${geometry.response.status}.`);
   }
-  return tripFromApi(trip.data, geometry.data);
+  return { ...tripFromApi(trip.data, geometry.data), author: authorName(trip.data) };
 }
 
 export function TripPage() {
   const { slug = '' } = useParams();
-  const { trip, geometries, distances, kind } = useLoaderData<LoadedTrip>();
+  const { trip, geometries, distances, kind, author } = useLoaderData<PublicLoadedTrip>();
   const duplicate = useDuplicate();
 
   return (
     // La `key` remonta el store al cambiar de viaje: hay un store por viaje.
     <TripStoreProvider key={slug} trip={trip} distances={distances} resumeKey={`t:${slug}`}>
-      <App geometries={geometries} distances={distances} shareSlug={slug} {...(kind === 'TEMPLATE' ? { onDuplicate: () => duplicate.request(slug) } : {})} />
+      <App geometries={geometries} distances={distances} shareSlug={slug} kind={kind} author={author} onDuplicate={() => duplicate.request(slug)} />
       {duplicate.dialog}
     </TripStoreProvider>
   );

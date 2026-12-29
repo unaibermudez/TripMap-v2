@@ -18,12 +18,6 @@ export function entryStats(entry: Pick<CardEntry, 'days' | 'stops' | 'chapters'>
   return entry.chapters === undefined ? stats : [...stats, plural(entry.chapters, 'capítulo', 'capítulos')];
 }
 
-/** Cuándo fue: las fechas reales si el viaje las tiene y, si no (un itinerario), «Itinerario de 8 días». */
-export function entryWhen(entry: Pick<CatalogEntry, 'startDate' | 'days'>): string {
-  if (entry.startDate === null) return `Itinerario de ${entry.days} ${entry.days === 1 ? 'día' : 'días'}`;
-  return formatDays(entry.startDate, 1, entry.days);
-}
-
 export interface EntryCover {
   src: string;
   width: number;

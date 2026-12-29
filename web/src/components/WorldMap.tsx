@@ -2,7 +2,7 @@ import { AttributionControl, MapLibreMap, setWorkerUrl, type ExpressionSpecifica
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from '@/components/Icon';
-import { drawMarker, loadMarkerFont, loadMarkerPhoto, MARKER_PIXEL_RATIO, type MarkerTrip } from '@/components/worldMarkers';
+import { drawPhotos, drawTitle, loadMarkerFont, loadMarkerPhoto, MARKER_PIXEL_RATIO, type MarkerTrip } from '@/components/worldMarkers';
 import { basemapById, minimapStyle, type StyleSpec } from '@/lib/basemap';
 import type { PublicTrip } from '@/lib/publicTrips';
 import { clusterRadius, MARKER, MAX_ZOOM, parseIconId, tripPoints, worldCamera, type Camera } from '@/lib/worldMap';
@@ -11,6 +11,8 @@ setWorkerUrl(workerUrl);
 
 const SOURCE = 'trips';
 const LAYER = 'trips';
+/** Los rótulos van por debajo de las fotos: el mapa coloca antes las capas de arriba. */
+const TITLES = 'trip-titles';
 
 /** La cámara y la proyección sobreviven a ir a un viaje y volver; al recargar se empieza de cero. */
 let remembered: (Camera & { globe: boolean }) | null = null;
@@ -27,6 +29,8 @@ const iconImage = (selected: string | null): ExpressionSpecification => [
   ['case', ['==', ['get', 'slug'], selected ?? ''], 's:', 'p:'],
   ['coalesce', ['get', 'm'], ['get', 'slug']],
 ];
+
+const titleImage: ExpressionSpecification = ['concat', 't:', ['coalesce', ['get', 'm'], ['get', 'slug']]];
 
 export interface WorldMapProps {
   trips: readonly PublicTrip[];
@@ -90,12 +94,15 @@ export function WorldMap(props: WorldMapProps) {
     map.keyboard.disableRotation();
 
     let removed = false;
+    const abort = new AbortController();
+    /** Los iconos de grupo dibujados, para soltar los que ya no salen. */
+    const groupIcons = new Set<string>();
     const photos = new Map<string, ImageBitmap | null>();
     const requests = new Map<string, Promise<void>>();
     const loadPhoto = (trip: PublicTrip): Promise<void> => {
       let request = requests.get(trip.slug);
       if (request === undefined) {
-        request = loadMarkerPhoto(trip).then((photo) => void photos.set(trip.slug, photo));
+        request = loadMarkerPhoto(trip, abort.signal).then((photo) => void photos.set(trip.slug, photo));
         requests.set(trip.slug, request);
       }
       return request;
@@ -106,23 +113,42 @@ export function WorldMap(props: WorldMapProps) {
       const icon = parseIconId(id);
       if (icon === null) return;
       await font;
+      if (removed) return;
       const shown = icon.slugs
         .slice(0, MARKER.photos)
         .flatMap((slug) => latest.current.trips.find((trip) => trip.slug === slug) ?? []);
       const markers = (): MarkerTrip[] => shown.map((trip) => ({ trip, photo: photos.get(trip.slug) }));
-      const image = drawMarker(markers(), icon.slugs.length, icon.selected);
-      if (removed || image === null || map.hasImage(id)) return;
+      const image = icon.label
+        ? drawTitle(shown[0]?.title ?? '', icon.slugs.length)
+        : drawPhotos(markers(), icon.slugs.length, icon.selected);
+      if (image === null || map.hasImage(id)) return;
       map.addImage(id, image, { pixelRatio: MARKER_PIXEL_RATIO });
-      // El título sale ya y las fotos, cuando lleguen.
+      if (icon.slugs.length > 1) groupIcons.add(id);
+      if (icon.label) return;
+      // El hueco sale ya y las fotos, cuando lleguen.
       void Promise.all(shown.map(loadPhoto)).then(() => {
-        const complete = drawMarker(markers(), icon.slugs.length, icon.selected);
-        if (!removed && complete !== null) map.updateImage(id, complete);
+        if (removed || !map.hasImage(id)) return;
+        const complete = drawPhotos(markers(), icon.slugs.length, icon.selected);
+        if (complete === null) return;
+        map.updateImage(id, complete);
+        // Con el mapa quieto, cambiar la imagen no lo vuelve a pintar.
+        map.triggerRepaint();
       });
     });
 
+    /** Cada acercamiento hace grupos nuevos: los iconos de los que ya no están se sueltan. */
+    const dropUnusedIcons = () => {
+      const used = new Set(map.querySourceFeatures(SOURCE).map((feature) => String(feature.properties?.['m'] ?? '')));
+      for (const id of groupIcons) {
+        if (used.has(id.slice(2))) continue;
+        if (map.hasImage(id)) map.removeImage(id);
+        groupIcons.delete(id);
+      }
+    };
+
     const at = (point: { x: number; y: number }) => {
       const box: [PointLike, PointLike] = [[point.x - 4, point.y - 4], [point.x + 4, point.y + 4]];
-      return map.getLayer(LAYER) === undefined ? undefined : map.queryRenderedFeatures(box, { layers: [LAYER] })[0];
+      return map.getLayer(LAYER) === undefined ? undefined : map.queryRenderedFeatures(box, { layers: [LAYER, TITLES] })[0];
     };
 
     map.on('load', () => {
@@ -136,15 +162,28 @@ export function WorldMap(props: WorldMapProps) {
         clusterProperties: { m: ['concat', ['concat', ['get', 'slug'], ',']] },
       });
       map.addLayer({
+        id: TITLES,
+        type: 'symbol',
+        source: SOURCE,
+        layout: {
+          'icon-image': titleImage,
+          'icon-anchor': 'top',
+          // Justo por debajo del hueco de las fotos, para no chocar con las suyas.
+          'icon-offset': [0, MARKER.centerY + 1],
+          'icon-padding': 0,
+          // Si no caben todos, antes los grupos.
+          'symbol-sort-key': ['-', 0, ['coalesce', ['get', 'point_count'], 1]],
+        },
+      });
+      map.addLayer({
         id: LAYER,
         type: 'symbol',
         source: SOURCE,
         layout: {
           'icon-image': iconImage(chosen),
+          // Las fotos salen siempre, pero ocupan sitio: un rótulo que las pisaría no se pinta.
           'icon-allow-overlap': true,
-          'icon-ignore-placement': true,
-          'icon-anchor': 'top',
-          'icon-offset': [0, -MARKER.centerY],
+          'icon-padding': 0,
         },
       });
       setReady(true);
@@ -189,6 +228,7 @@ export function WorldMap(props: WorldMapProps) {
     // El canvas no deja ver desde fuera qué hay pintado ni dónde: se apunta en el contenedor.
     map.on('idle', () => {
       if (map.getLayer(LAYER) === undefined) return;
+      dropUnusedIcons();
       const seen = new Map<string, { slugs: string[]; x: number; y: number }>();
       for (const feature of map.queryRenderedFeatures({ layers: [LAYER] })) {
         if (feature.geometry.type !== 'Point') continue;
@@ -204,6 +244,8 @@ export function WorldMap(props: WorldMapProps) {
 
     return () => {
       removed = true;
+      abort.abort();
+      for (const photo of photos.values()) photo?.close();
       const { lng, lat } = map.getCenter();
       remembered = { center: [lng, lat], zoom: map.getZoom(), globe: latest.current.globe };
       mapRef.current = null;

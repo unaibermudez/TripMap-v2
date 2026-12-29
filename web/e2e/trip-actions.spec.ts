@@ -59,6 +59,16 @@ async function boxOf(locator: Locator) {
 async function expectTwoRows(page: Page, main: string, others: string[]): Promise<void> {
   const primary = button(page, main);
   await expect(primary).toBeInViewport({ ratio: 1 });
+  // La hoja cambia de alto un fotograma después de redimensionar: medir a la vez daría cajas de antes y de después.
+  await expect
+    .poll(() =>
+      strip(page).evaluate(async (element) => {
+        const before = element.getBoundingClientRect().y;
+        await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+        return element.getBoundingClientRect().y - before;
+      }),
+    )
+    .toBe(0);
   const top = await boxOf(primary);
   const row = await boxOf(strip(page));
   const width = page.viewportSize()?.width ?? 0;
@@ -87,6 +97,7 @@ async function expectTwoRows(page: Page, main: string, others: string[]): Promis
 
 for (const { name, url, kind, extra } of [
   { name: 'itinerario', url: PUBLIC, kind: 'TEMPLATE' as const, extra: ['Copiar y editar', 'Compartir el viaje'] },
+  { name: 'viaje-publico', url: PUBLIC, kind: 'JOURNEY' as const, extra: ['Copiar y editar', 'Compartir el viaje'] },
   { name: 'viaje', url: OWN, kind: islandiaTripView.kind, extra: ['Editar', 'Compartir el viaje'] },
 ]) {
   test(`vista general de ${name}: un botón principal y el resto en una fila`, async ({ page, isMobile }) => {

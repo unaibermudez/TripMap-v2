@@ -12,6 +12,7 @@ interface MobileViewerProps {
   editHref?: string | undefined;
   onDuplicate?: (() => void) | undefined;
   origin?: TripOrigin;
+  author?: string | undefined;
   dragHeight: number | null;
   onDragHeight: (height: number | null) => void;
 }
@@ -28,14 +29,14 @@ const focusTargetOf = (state: TripState): string => FOCUS_TARGET[viewOf(state)];
  * Lo de abajo en móvil, según el store: las tarjetas, la hoja de la parada o,
  * en la portada y en la vista general, la hoja del viaje.
  */
-export function MobileViewer({ distances, editHref, onDuplicate, origin, dragHeight, onDragHeight }: MobileViewerProps) {
+export function MobileViewer({ distances, editHref, onDuplicate, origin, author, dragHeight, onDragHeight }: MobileViewerProps) {
   const view = useTripStore(viewOf);
 
   useKeepFocus(viewOf, focusTargetOf);
 
   if (view === 'trip') {
     return (
-      <TripSheet editHref={editHref} onDuplicate={onDuplicate} origin={origin} dragHeight={dragHeight} onDragHeight={onDragHeight} />
+      <TripSheet editHref={editHref} onDuplicate={onDuplicate} origin={origin} author={author} dragHeight={dragHeight} onDragHeight={onDragHeight} />
     );
   }
   return view === 'sheet' ? (

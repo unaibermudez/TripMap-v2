@@ -34,6 +34,7 @@ interface StopPanelProps {
   editHref?: string | undefined;
   onDuplicate?: (() => void) | undefined;
   origin?: TripOrigin;
+  author?: string | undefined;
 }
 
 /**
@@ -43,7 +44,7 @@ interface StopPanelProps {
  * junto y «Anterior» y «Siguiente» fijos abajo. En móvil son las tarjetas y las
  * hojas (`MobileViewer`).
  */
-export function StopPanel({ distances, editHref, onDuplicate, origin }: StopPanelProps) {
+export function StopPanel({ distances, editHref, onDuplicate, origin, author }: StopPanelProps) {
   const tripStore = useTripStoreApi();
   const stop = useTripStore(selectCurrentStop);
   const index = useTripStore((state) => state.currentStopIndex);
@@ -219,7 +220,7 @@ export function StopPanel({ distances, editHref, onDuplicate, origin }: StopPane
             ) : isOverview ? (
               <section aria-labelledby={TRIP_TITLE_ID} className="pb-4">
                 <div className="px-4 pt-4 wrap-anywhere">
-                  <TripHeading titleClassName="outline-none" origin={origin} />
+                  <TripHeading titleClassName="outline-none" origin={origin} author={author} />
                 </div>
                 <div className="pt-3">
                   <TripActions editHref={editHref} onDuplicate={onDuplicate} />

@@ -16,6 +16,7 @@ import { useTripStore, useTripStoreApi } from '@/components/TripStoreProvider';
 import { useIsMobile, useViewportHeight, useViewportWidth } from '@/components/useIsMobile';
 import { watchConnection } from '@/lib/connection';
 import { syncStoreWithUrl } from '@/lib/urlSync';
+import type { TripView } from '@/api/client';
 
 interface AppProps {
   /** Rutas de carretera por parada de llegada. */
@@ -24,11 +25,15 @@ interface AppProps {
   distances: Record<string, number>;
   /** En la vista del dueño, el enlace al editor del viaje. */
   editHref?: string;
-  /** En un itinerario, la acción de duplicarla. */
+  /** En un viaje público, la acción de duplicarlo. */
   onDuplicate?: () => void;
+  /** Qué se duplica: decide lo que se explica de la copia. */
+  kind?: TripView['kind'];
+  /** Quién firma un viaje público; en un enlace secreto no se pasa. */
+  author?: string | undefined;
   /** El slug de un viaje público: con él se puede compartir. */
   shareSlug?: string | undefined;
-  /** La copia recién creada de un itinerario. */
+  /** La copia recién creada. */
   isCopy?: boolean;
 }
 
@@ -36,10 +41,10 @@ interface AppProps {
  * El visor de un viaje. Mapa, días y panel viven aquí dentro y se hablan
  * solo a través del store.
  */
-export function App({ geometries, distances, editHref, onDuplicate, isCopy = false, shareSlug }: AppProps) {
+export function App({ geometries, distances, editHref, onDuplicate, kind, author, isCopy = false, shareSlug }: AppProps) {
   const tripStore = useTripStoreApi();
   let origin: TripOrigin;
-  if (onDuplicate !== undefined) origin = 'template';
+  if (onDuplicate !== undefined) origin = kind === 'JOURNEY' ? 'journey' : 'template';
   else if (isCopy) origin = 'copy';
   const isPanelOpen = useTripStore((state) => state.isPanelOpen);
   const isPanelFolded = useTripStore((state) => state.isPanelFolded);
@@ -115,7 +120,7 @@ export function App({ geometries, distances, editHref, onDuplicate, isCopy = fal
           <MobileTopBar />
         ) : (
           <>
-            <StopPanel distances={distances} editHref={editHref} onDuplicate={onDuplicate} origin={origin} />
+            <StopPanel distances={distances} editHref={editHref} onDuplicate={onDuplicate} origin={origin} author={author} />
             <DesktopTopBar />
           </>
         )}
@@ -126,6 +131,7 @@ export function App({ geometries, distances, editHref, onDuplicate, isCopy = fal
             editHref={editHref}
             onDuplicate={onDuplicate}
             origin={origin}
+            author={author}
             dragHeight={sheetDragHeight}
             onDragHeight={setSheetDragHeight}
           />

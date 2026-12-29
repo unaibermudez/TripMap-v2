@@ -17,6 +17,7 @@ interface TripSheetProps {
   editHref?: string | undefined;
   onDuplicate?: (() => void) | undefined;
   origin?: TripOrigin;
+  author?: string | undefined;
   /** La altura mientras se arrastra, o `null`. */
   dragHeight: number | null;
   onDragHeight: (height: number | null) => void;
@@ -27,7 +28,7 @@ interface TripSheetProps {
  * completa con qué viaje es, por dónde seguir y sus paradas por día. En una
  * ventana baja abre compacta (título, resumen y acciones) y el asa la despliega.
  */
-export function TripSheet({ editHref, onDuplicate, origin, dragHeight, onDragHeight }: TripSheetProps) {
+export function TripSheet({ editHref, onDuplicate, origin, author, dragHeight, onDragHeight }: TripSheetProps) {
   const tripStore = useTripStoreApi();
   const stored = useTripStore((state) => state.tripSheet);
   const viewport = useViewportHeight();
@@ -91,6 +92,7 @@ export function TripSheet({ editHref, onDuplicate, origin, dragHeight, onDragHei
               titleClassName={isPeek || isCompact ? 'truncate' : 'line-clamp-2'}
               brief={isPeek || isCompact}
               origin={origin}
+              author={author}
             />
           </div>
           {inRow && actions}

@@ -19,6 +19,11 @@ describe('fetchAllTrips', () => {
     expect(trips?.map(({ slug }) => slug)).toEqual(['t0', 't1', 't2']);
   });
 
+  it('un viaje repetido entre dos páginas sale una vez', async () => {
+    const trips = await fetchAllTrips(async (index) => ({ ...page(index, PAGE_SIZE + 1), items: [trip('a'), trip(`t${index}`)] }));
+    expect(trips?.map(({ slug }) => slug)).toEqual(['a', 't0', 't1']);
+  });
+
   it('sin viajes no pide más que la primera', async () => {
     const asked: number[] = [];
     const trips = await fetchAllTrips(async (index) => {

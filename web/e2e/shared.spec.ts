@@ -24,7 +24,7 @@ test.describe('un viaje abierto con un enlace compartido', () => {
     await page.route('**/api/v1/auth/**', (route) => route.fulfill({ status: 401, contentType: 'application/problem+json', body: '{"status":401}' }));
     await page.route('**/api/v1/public/shared/**', async (route) => {
       const { pathname } = new URL(route.request().url());
-      if (pathname === `/api/v1/public/shared/${TOKEN}`) return route.fulfill({ json: { ...islandiaTripView, visibility: 'LINK' } });
+      if (pathname === `/api/v1/public/shared/${TOKEN}`) return route.fulfill({ json: { ...islandiaTripView, visibility: 'LINK', authorUsername: 'ana', authorDisplayName: 'Ana Pérez' } });
       if (pathname === `/api/v1/public/shared/${TOKEN}/geometry`) {
         return route.fulfill({ json: islandiaTripGeometry, contentType: 'application/geo+json' });
       }
@@ -36,6 +36,8 @@ test.describe('un viaje abierto con un enlace compartido', () => {
     test.skip(isMobile, 'El recorrido del visor se prueba en escritorio.');
     await page.goto(`/s/${TOKEN}`);
     await expect(page.getByRole('heading', { name: islandiaTripView.title })).toBeVisible({ timeout: 30_000 });
+    // Un enlace secreto no lleva autor, ni aunque la respuesta lo trajera.
+    await expect(page.getByText('Ana Pérez')).toHaveCount(0);
     await page.getByRole('button', { name: /Empezar el viaje/ }).click();
     await expect(page.getByRole('heading', { level: 2 }).first()).toBeVisible();
     // Es de solo lectura: ni «Editar» ni «Copiar y editar».
@@ -50,6 +52,7 @@ test.describe('un viaje abierto con un enlace compartido', () => {
     // 10 s (también en una página en blanco): se espera como en `openTrip` de layout.spec.
     await expect(page.getByRole('heading', { level: 1, name: islandiaTripView.title })).toBeVisible({ timeout: 30_000 });
     await expect(page.getByRole('banner')).toHaveCount(0);
+    await expect(page.getByText('Ana Pérez')).toHaveCount(0);
     await expect(page.getByRole('link', { name: 'Entrar' })).toHaveAttribute('href', '/login');
     await expect(page.getByRole('link', { name: 'Editar' })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Copiar y editar', exact: true })).toHaveCount(0);
