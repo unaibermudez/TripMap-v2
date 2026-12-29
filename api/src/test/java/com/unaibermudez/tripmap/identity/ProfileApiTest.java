@@ -93,10 +93,19 @@ class ProfileApiTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"", "   ", "\u00a0", "\u200d", "Ana\u0000", "Ana\nB", "Ana\u202eB", "Ana\u2066B", "Ana\u200fB",
-            "Ana\u200bB", "Ana\u2028B", "Ana\ud800"})
+            "Ana\u200bB", "Ana\u2028B", "Ana\ud800",
+            "\u3164", "\u2800", "\u115f\uffa0", "\u00a0\u3164\u00a0"})
     void displayNamesNeedSomethingVisibleAndNoControlOrBidiCharacters(String displayName) throws Exception {
         assertViolation(save(user(), name(), displayName), "/displayName", "visible-text");
         assertViolation(register(email(), name(), displayName), "/displayName", "visible-text");
+    }
+
+    @Test
+    void nonBreakingSpacesAroundTheDisplayNameAreTrimmed() throws Exception {
+        MvcTestResult saved = save(user(), name(), "\u00a0\u202f Ana\u00a0Núñez \u2007\u00a0");
+
+        assertThat(saved).hasStatus(HttpStatus.OK);
+        assertThat(saved).bodyJson().extractingPath("$.displayName").isEqualTo("Ana\u00a0Núñez");
     }
 
     @Test

@@ -13,6 +13,10 @@ public interface AppUserRepository extends JpaRepository<AppUser, UUID> {
     @Query("select u from AppUser u where lower(u.email) = lower(:email)")
     Optional<AppUser> findByEmail(String email);
 
+    /** Solo el id: así la cuenta no entra en el contexto de persistencia antes de bloquearla. */
+    @Query("select u.id from AppUser u where lower(u.email) = lower(:email)")
+    Optional<UUID> findIdByEmail(String email);
+
     /** Con la fila bloqueada: dos cambios de perfil de la misma cuenta van uno detrás de otro. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select u from AppUser u where u.id = :id")

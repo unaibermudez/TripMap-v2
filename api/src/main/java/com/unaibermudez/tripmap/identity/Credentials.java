@@ -37,7 +37,7 @@ final class Credentials {
         RegisterRequest {
             email = normalize(email);
             username = Usernames.normalize(username);
-            displayName = displayName == null ? null : displayName.strip();
+            displayName = VisibleText.Validator.strip(displayName);
         }
     }
 

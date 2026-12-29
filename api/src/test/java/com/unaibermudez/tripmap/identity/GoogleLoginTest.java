@@ -11,6 +11,8 @@ import java.security.MessageDigest;
 import java.util.Base64;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -25,6 +27,7 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.util.MultiValueMap;
 import org.springframework.web.util.UriComponents;
 import org.springframework.web.util.UriComponentsBuilder;
@@ -51,6 +54,9 @@ class GoogleLoginTest {
 
     @Autowired
     private EmailTokens emailTokens;
+
+    @Autowired
+    private TransactionTemplate transactions;
 
     @Test
     void theAuthorizationRequestUsesPkceS256AndTheTokenRequestSendsTheVerifier() throws Exception {
@@ -199,6 +205,40 @@ class GoogleLoginTest {
         assertThat(passwordLogin(email)).hasStatus(HttpStatus.UNAUTHORIZED);
         assertThat(jdbc.queryForObject("SELECT email_verified_at IS NOT NULL FROM app_user WHERE id = ?",
                 Boolean.class, existing)).isTrue();
+    }
+
+    /** Un PUT /me/profile que confirma mientras el login está a medias: antes, el login fallaba por la FK. */
+    @Test
+    void aProfileSavedWhileGoogleLinksTheAccountDoesNotBreakTheLogin() throws Exception {
+        String email = newEmail();
+        UUID existing = registerWithPassword(email);
+        jdbc.update("UPDATE app_user SET username = NULL, display_name = NULL WHERE id = ?", existing);
+        jdbc.update("DELETE FROM username_claim WHERE user_id = ?", existing);
+        String username = RegisterBody.randomUsername();
+        String subject = newSubject();
+        Dance dance = start(mvc);
+
+        CompletableFuture<MvcTestResult> login = transactions.execute(status -> {
+            jdbc.queryForList("SELECT id FROM app_user WHERE id = ? FOR UPDATE", existing);
+            jdbc.update("INSERT INTO username_claim (username, user_id, used) VALUES (?, ?, true)", username, existing);
+            jdbc.update("UPDATE app_user SET username = ?, display_name = 'Ana' WHERE id = ?", username, existing);
+            CompletableFuture<MvcTestResult> running =
+                    CompletableFuture.supplyAsync(() -> finish(mvc, dance, subject, email, true));
+            waitUntilBlockedOrDone(running);
+            return running;
+        });
+
+        assertThat(login.get(30, TimeUnit.SECONDS).getResponse().getRedirectedUrl())
+                .endsWith(GoogleLoginHandler.CALLBACK);
+        assertThat(userIdFor(subject)).isEqualTo(existing);
+    }
+
+    private void waitUntilBlockedOrDone(CompletableFuture<?> running) {
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(20);
+        while (!running.isDone() && System.nanoTime() < deadline
+                && count("SELECT count(*) FROM pg_stat_activity WHERE wait_event_type = ?", "Lock") == 0) {
+            Thread.onSpinWait();
+        }
     }
 
     @Test
