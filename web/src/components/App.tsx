@@ -7,6 +7,7 @@ import { MapView } from '@/components/MapView';
 import { MobileTopBar } from '@/components/MobileTopBar';
 import { MobileViewer } from '@/components/MobileViewer';
 import { OfflineNotice } from '@/components/OfflineNotice';
+import { ShareProvider } from '@/components/Share';
 import { StopPanel } from '@/components/StopPanel';
 import type { GeometryTable } from '@/lib/route';
 import { keyAction } from '@/lib/keyboard';
@@ -25,6 +26,8 @@ interface AppProps {
   editHref?: string;
   /** En un itinerario, la acción de duplicarla. */
   onDuplicate?: () => void;
+  /** El slug de un viaje público: con él se puede compartir. */
+  shareSlug?: string | undefined;
   /** La copia recién creada de un itinerario. */
   isCopy?: boolean;
 }
@@ -33,7 +36,7 @@ interface AppProps {
  * El visor de un viaje. Mapa, días y panel viven aquí dentro y se hablan
  * solo a través del store.
  */
-export function App({ geometries, distances, editHref, onDuplicate, isCopy = false }: AppProps) {
+export function App({ geometries, distances, editHref, onDuplicate, isCopy = false, shareSlug }: AppProps) {
   const tripStore = useTripStoreApi();
   let origin: TripOrigin;
   if (onDuplicate !== undefined) origin = 'template';
@@ -105,29 +108,31 @@ export function App({ geometries, distances, editHref, onDuplicate, isCopy = fal
         ) as CSSProperties
       }
     >
-      {/* Delante del mapa: es lo primero que recorre el tabulador. */}
-      {isMobile ? (
-        <MobileTopBar />
-      ) : (
-        <>
-          <StopPanel distances={distances} editHref={editHref} onDuplicate={onDuplicate} origin={origin} />
-          <DesktopTopBar />
-        </>
-      )}
-      <MapView geometries={geometries} />
-      {isMobile && (
-        <MobileViewer
-          distances={distances}
-          editHref={editHref}
-          onDuplicate={onDuplicate}
-          origin={origin}
-          dragHeight={sheetDragHeight}
-          onDragHeight={setSheetDragHeight}
-        />
-      )}
-      {isCopy && <CopiedNotice />}
-      <OfflineNotice />
-      <Gallery />
+      <ShareProvider slug={shareSlug}>
+        {/* Delante del mapa: es lo primero que recorre el tabulador. */}
+        {isMobile ? (
+          <MobileTopBar />
+        ) : (
+          <>
+            <StopPanel distances={distances} editHref={editHref} onDuplicate={onDuplicate} origin={origin} />
+            <DesktopTopBar />
+          </>
+        )}
+        <MapView geometries={geometries} />
+        {isMobile && (
+          <MobileViewer
+            distances={distances}
+            editHref={editHref}
+            onDuplicate={onDuplicate}
+            origin={origin}
+            dragHeight={sheetDragHeight}
+            onDragHeight={setSheetDragHeight}
+          />
+        )}
+        {isCopy && <CopiedNotice />}
+        <OfflineNotice />
+        <Gallery />
+      </ShareProvider>
     </div>
   );
 }

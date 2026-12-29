@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { ChapterStart } from '@/components/ChapterStart';
 import { Markdown } from '@/components/Markdown';
+import { ShareStopButton } from '@/components/Share';
 import { StopHero, type StopHeroProps } from '@/components/StopHero';
 import { Arrow } from '@/components/Arrow';
 import { TripEnd } from '@/components/TripEnd';
@@ -37,18 +38,21 @@ export function StopDetail({ header, afterPhoto, ...hero }: StopDetailProps) {
         <div className="mt-2.5">
           <Markdown body={stop.body} />
         </div>
-        <a
-          href={directionsUrl(stop.coords)}
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label={`Cómo llegar a ${stop.name} (abre Google Maps en otra pestaña)`}
-          className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-full border border-line px-5 text-[15px] font-semibold text-title no-underline hover:bg-white/5"
-        >
-          <svg width={16} height={16} viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinejoin="round">
-            <path d="M14.5 1.5 9.6 14.5 7.4 8.6 1.5 6.4Z" />
-          </svg>
-          Cómo llegar
-        </a>
+        <div className="mt-4 flex flex-wrap gap-2.5">
+          <a
+            href={directionsUrl(stop.coords)}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={`Cómo llegar a ${stop.name} (abre Google Maps en otra pestaña)`}
+            className="inline-flex min-h-12 items-center gap-2 rounded-full border border-line px-5 text-[15px] font-semibold text-title no-underline hover:bg-white/5"
+          >
+            <svg width={16} height={16} viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinejoin="round">
+              <path d="M14.5 1.5 9.6 14.5 7.4 8.6 1.5 6.4Z" />
+            </svg>
+            Cómo llegar
+          </a>
+          <ShareStopButton id={stop.id} name={stop.name} />
+        </div>
         <TripEnd />
       </div>
     </>

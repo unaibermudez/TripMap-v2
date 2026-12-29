@@ -98,6 +98,29 @@ class SharedTripPageTest {
         assertThat(result.getResponse().getContentAsString()).doesNotContain("Muy privado");
     }
 
+    @Test
+    void theLinkPageIgnoresTheStopAndDoesNotShowItsNameOrPhoto() throws Exception {
+        String owner = token(user());
+        String trip = createTrip(owner, "LINK", "Por enlace");
+        String etag = mvc.get().uri("/api/v1/trips/" + trip).header(HttpHeaders.AUTHORIZATION, "Bearer " + owner)
+                .exchange().getResponse().getHeader(HttpHeaders.ETAG);
+        String itinerary = """
+                {"chapters":[{"id":null,"title":"Uno","color":"#c2410c","stops":[{"id":"%s","slug":"escondite",
+                "name":"Escondite","title":"Escondite","country":"ES","coords":[-2.9,43.2],"dayStart":1,"body":"Nuestro sitio",
+                "arrivalMode":null,"arrivalVia":[],"photos":[{"src":"/fotos/secreta.jpg","width":800,"height":600}]}]}]}
+                """.formatted(UUID.randomUUID());
+        assertThat(mvc.put().uri("/api/v1/trips/" + trip + "/itinerary").header(HttpHeaders.AUTHORIZATION, "Bearer " + owner)
+                .header(HttpHeaders.IF_MATCH, etag).contentType(MediaType.APPLICATION_JSON).content(itinerary))
+                .hasStatus(HttpStatus.OK);
+        String linkToken = createLink(owner, trip);
+
+        String plain = mvc.get().uri("/s/" + linkToken).exchange().getResponse().getContentAsString();
+        String withStop = mvc.get().uri("/s/" + linkToken + "?stop=escondite").exchange().getResponse().getContentAsString();
+
+        assertThat(withStop).isEqualTo(plain).doesNotContain("Escondite").doesNotContain("Nuestro sitio")
+                .doesNotContain("twitter:").doesNotContain("canonical");
+    }
+
     private String createTrip(String owner, String visibility, String title) throws Exception {
         MvcTestResult result = mvc.post().uri("/api/v1/trips").header(HttpHeaders.AUTHORIZATION, "Bearer " + owner)
                 .contentType(MediaType.APPLICATION_JSON)

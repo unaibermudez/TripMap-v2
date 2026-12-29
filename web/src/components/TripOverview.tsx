@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { Link } from 'react-router';
 import { DayList } from '@/components/DayList';
+import { ShareTripButton } from '@/components/Share';
 import { useTripStore, useTripStoreApi } from '@/components/TripStoreProvider';
 import { readableTextOn } from '@/lib/color';
 import { tripDateRange } from '@/lib/dates';
@@ -122,6 +123,10 @@ export function TripActions({ editHref, onDuplicate, resumeClassName, compact = 
         <Link to={editHref} className={SECONDARY_ACTION}>
           Editar
         </Link>
+      )}
+      {/* En una hoja sin sitio no cabe junto a otra acción: está al desplegarla. */}
+      {(!compact || (saved === undefined && onDuplicate === undefined && editHref === undefined)) && (
+        <ShareTripButton compact={compact} />
       )}
     </>
   );

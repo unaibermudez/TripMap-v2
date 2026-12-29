@@ -11,7 +11,9 @@ import { initAuth, useAuth } from '@/lib/auth';
  * ver un viaje privado o sin publicar. Sin sesión, al login con el retorno a
  * esta página. `null` si el itinerario aún no tiene paradas.
  */
-export async function loader({ params, request }: LoaderFunctionArgs): Promise<LoadedTrip | null> {
+type OwnerTrip = LoadedTrip & { shareSlug: string | undefined };
+
+export async function loader({ params, request }: LoaderFunctionArgs): Promise<OwnerTrip | null> {
   await initAuth();
   if (useAuth.getState().status !== 'authenticated') {
     const url = new URL(request.url);
@@ -28,14 +30,16 @@ export async function loader({ params, request }: LoaderFunctionArgs): Promise<L
     throw new Error(`La API respondió ${trip.response.status} y ${itinerary.response.status}.`);
   }
   // Sin geometría el viaje se ve igual, con el spline.
-  return tripFromItinerary(trip.data, itinerary.data, geometry.data ?? { type: 'FeatureCollection', features: [] });
+  const loaded = tripFromItinerary(trip.data, itinerary.data, geometry.data ?? { type: 'FeatureCollection', features: [] });
+  // Solo lo público tiene un enlace que se pueda pasar.
+  return loaded && { ...loaded, shareSlug: trip.data.visibility === 'PUBLIC' ? trip.data.slug : undefined };
 }
 
 const MY_TRIPS = { to: '/mis-viajes', label: 'Volver a mis viajes' };
 
 export function OwnerTripPage() {
   const { id = '' } = useParams();
-  const loaded = useLoaderData<LoadedTrip | null>();
+  const loaded = useLoaderData<OwnerTrip | null>();
   // Lo pone «Copiar y editar» al llegar con la copia recién creada.
   const isCopy = (useLocation().state as { copied?: boolean } | null)?.copied === true;
 
@@ -51,7 +55,7 @@ export function OwnerTripPage() {
   return (
     // La `key` remonta el store al cambiar de viaje: hay un store por viaje.
     <TripStoreProvider key={id} trip={loaded.trip} distances={loaded.distances} resumeKey={`mi:${id}`}>
-      <App geometries={loaded.geometries} distances={loaded.distances} editHref={`/mis-viajes/${id}/editar`} isCopy={isCopy} />
+      <App geometries={loaded.geometries} distances={loaded.distances} editHref={`/mis-viajes/${id}/editar`} isCopy={isCopy} shareSlug={loaded.shareSlug} />
     </TripStoreProvider>
   );
 }
