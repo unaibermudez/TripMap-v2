@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useCallback, type ReactNode } from 'react';
 import { BasemapButton } from '@/components/BasemapSwitcher';
 import { useTripStore, useTripStoreApi } from '@/components/TripStoreProvider';
 import { useViewportHeight } from '@/components/useIsMobile';
@@ -59,6 +59,11 @@ export function MapControls({ onZoomIn, onZoomOut, atMin, atMax }: MapControlsPr
   const isOverview = useTripStore((state) => state.isOverview);
   const viewport = useViewportHeight();
   const covered = useTripStore((state) => isSheetCovering(state, viewport));
+  // «Centrar» se va al usarla o al volver el mapa a su sitio: si tenía el foco,
+  // pasa al botón de al lado y no se pierde.
+  const keepFocus = useCallback((button: HTMLButtonElement) => () => {
+    if (document.activeElement === button) document.getElementById(BASEMAP_ID)?.focus({ preventScroll: true });
+  }, []);
 
   const zoomButton = (label: string, atEdge: boolean, onClick: () => void, path: string) => (
     <button
@@ -84,14 +89,15 @@ export function MapControls({ onZoomIn, onZoomOut, atMin, atMax }: MapControlsPr
         covered ? 'max-md:hidden' : ''
       }`}
     >
+      {/* Siempre montada, para que se anuncie cuando cambia. */}
+      <span role="status" className="sr-only md:hidden">
+        {isMapMoved ? 'Mapa movido. Botón Centrar disponible.' : ''}
+      </span>
       {isMapMoved && (
         <button
           type="button"
-          onClick={(event) => {
-            // Se va al usarla: el foco del teclado pasa al botón de al lado.
-            if (document.activeElement === event.currentTarget) document.getElementById(BASEMAP_ID)?.focus({ preventScroll: true });
-            tripStore.getState().recenter();
-          }}
+          ref={keepFocus}
+          onClick={() => tripStore.getState().recenter()}
           className="flex h-12 w-28 cursor-pointer items-center justify-center gap-2 rounded-full border border-line bg-plate text-[15px] font-semibold text-title shadow-[0_4px_16px_rgb(0_0_0/0.35)] md:hidden"
         >
           <Icon>{FOCUS_ICON}</Icon>

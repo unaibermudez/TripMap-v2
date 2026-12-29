@@ -224,11 +224,14 @@ export function MapView({ geometries: roadGeometries }: MapViewProps) {
       const stop = last === null ? undefined : trip.stops[last.stopIndex];
       if (last === null || stop === undefined) return true;
       const size = { width: container.clientWidth, height: container.clientHeight };
+      // `fitBounds` no cambia el padding de la cámara: en la vista general el
+      // centro está donde diga el que tiene, no el del encuadre.
+      const padding = last.isOverview ? { top: 0, right: 0, bottom: 0, left: 0, ...map.getPadding() } : last.padding;
       const target = last.isOverview
         ? map.cameraForBounds(bounds, fitOptions(map, last.padding, size))
         : { center: stop.coords, zoom: neighbourZoom(trip.stops, last.stopIndex, size, last.padding, focusZoom(size.width)) };
       if (target?.center === undefined || target.zoom === undefined) return true;
-      return isFramed(map.project(target.center), size, last.padding, map.getZoom(), target.zoom);
+      return isFramed(map.project(target.center), size, padding, map.getZoom(), target.zoom);
     };
 
     // No hay capa que escuchar: cuenta la parada más cercana al dedo o al ratón.

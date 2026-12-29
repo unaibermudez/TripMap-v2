@@ -27,6 +27,8 @@ async function open(page: Page, query = `?stop=${first?.slug}`): Promise<CDPSess
     if (path === '/public/trips/islandia-2026') return route.fulfill({ json: trip });
     return route.fulfill({ status: 404, json: { status: 404 } });
   });
+  // Teselas fijas: saber si el mapa se ha asentado no depende de la red.
+  await page.route('**/World_Imagery/**', (route) => route.fulfill({ contentType: 'image/png', body: PNG }));
   await page.route('**/media/**', (route) => route.fulfill({ contentType: 'image/png', body: PNG }));
   await page.goto(`/t/islandia-2026${query}`);
   await expect(page.locator('[data-trip-layers]')).toBeAttached({ timeout: 30_000 });
@@ -42,23 +44,51 @@ const card = (page: Page) => page.getByRole('button', { name: `Abrir el relato d
 const touch = (cdp: CDPSession, type: 'touchStart' | 'touchMove' | 'touchEnd', points: Point[]) =>
   cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points.map((point, i) => ({ ...point, id: i })) });
 
-/** Cada dedo va de su primer punto al segundo y se para antes de soltar: sin inercia. */
-async function gesture(page: Page, cdp: CDPSession, fingers: [Point, Point][]): Promise<void> {
-  const at = (t: number) => fingers.map(([a, b]) => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t }));
-  await touch(cdp, 'touchStart', at(0));
-  for (let i = 1; i <= 6; i++) await touch(cdp, 'touchMove', at(i / 6));
+/** Dos fotogramas: sin esto, con la CPU cargada varios `touchmove` llegan juntos. */
+const frame = (page: Page) => page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+
+/** Cada dedo recorre sus puntos y se para antes de soltar: sin inercia. */
+async function gesture(page: Page, cdp: CDPSession, fingers: Point[][]): Promise<void> {
+  const [path = []] = fingers;
+  const at = (leg: number, t: number) =>
+    fingers.map((points) => {
+      const a = points[leg] ?? { x: 0, y: 0 };
+      const b = points[leg + 1] ?? a;
+      return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t };
+    });
+  await touch(cdp, 'touchStart', at(0, 0));
+  for (let leg = 0; leg < path.length - 1; leg++) {
+    for (let i = 1; i <= 6; i++) await touch(cdp, 'touchMove', at(leg, i / 6));
+    await frame(page);
+  }
   await page.waitForTimeout(200);
-  await touch(cdp, 'touchMove', at(1));
+  await touch(cdp, 'touchMove', at(path.length - 1, 0));
   await touch(cdp, 'touchEnd', []);
+  // «Centrar» se decide en el `moveend`, que llega después de soltar: sin esperar
+  // a que el mapa se asiente, «no sale» pasaría siempre.
+  await settled(page);
 }
 
 /** Un punto del mapa libre, entre los días y lo de abajo. */
 const free = (page: Page): Point => ({ x: (page.viewportSize()?.width ?? 0) / 2, y: 200 });
 
+/**
+ * Arrastra el mapa `dx, dy`. El dedo se aleja antes 40 px y vuelve: Chrome no
+ * entrega los movimientos de unos pocos píxeles y un roce no movería nada.
+ */
 const drag = (page: Page, cdp: CDPSession, dx: number, dy: number) => {
   const from = free(page);
-  return gesture(page, cdp, [[from, { x: from.x + dx, y: from.y + dy }]]);
+  return gesture(page, cdp, [[from, { x: from.x + 40, y: from.y }, { x: from.x + dx, y: from.y + dy }]]);
 };
+
+/** Un desvío pequeño: se comprueba que el mapa se ha movido, o no probaría nada. */
+async function nudge(page: Page, cdp: CDPSession, dx: number, dy: number): Promise<void> {
+  const canvas = page.locator('canvas.maplibregl-canvas');
+  await settled(page);
+  const before = await canvas.screenshot();
+  await drag(page, cdp, dx, dy);
+  expect((await canvas.screenshot()).equals(before), 'el mapa no se ha movido').toBe(false);
+}
 
 const pinch = (page: Page, cdp: CDPSession, from: number, to: number) => {
   const { x, y } = free(page);
@@ -106,7 +136,7 @@ test.describe('móvil', () => {
   test('«Centrar» sale al arrastrar el mapa, reencuadra y desaparece', async ({ page }) => {
     const cdp = await open(page);
     await expect(pill(page)).toHaveCount(0);
-    await drag(page, cdp, 10, 10);
+    await nudge(page, cdp, 10, 10);
     // Un desvío pequeño sigue encuadrado.
     await expect(pill(page)).toHaveCount(0);
 
@@ -119,7 +149,7 @@ test.describe('móvil', () => {
     await settled(page);
     await expect(pill(page)).toHaveCount(0);
     // La parada ha vuelto a su sitio: otro desvío pequeño no la saca.
-    await drag(page, cdp, 10, 10);
+    await nudge(page, cdp, 10, 10);
     await expect(pill(page)).toHaveCount(0);
   });
 
@@ -140,7 +170,7 @@ test.describe('móvil', () => {
     await expect(tripChip(page)).toHaveAttribute('aria-pressed', 'true');
     await settled(page);
     await expect(pill(page)).toHaveCount(0);
-    await drag(page, cdp, 10, 10);
+    await nudge(page, cdp, 10, 10);
     await expect(pill(page)).toHaveCount(0);
 
     for (const recenter of [() => pill(page).tap(), () => tripChip(page).tap()]) {
@@ -151,10 +181,26 @@ test.describe('móvil', () => {
       await expect(pill(page)).toHaveCount(0);
       await settled(page);
       await expect(tripChip(page)).toHaveAttribute('aria-pressed', 'true');
-      await drag(page, cdp, 10, 10);
+      await nudge(page, cdp, 10, 10);
       await expect(pill(page)).toHaveCount(0);
     }
   });
+
+  for (const [width, height] of [[360, 640], [390, 844]] as const) {
+    test(`a ${width}×${height}, de la parada a «Viaje» la ruta se da por encuadrada donde está`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      const cdp = await open(page);
+      await settled(page);
+      await tripChip(page).tap();
+      await settled(page);
+      await nudge(page, cdp, 0, -10);
+      await expect(pill(page)).toHaveCount(0);
+      // Lo que separa el centro de las tarjetas del de la ficha del viaje: con ese
+      // desvío la ruta ya no está en su sitio.
+      await drag(page, cdp, 0, 10 - (Math.min(484, height - 304) - 160) / 2);
+      await expect(pill(page)).toBeVisible();
+    });
+  }
 
   test('ni los encuadres propios, ni la hoja, ni girar el móvil sacan «Centrar»', async ({ page }) => {
     const cdp = await open(page);
@@ -206,6 +252,19 @@ test.describe('móvil', () => {
     await page.keyboard.press('Enter');
     await expect(pill(page)).toHaveCount(0);
     await expect(basemap(page)).toBeFocused();
+  });
+
+  test('si «Centrar» tiene el foco y se va por otra vía, el foco pasa a capas; al salir se anuncia', async ({ page }) => {
+    const cdp = await open(page);
+    const notice = page.getByRole('status').filter({ hasText: 'Centrar' });
+    await expect(notice).toHaveCount(0);
+    await drag(page, cdp, -140, 60);
+    await expect(notice).toHaveText('Mapa movido. Botón Centrar disponible.');
+    await pill(page).focus();
+    await page.keyboard.press('ArrowRight');
+    await expect(pill(page)).toHaveCount(0);
+    await expect(basemap(page)).toBeFocused();
+    await expect(notice).toHaveCount(0);
   });
 
   test('en apaisado y en una ventana baja «Centrar» no tapa nada', async ({ page }) => {
