@@ -966,6 +966,8 @@ test.describe('hoja inferior en móvil', () => {
     await grabber.click();
     await expect(page.getByRole('button', { name: 'Reducir el relato' })).toHaveAttribute('aria-expanded', 'true');
     await expect.poll(() => sheetHeightOf(page)).toBeGreaterThan(half + 100);
+    // La atribución sube con la hoja: se mide cuando ya están quietas.
+    await page.getByRole('button', { name: 'Reducir el relato' }).hover();
     await expectAttributionClear(page, 'hoja completa');
     await shoot(page, testInfo, '03-hoja-completa');
 
