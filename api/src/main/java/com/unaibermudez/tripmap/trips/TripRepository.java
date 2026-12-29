@@ -15,6 +15,10 @@ public interface TripRepository extends JpaRepository<Trip, UUID> {
 
     boolean existsBySlug(String slug);
 
+    /** Si la semilla de ese slug ya pasó a otra cuenta (changelog 15.8b). */
+    @Query(value = "SELECT EXISTS (SELECT 1 FROM seed_handover WHERE slug = :slug)", nativeQuery = true)
+    boolean isSeedHandedOver(String slug);
+
     List<Trip> findByOwnerIdOrderByCreatedAtAsc(UUID ownerId);
 
     Page<Trip> findByVisibilityNot(Trip.Visibility visibility, Pageable pageable);
