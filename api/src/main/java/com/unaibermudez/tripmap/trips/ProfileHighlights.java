@@ -44,6 +44,9 @@ class ProfileHighlights {
         // Dos guardados a la vez de la misma persona van uno detrás de otro: borrar e insertar chocaría.
         jdbc.query("SELECT pg_advisory_xact_lock(hashtextextended(?, 0))", rs -> {
         }, "highlights:" + userId);
+        // La cuenta antes que los viajes, como al borrarla (la cuenta y sus viajes en cascada): al revés, el
+        // INSERT esperaría a la cuenta por la FK con los viajes ya bloqueados, y las dos se interbloquearían.
+        jdbc.queryForList("SELECT id FROM app_user WHERE id = ? FOR KEY SHARE", userId);
         check(userId, tripIds);
         jdbc.update("DELETE FROM profile_highlight WHERE user_id = ?", userId);
         for (int position = 0; position < tripIds.size(); position++) {
