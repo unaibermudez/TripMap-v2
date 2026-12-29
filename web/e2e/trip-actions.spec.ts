@@ -164,6 +164,38 @@ for (const [name, stop] of [
   });
 }
 
+for (const { viewer, url, kind, saves } of [
+  { viewer: 'un enlace secreto', url: `/s/${TOKEN}`, kind: islandiaTripView.kind, saves: false },
+  { viewer: 'un itinerario', url: PUBLIC, kind: 'TEMPLATE' as const, saves: true },
+  { viewer: 'el viaje propio', url: OWN, kind: islandiaTripView.kind, saves: true },
+]) {
+  for (const seen of [false, true]) {
+    test(`en ${viewer} ${seen ? 'con' : 'sin'} parada vista, el botón principal se lee entero`, async ({ page, isMobile }) => {
+      test.skip(!isMobile, 'La ficha compacta es del móvil.');
+      await mockApi(page, kind);
+      await page.setViewportSize({ width: 320, height: 568 });
+      // El enlace secreto no guarda la parada: sigue ofreciendo empezar.
+      if (seen && saves) await seeGullfoss(page, url);
+      else if (seen) await open(page, `${url}?stop=gullfoss`);
+      const name = seen && saves ? 'Seguir en Gullfoss' : 'Empezar el viaje';
+      for (const size of [{ width: 320, height: 568 }, { width: 568, height: 320 }, { width: 667, height: 375 }]) {
+        await page.setViewportSize(size);
+        await open(page, url);
+        const primary = button(page, name);
+        await expect(primary).toBeInViewport({ ratio: 1 });
+        expect((await boxOf(primary)).width, `${size.width}`).toBeGreaterThanOrEqual(140);
+        expect(await primary.locator('span').evaluate((span) => span.scrollWidth - span.clientWidth), `${size.width}`).toBe(0);
+        for (const part of [page.locator('[data-sheet]'), ...(await strip(page).all())]) {
+          const box = await boxOf(part);
+          expect(box.x).toBeGreaterThanOrEqual(0);
+          expect(box.x + box.width).toBeLessThanOrEqual(size.width);
+          expect(box.y + box.height).toBeLessThanOrEqual(size.height);
+        }
+      }
+    });
+  }
+}
+
 test('en un enlace secreto, con un solo botón, la ficha compacta no deja hueco', async ({ page, isMobile }) => {
   test.skip(!isMobile, 'La ficha compacta es del móvil.');
   await page.setViewportSize({ width: 320, height: 568 });
