@@ -353,6 +353,37 @@ despliega solo.
 - **13.7** Fecha real en tarjetas y hoja cuando el viaje la tiene, kilómetros por día, «Seguir en…» guardado solo en el navegador y aviso de sin conexión.
 - **13.8** Compartir una parada, con su nombre y su foto en la vista previa del enlace. En los enlaces secretos (`/s/…`) no hay botón de compartir y la vista previa no cambia.
 
+### M14 · Arreglos tras probarlo en el móvil
+
+Aprobado por Unai el 2026-12-29.
+
+- **14.1** Los toques cuentan justo después de deslizar tarjetas, y la web se puede añadir a la pantalla de inicio como aplicación, sin service worker.
+- **14.2** Los diálogos no se desplazan en horizontal en el iPhone.
+- **14.3** «Cómo llegar» pasa a «Abrir en Maps», que enseña la parada sin calcular la ruta.
+
+### M15 · Mapa del mundo, autores y perfiles
+
+Decidido por Unai el 2026-12-29 sobre la
+[maqueta](https://claude.ai/artifact/7Zc3jZMRPU4uNa8EZA9h8X), sección a sección.
+Sustituye a la portada de M12. Los slices de la API van en serie, porque cada
+uno regenera `openapi.json`. **El registro no se abre hasta tener 15.1 y 15.4.**
+
+**La fluidez es un requisito.** Los viajes se pintan como capa de símbolos
+agrupada dentro de MapLibre, nunca como HTML encima, y las imágenes se
+decodifican fuera del hilo principal. Se mide antes y después: fotogramas al
+mover y al hacer zoom con la CPU limitada, y peso de la portada contra los
+0,87 MB de escritorio y 0,55 MB de móvil de hoy. MapLibre se carga después del
+texto y los controles; si WebGL falla, se abre el listado.
+
+- **15.1 API, usuarios.** `username` único sin distinguir mayúsculas (de 3 a 20: minúsculas, números y guiones) y `display_name`, obligatorios al registrarse. Quien ya tiene cuenta o entra con Google los elige al entrar. Nombres reservados. Se puede cambiar el usuario, y el antiguo queda reservado. Nunca se deduce del correo ni se expone este. El autor de las semillas pasa a ser TripMap, `@tripmap`.
+- **15.2 API, catálogo y perfil.** Todos los viajes públicos de cuentas activas en una lista paginada, con tipo, autor y un punto representativo. `GET /api/v1/public/users/{username}`: nombre, viajes, países, días, paradas, destacados y viajes públicos; 404 si no existe o está desactivada. Cada persona elige hasta dos destacados entre sus viajes públicos. Autor en la vista pública de un viaje, no en `/s/…`.
+- **15.3 API, copiar viajes hechos.** Copia ruta, capítulos, paradas y días, sin fotos ni relato. Los itinerarios se copian como hasta ahora.
+- **15.4 Web, @usuario y perfil propio.** Registro, primera entrada con Google y «Editar perfil», con nombre, usuario y destacados. Privacidad y condiciones, al día: nombre, usuario y perfil son públicos.
+- **15.5 Web, portada.** Mapa del mundo con foto y título por viaje, plano por defecto y un icono para pasar a globo. Los viajes muy juntos se agrupan con hasta tres fotos, y al pulsar el mapa se acerca. En escritorio un clic abre el viaje; en móvil sale antes su tarjeta. Cambio entre mapa y listado, arriba en escritorio y abajo en móvil; abre en mapa y recuerda la última vista.
+- **15.6 Web, listado y autores.** Tarjetas con viajes e itinerarios juntos, con etiqueta y filtro, y la foto en 2:1 en móvil. El autor sale en la tarjeta y, al abrir el viaje, junto al título. «Copiar y editar» explica en una frase que las fotos y el relato se quedan en el original.
+- **15.7 Web, perfil en `/u/:username`.** Mapa fijo de sus viajes, estadísticas, destacados (si no hay, no sale el apartado) y todos los viajes. «Editar perfil» solo lo ve su dueño.
+- **15.8 Datos de producción.** Islandia pasa a la cuenta de Unai cuando elija su usuario, enseñándole antes el SQL y con su visto bueno.
+
 ### Esfuerzo
 
 | M0 | M1 | M2 | M3 | M4 (MVP) | M5 | M6 | M7 | M8 |
@@ -1111,3 +1142,6 @@ que entra está en este plan; esto es lo que se descarta y por qué:
 - **13.7** (2026-12-29, PR #105) Fecha real, kilómetros en coche por día, «Seguir en…» y aviso de sin conexión. Cada tramo cuenta el día en que empieza la parada de llegada; si falta la ruta de alguno, dice «al menos». El aviso solo sale si no responde nuestro propio servidor. **Pendiente:** sin evento `online` puede tardar hasta 60 s en quitarse.
 - **13.8** (2026-12-29, PR #106) «Compartir» en la parada y en la vista general de los viajes e itinerarios públicos, con su vista previa y `canonical` en `/t/`. Los enlaces secretos no cambian. **Corregido en la revisión:** una query mal codificada daba 400 en vez de abrir el viaje.
 - **M13, repaso** (2026-12-29, PR #108) Vista general con un botón principal y el resto en una fila desplazable. Si la persona ha movido el mapa, plegar el panel, cambiar el alto de la ventana o girar el móvil respetan su vista; esa marca y «Centrar» dicen siempre lo mismo. Queda corregido lo pendiente de 12.5. **Pendiente:** probar todo M13 en un teléfono real.
+- **14.1** (2026-12-29, PR #112) Las tarjetas dejan de estar `inert`: el toque se decide con la que se ve centrada, y se asienta con `scrollend` donde existe. El `touchmove` no pasivo de la hoja solo se escucha cuando puede quedarse el gesto. **Pendiente:** probarlo en un iPhone, también la app en la pantalla de inicio con el acceso de Google y los enlaces del correo. Menor: si la tarjeta activa ya solo asoma tras deslizar, tocarla la abre en vez de seleccionarla.
+- **14.2** (2026-12-29, PR #111) Los campos no pueden pasar del ancho del diálogo y la fecha pierde el aspecto nativo en iOS. **Pendiente:** la causa es una hipótesis, porque en Chromium no se desborda ningún diálogo; falta verlo en un iPhone.
+- **14.3** (2026-12-29, PR #110) `lib/directions.ts` pasa a `lib/mapsLink.ts`.
