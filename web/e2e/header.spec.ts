@@ -13,6 +13,7 @@ async function mockApi(page: Page, options: { signedIn?: boolean; roles?: string
       return route.fulfill(json(200, { id: 'u1', email: 'ana@example.com', emailVerified: true, roles: options.roles ?? ['USER'] }));
     }
     if (path === '/trips') return route.fulfill(json(200, { items: [], page: 0, size: 100, totalItems: 0 }));
+    if (path === '/public/trips') return route.fulfill(json(200, { items: [], page: 0, size: 100, totalItems: 0 }));
     if (path === '/public/catalog') return route.fulfill(json(200, { journeys: [], templates: [] }));
     return route.fulfill(json(404, { status: 404, title: 'Not Found' }));
   });

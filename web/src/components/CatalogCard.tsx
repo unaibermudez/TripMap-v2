@@ -2,10 +2,10 @@ import { Link } from 'react-router';
 import { Button } from '@/components/Button';
 import { CatalogCover } from '@/components/CatalogCover';
 import { Chip } from '@/components/Chip';
-import { entryCover, entryStats, entryWhen, type CatalogEntry } from '@/lib/catalog';
+import { entryCover, entryStats, entryWhen, type CardEntry } from '@/lib/catalog';
 
 /** La tarjeta de un viaje del catálogo: portada, tipo, nombre, cuándo y cifras. Lleva al visor. */
-export function CatalogCard({ entry, kind, onDuplicate }: { entry: CatalogEntry; kind: 'journey' | 'template'; onDuplicate?: (() => void) | undefined }) {
+export function CatalogCard({ entry, kind, onDuplicate }: { entry: CardEntry; kind: 'journey' | 'template'; onDuplicate?: (() => void) | undefined }) {
   return (
     <article className="group flex flex-col overflow-hidden rounded-lg border border-hairline bg-plate transition-colors hover:border-line">
       <Link to={`/t/${entry.slug}`} tabIndex={-1} aria-hidden="true" className="relative block aspect-[16/10] overflow-hidden bg-raised">

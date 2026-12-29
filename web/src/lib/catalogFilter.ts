@@ -1,4 +1,4 @@
-import type { Catalog } from '@/lib/catalog';
+import type { PublicTrip } from '@/lib/publicTrips';
 
 export type CatalogFilter = 'todos' | 'hechos' | 'itinerarios';
 
@@ -27,16 +27,13 @@ export function writeFilter(search: string | URLSearchParams, filter: CatalogFil
   return query === '' ? '' : `?${query}`;
 }
 
-/** Las entradas del catálogo que deja pasar el filtro. */
-export function applyFilter(catalog: Catalog, filter: CatalogFilter): Catalog {
-  return {
-    ...catalog,
-    journeys: filter === 'itinerarios' ? [] : catalog.journeys,
-    templates: filter === 'hechos' ? [] : catalog.templates,
-  };
+/** Los viajes que deja pasar el filtro. */
+export function applyFilter<T extends Pick<PublicTrip, 'kind'>>(trips: readonly T[], filter: CatalogFilter): T[] {
+  const kind = filter === 'hechos' ? 'JOURNEY' : filter === 'itinerarios' ? 'TEMPLATE' : null;
+  return trips.filter((trip) => kind === null || trip.kind === kind);
 }
 
-/** Texto del estado vacío de un filtro sin entradas, o `null` si no aplica (con «Todos» lo cubre `catalogView`). */
+/** Texto del estado vacío de un filtro sin entradas, o `null` si no aplica (con «Todos» lo cubre el vacío de la portada). */
 export function emptyFilterText(filter: CatalogFilter): string | null {
   if (filter === 'hechos') return 'Todavía no hay viajes hechos publicados.';
   if (filter === 'itinerarios') return 'Todavía no hay itinerarios publicados.';

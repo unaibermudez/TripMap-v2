@@ -1,10 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Catalog, CatalogEntry } from '@/lib/catalog';
 import { applyFilter, emptyFilterText, onlyFilterChanged, readFilter, writeFilter } from '@/lib/catalogFilter';
-
-const journey = { id: 'j' } as CatalogEntry;
-const template = { id: 't' } as CatalogEntry;
-const catalog = { journeys: [journey], templates: [template] } as Catalog;
 
 describe('readFilter', () => {
   it('lee tipo y, sin él o con un valor raro, vale «todos»', () => {
@@ -28,10 +23,12 @@ describe('writeFilter', () => {
 });
 
 describe('applyFilter', () => {
-  it('deja pasar solo lo que toca', () => {
-    expect(applyFilter(catalog, 'todos')).toEqual(catalog);
-    expect(applyFilter(catalog, 'hechos')).toEqual({ journeys: [journey], templates: [] });
-    expect(applyFilter(catalog, 'itinerarios')).toEqual({ journeys: [], templates: [template] });
+  const trips = [{ kind: 'JOURNEY' as const, slug: 'a' }, { kind: 'TEMPLATE' as const, slug: 'b' }];
+
+  it('deja pasar los de su tipo', () => {
+    expect(applyFilter(trips, 'todos')).toEqual(trips);
+    expect(applyFilter(trips, 'hechos')).toEqual([trips[0]]);
+    expect(applyFilter(trips, 'itinerarios')).toEqual([trips[1]]);
   });
 });
 

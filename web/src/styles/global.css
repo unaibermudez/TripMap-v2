@@ -228,6 +228,28 @@ body {
   color: #fff;
 }
 
+/* Atribución del mapa de la portada: en escritorio, en su esquina; en móvil, a lo ancho del pie. */
+.world-map .maplibregl-ctrl-bottom-left,
+.world-map .maplibregl-ctrl-bottom-right {
+  left: auto;
+  right: 0;
+  bottom: env(safe-area-inset-bottom);
+}
+
+.world-map .maplibregl-ctrl-bottom-left {
+  left: 0;
+}
+
+.world-map .maplibregl-ctrl.maplibregl-ctrl-attrib {
+  margin: 0;
+  padding: 3px 6px;
+  font-family: var(--font-sans);
+  font-size: 10px;
+  line-height: 1.3;
+  color: var(--color-secondary);
+  background-color: rgb(12 18 21 / 0.85);
+}
+
 /* Atribución del minimapa de la galería: dentro de sus 240×120, abajo a la
    derecha y más pequeña que la del mapa grande, pero entera (§2.3). */
 .gallery-minimap .maplibregl-ctrl-bottom-right .maplibregl-ctrl.maplibregl-ctrl-attrib {
