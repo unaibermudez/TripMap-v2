@@ -14,9 +14,11 @@ import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.stream.Collectors;
@@ -68,7 +70,7 @@ class TripService {
      * ausente no cambia y {@code null} borra los que admiten vacío. El cuerpo
      * se lee como árbol para distinguir los dos casos.
      */
-    @Schema(name = "DuplicateTripRequest", description = "Copia un viaje de tipo itinerario como un viaje tuyo, privado y con fechas.")
+    @Schema(name = "DuplicateTripRequest", description = "Copia un viaje como un viaje tuyo, privado y con fechas.")
     record DuplicateTripRequest(
             @Schema(requiredMode = RequiredMode.REQUIRED) @NotBlank @Size(max = MAX_TITLE) String title,
             @Schema(requiredMode = RequiredMode.REQUIRED, description = "La fecha del día 1 del viaje nuevo.")
@@ -175,15 +177,17 @@ class TripService {
     }
 
     /**
-     * Copia una plantilla legible como un viaje del usuario: privado, con su fecha de inicio y con
-     * {@code source_trip_id}. Los ids de parada y de capítulo son nuevos; los tramos calculados se
-     * copian (su hash no depende de los ids). Como en el alta, cada intento va en su transacción.
+     * Copia un viaje legible como un viaje del usuario: privado, con su fecha de inicio y con
+     * {@code source_trip_id}. De un itinerario se copia todo; de un viaje hecho, solo la ruta, porque
+     * las fotos y el relato son de su autor (aunque copie el suyo). Los ids
+     * de parada y de capítulo son nuevos; los tramos calculados se copian (su hash no depende de los ids).
+     * Como en el alta, cada intento va en su transacción.
      */
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
-    TripDetails duplicate(UUID templateId, DuplicateTripRequest request) {
+    TripDetails duplicate(UUID sourceId, DuplicateTripRequest request) {
         for (int attempt = 1; ; attempt++) {
             try {
-                return transactions.execute(status -> copy(templateId, request));
+                return transactions.execute(status -> copy(sourceId, request));
             } catch (DataIntegrityViolationException e) {
                 if (attempt == MAX_SLUG_ATTEMPTS) {
                     throw e;
@@ -192,35 +196,43 @@ class TripService {
         }
     }
 
-    private TripDetails copy(UUID templateId, DuplicateTripRequest request) {
-        Trip source = policy.requireReadable(templateId);
-        if (source.getKind() != Trip.Kind.TEMPLATE) {
-            ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.UNPROCESSABLE_CONTENT,
-                    "Solo se pueden duplicar itinerarios.");
-            problem.setType(URI.create("urn:tripmap:problem:not-a-template"));
-            problem.setTitle("No es un itinerario");
-            throw new ErrorResponseException(HttpStatus.UNPROCESSABLE_CONTENT, problem, null);
-        }
+    private TripDetails copy(UUID sourceId, DuplicateTripRequest request) {
+        Trip source = policy.requireReadable(sourceId);
+        // En un viaje hecho solo viaja lo que se copia sin mirar withTexts. Un campo nuevo no se copia
+        // hasta que se añade aquí, y DuplicateTripApiTest falla hasta que se decide qué hacer con él.
+        boolean withTexts = source.getKind() == Trip.Kind.TEMPLATE;
         quota.reserve(CurrentUser.id(), QuotaService.Resource.TRIPS, 1);
 
         String title = request.title().strip();
         Trip trip = new Trip(CurrentUser.id(), uniqueSlug(title), title, Trip.Kind.JOURNEY, Trip.Visibility.PRIVATE);
-        trip.setDescription(source.getDescription());
+        if (withTexts) {
+            trip.setDescription(source.getDescription());
+        }
         trip.setStartDate(request.startDate());
         trip.setSourceTripId(source.getId());
 
         Map<UUID, UUID> newStopIds = new HashMap<>();
+        Set<String> newSlugs = new HashSet<>();
         for (Chapter chapter : source.getChapters()) {
             Chapter copied = trip.addChapter(chapter.getPosition(), chapter.getTitle(), chapter.getColor());
-            copied.setSubtitle(chapter.getSubtitle());
+            if (withTexts) {
+                copied.setSubtitle(chapter.getSubtitle());
+            }
             for (Stop stop : chapter.getStops()) {
                 UUID id = UUID.randomUUID();
                 newStopIds.put(stop.getId(), id);
-                Stop copiedStop = copied.addStop(id, stop.getPosition(), stop.getSlug(), stop.getName(),
-                        stop.getTitle(), stop.getCountry(), (Point) stop.getPoint().copy(), stop.getDayStart());
+                // El título de una parada es relato («La primera noche, junto al río») y el slug lo elige el
+                // autor, pero los dos son obligatorios: en un viaje hecho se sacan del nombre.
+                String slug = withTexts ? stop.getSlug() : ItineraryStops.uniqueSlug(newSlugs, stop.getName());
+                newSlugs.add(slug);
+                Stop copiedStop = copied.addStop(id, stop.getPosition(), slug, stop.getName(),
+                        withTexts ? stop.getTitle() : stop.getName(), stop.getCountry(),
+                        (Point) stop.getPoint().copy(), stop.getDayStart());
                 copiedStop.setDayEnd(stop.getDayEnd());
-                copiedStop.setBody(stop.getBody());
-                copiedStop.setPhotos(stop.getPhotos());
+                if (withTexts) {
+                    copiedStop.setBody(stop.getBody());
+                    copiedStop.setPhotos(stop.getPhotos());
+                }
                 copiedStop.setArrival(stop.getArrivalMode(), stop.getArrivalVia() == null ? null
                         : (MultiPoint) stop.getArrivalVia().copy());
             }
@@ -236,7 +248,7 @@ class TripService {
             segments.add(copied);
         }
         routeSegments.saveAll(segments);
-        // La plantilla puede no tener todavía algún tramo.
+        // El original puede no tener todavía algún tramo.
         roads.enqueueMissing(trip);
         return details(trip);
     }
