@@ -5,7 +5,9 @@ import { Field, FormError } from '@/components/Field';
 import { Button } from '@/components/Button';
 import { Dialog } from '@/components/Dialog';
 import { Notice } from '@/components/Notice';
+import type { components } from '@/api/schema';
 import { initAuth, useAuth } from '@/lib/auth';
+import { authorName } from '@/lib/author';
 import { chapterSchedule, isIsoDate, toRequest, validateDuplicate } from '@/lib/duplicate';
 import { readCopyIntent, withCopyIntent, type CopyIntent } from '@/lib/intent';
 import { parseProblem, problemMessage } from '@/lib/problem';
@@ -13,7 +15,7 @@ import { needsProfile } from '@/lib/profile';
 import { useProviders } from '@/lib/providers';
 
 /**
- * «Copiar y editar» un itinerario, con o sin sesión. `request(slug)` abre el diálogo y `dialog` es lo
+ * «Copiar y editar» un viaje público, con o sin sesión. `request(slug)` abre el diálogo y `dialog` es lo
  * que hay que pintar en la página. Si la URL trae la intención (se vuelve de entrar, o es un enlace
  * guardado), se abre solo, con la fecha puesta; la copia no se crea hasta que se confirma.
  */
@@ -39,7 +41,7 @@ export function useDuplicate(): { request: (slug: string) => void; dialog: React
   return { request, dialog: open === null ? null : <DuplicateContent key={open.slug} intent={open} onClose={close} /> };
 }
 
-type Loaded = { kind: 'loading' } | { kind: 'failed' } | { kind: 'ready'; template: TripView };
+type Loaded = { kind: 'loading' } | { kind: 'failed' } | { kind: 'ready'; source: components['schemas']['PublicTripView'] };
 
 function DuplicateContent({ intent: { slug, startDate: initialDate }, onClose }: { intent: CopyIntent; onClose: () => void }) {
   const navigate = useNavigate();
@@ -73,7 +75,7 @@ function DuplicateContent({ intent: { slug, startDate: initialDate }, onClose }:
       .then(({ data }) => {
         if (data === undefined) setLoaded({ kind: 'failed' });
         else {
-          setLoaded({ kind: 'ready', template: data });
+          setLoaded({ kind: 'ready', source: data });
           setTitle(data.title);
         }
       })
@@ -83,7 +85,7 @@ function DuplicateContent({ intent: { slug, startDate: initialDate }, onClose }:
     return () => controller.abort();
   }, [slug]);
 
-  async function submit(event: FormEvent, templateId: string): Promise<void> {
+  async function submit(event: FormEvent, sourceId: string): Promise<void> {
     event.preventDefault();
     const invalid = validateDuplicate({ title, startDate });
     setFields(invalid);
@@ -92,7 +94,7 @@ function DuplicateContent({ intent: { slug, startDate: initialDate }, onClose }:
     setError(null);
     try {
       const { data, error: body } = await api.POST('/api/v1/trips/{id}/duplicate', {
-        params: { path: { id: templateId } },
+        params: { path: { id: sourceId } },
         body: toRequest({ title, startDate }),
       });
       if (data === undefined) {
@@ -116,15 +118,11 @@ function DuplicateContent({ intent: { slug, startDate: initialDate }, onClose }:
   if (loaded.kind === 'loading' || status === 'unknown') {
     return (
       <Dialog sheet open onClose={onClose} title="Copiar y editar" actions={<Button onClick={onClose}>Cancelar</Button>}>
-        <p role="status">Cargando el itinerario…</p>
+        <p role="status">Cargando el viaje…</p>
       </Dialog>
     );
   }
-  if (loaded.kind === 'failed' || loaded.template.kind !== 'TEMPLATE') {
-    const message =
-      loaded.kind === 'failed'
-        ? 'No se ha podido leer el itinerario.'
-        : 'Este viaje no es un itinerario: solo se pueden copiar los itinerarios.';
+  if (loaded.kind === 'failed') {
     return (
       <Dialog
         sheet
@@ -137,21 +135,28 @@ function DuplicateContent({ intent: { slug, startDate: initialDate }, onClose }:
           </Button>
         }
       >
-        <Notice tone="error">{message}</Notice>
+        <Notice tone="error">No se ha podido leer el viaje.</Notice>
       </Dialog>
     );
   }
 
-  const { template } = loaded;
-  const chapters = template.itinerary.chapters;
+  const { source } = loaded;
+  const chapters = source.itinerary.chapters;
   const stops = chapters.reduce((total, chapter) => total + chapter.stops.length, 0);
   const dateField = (
     <Field label="¿Qué día empiezas?" type="date" required value={startDate} onChange={(e) => setStartDate(e.target.value)} error={fields['startDate']} />
   );
   const schedule = <Schedule chapters={chapters} startDate={startDate} />;
+  // De un viaje hecho se copia la ruta; lo que cuenta su autor, no.
+  let journeyNote: string | undefined;
+  if (source.kind === 'JOURNEY') {
+    const author = authorName(source);
+    const route = stops === 1 ? 'la parada con su día' : `las ${stops} paradas con sus días`;
+    journeyNote = `Te llevas la ruta y ${route}. Las fotos y el relato ${author === undefined ? '' : `son de ${author} y `}se quedan en ${author === undefined ? 'el viaje original' : 'su viaje'}.`;
+  }
 
   if (status === 'anonymous') {
-    return <GuestContent slug={slug} title={template.title} startDate={startDate} onClose={onClose} dateField={dateField} schedule={schedule} />;
+    return <GuestContent slug={slug} title={source.title} note={journeyNote} startDate={startDate} onClose={onClose} dateField={dateField} schedule={schedule} />;
   }
 
   return (
@@ -159,15 +164,15 @@ function DuplicateContent({ intent: { slug, startDate: initialDate }, onClose }:
       sheet
       open
       {...(created ? {} : { onClose })}
-      title={`Tu copia de ${template.title}`}
-      description={`${stops === 1 ? 'La parada, con su texto y sus fotos' : `Las ${stops} paradas, con sus textos y fotos`}. Solo la ves tú.`}
+      title={`Tu copia de ${source.title}`}
+      description={`${journeyNote ?? (stops === 1 ? 'La parada, con su texto y sus fotos.' : `Las ${stops} paradas, con sus textos y fotos.`)} Solo la ves tú.`}
       actions={
         <Button variant="primary" type="submit" form={formId} disabled={busy}>
           Crear mi copia
         </Button>
       }
     >
-      <form id={formId} onSubmit={(e) => void submit(e, template.id)} noValidate className="flex flex-col gap-3">
+      <form id={formId} onSubmit={(e) => void submit(e, source.id)} noValidate className="flex flex-col gap-3">
         <Field label="Nombre" required maxLength={200} value={title} onChange={(e) => setTitle(e.target.value)} error={fields['title']} />
         {dateField}
         {schedule}
@@ -203,6 +208,7 @@ function Schedule({ chapters, startDate }: { chapters: TripView['itinerary']['ch
 interface GuestContentProps {
   slug: string;
   title: string;
+  note: string | undefined;
   startDate: string;
   onClose: () => void;
   dateField: ReactNode;
@@ -210,7 +216,7 @@ interface GuestContentProps {
 }
 
 /** Sin sesión: se ven las fechas igual, y lo que se puede hacer depende de si el registro está abierto. */
-function GuestContent({ slug, title, startDate, onClose, dateField, schedule }: GuestContentProps) {
+function GuestContent({ slug, title, note, startDate, onClose, dateField, schedule }: GuestContentProps) {
   const navigate = useNavigate();
   const location = useLocation();
   const providers = useProviders();
@@ -265,6 +271,7 @@ function GuestContent({ slug, title, startDate, onClose, dateField, schedule }: 
   return (
     <Dialog sheet open onClose={onClose} title={`${title}, con tus fechas`} actions={actions}>
       <div className="flex flex-col gap-3">
+        {note !== undefined && <p className="text-sm text-body">{note}</p>}
         {dateField}
         {schedule}
       </div>

@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { Link } from 'react-router';
+import { AuthorName } from '@/components/AuthorName';
 import { DayList } from '@/components/DayList';
 import { ShareTripButton, useCanShare } from '@/components/Share';
 import { useTripStore, useTripStoreApi } from '@/components/TripStoreProvider';
@@ -18,19 +19,27 @@ const NOTE_ID = 'trip-actions-note';
 const SECONDARY_ACTION =
   'flex h-12 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full border border-line px-4 text-[15px] font-semibold text-title no-underline -outline-offset-2 hover:bg-white/5 max-[340px]:px-3 max-[340px]:text-sm';
 
-/** De dónde sale el viaje: un itinerario que se puede copiar, o la copia que se acaba de crear. */
-export type TripOrigin = 'template' | 'copy' | undefined;
+/** De dónde sale el viaje: un itinerario o un viaje hecho que se pueden copiar, o la copia que se acaba de crear. */
+export type TripOrigin = 'template' | 'journey' | 'copy' | undefined;
 
-/** El título y el resumen. */
+const NOTES: Record<NonNullable<TripOrigin>, string> = {
+  template: 'Te quedas una copia con tus fechas, para cambiar lo que quieras.',
+  journey: 'Te quedas una copia de la ruta con tus fechas. Las fotos y el relato se quedan en el original.',
+  copy: 'Cambia paradas, fechas y textos en Editar. El original no cambia.',
+};
+
+/** El título, quién lo firma y el resumen. */
 export function TripHeading({
   titleClassName,
   brief = false,
   origin,
+  author,
 }: {
   titleClassName: string;
-  /** En una hoja sin sitio: el resumen, en una sola línea. */
+  /** En una hoja sin sitio: el resumen, en una sola línea, con el autor delante. */
   brief?: boolean;
   origin?: TripOrigin;
+  author?: string | undefined;
 }) {
   const trip = useTripStore((state) => state.trip);
   const distances = useTripStore((state) => state.distances);
@@ -40,11 +49,13 @@ export function TripHeading({
       <h1
         id={TRIP_TITLE_ID}
         tabIndex={-1}
-        className={`font-serif text-[28px] leading-[1.15] font-medium text-title ${titleClassName}`}
+        className={`font-serif text-[28px] leading-[1.15] font-medium wrap-anywhere text-title ${titleClassName}`}
       >
         {trip.title}
       </h1>
+      {author !== undefined && !brief && <AuthorName name={author} className="py-1" />}
       <p className={`text-[15px] leading-5 text-secondary ${brief ? 'truncate' : 'line-clamp-2'}`}>
+        {author !== undefined && brief && `${author} · `}
         {origin === 'copy' ? (
           <>
             <span className="font-semibold text-ok">Tu copia</span> · {tripDateRange(trip)} · solo la ves tú
@@ -154,9 +165,7 @@ export function TripDetails({ currentIndex, origin }: { currentIndex?: number | 
       </p>
       {origin !== undefined && (
         <p id={NOTE_ID} className="px-4 pt-2 text-[13px] leading-[18px] text-secondary">
-          {origin === 'template'
-            ? 'Te quedas una copia con tus fechas, para cambiar lo que quieras.'
-            : 'Cambia paradas, fechas y textos en Editar. El itinerario original no cambia.'}
+          {NOTES[origin]}
         </p>
       )}
       <DayList groups={groups} currentIndex={currentIndex} onPick={(index) => tripStore.getState().pickStop(index)} />

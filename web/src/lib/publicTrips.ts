@@ -16,12 +16,13 @@ export async function fetchAllTrips(fetchPage: (page: number) => Promise<PublicT
   if (first === undefined) return null;
   const pages = Math.ceil(first.totalItems / PAGE_SIZE);
   const rest = await Promise.all(Array.from({ length: Math.max(pages - 1, 0) }, (_, i) => fetchPage(i + 1)));
-  const trips = [...first.items];
+  // Si se publica algo entre una petición y otra, la paginación repite un viaje: cada `id`, una vez.
+  const trips = new Map(first.items.map((trip) => [trip.id, trip]));
   for (const page of rest) {
     if (page === undefined) return null;
-    trips.push(...page.items);
+    for (const trip of page.items) trips.set(trip.id, trip);
   }
-  return trips;
+  return [...trips.values()];
 }
 
 export const tripKind = (trip: Pick<PublicTrip, 'kind'>): 'journey' | 'template' => (trip.kind === 'JOURNEY' ? 'journey' : 'template');

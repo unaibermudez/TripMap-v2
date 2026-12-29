@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { PublicTrip } from '@/lib/publicTrips';
-import { clusterRadius, decodeSize, fitTitle, markerLayout, parseIconId, squareCrop, tripPoints, worldCamera } from '@/lib/worldMap';
+import { clusterRadius, decodeSize, fitTitle, markerLayout, parseIconId, squareCrop, tripPoints, worldCamera, wrapTitle } from '@/lib/worldMap';
 
 describe('tripPoints', () => {
   it('deja fuera los viajes sin punto', () => {
@@ -29,9 +29,10 @@ describe('worldCamera', () => {
 });
 
 describe('parseIconId', () => {
-  it('lee los viajes y si está elegido', () => {
-    expect(parseIconId('p:a')).toEqual({ selected: false, slugs: ['a'] });
-    expect(parseIconId('s:a,b,')).toEqual({ selected: true, slugs: ['a', 'b'] });
+  it('distingue las fotos, las elegidas y el rótulo', () => {
+    expect(parseIconId('p:a')).toEqual({ label: false, selected: false, slugs: ['a'] });
+    expect(parseIconId('s:a,b,')).toEqual({ label: false, selected: true, slugs: ['a', 'b'] });
+    expect(parseIconId('t:a')).toEqual({ label: true, selected: false, slugs: ['a'] });
   });
 
   it('ignora las imágenes que no son suyas', () => {
@@ -41,13 +42,27 @@ describe('parseIconId', () => {
 });
 
 describe('markerLayout', () => {
-  it('un viaje es un círculo centrado', () => {
-    expect(markerLayout(1, 20)).toEqual({ width: 74, diameter: 58, centers: [37] });
+  it('un viaje es un círculo y un grupo, hasta tres solapados', () => {
+    expect(markerLayout(1)).toEqual({ width: 66, diameter: 58, centers: [33] });
+    expect(markerLayout(7).centers).toEqual([28, 54, 80]);
+  });
+});
+
+describe('wrapTitle', () => {
+  const measure = (text: string) => Array.from(text).length * 10;
+
+  it('parte por palabras en dos líneas', () => {
+    expect(wrapTitle('Islandia', 170, measure)).toEqual(['Islandia']);
+    expect(wrapTitle('Oeste de Estados Unidos en 15 días', 170, measure)).toEqual(['Oeste de Estados', 'Unidos en 15 días']);
   });
 
-  it('un grupo enseña como mucho tres y se ensancha con su rótulo', () => {
-    expect(markerLayout(7, 40).centers).toEqual([32, 58, 84]);
-    expect(markerLayout(2, 200).width).toBe(216);
+  it('reparte las dos líneas para no dejar una palabra suelta', () => {
+    expect(wrapTitle('Marruecos en 10 días', 170, measure)).toEqual(['Marruecos', 'en 10 días']);
+  });
+
+  it('lo que no cabe en dos líneas acaba en puntos suspensivos', () => {
+    expect(wrapTitle('Oeste de Estados Unidos en 15 días con desvíos', 170, measure)).toEqual(['Oeste de Estados', 'Unidos en 15 día…']);
+    expect(wrapTitle('Supercalifragilístico', 100, measure)).toEqual(['Supercali…']);
   });
 });
 

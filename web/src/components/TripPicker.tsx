@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { Button, ButtonLink } from '@/components/Button';
 import { Icon } from '@/components/Icon';
 import { withBase } from '@/lib/assets';
+import { authorName } from '@/lib/author';
 import { entryStats } from '@/lib/catalog';
 import { thumbSrc } from '@/lib/photos';
 import { tripKind, type PublicTrip } from '@/lib/publicTrips';
@@ -50,6 +51,7 @@ export function TripPicker({ trips, onClose }: { trips: readonly PublicTrip[]; o
           <div className="flex min-w-0 flex-col items-start gap-1">
             <h2 className="pr-10 font-serif text-xl leading-tight font-medium text-title">{first.title}</h2>
             <p className="text-[13px] text-muted">{details(first)}</p>
+            {authorName(first) !== undefined && <p className="max-w-full truncate text-[13px] text-body">{authorName(first)}</p>}
             <ButtonLink to={`/t/${first.slug}`} size="sm" className="mt-auto">
               Abrir
             </ButtonLink>

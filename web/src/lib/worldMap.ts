@@ -44,26 +44,55 @@ export function worldCamera(width: number, height: number, phone: boolean, globe
 }
 
 /**
- * El icono dice qué pinta: `p:` o `s:` (elegido) y los viajes del grupo, cada uno con su coma. Los
- * grupos llevan la lista en `m`, que acumula la source (`clusterProperties`).
+ * El icono dice qué pinta: las fotos (`p:`, o `s:` si es la elegida) o el rótulo (`t:`), y los viajes del
+ * grupo, cada uno con su coma. Los grupos llevan la lista en `m`, que acumula la source (`clusterProperties`).
  */
-export function parseIconId(id: string): { selected: boolean; slugs: string[] } | null {
-  const match = /^([ps]):(.+)$/.exec(id);
+export function parseIconId(id: string): { label: boolean; selected: boolean; slugs: string[] } | null {
+  const match = /^([pst]):(.+)$/.exec(id);
   if (match === null) return null;
   const slugs = (match[2] ?? '').split(',').filter((slug) => slug !== '');
-  return slugs.length === 0 ? null : { selected: match[1] === 's', slugs };
+  return slugs.length === 0 ? null : { label: match[1] === 't', selected: match[1] === 's', slugs };
 }
 
-/** Lado del círculo de un viaje y de cada uno de un grupo, lo que se solapan y el alto del icono. */
-export const MARKER = { single: 58, grouped: 48, step: 26, height: 86, centerY: 32, photos: 3, maxTitle: 170 } as const;
+/** Lado del círculo de un viaje y de cada uno de un grupo, lo que se solapan y las medidas del rótulo. */
+export const MARKER = { single: 58, grouped: 48, step: 26, centerY: 32, photos: 3, maxTitle: 140, titleLine: 17 } as const;
 
-/** El tamaño del icono y el centro de cada círculo, para `count` viajes y un rótulo de `textWidth`. */
-export function markerLayout(count: number, textWidth: number): { width: number; diameter: number; centers: number[] } {
+/** El tamaño del icono de fotos y el centro de cada círculo, para `count` viajes. */
+export function markerLayout(count: number): { width: number; diameter: number; centers: number[] } {
   const diameter = count > 1 ? MARKER.grouped : MARKER.single;
   const shown = Math.min(Math.max(count, 1), MARKER.photos);
   const circles = diameter + (shown - 1) * MARKER.step;
-  const width = Math.ceil(Math.max(circles, textWidth) + 16);
-  return { width, diameter, centers: Array.from({ length: shown }, (_, i) => (width - circles) / 2 + diameter / 2 + i * MARKER.step) };
+  const width = circles + 8;
+  return { width, diameter, centers: Array.from({ length: shown }, (_, i) => 4 + diameter / 2 + i * MARKER.step) };
+}
+
+/** El título en una o dos líneas de como mucho `max`, partiendo por palabras; lo que sobre, con puntos suspensivos. */
+export function wrapTitle(title: string, max: number, measure: (text: string) => number): string[] {
+  if (measure(title) <= max) return [title];
+  const words = title.split(/\s+/).filter((word) => word !== '');
+  // Si cabe entero en dos, el corte que las deja más parejas: sin una palabra suelta abajo.
+  let balanced: string[] | undefined;
+  let widest = Infinity;
+  for (let cut = 1; cut < words.length; cut += 1) {
+    const lines = [words.slice(0, cut).join(' '), words.slice(cut).join(' ')];
+    const width = Math.max(...lines.map(measure));
+    if (width <= max && width < widest) {
+      balanced = lines;
+      widest = width;
+    }
+  }
+  if (balanced !== undefined) return balanced;
+  let first = '';
+  let used = 0;
+  for (const word of words) {
+    const next = first === '' ? word : `${first} ${word}`;
+    if (measure(next) > max) break;
+    first = next;
+    used += 1;
+  }
+  // Una sola palabra que no cabe.
+  if (used === 0) return [fitTitle(title, max, measure)];
+  return [first, fitTitle(words.slice(used).join(' '), max, measure)];
 }
 
 /** El título recortado con puntos suspensivos hasta que quepa en `max`, según mida `measure`. */

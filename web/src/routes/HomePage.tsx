@@ -13,6 +13,7 @@ import { useIsMobile } from '@/components/useIsMobile';
 import type { WorldMapProps } from '@/components/WorldMap';
 import { completeSignOut, endSignOut, useAuth } from '@/lib/auth';
 import { applyFilter, emptyFilterText, FILTERS, onlyFilterChanged, readFilter, writeFilter, type CatalogFilter } from '@/lib/catalogFilter';
+import { authorName } from '@/lib/author';
 import { asksForList, readView, saveView, type HomeView } from '@/lib/homeView';
 import { useProviders } from '@/lib/providers';
 import { cardEntry, fetchAllTrips, PAGE_SIZE, tripKind, type PublicTrip } from '@/lib/publicTrips';
@@ -213,7 +214,9 @@ export function HomePage() {
   // Una entrada de historial por filtro (el botón atrás deshace el cambio); `#catalogo` se conserva.
   const onFilter = (id: CatalogFilter) => {
     // Quitar el filtro no debe devolver al mapa a quien está en el listado.
+    // Y se recuerda: al volver de un viaje, sin filtro en la URL, sigue siendo el listado.
     setChosenView('list');
+    saveView('list');
     void navigate({ search: writeFilter(search, id), hash }, { preventScrollReset: true });
   };
 
@@ -270,7 +273,7 @@ export function HomePage() {
       <div className="h-full overflow-y-auto bg-basalt">
         <main className="mx-auto max-w-[1100px] px-4 pt-20 pb-28 md:pt-24 md:pb-10">
           <h1 className="font-serif text-[27px] leading-tight font-medium text-title md:text-[34px]">{TITLE}</h1>
-          <p className="mt-2 text-[15px] text-body">Abre uno y recórrelo con sus fotos. Los itinerarios puedes copiarlos con tus fechas.</p>
+          <p className="mt-2 text-[15px] text-body">Abre uno y recórrelo con sus fotos, o cópialo y ponle tus fechas.</p>
           {mapFailed ? (
             <div className="mt-4">
               <Notice tone="error">No se ha podido cargar el mapa: aquí tienes los mismos viajes.</Notice>
@@ -286,11 +289,10 @@ export function HomePage() {
             ) : (
               <>
                 <Filters filter={filter} onFilter={onFilter} />
-                {filterText === null ? null : (
-                  <p role="status" className="mt-4 text-sm text-muted">
-                    {filterText}
-                  </p>
-                )}
+                {/* Siempre montado: una región viva que aparece ya con texto no se anuncia. */}
+                <p role="status" className={filterText === null ? 'sr-only' : 'mt-4 text-sm text-muted'}>
+                  {filterText ?? (shown.length === 1 ? '1 resultado' : `${shown.length} resultados`)}
+                </p>
                 <h2 className="sr-only">Todos los viajes</h2>
                 <div className="mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
                   {shown.map((trip) => (
@@ -298,7 +300,8 @@ export function HomePage() {
                       key={trip.id}
                       entry={cardEntry(trip)}
                       kind={tripKind(trip)}
-                      onDuplicate={tripKind(trip) === 'template' ? () => duplicate.request(trip.slug) : undefined}
+                      author={authorName(trip)}
+                      onDuplicate={() => duplicate.request(trip.slug)}
                     />
                   ))}
                 </div>

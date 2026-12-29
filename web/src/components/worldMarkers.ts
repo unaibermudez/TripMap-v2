@@ -1,7 +1,7 @@
 import { withBase } from '@/lib/assets';
 import { thumbSrc } from '@/lib/photos';
 import type { PublicTrip } from '@/lib/publicTrips';
-import { decodeSize, fitTitle, MARKER, markerLayout, squareCrop } from '@/lib/worldMap';
+import { decodeSize, MARKER, markerLayout, squareCrop, wrapTitle } from '@/lib/worldMap';
 
 /** Los iconos se dibujan al doble, para pantallas densas. */
 export const MARKER_PIXEL_RATIO = 2;
@@ -14,12 +14,16 @@ const PHOTO_SIDE = (MARKER.single - 6) * MARKER_PIXEL_RATIO;
  * La miniatura decodificada ya a su tamaño: `createImageBitmap` con un `Blob` lo hace fuera del hilo
  * principal. `null` si el viaje no tiene foto o no llega.
  */
-export async function loadMarkerPhoto({ coverSrc, coverWidth, coverHeight }: PublicTrip): Promise<ImageBitmap | null> {
+export async function loadMarkerPhoto({ coverSrc, coverWidth, coverHeight }: PublicTrip, signal: AbortSignal): Promise<ImageBitmap | null> {
   if (coverSrc === null) return null;
   try {
-    const response = await fetch(withBase(thumbSrc(coverSrc)));
+    const response = await fetch(withBase(thumbSrc(coverSrc)), { signal });
     if (!response.ok) return null;
-    return await createImageBitmap(await response.blob(), { ...decodeSize(coverWidth, coverHeight, PHOTO_SIDE), resizeQuality: 'medium' });
+    const photo = await createImageBitmap(await response.blob(), { ...decodeSize(coverWidth, coverHeight, PHOTO_SIDE), resizeQuality: 'medium' });
+    // El mapa se ha ido mientras se decodificaba: ya no la va a cerrar nadie más.
+    if (!signal.aborted) return photo;
+    photo.close();
+    return null;
   } catch {
     return null;
   }
@@ -34,22 +38,26 @@ export interface MarkerTrip {
   photo: ImageBitmap | null | undefined;
 }
 
-/**
- * El icono de un viaje (foto redonda y título) o de un grupo (hasta tres fotos y cuántos son). El
- * tamaño no depende de las fotos: al llegar, se cambia la imagen sin recolocar nada.
- */
-export function drawMarker(shown: readonly MarkerTrip[], count: number, selected: boolean): ImageData | null {
+/** Un lienzo de `width`×`height` píxeles de pantalla, ya escalado. */
+function canvasOf(width: number, height: number): CanvasRenderingContext2D | null {
   const canvas = document.createElement('canvas');
-  const context = canvas.getContext('2d', { willReadFrequently: true });
-  if (context === null) return null;
-  context.font = FONT;
-  const measure = (text: string): number => context.measureText(text).width;
-  const text = count > 1 ? `${count} viajes` : fitTitle(shown[0]?.trip.title ?? '', MARKER.maxTitle, measure);
-  const { width, diameter, centers } = markerLayout(count, measure(text));
   canvas.width = width * MARKER_PIXEL_RATIO;
-  canvas.height = MARKER.height * MARKER_PIXEL_RATIO;
-  context.scale(MARKER_PIXEL_RATIO, MARKER_PIXEL_RATIO);
+  canvas.height = height * MARKER_PIXEL_RATIO;
+  const context = canvas.getContext('2d', { willReadFrequently: true });
+  context?.scale(MARKER_PIXEL_RATIO, MARKER_PIXEL_RATIO);
+  return context;
+}
 
+const pixels = (context: CanvasRenderingContext2D): ImageData => context.getImageData(0, 0, context.canvas.width, context.canvas.height);
+
+/**
+ * Las fotos de un viaje (un círculo) o de un grupo (hasta tres). El tamaño no depende de que hayan
+ * llegado: al hacerlo, se cambia la imagen sin recolocar nada.
+ */
+export function drawPhotos(shown: readonly MarkerTrip[], count: number, selected: boolean): ImageData | null {
+  const { width, diameter, centers } = markerLayout(count);
+  const context = canvasOf(width, MARKER.centerY * 2);
+  if (context === null) return null;
   const y = MARKER.centerY;
   const circle = (x: number, radius: number): void => {
     context.beginPath();
@@ -58,8 +66,8 @@ export function drawMarker(shown: readonly MarkerTrip[], count: number, selected
   centers.forEach((x, i) => {
     context.save();
     context.shadowColor = 'rgb(0 0 0 / 0.55)';
-    context.shadowBlur = 9;
-    context.shadowOffsetY = 2;
+    context.shadowBlur = 6;
+    context.shadowOffsetY = 1;
     circle(x, diameter / 2);
     context.fillStyle = selected ? '#8ecbff' : '#fff';
     context.fill();
@@ -82,14 +90,29 @@ export function drawMarker(shown: readonly MarkerTrip[], count: number, selected
     }
     context.restore();
   });
+  return pixels(context);
+}
 
+/** El rótulo, en una imagen aparte para que el mapa lo esconda si fuera a tapar otra foto u otro rótulo. */
+export function drawTitle(title: string, count: number): ImageData | null {
+  const measurer = canvasOf(1, 1);
+  if (measurer === null) return null;
+  measurer.font = FONT;
+  const measure = (text: string): number => measurer.measureText(text).width;
+  const lines = count > 1 ? [`${count} viajes`] : wrapTitle(title, MARKER.maxTitle, measure);
+  const width = Math.ceil(Math.max(...lines.map(measure))) + 6;
+  const context = canvasOf(width, lines.length * MARKER.titleLine + 2);
+  if (context === null) return null;
   context.font = FONT;
   context.textAlign = 'center';
   context.lineJoin = 'round';
   context.lineWidth = 3.5;
   context.strokeStyle = 'rgb(5 10 13 / 0.85)';
-  context.strokeText(text, width / 2, 78);
   context.fillStyle = '#fff';
-  context.fillText(text, width / 2, 78);
-  return context.getImageData(0, 0, canvas.width, canvas.height);
+  lines.forEach((line, i) => {
+    const baseline = (i + 1) * MARKER.titleLine - 3;
+    context.strokeText(line, width / 2, baseline);
+    context.fillText(line, width / 2, baseline);
+  });
+  return pixels(context);
 }

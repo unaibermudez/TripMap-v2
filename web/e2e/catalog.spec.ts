@@ -6,9 +6,10 @@ interface Trip {
   kind: 'JOURNEY' | 'TEMPLATE';
   point: [number, number] | null;
   coverSrc?: string;
+  author?: string;
 }
 
-const card = ({ slug, title, kind, point, coverSrc = null }: Omit<Trip, 'coverSrc'> & { coverSrc?: string | null }) => ({
+const card = ({ slug, title, kind, point, coverSrc = null, author }: Omit<Trip, 'coverSrc'> & { coverSrc?: string | null }) => ({
   id: slug,
   slug,
   title,
@@ -21,8 +22,8 @@ const card = ({ slug, title, kind, point, coverSrc = null }: Omit<Trip, 'coverSr
   coverWidth: coverSrc === null ? null : 1600,
   coverHeight: coverSrc === null ? null : 900,
   coverFocus: null,
-  authorUsername: null,
-  authorDisplayName: null,
+  authorUsername: author === undefined ? null : 'autor',
+  authorDisplayName: author ?? null,
   point,
 });
 
@@ -352,5 +353,74 @@ test.describe('filtros del listado', () => {
     await page.goto('/?tipo=itinerarios');
     await expect(list(page).getByText('Todavía no hay itinerarios publicados.')).toBeVisible();
     await expect(list(page).locator('article')).toHaveCount(0);
+  });
+});
+
+test.describe('tarjetas con tipo y autor', () => {
+  const LONG: Trip = {
+    slug: 'largo',
+    title: 'Vuelta completa por carretera a la península con todos los desvíos que fueron saliendo '.repeat(3).slice(0, 200),
+    kind: 'JOURNEY',
+    point: [-3, 40],
+    author: 'Maximiliana Fernández de Córdoba y Villavicencio'.padEnd(50, 'o'),
+  };
+
+  test('cada tarjeta dice qué es y quién lo firma; sin autor no queda nada', async ({ page }) => {
+    await mockApi(page, [{ ...ISLANDIA, author: 'Ana Pérez' }, NAMIBIA]);
+    await page.goto('/#catalogo');
+    const islandia = list(page).getByRole('article', { name: 'Islandia 2026' });
+    await expect(islandia).toContainText('Viaje hecho, 11 días, 30 paradas');
+    await expect(islandia).toContainText('Autor: Ana Pérez');
+    await expect(islandia.getByRole('link', { name: 'Ana Pérez' })).toHaveCount(0);
+    await expect(islandia.getByRole('button', { name: 'Copiar y editar' })).toBeVisible();
+    const namibia = list(page).getByRole('article', { name: 'Namibia' });
+    await expect(namibia).toContainText('Itinerario, 11 días, 30 paradas');
+    await expect(namibia).not.toContainText('Autor');
+    await expect(namibia).not.toContainText('undefined');
+    await expect(list(page).getByRole('status')).toHaveText('2 resultados');
+    await filters(page).getByRole('button', { name: 'Viajes hechos' }).click();
+    await expect(list(page).getByRole('status')).toHaveText('1 resultado');
+  });
+
+  test('un título y un nombre larguísimos no rompen la tarjeta', async ({ page, isMobile }) => {
+    await mockApi(page, [LONG, { ...ISLANDIA, author: 'Ana Pérez' }, NAMIBIA]);
+    await page.goto('/#catalogo');
+    for (const width of isMobile ? [360, 390] : [1440]) {
+      await page.setViewportSize({ width, height: isMobile ? 844 : 900 });
+      const article = list(page).getByRole('article').first();
+      await expect(article).toBeVisible();
+      expect(await article.evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0);
+      expect((await article.boundingBox())?.width).toBeLessThanOrEqual(width - 32);
+      if (width !== 360) await page.screenshot({ path: `e2e/screenshots/15.6/listado-${width}.png` });
+    }
+    await filters(page).getByRole('button', { name: 'Itinerarios' }).click();
+    await expect.poll(() => titles(page)).toEqual(['Namibia']);
+    await page.screenshot({ path: `e2e/screenshots/15.6/filtro-${isMobile ? 390 : 1440}.png` });
+  });
+
+  test('tras filtrar desde un enlace, abrir un viaje y volver sigue en el listado', async ({ page }) => {
+    await mockApi(page);
+    await page.goto('/?tipo=hechos');
+    await filters(page).getByRole('button', { name: 'Todos' }).click();
+    await list(page).getByRole('link', { name: 'Namibia' }).click();
+    await expect(page).toHaveURL(/\/t\/namibia$/);
+    await page.goBack();
+    await expect(list(page)).toBeVisible();
+  });
+
+  test('en el mapa, los títulos largos no quitan ningún viaje', async ({ page, isMobile }) => {
+    const trips: Trip[] = [
+      { slug: 'noruega', title: 'Noruega: fiordos y Lofoten en 12 días', kind: 'JOURNEY', point: [9, 62], coverSrc: COVER },
+      { slug: 'escocia', title: 'Escocia en 9 días', kind: 'TEMPLATE', point: [-4.5, 57], coverSrc: COVER },
+      { slug: 'oeste', title: 'Oeste de Estados Unidos en 15 días', kind: 'TEMPLATE', point: [-68, 37], coverSrc: COVER },
+      { ...ISLANDIA },
+      { ...NAMIBIA },
+    ];
+    await mockApi(page, trips);
+    await page.goto('/');
+    await expect.poll(() => painted(page)).toEqual(trips.map((trip) => trip.slug).sort());
+    // Las fotos llegan después del primer pintado.
+    await page.waitForLoadState('networkidle');
+    await page.screenshot({ path: `e2e/screenshots/15.6/mapa-${isMobile ? 390 : 1440}.png` });
   });
 });

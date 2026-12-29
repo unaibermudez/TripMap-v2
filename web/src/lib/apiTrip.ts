@@ -11,7 +11,7 @@ export interface LoadedTrip {
   geometries: GeometryTable;
   /** Metros por carretera del tramo que llega a cada parada, donde se saben. */
   distances: Record<string, number>;
-  /** Un itinerario se puede duplicar; un viaje hecho, no. */
+  /** De un viaje hecho, la copia no se lleva ni las fotos ni el relato. */
   kind: TripView['kind'];
 }
 

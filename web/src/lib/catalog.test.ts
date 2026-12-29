@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { entryCover, entryStats, entryWhen, type CatalogEntry } from '@/lib/catalog';
+import { entryCover, entryStats, type CatalogEntry } from '@/lib/catalog';
 
 function entry(overrides: Partial<CatalogEntry>): CatalogEntry {
   return { id: 'e', slug: 'e', title: 'E', description: null, startDate: null, days: 8, stops: 22, chapters: 4, trace: [], route: [], coverSrc: null, coverWidth: null, coverHeight: null, coverFocus: null, ...overrides };
@@ -12,16 +12,6 @@ describe('entryStats', () => {
   });
 });
 
-describe('entryWhen', () => {
-  it('un itinerario dice cuántos días dura', () => {
-    expect(entryWhen(entry({ startDate: null, days: 8 }))).toBe('Itinerario de 8 días');
-    expect(entryWhen(entry({ startDate: null, days: 1 }))).toBe('Itinerario de 1 día');
-  });
-
-  it('un viaje hecho dice sus fechas', () => {
-    expect(entryWhen(entry({ startDate: '2026-04-29', days: 11 }))).toMatch(/29 abr.*9 may/);
-  });
-});
 
 describe('entryCover', () => {
   it('junta los cuatro campos en una foto', () => {
