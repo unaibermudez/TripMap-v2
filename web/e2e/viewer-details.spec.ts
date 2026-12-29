@@ -145,6 +145,8 @@ test.describe('seguir donde se dejó', () => {
   test('salir de la portada sin elegir parada no pisa la guardada', async ({ page, isMobile }) => {
     test.skip(isMobile, '«Centrar en la parada actual» en la portada es del escritorio.');
     await open(page, '/t/islandia-2026?stop=gullfoss');
+    // Navegar antes de que se guarde la perdería.
+    await expect.poll(() => savedKeys(page)).toHaveLength(1);
     await open(page, '/t/islandia-2026');
     await page.getByRole('button', { name: 'Centrar en la parada actual' }).click();
     await atStop(page, stops[0]?.slug ?? '');
