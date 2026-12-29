@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fetchProfile, profileStats, type PublicProfile } from '@/lib/publicProfile';
+import { fetchProfile, isPossibleUsername, profilePoints, profileStats, type PublicProfile } from '@/lib/publicProfile';
 import { PAGE_SIZE, type PublicTrip } from '@/lib/publicTrips';
 
 const trip = (id: number) => ({ id: String(id) }) as PublicTrip;
@@ -34,5 +34,16 @@ describe('profileStats', () => {
   it('pone cada rótulo en singular o plural', () => {
     expect(profileStats({ trips: 1, countries: 1, days: 1, stops: 1 }).map((s) => s.label)).toEqual(['Viaje', 'País', 'Día', 'Parada']);
     expect(profileStats({ trips: 0, countries: 2, days: 11, stops: 30 }).map((s) => s.label)).toEqual(['Viajes', 'Países', 'Días', 'Paradas']);
+  });
+});
+
+describe('isPossibleUsername y profilePoints', () => {
+  it('descarta lo que no puede ser un usuario', () => {
+    expect(isPossibleUsername('ana-2')).toBe(true);
+    for (const username of ['a/b', '..', 'a b', '']) expect(isPossibleUsername(username)).toBe(false);
+  });
+
+  it('solo da los viajes con punto', () => {
+    expect(profilePoints([{ point: [1, 2] }, { point: null }, { point: [] }])).toEqual([[1, 2]]);
   });
 });

@@ -113,6 +113,8 @@ const TRIP_COMPACT_SINGLE_HEIGHT = 144;
 /** Lo mismo en apaisado, con las acciones al lado del título. */
 const TRIP_COMPACT_ROW_HEIGHT = 92;
 const COMPACT_ROW_MIN_WIDTH = 560;
+/** Lo que crece la cabecera cuando el autor es un enlace, para que sus 44 px no pisen el título. */
+const TRIP_AUTHOR_LINK_EXTRA = 12;
 
 /** Si en la hoja compacta las acciones van en la fila del título. */
 export function isCompactRow({ width, height }: Size): boolean {
@@ -123,10 +125,10 @@ export function isCompactRow({ width, height }: Size): boolean {
  * La altura con la que abre la hoja del viaje en una ventana baja, o `undefined`
  * si cabe la media altura. Sustituye a la recogida y a la media.
  */
-export function tripCompactHeight(size: Size, hasActionRow = true): number | undefined {
+export function tripCompactHeight(size: Size, hasActionRow = true, hasAuthorLink = false): number | undefined {
   if (hasHalfSheet(size.height)) return undefined;
   if (isCompactRow(size)) return TRIP_COMPACT_ROW_HEIGHT;
-  return hasActionRow ? TRIP_COMPACT_HEIGHT : TRIP_COMPACT_SINGLE_HEIGHT;
+  return (hasActionRow ? TRIP_COMPACT_HEIGHT : TRIP_COMPACT_SINGLE_HEIGHT) + (hasAuthorLink ? TRIP_AUTHOR_LINK_EXTRA : 0);
 }
 
 export interface Padding {

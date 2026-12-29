@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { PublicTrip } from '@/lib/publicTrips';
-import { clusterRadius, decodeSize, fitTitle, markerLayout, parseIconId, squareCrop, tripPoints, worldCamera, wrapTitle } from '@/lib/worldMap';
+import { clusterRadius, decodeSize, fitTitle, markerLayout, parseIconId, squareCrop, tripPoints, worldCamera, wrapTitle, frameCamera } from '@/lib/worldMap';
 
 describe('tripPoints', () => {
   it('deja fuera los viajes sin punto', () => {
@@ -88,5 +88,26 @@ describe('decodeSize', () => {
   it('ajusta el lado corto', () => {
     expect(decodeSize(1600, 900, 116)).toEqual({ resizeHeight: 116 });
     expect(decodeSize(900, 1600, 116)).toEqual({ resizeWidth: 116 });
+  });
+});
+
+describe('frameCamera', () => {
+  const world = (zoom: number) => 512 * 2 ** zoom;
+
+  it('con un punto lo centra sin acercarse demasiado', () => {
+    const { center, zoom } = frameCamera([[-19, 64]], 1440, 360);
+    expect(center[0]).toBeCloseTo(-19);
+    expect(center[1]).toBeCloseTo(64);
+    expect(zoom).toBeLessThanOrEqual(3);
+  });
+
+  it('a ambos lados del antimeridiano se centra en él, no en la otra cara del mundo', () => {
+    const { center } = frameCamera([[175, -40], [-175, -14]], 1440, 360);
+    expect(Math.abs(center[0])).toBeCloseTo(180);
+  });
+
+  it('no repite el mundo si los puntos caben así, y si no, se aleja', () => {
+    expect(world(frameCamera([[-70, 10], [100, 20]], 1440, 360).zoom)).toBeGreaterThanOrEqual(1440);
+    expect(world(frameCamera([[0, 70], [10, -55]], 1440, 360).zoom)).toBeLessThan(1440);
   });
 });

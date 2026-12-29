@@ -119,3 +119,44 @@ export function squareCrop(width: number, height: number, focus: string | null):
 export function decodeSize(width: number | null, height: number | null, side: number): { resizeWidth: number } | { resizeHeight: number } {
   return (width ?? 0) >= (height ?? 0) ? { resizeHeight: side } : { resizeWidth: side };
 }
+
+/** Como mucho este zoom en el mapa de un perfil: con un viaje o varios juntos se sigue viendo dónde caen. */
+const FRAME_MAX_ZOOM = 3;
+/** El aire alrededor de los puntos, en píxeles. */
+const FRAME_PADDING = 30;
+
+/** Posición en el mundo de Mercator, de 0 a 1. */
+const mercatorY = (lat: number): number => (1 - Math.asinh(Math.tan((Math.min(Math.max(lat, -85), 85) * Math.PI) / 180)) / Math.PI) / 2;
+
+/**
+ * La cámara del mapa fijo de un perfil: todos los puntos, centrados, y el mundo una sola vez si caben así.
+ * Se encuadra por el arco de longitudes más corto, que puede cruzar el antimeridiano.
+ */
+export function frameCamera(points: readonly (readonly number[])[], width: number, height: number): Camera {
+  const xs = points.map(([lng = 0]) => (((lng + 180) / 360) % 1 + 1) % 1).sort((a, b) => a - b);
+  const ys = points.map(([, lat = 0]) => mercatorY(lat));
+  // El hueco más grande entre dos longitudes seguidas es lo que queda fuera del encuadre.
+  let gap = 0;
+  let start = xs[0] ?? 0.5;
+  xs.forEach((x, i) => {
+    const next = xs[i + 1] ?? (xs[0] ?? 0) + 1;
+    if (next - x > gap) {
+      gap = next - x;
+      start = next % 1;
+    }
+  });
+  const spanX = xs.length < 2 ? 0 : 1 - gap;
+  const top = ys.length === 0 ? 0.5 : Math.min(...ys);
+  const bottom = ys.length === 0 ? 0.5 : Math.max(...ys);
+  const x = (start + spanX / 2) % 1;
+  const y = (top + bottom) / 2;
+
+  const room = (side: number, span: number) => (span > 0 ? Math.max(side - 2 * FRAME_PADDING, 1) / span : Infinity);
+  // El lado del mundo en píxeles: el que hace falta para no repetirlo, salvo que así no quepan los puntos.
+  const fit = Math.min(room(width, spanX), room(height, bottom - top));
+  const world = Math.min(fit, Math.max(width, 512 * 2 ** FRAME_MAX_ZOOM));
+  return {
+    center: [x * 360 - 180, (Math.atan(Math.sinh(Math.PI * (1 - 2 * y))) * 180) / Math.PI],
+    zoom: Math.log2(Math.max(world, 1) / 512),
+  };
+}
