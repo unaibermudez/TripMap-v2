@@ -69,6 +69,14 @@ async function gesture(page: Page, cdp: CDPSession, fingers: Point[][]): Promise
   await settled(page);
 }
 
+/**
+ * El mapa, que ocupa la ventana entera. Nunca con la captura de un elemento:
+ * Chromium redimensiona la ventana para hacerla (llega a dejarla en 1×1) y, si
+ * con la CPU cargada se pinta un fotograma en medio, el mapa reencuadra la vista
+ * general él solo y quita «Centrar».
+ */
+const shot = (page: Page) => page.screenshot();
+
 /** Un punto del mapa libre, entre los días y lo de abajo. */
 const free = (page: Page): Point => ({ x: (page.viewportSize()?.width ?? 0) / 2, y: 200 });
 
@@ -83,11 +91,10 @@ const drag = (page: Page, cdp: CDPSession, dx: number, dy: number) => {
 
 /** Un desvío pequeño: se comprueba que el mapa se ha movido, o no probaría nada. */
 async function nudge(page: Page, cdp: CDPSession, dx: number, dy: number): Promise<void> {
-  const canvas = page.locator('canvas.maplibregl-canvas');
   await settled(page);
-  const before = await canvas.screenshot();
+  const before = await shot(page);
   await drag(page, cdp, dx, dy);
-  expect((await canvas.screenshot()).equals(before), 'el mapa no se ha movido').toBe(false);
+  expect((await shot(page)).equals(before), 'el mapa no se ha movido').toBe(false);
 }
 
 const pinch = (page: Page, cdp: CDPSession, from: number, to: number) => {
@@ -100,12 +107,11 @@ const pinch = (page: Page, cdp: CDPSession, from: number, to: number) => {
 
 /** La cámara ha llegado: el mapa deja de cambiar. */
 async function settled(page: Page): Promise<void> {
-  const canvas = page.locator('canvas.maplibregl-canvas');
   let previous: Buffer | null = null;
   await expect
     .poll(
       async () => {
-        const next = await canvas.screenshot();
+        const next = await shot(page);
         const same = previous !== null && next.equals(previous);
         previous = next;
         return same;
