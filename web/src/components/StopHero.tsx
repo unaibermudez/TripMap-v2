@@ -79,6 +79,7 @@ function HeroSlides() {
                 photo={photo}
                 alt={isCurrent ? photoAlt(photo, stop.name) : ''}
                 fit="object-cover"
+                canRetry={isCurrent}
                 onLoad={() => setSeen((previous) => new Set(previous).add(photo.src))}
               />
             )}

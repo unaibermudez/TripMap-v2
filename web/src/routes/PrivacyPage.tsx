@@ -3,7 +3,7 @@ import { ExternalLink, List, Section } from '@/components/LegalText';
 import { PageShell } from '@/components/SiteHeader';
 
 const CONTACT = 'privacidad@unaibermudez.dev';
-const UPDATED = '28 de diciembre de 2026';
+const UPDATED = '29 de diciembre de 2026';
 
 /** Si cambia lo que se guarda, un proveedor o un plazo, se cambia aquí, y también la fecha. */
 export function PrivacyPage() {
@@ -75,7 +75,7 @@ export function PrivacyPage() {
               guarda en Estados Unidos durante 30 días. No registra si abres el correo ni si pulsas el enlace.
             </li>
             <li>
-              <strong className="text-title">Google:</strong> solo si eliges entrar con tu cuenta de Google.
+              <strong className="text-title">Google:</strong> solo si eliges entrar con tu cuenta de Google o al pulsar «Cómo llegar», que abre Google Maps.
             </li>
             <li>
               <strong className="text-title">Carto y Esri:</strong> sirven las imágenes del mapa. Tu navegador se las pide directamente, así que
