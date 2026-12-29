@@ -227,6 +227,17 @@ for (const [density, mobileVariant] of [[2, 'w800'], [3, 'w1200']] as const) {
 
     test('pide la variante del hueco, y la precarga es la misma que luego pinta', async ({ page, isMobile }) => {
       const expected = mobileVariant;
+      // La API simulada apaga la caché HTTP y la precarga solo queda en la de memoria, que la suelta
+      // si se recoge la imagen (con la CPU cargada, antes del clic). En producción la guarda la HTTP.
+      await page.addInitScript(() => {
+        const Native = window.Image;
+        const kept: HTMLImageElement[] = [];
+        window.Image = function () {
+          const image = new Native();
+          kept.push(image);
+          return image;
+        } as unknown as typeof Image;
+      });
       const media = await open(page, first?.slug ?? '', bigTrip);
       if (isMobile) await page.getByRole('button', { name: /^Abrir el relato de / }).click({ timeout: 30_000 });
 
@@ -234,7 +245,8 @@ for (const [density, mobileVariant] of [[2, 'w800'], [3, 'w1200']] as const) {
       expect(full(media, 1)).toEqual([variant(1, expected)]);
       await nextStop(page).click();
       const photo = hero(page).locator(`img[srcset]`);
-      await expect.poll(() => photo.evaluate((img: HTMLImageElement) => new URL(img.currentSrc).pathname)).toBe(variant(2, expected));
+      const painted = () => photo.evaluate((img: HTMLImageElement) => img.complete && new URL(img.currentSrc).pathname);
+      await expect.poll(painted, { timeout: 30_000 }).toBe(variant(2, expected));
       await page.waitForTimeout(500);
       expect(full(media, 2)).toEqual([variant(2, expected)]);
     });
