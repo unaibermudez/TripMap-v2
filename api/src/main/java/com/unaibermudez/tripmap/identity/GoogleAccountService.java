@@ -52,7 +52,9 @@ class GoogleAccountService {
         }
         email = email.strip().toLowerCase(Locale.ROOT);
         Instant now = Instant.now();
-        AppUser user = users.findByEmail(email).orElse(null);
+        // Bloqueada desde la primera lectura: un PUT /me/profile a la vez cambiaría el username entre que se lee
+        // y que se libera, y el login fallaría por la FK.
+        AppUser user = users.findIdByEmail(email).flatMap(users::findForUpdate).orElse(null);
         if (user == null) {
             if (!registration.enabled()) {
                 throw new GoogleLoginException(GoogleLoginException.REGISTRATION_CLOSED);
