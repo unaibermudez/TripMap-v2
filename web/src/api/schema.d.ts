@@ -229,7 +229,7 @@ export interface paths {
         put?: never;
         /**
          * Alta con correo y contraseña
-         * @description Responde 202 tanto si la cuenta se crea como si el correo ya existía, para no revelar qué correos tienen cuenta. Después se entra con `/login`. Con el registro cerrado, 403.
+         * @description Responde 202 tanto si la cuenta se crea como si el correo ya existía, para no revelar qué correos tienen cuenta. Después se entra con `/login`. Con el registro cerrado, 403. El nombre de usuario se guarda en minúsculas. Si el nombre de usuario no está disponible, 409 con un `type` que dice por qué (`urn:tripmap:problem:username-reserved` o `username-taken`; al cambiarlo, también `username-limit`) y el mismo motivo en `errors`, con el puntero `/username`.
          */
         post: operations["register"];
         delete?: never;
@@ -312,6 +312,26 @@ export interface paths {
          */
         get: operations["exportMe"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Pone o cambia el nombre de usuario y el nombre visible
+         * @description Los dos son públicos y van siempre juntos. El nombre de usuario se guarda en minúsculas. Al cambiarlo, el anterior queda reservado para la cuenta, que puede volver a él; hay un tope de 10 anteriores. Si el nombre de usuario no está disponible, 409 con un `type` que dice por qué (`urn:tripmap:problem:username-reserved` o `username-taken`; al cambiarlo, también `username-limit`) y el mismo motivo en `errors`, con el puntero `/username`.
+         */
+        put: operations["updateMyProfile"];
         post?: never;
         delete?: never;
         options?: never;
@@ -896,6 +916,11 @@ export interface components {
             password: string;
         };
         MeView: {
+            /**
+             * @description Público. Null si aún no lo ha elegido.
+             * @example Ana
+             */
+            displayName: string | null;
             email: string;
             /** @description Si publicar y subir fotos exigen el correo verificado (403 `email-not-verified`). */
             emailVerificationRequired: boolean;
@@ -908,6 +933,11 @@ export interface components {
              *     ]
              */
             roles: string[];
+            /**
+             * @description Público. Null si aún no lo ha elegido.
+             * @example ana-viaja
+             */
+            username: string | null;
         };
         NewPasswordRequest: {
             password: string;
@@ -953,6 +983,10 @@ export interface components {
             /** Format: uri */
             type?: string;
         };
+        ProfileRequest: {
+            displayName: string;
+            username: string;
+        };
         PublishedTrip: {
             featured: boolean;
             /** Format: uuid */
@@ -978,9 +1012,11 @@ export interface components {
             totalItems: number;
         };
         RegisterRequest: {
+            displayName: string;
             /** Format: email */
             email: string;
             password: string;
+            username: string;
         };
         /** @description El tramo de llegada a una parada. */
         SegmentFeature: {
@@ -1755,7 +1791,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Correo o contraseña no válidos */
+            /** @description Correo, contraseña, nombre de usuario o nombre no válidos */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -1766,6 +1802,15 @@ export interface operations {
             };
             /** @description El registro está cerrado */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description El nombre de usuario no está disponible */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -1976,6 +2021,57 @@ export interface operations {
             };
             /** @description Sin token, con un token no válido o con la cuenta ya borrada */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    updateMyProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProfileRequest"];
+            };
+        };
+        responses: {
+            /** @description El usuario, con los datos nuevos */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeView"];
+                };
+            };
+            /** @description Nombre de usuario o nombre no válidos */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Sin token, con un token no válido o con la cuenta ya borrada */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description El nombre de usuario no está disponible */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

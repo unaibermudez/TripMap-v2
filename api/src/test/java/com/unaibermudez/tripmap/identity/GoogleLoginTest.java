@@ -3,6 +3,7 @@ package com.unaibermudez.tripmap.identity;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.github.tomakehurst.wiremock.verification.LoggedRequest;
+import com.unaibermudez.tripmap.RegisterBody;
 import com.unaibermudez.tripmap.TestcontainersConfiguration;
 import jakarta.servlet.http.Cookie;
 import java.nio.charset.StandardCharsets;
@@ -94,10 +95,14 @@ class GoogleLoginTest {
         String refresh = refreshCookie(back);
         assertThat(refresh).isNotBlank();
 
-        var user = jdbc.queryForMap("SELECT id, password_hash, email_verified_at FROM app_user WHERE email = ?",
+        var user = jdbc.queryForMap("SELECT id, password_hash, email_verified_at, username, display_name "
+                + "FROM app_user WHERE email = ?",
                 email);
         assertThat(user.get("password_hash")).isNull();
         assertThat(user.get("email_verified_at")).isNotNull();
+        // El nombre público lo elige después: ni sale del email ni del perfil de Google.
+        assertThat(user.get("username")).isNull();
+        assertThat(user.get("display_name")).isNull();
         assertThat(userIdFor(subject)).isEqualTo(user.get("id"));
 
         MvcTestResult refreshed = mvc.post().uri("/api/v1/auth/refresh")
@@ -187,6 +192,10 @@ class GoogleLoginTest {
 
         assertThat(jdbc.queryForObject("SELECT password_hash FROM app_user WHERE id = ?", String.class, existing))
                 .isNull();
+        // Tampoco hereda el nombre público que eligió quien la registró, que queda libre.
+        assertThat(jdbc.queryForMap("SELECT username, display_name FROM app_user WHERE id = ?", existing).values())
+                .containsOnlyNulls();
+        assertThat(count("SELECT count(*) FROM username_claim WHERE user_id = ?", existing)).isZero();
         assertThat(passwordLogin(email)).hasStatus(HttpStatus.UNAUTHORIZED);
         assertThat(jdbc.queryForObject("SELECT email_verified_at IS NOT NULL FROM app_user WHERE id = ?",
                 Boolean.class, existing)).isTrue();
@@ -342,7 +351,7 @@ class GoogleLoginTest {
 
     private UUID registerWithPassword(String email) {
         assertThat(mvc.post().uri("/api/v1/auth/register").contentType(MediaType.APPLICATION_JSON)
-                .content("{\"email\":\"" + email + "\",\"password\":\"una contraseña larga\"}"))
+                .content(RegisterBody.of(email, "una contraseña larga")))
                 .hasStatus(HttpStatus.ACCEPTED);
         return jdbc.queryForObject("SELECT id FROM app_user WHERE email = ?", UUID.class, email);
     }

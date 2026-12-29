@@ -13,6 +13,8 @@ export function RegisterPage() {
   const asked = params.get('next');
   const loginHref = asked === null ? '/login' : `/login?next=${encodeURIComponent(safeNext(asked))}`;
   const providers = useProviders();
+  const [username, setUsername] = useState('');
+  const [displayName, setDisplayName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [fields, setFields] = useState<Record<string, string>>({});
@@ -25,7 +27,7 @@ export function RegisterPage() {
     setBusy(true);
     setError(null);
     setFields({});
-    const result = await register(email, password);
+    const result = await register({ email, password, username, displayName });
     if (!result.ok) {
       setBusy(false);
       const problem = parseProblem(result.body);
@@ -87,6 +89,26 @@ export function RegisterPage() {
         </p>
       ) : (
         <form onSubmit={(e) => void submit(e)} className="flex flex-col gap-3" noValidate>
+          <Field
+            label="Nombre visible"
+            autoComplete="name"
+            required
+            maxLength={50}
+            value={displayName}
+            onChange={(e) => setDisplayName(e.target.value)}
+            error={fields['displayName']}
+          />
+          <Field
+            label="Usuario (de 3 a 20 letras minúsculas, números y guiones)"
+            autoComplete="off"
+            autoCapitalize="none"
+            spellCheck={false}
+            required
+            maxLength={20}
+            value={username}
+            onChange={(e) => setUsername(e.target.value)}
+            error={fields['username']}
+          />
           <Field
             label="Correo"
             type="email"

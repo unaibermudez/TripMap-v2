@@ -3,6 +3,7 @@ package com.unaibermudez.tripmap.identity;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.jayway.jsonpath.JsonPath;
+import com.unaibermudez.tripmap.RegisterBody;
 import com.unaibermudez.tripmap.TestcontainersConfiguration;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -39,7 +40,7 @@ class RegistrationClosedTest {
         String email = "u-" + UUID.randomUUID() + "@example.com";
 
         MvcTestResult result = mvc.post().uri("/api/v1/auth/register").contentType(MediaType.APPLICATION_JSON)
-                .content("{\"email\":\"" + email + "\",\"password\":\"una contraseña larga\"}").exchange();
+                .content(RegisterBody.of(email, "una contraseña larga")).exchange();
 
         assertThat(result).hasStatus(HttpStatus.FORBIDDEN);
         assertThat(result.getResponse().getContentType()).isEqualTo("application/problem+json");

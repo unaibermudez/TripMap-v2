@@ -24,6 +24,8 @@ class AuthorSeedTest {
             assertThat(author.getEmail()).isEqualTo("autor@tripmap.local");
             assertThat(author.getRole()).isEqualTo(AppUser.Role.ADMIN);
             assertThat(author.getPasswordHash()).isNull();
+            assertThat(author.getUsername()).isEqualTo("tripmap");
+            assertThat(author.getDisplayName()).isEqualTo("TripMap");
             assertThat(author.getEmailVerifiedAt()).isNotNull();
         });
     }

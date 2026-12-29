@@ -9,8 +9,14 @@ import jakarta.persistence.Table;
 import java.time.Instant;
 import java.util.UUID;
 import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.DynamicUpdate;
 
+/**
+ * {@code DynamicUpdate}: sin él, dos cambios simultáneos de la misma cuenta (verificar el email y cambiar de
+ * username, por ejemplo) se pisarían, porque cada {@code UPDATE} escribe también lo que no ha cambiado.
+ */
 @Entity
+@DynamicUpdate
 @Table(name = "app_user")
 public class AppUser {
 
@@ -34,6 +40,12 @@ public class AppUser {
     private Instant emailVerifiedAt;
 
     private Instant disabledAt;
+
+    /** Público. Null hasta que la persona lo elige; siempre uno de los suyos en {@code username_claim}. */
+    private String username;
+
+    /** Público. Null hasta que la persona lo elige. */
+    private String displayName;
 
     @CreationTimestamp
     @Column(nullable = false, updatable = false)
@@ -87,6 +99,17 @@ public class AppUser {
         disabledAt = null;
     }
 
+    /** {@code username} ya concedido por {@link Usernames#claim}. */
+    void changeProfile(String username, String displayName) {
+        this.username = username;
+        this.displayName = displayName;
+    }
+
+    void clearProfile() {
+        username = null;
+        displayName = null;
+    }
+
     public boolean isDisabled() {
         return disabledAt != null;
     }
@@ -113,6 +136,14 @@ public class AppUser {
 
     public Instant getDisabledAt() {
         return disabledAt;
+    }
+
+    public String getUsername() {
+        return username;
+    }
+
+    public String getDisplayName() {
+        return displayName;
     }
 
     public Instant getCreatedAt() {

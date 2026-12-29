@@ -3,6 +3,7 @@ package com.unaibermudez.tripmap.identity;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.jayway.jsonpath.JsonPath;
+import com.unaibermudez.tripmap.RegisterBody;
 import com.unaibermudez.tripmap.TestcontainersConfiguration;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -151,7 +152,7 @@ class RateLimitTest {
 
     private MvcTestResult register(String ip, String email) {
         return mvc.post().uri("/api/v1/auth/register").with(from(ip)).contentType(MediaType.APPLICATION_JSON)
-                .content("{\"email\":\"" + email + "\",\"password\":\"" + PASSWORD + "\"}").exchange();
+                .content(RegisterBody.of(email, PASSWORD)).exchange();
     }
 
     static String email() {

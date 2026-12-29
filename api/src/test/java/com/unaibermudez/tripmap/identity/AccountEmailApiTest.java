@@ -7,6 +7,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
 import com.jayway.jsonpath.JsonPath;
+import com.unaibermudez.tripmap.RegisterBody;
 import com.unaibermudez.tripmap.TestcontainersConfiguration;
 import jakarta.servlet.http.Cookie;
 import java.net.URI;
@@ -468,7 +469,7 @@ class AccountEmailApiTest {
     private String register() {
         String email = "mail-" + UUID.randomUUID() + "@example.com";
         assertThat(mvc.post().uri("/api/v1/auth/register").contentType(MediaType.APPLICATION_JSON)
-                .content("{\"email\":\"" + email + "\",\"password\":\"" + PASSWORD + "\"}"))
+                .content(RegisterBody.of(email, PASSWORD)))
                 .hasStatus(HttpStatus.ACCEPTED);
         return email;
     }
