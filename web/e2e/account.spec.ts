@@ -24,6 +24,7 @@ async function mockApi(page: Page, options: { deleteStatus?: number } = {}): Pro
       if ((options.deleteStatus ?? 204) === 204) return route.fulfill({ status: 204 });
       return json(route, 403, { status: 403, title: 'Forbidden', detail: 'La contraseña no es correcta.' });
     }
+    if (path === '/public/trips') return json(route, 200, { items: [], page: 0, size: 100, totalItems: 0 });
     if (path === '/public/catalog') return json(route, 200, { journeys: [], templates: [] });
     return json(route, 404, { status: 404, title: 'Not Found' });
   });

@@ -74,6 +74,7 @@ async function mockApi(page: Page, options: Options = {}) {
     if (path === '/auth/register') {
       return reject(route, request.postDataJSON() as { username: string; displayName: string }) ?? route.fulfill({ status: 202 });
     }
+    if (path === '/public/trips') return json(route, 200, { items: [], page: 0, size: 100, totalItems: 0 });
     if (path === '/public/catalog') return json(route, 200, { journeys: [], templates: [] });
     if (path === '/me') return options.meFails === true ? route.abort() : json(route, 200, server.user);
     if (path === '/me/profile' && method === 'PUT') {

@@ -4,6 +4,7 @@ test.beforeEach(async ({ page }) => {
   await page.route('**/api/v1/**', async (route) => {
     const path = new URL(route.request().url()).pathname.replace('/api/v1', '');
     if (path === '/auth/refresh') return route.fulfill({ status: 204 });
+    if (path === '/public/trips') return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ items: [], page: 0, size: 100, totalItems: 0 }) });
     if (path === '/public/catalog') {
       return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ journeys: [], templates: [] }) });
     }

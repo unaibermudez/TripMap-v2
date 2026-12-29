@@ -1,43 +1,37 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useState, type ComponentType, type ReactNode } from 'react';
 import type { LoaderFunctionArgs, ShouldRevalidateFunctionArgs } from 'react-router';
 import { Link, useLoaderData, useLocation, useNavigate } from 'react-router';
 import { api } from '@/api/client';
 import { ButtonLink } from '@/components/Button';
+import { CatalogCard } from '@/components/CatalogCard';
 import { useDuplicate } from '@/components/DuplicateFlow';
-import { HomeMap } from '@/components/HomeMap';
-import { OPEN_TRIP_ID, TripCards, TripFeature, TripRows } from '@/components/HomeTrips';
 import { Notice } from '@/components/Notice';
 import { Logo, ViewerAccount } from '@/components/SiteHeader';
 import { Skeleton } from '@/components/Skeleton';
+import { TripPicker } from '@/components/TripPicker';
 import { useIsMobile } from '@/components/useIsMobile';
+import type { WorldMapProps } from '@/components/WorldMap';
 import { completeSignOut, endSignOut, useAuth } from '@/lib/auth';
-import type { Catalog } from '@/lib/catalog';
 import { applyFilter, emptyFilterText, FILTERS, onlyFilterChanged, readFilter, writeFilter, type CatalogFilter } from '@/lib/catalogFilter';
-import { catalogView, homeTrips, pickTrip } from '@/lib/home';
+import { asksForList, readView, saveView, type HomeView } from '@/lib/homeView';
 import { useProviders } from '@/lib/providers';
+import { cardEntry, fetchAllTrips, PAGE_SIZE, tripKind, type PublicTrip } from '@/lib/publicTrips';
 
-/** La espera al pasar por las filas, para no pedir una imagen por cada una que se cruza. */
-const PREVIEW_MS = 150;
-/** Lo que flota sobre el mapa: en móvil, la cabecera y los filtros arriba y la atribución abajo. */
-const MOBILE_INSETS = { top: 128, right: 20, bottom: 64, left: 20 };
-/** En escritorio, lo que hay entre la ruta y los bordes; abajo, además, la tarjeta. */
-const DESKTOP_MARGIN = 40;
-/** La separación de la tarjeta con el borde de abajo y con la ruta. */
-const CARD_GAP = 52;
-
-/** El catálogo, o `null` si no se ha podido leer: la portada sigue sirviendo, sin viajes. */
-export async function loader({ request }: LoaderFunctionArgs): Promise<Catalog | null> {
+/** Todos los viajes públicos, o `null` si no se han podido leer. */
+export async function loader({ request }: LoaderFunctionArgs): Promise<PublicTrip[] | null> {
   await completeSignOut();
   try {
-    const { data } = await api.GET('/api/v1/public/catalog', { signal: request.signal });
-    return data ?? null;
+    return await fetchAllTrips(async (page) => {
+      const { data } = await api.GET('/api/v1/public/trips', { params: { query: { page, size: PAGE_SIZE } }, signal: request.signal });
+      return data;
+    });
   } catch {
     return null;
   }
 }
 
 /**
- * El catálogo solo se salta la relectura cuando cambia únicamente el filtro `tipo`. Al salir de la
+ * Los viajes solo se saltan la relectura cuando cambia únicamente el filtro `tipo`. Al salir de la
  * sesión (el loader la cierra), al cambiar de ruta, de hash o al pulsar el enlace a `/` estando en `/`,
  * se decide como siempre.
  */
@@ -46,16 +40,20 @@ export function shouldRevalidate({ currentUrl, nextUrl, defaultShouldRevalidate 
   return onlyFilterChanged(currentUrl, nextUrl) ? false : defaultShouldRevalidate;
 }
 
-/** La píldora de arriba: el logo y la cuenta. */
-function HomeHeader({ className }: { className: string }) {
+const pill = 'flex h-[52px] shrink-0 items-center rounded-full border border-line bg-plate shadow-[0_4px_16px_rgb(0_0_0/0.35)]';
+
+/** El logo y la cuenta, flotando sobre el mapa o el listado. */
+function HomeHeader() {
   const signedIn = useAuth((s) => s.status === 'authenticated' && s.user !== null);
   const anonymous = useAuth((s) => s.status === 'anonymous');
   const registration = useProviders()?.registration === true;
   const link = 'flex h-11 items-center rounded-full px-3 text-[15px] font-semibold whitespace-nowrap text-title no-underline hover:bg-white/5';
   return (
-    <header className={`flex h-[52px] shrink-0 items-center justify-between rounded-full border border-line pr-1 pl-5 ${className}`}>
-      <Logo />
-      <div className="flex items-center gap-1">
+    <header className="pointer-events-none absolute inset-x-3 top-3 z-10 flex items-center justify-between gap-2">
+      <div className={`pointer-events-auto px-4 max-[359px]:[&_span]:sr-only ${pill}`}>
+        <Logo />
+      </div>
+      <div className={`pointer-events-auto gap-1 px-1 ${pill}`}>
         {signedIn && (
           <Link to="/mis-viajes" className={link}>
             Mis viajes
@@ -72,9 +70,45 @@ function HomeHeader({ className }: { className: string }) {
   );
 }
 
-function Filters({ filter, onFilter, className }: { filter: CatalogFilter; onFilter: (id: CatalogFilter) => void; className: string }) {
+const VIEWS: { id: HomeView; label: string }[] = [
+  { id: 'map', label: 'Mapa' },
+  { id: 'list', label: 'Listado' },
+];
+
+/** Mapa o listado: arriba en escritorio y, en móvil, un botón abajo que lleva al otro. */
+function ViewToggle({ view, phone, onChange }: { view: HomeView; phone: boolean; onChange: (view: HomeView) => void }) {
+  const shadow = 'shadow-[0_4px_16px_rgb(0_0_0/0.35)]';
+  if (phone) {
+    return (
+      <button
+        type="button"
+        onClick={() => onChange(view === 'map' ? 'list' : 'map')}
+        className={`absolute bottom-[calc(4rem+env(safe-area-inset-bottom))] left-1/2 z-10 h-12 -translate-x-1/2 cursor-pointer rounded-full bg-title px-6 text-[15px] font-semibold whitespace-nowrap text-basalt ${shadow}`}
+      >
+        {view === 'map' ? 'Ver listado' : 'Ver mapa'}
+      </button>
+    );
+  }
   return (
-    <div role="group" aria-label="Filtrar por tipo" className={`flex flex-wrap gap-2 ${className}`}>
+    <div role="group" aria-label="Vista" className={`absolute top-[14px] left-1/2 z-20 flex -translate-x-1/2 gap-1 rounded-full border border-line bg-plate p-1 ${shadow}`}>
+      {VIEWS.map(({ id, label }) => (
+        <button
+          key={id}
+          type="button"
+          aria-pressed={view === id}
+          onClick={() => onChange(id)}
+          className="h-10 cursor-pointer rounded-full px-5 text-sm font-semibold text-ui hover:text-title aria-pressed:bg-title aria-pressed:text-basalt"
+        >
+          {label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function Filters({ filter, onFilter }: { filter: CatalogFilter; onFilter: (id: CatalogFilter) => void }) {
+  return (
+    <div role="group" aria-label="Filtrar por tipo" className="flex flex-wrap gap-2">
       {FILTERS.map(({ id, label }) => (
         <button
           key={id}
@@ -90,10 +124,10 @@ function Filters({ filter, onFilter, className }: { filter: CatalogFilter; onFil
   );
 }
 
-function Footer() {
-  const link = 'inline-flex min-h-11 items-center hover:text-title md:min-h-8';
+function LegalLinks({ className, linkClassName }: { className: string; linkClassName: string }) {
+  const link = `inline-flex items-center hover:text-title ${linkClassName}`;
   return (
-    <footer className="mt-2 flex flex-wrap items-center gap-x-2 border-t border-hairline px-4 py-2 text-xs text-muted">
+    <footer className={`flex flex-wrap items-center gap-x-2 text-xs text-muted ${className}`}>
       <Link to="/condiciones" aria-label="Condiciones de uso" className={link}>
         Condiciones
       </Link>
@@ -111,20 +145,29 @@ function Footer() {
 
 const TITLE = 'Viajes parada a parada, sobre el mapa';
 
-/** Mientras se lee el catálogo: el armazón con las filas en esqueleto. */
+/** Mientras se leen los viajes. */
 export function HomeFallback() {
   return (
-    <div className="h-full overflow-y-auto bg-plate md:w-[360px] md:border-r md:border-hairline wide:w-[408px]">
-      <HomeHeader className="m-3 bg-raised-2" />
-      <main role="status" className="flex flex-col gap-3 px-4 py-2">
-        <span className="sr-only">Cargando el catálogo…</span>
-        <Skeleton className="h-20 w-full" />
-        {[0, 1, 2, 3, 4].map((i) => (
-          <Skeleton key={i} className="h-16 w-full rounded-[10px]" />
-        ))}
+    <div className="relative h-full bg-basalt">
+      <HomeHeader />
+      <main role="status" className="flex h-full items-center justify-center p-4">
+        <span className="sr-only">Cargando los viajes…</span>
+        <Skeleton className="h-24 w-64 rounded-[18px]" />
       </main>
     </div>
   );
+}
+
+/** MapLibre pesa: se descarga con la portada ya pintada, y solo si se va a ver el mapa. */
+function useWorldMap(wanted: boolean, onFail: () => void) {
+  const [component, setComponent] = useState<ComponentType<WorldMapProps> | null>(null);
+  useEffect(() => {
+    if (!wanted || component !== null) return;
+    import('@/components/WorldMap')
+      .then((module) => setComponent(() => module.WorldMap))
+      .catch(onFail);
+  }, [wanted, component, onFail]);
+  return component;
 }
 
 export function HomePage() {
@@ -133,144 +176,147 @@ export function HomePage() {
   useEffect(() => {
     if (signingOut) endSignOut();
   }, [signingOut]);
-  const catalog = useLoaderData<Catalog | null>();
-  const isMobile = useIsMobile();
-  // «Explorar» de la cabecera llega con `#catalogo`; el desplazamiento es el de esta página, no el del `body`.
+  const trips = useLoaderData<PublicTrip[] | null>();
+  const phone = useIsMobile();
+  // «Explorar» de la cabecera llega con `#catalogo`: el listado, diga lo que diga lo recordado.
   const { hash, search } = useLocation();
   const navigate = useNavigate();
   const filter = readFilter(search);
+  const [chosenView, setChosenView] = useState(readView);
+  const [mapFailed, setMapFailed] = useState(false);
+  const view: HomeView = mapFailed || asksForList(search, hash) ? 'list' : chosenView;
+  const [fail] = useState(() => () => setMapFailed(true));
+  const WorldMap = useWorldMap(view === 'map', fail);
   useEffect(() => {
     if (hash !== '') document.getElementById(hash.slice(1))?.scrollIntoView();
   }, [hash]);
   const duplicate = useDuplicate();
-  const view = catalogView(catalog);
-  const trips = homeTrips(catalog === null ? null : applyFilter(catalog, filter));
-  const [chosen, setChosen] = useState<string | null>(null);
-  const selected = pickTrip(trips, chosen);
-  const emptyText = view === 'ready' && trips.length === 0 ? emptyFilterText(filter) : null;
+  const [picked, setPicked] = useState<string[]>([]);
+  const pickedTrips = picked.flatMap((slug) => trips?.find((trip) => trip.slug === slug) ?? []);
 
-  const timer = useRef<number | undefined>(undefined);
-  const cancel = useCallback(() => window.clearTimeout(timer.current), []);
-  useEffect(() => cancel, [cancel]);
-  const choose = useCallback(
-    (slug: string) => {
-      cancel();
-      setChosen(slug);
-    },
-    [cancel],
-  );
-  const preview = (slug: string) => {
-    cancel();
-    timer.current = window.setTimeout(() => setChosen(slug), PREVIEW_MS);
-  };
-  const scroller = useRef<HTMLDivElement>(null);
-  // La tarjeta cambia de alto con el viaje y con la ventana: el mapa encaja la ruta por encima.
-  const [measured, setMeasured] = useState({ slug: '', height: 0 });
-  const measureCard = useCallback((card: HTMLElement | null) => {
-    if (card === null) return;
-    const measure = () => setMeasured({ slug: card.dataset['slug'] ?? '', height: card.offsetHeight });
-    // Ya en el commit, antes de que se pinte.
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(card);
-    return () => observer.disconnect();
-  }, []);
-  const desktopInsets = { top: DESKTOP_MARGIN, right: DESKTOP_MARGIN, bottom: measured.height + CARD_GAP, left: DESKTOP_MARGIN };
-  const select = (slug: string, byKeyboard: boolean) => {
-    choose(slug);
-    // En móvil el mapa queda arriba, fuera de lo que se ve.
-    if (isMobile) {
-      const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      scroller.current?.scrollTo({ top: 0, behavior: smooth ? 'smooth' : 'instant' });
+  const changeView = (next: HomeView) => {
+    setChosenView(next);
+    saveView(next);
+    setPicked([]);
+    if (next === 'map') {
+      // Si el mapa falló, se vuelve a intentar.
+      setMapFailed(false);
+      if (asksForList(search, hash)) void navigate({ search: writeFilter(search, 'todos') }, { replace: true, preventScrollReset: true });
     }
-    // Con el teclado, el foco va al botón que abre el viaje: tabulando por las demás filas se elegirían otras.
-    if (byKeyboard) requestAnimationFrame(() => document.getElementById(OPEN_TRIP_ID)?.focus({ preventScroll: true }));
+  };
+  const pick = (slugs: string[]) => {
+    const [only, ...others] = slugs;
+    // En escritorio un clic abre el viaje; en móvil sale antes su tarjeta.
+    if (!phone && only !== undefined && others.length === 0) void navigate(`/t/${only}`);
+    else setPicked(slugs);
+  };
+  // Una entrada de historial por filtro (el botón atrás deshace el cambio); `#catalogo` se conserva.
+  const onFilter = (id: CatalogFilter) => {
+    // Quitar el filtro no debe devolver al mapa a quien está en el listado.
+    setChosenView('list');
+    void navigate({ search: writeFilter(search, id), hash }, { preventScrollReset: true });
   };
 
-  // Una entrada de historial por filtro (el botón atrás deshace el cambio); `#catalogo` se conserva.
-  const onFilter = (id: CatalogFilter) => void navigate({ search: writeFilter(search, id), hash }, { preventScrollReset: true });
-  const filters = view === 'ready' ? <Filters filter={filter} onFilter={onFilter} className={isMobile ? '' : 'px-4 py-2.5'} /> : null;
-
-  const notices: ReactNode =
-    view === 'error' ? (
-      <div className="px-4 py-3">
-        <Notice tone="error">
-          No se ha podido cargar el catálogo.{' '}
-          <ButtonLink to="/" reloadDocument variant="ghost" size="sm">
-            Reintentar
-          </ButtonLink>
-        </Notice>
-      </div>
-    ) : view === 'empty' || emptyText !== null ? (
-      <p role="status" className="px-4 py-3 text-sm text-muted">
-        {emptyText ?? 'Todavía no hay viajes ni itinerarios publicados.'}
-      </p>
-    ) : null;
-
-  const rows = <TripRows trips={trips} selected={selected?.entry.slug} onPreview={preview} onCancel={cancel} onSelect={select} />;
-  const announce = (
-    <p aria-live="polite" className="sr-only">
-      {selected === null ? '' : `En el mapa: ${selected.entry.title}`}
-    </p>
+  const error = (
+    <Notice tone="error">
+      No se han podido cargar los viajes.{' '}
+      <ButtonLink to="/" reloadDocument variant="ghost" size="sm">
+        Reintentar
+      </ButtonLink>
+    </Notice>
   );
+  const emptyText = 'Todavía no hay viajes ni itinerarios publicados.';
+  const shown = applyFilter(trips ?? [], filter);
+  const filterText = shown.length === 0 ? emptyFilterText(filter) : null;
 
-  const page = isMobile ? (
-      <div ref={scroller} className="relative h-full overflow-x-hidden overflow-y-auto">
-        <HomeHeader className="absolute inset-x-3 top-3 z-10 bg-plate" />
-        <main>
-          <div className="relative h-[clamp(300px,62svh,520px)]">
-            <HomeMap trip={selected} insets={MOBILE_INSETS} />
-            <div className="absolute top-[72px] left-3 z-10">{filters}</div>
-          </div>
-          <div id="catalogo" className="relative -mt-[18px] rounded-t-[22px] bg-basalt pt-3.5">
-            <h1 className="px-4 pb-3 font-serif text-[27px] leading-tight font-medium text-title">{TITLE}</h1>
-            <section aria-label="Viajes e itinerarios">
-              {notices}
-              {selected === null ? null : (
-                <>
-                  <TripCards key={filter} trips={trips} current={trips.indexOf(selected)} onSelect={choose} onDuplicate={duplicate.request} />
-                  <h2 className="px-4 pt-5 pb-1.5 font-serif text-2xl font-medium text-title">{trips.length === 1 ? 'Un viaje' : `Los ${trips.length}`}</h2>
-                  {rows}
-                </>
-              )}
-            </section>
-          </div>
-          <div className="bg-basalt">
-            <Footer />
-          </div>
-        </main>
-        {announce}
-      </div>
-  ) : (
-    <div className="flex h-full">
-      <div ref={scroller} className="flex w-[360px] shrink-0 flex-col overflow-y-auto border-r border-hairline bg-plate wide:w-[408px]">
-        <HomeHeader className="m-3 bg-raised-2" />
-        <main className="flex flex-1 flex-col">
-          <div className="px-4 pt-3.5 pb-1.5">
-            <h1 className="font-serif text-[34px] leading-[1.12] font-medium text-title">{TITLE}</h1>
-            <p className="mt-2 text-[15px] text-body">Abre uno y recórrelo con sus fotos. Los itinerarios puedes copiarlos con tus fechas.</p>
-          </div>
-          <section id="catalogo" aria-label="Viajes e itinerarios" className="flex-1">
-            {filters}
-            {notices}
-            {rows}
+  let content: ReactNode;
+  if (view === 'map') {
+    const overlay = 'absolute inset-x-3 top-20 z-10 mx-auto w-fit max-w-md rounded-2xl border border-line bg-plate px-4 py-3';
+    content = (
+      <main className="absolute inset-0">
+        <h1 className="sr-only">{TITLE}</h1>
+        <p className="sr-only">Para recorrer los viajes con teclado o lector de pantalla, cambia al listado.</p>
+        {WorldMap === null ? (
+          <p role="status" className="flex h-full items-center justify-center text-sm text-muted">
+            Cargando el mapa…
+          </p>
+        ) : (
+          <WorldMap
+            trips={trips ?? []}
+            phone={phone}
+            selected={pickedTrips.length === 1 ? (pickedTrips[0]?.slug ?? null) : null}
+            onPick={pick}
+            onFail={fail}
+            hideControls={phone && pickedTrips.length > 0}
+          />
+        )}
+        {trips === null ? <div className={overlay}>{error}</div> : null}
+        {trips?.length === 0 ? (
+          <p role="status" className={`text-sm text-ui ${overlay}`}>
+            {emptyText}
+          </p>
+        ) : null}
+        {phone && pickedTrips.length > 0 ? null : (
+          <LegalLinks
+            className="absolute bottom-[calc(2rem+env(safe-area-inset-bottom))] left-2 rounded-full bg-plate/85 px-2 md:bottom-4 md:left-20"
+            linkClassName="min-h-6"
+          />
+        )}
+        <TripPicker trips={pickedTrips} onClose={() => setPicked([])} />
+      </main>
+    );
+  } else {
+    content = (
+      <div className="h-full overflow-y-auto bg-basalt">
+        <main className="mx-auto max-w-[1100px] px-4 pt-20 pb-28 md:pt-24 md:pb-10">
+          <h1 className="font-serif text-[27px] leading-tight font-medium text-title md:text-[34px]">{TITLE}</h1>
+          <p className="mt-2 text-[15px] text-body">Abre uno y recórrelo con sus fotos. Los itinerarios puedes copiarlos con tus fechas.</p>
+          {mapFailed ? (
+            <div className="mt-4">
+              <Notice tone="error">No se ha podido cargar el mapa: aquí tienes los mismos viajes.</Notice>
+            </div>
+          ) : null}
+          <section id="catalogo" aria-label="Viajes e itinerarios" className="mt-5 scroll-mt-20">
+            {trips === null ? (
+              error
+            ) : trips.length === 0 ? (
+              <p role="status" className="text-sm text-muted">
+                {emptyText}
+              </p>
+            ) : (
+              <>
+                <Filters filter={filter} onFilter={onFilter} />
+                {filterText === null ? null : (
+                  <p role="status" className="mt-4 text-sm text-muted">
+                    {filterText}
+                  </p>
+                )}
+                <h2 className="sr-only">Todos los viajes</h2>
+                <div className="mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                  {shown.map((trip) => (
+                    <CatalogCard
+                      key={trip.id}
+                      entry={cardEntry(trip)}
+                      kind={tripKind(trip)}
+                      onDuplicate={tripKind(trip) === 'template' ? () => duplicate.request(trip.slug) : undefined}
+                    />
+                  ))}
+                </div>
+              </>
+            )}
           </section>
-          <Footer />
+          <LegalLinks className="mt-6 border-t border-hairline py-2" linkClassName="min-h-11 md:min-h-8" />
         </main>
       </div>
-      <div className="relative min-w-0 flex-1">
-        {/* Hasta medir su tarjeta no hay mapa: si no, se pediría una imagen con el hueco de la anterior. */}
-        <HomeMap trip={measured.slug === selected?.entry.slug ? selected : null} insets={desktopInsets} />
-        {selected === null ? null : <TripFeature key={selected.entry.id} ref={measureCard} trip={selected} onDuplicate={duplicate.request} />}
-        {announce}
-      </div>
-    </div>
-  );
+    );
+  }
 
   return (
-    <>
-      {page}
+    <div className="relative h-full">
+      <HomeHeader />
+      <ViewToggle view={view} phone={phone} onChange={changeView} />
+      {content}
       {duplicate.dialog}
-    </>
+    </div>
   );
 }

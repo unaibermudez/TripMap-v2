@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { coverPath, mapCover, mapView } from '@/lib/catalogCover';
+import { coverPath, mapCover } from '@/lib/catalogCover';
 
 describe('coverPath', () => {
   it('no dibuja nada sin puntos', () => {
@@ -135,35 +135,5 @@ describe('mapCover', () => {
       600,
     );
     expect(cover?.start[1]).toBeGreaterThan(300);
-  });
-});
-
-describe('mapView', () => {
-  const stops = [[-22, 64], [-14, 66]];
-  const insets = { top: 100, right: 20, bottom: 200, left: 20 };
-
-  it('encaja el viaje en el hueco que dejan los insets y pide la imagen del tamaño del dibujo', () => {
-    const view = mapView([], stops, 800, 900, insets);
-    for (const [x, y] of view?.stops ?? []) {
-      expect(x).toBeGreaterThanOrEqual(20);
-      expect(x).toBeLessThanOrEqual(780);
-      expect(y).toBeGreaterThanOrEqual(100);
-      expect(y).toBeLessThanOrEqual(700);
-    }
-    expect(view?.stops).toHaveLength(2);
-    expect(view?.imageUrl).toContain('size=800,900');
-  });
-  it('dibuja la ruta cuando la hay y la curva de las paradas cuando no', () => {
-    const route = [[-22, 64], [-20, 63.5], [-14, 66]];
-    expect(mapView(route, stops, 800, 900, insets)?.d).toContain('Q');
-    expect(mapView([], stops, 800, 900, insets)?.d).not.toContain('Q');
-  });
-  it('en pantallas densas pide más píxeles sin mover el dibujo', () => {
-    const view = mapView([], stops, 400, 500, insets, 1.5);
-    expect(view?.imageUrl).toContain('size=600,750');
-    expect(view?.stops).toEqual(mapView([], stops, 400, 500, insets)?.stops);
-  });
-  it('sin puntos no hay mapa', () => {
-    expect(mapView([], [], 400, 500, insets)).toBeNull();
   });
 });

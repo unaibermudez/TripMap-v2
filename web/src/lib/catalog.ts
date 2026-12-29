@@ -4,10 +4,18 @@ import { formatDays } from '@/lib/dates';
 export type Catalog = components['schemas']['Catalog'];
 export type CatalogEntry = components['schemas']['CatalogEntry'];
 
-/** «11 días · 30 paradas · 6 capítulos», cada cifra con su plural. */
-export function entryStats(entry: Pick<CatalogEntry, 'days' | 'stops' | 'chapters'>): string[] {
-  const plural = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;
-  return [plural(entry.days, 'día', 'días'), plural(entry.stops, 'parada', 'paradas'), plural(entry.chapters, 'capítulo', 'capítulos')];
+/** Lo que pinta una tarjeta: una entrada del catálogo o un viaje público, que no trae capítulos ni recorrido. */
+export type CardEntry = Pick<CatalogEntry, 'slug' | 'title' | 'startDate' | 'days' | 'stops' | 'coverSrc' | 'coverWidth' | 'coverHeight' | 'coverFocus' | 'trace'> & {
+  chapters?: number;
+  route?: number[][];
+};
+
+const plural = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;
+
+/** «11 días · 30 paradas · 6 capítulos», cada cifra con su plural; los capítulos, si se saben. */
+export function entryStats(entry: Pick<CardEntry, 'days' | 'stops' | 'chapters'>): string[] {
+  const stats = [plural(entry.days, 'día', 'días'), plural(entry.stops, 'parada', 'paradas')];
+  return entry.chapters === undefined ? stats : [...stats, plural(entry.chapters, 'capítulo', 'capítulos')];
 }
 
 /** Cuándo fue: las fechas reales si el viaje las tiene y, si no (un itinerario), «Itinerario de 8 días». */

@@ -9,9 +9,11 @@ template.title = 'Dolomitas en 5 días';
 template.kind = 'TEMPLATE';
 template.startDate = null;
 
-const CATALOG = {
-  journeys: [],
-  templates: [{ id: 'tpl-1', slug: 'dolomitas-5-dias', title: 'Dolomitas en 5 días', description: null, startDate: null, days: 11, stops: 30, chapters: 6, coverSrc: null, coverWidth: null, coverHeight: null, coverFocus: null, trace: [[-21.9, 64.1], [-19, 63.4], [-15.2, 64.25]], route: [] }],
+const PUBLIC_TRIPS = {
+  items: [{ id: 'tpl-1', slug: 'dolomitas-5-dias', title: 'Dolomitas en 5 días', description: null, kind: 'TEMPLATE', startDate: null, days: 11, stops: 30, coverSrc: null, coverWidth: null, coverHeight: null, coverFocus: null, authorUsername: null, authorDisplayName: null, point: [-19, 63.4] }],
+  page: 0,
+  size: 100,
+  totalItems: 1,
 };
 
 const NEW_TRIP = {
@@ -34,7 +36,7 @@ async function mockApi(page: Page, signedIn: boolean): Promise<Server> {
     const request = route.request();
     const path = new URL(request.url()).pathname.replace('/api/v1', '');
     const json = (status: number, body: unknown, contentType = 'application/json') => route.fulfill({ status, contentType, body: JSON.stringify(body) });
-    if (path === '/public/catalog') return json(200, CATALOG);
+    if (path === '/public/trips') return json(200, PUBLIC_TRIPS);
     if (path === '/public/trips/dolomitas-5-dias') return json(200, template);
     if (path === '/public/trips/dolomitas-5-dias/geometry') return json(200, islandiaTripGeometry, 'application/geo+json');
     if (path === '/auth/providers') return json(200, { google: false, registration: server.registration });
@@ -93,7 +95,7 @@ async function expectUncovered(button: Locator): Promise<void> {
 test.describe('copiar y editar un itinerario', () => {
   test('desde el catálogo: elige la fecha, ve las fechas de cada capítulo, crea la copia y la abre', async ({ page }) => {
     const server = await mockApi(page, true);
-    await page.goto('/');
+    await page.goto('/#catalogo');
     await action(page).click();
 
     const dialog = mine(page);
@@ -123,7 +125,7 @@ test.describe('copiar y editar un itinerario', () => {
     await page.addInitScript(() => {
       Object.defineProperty(navigator, 'share', { value: (data: { url: string }) => Promise.resolve(void (document.title = data.url)) });
     });
-    await page.goto('/');
+    await page.goto('/#catalogo');
     await action(page).click();
 
     const dialog = guest(page);
@@ -133,7 +135,7 @@ test.describe('copiar y editar un itinerario', () => {
     await expect(dialog.getByText('12–14 jun 2027')).toBeVisible();
     await dialog.getByRole('button', { name: 'Guardar el enlace' }).click();
     await expect.poll(() => page.title()).toMatch(/\/t\/dolomitas-5-dias\?copiar=dolomitas-5-dias&desde=2027-06-12$/);
-    await expect(page).toHaveURL(/\/$/);
+    await expect(page).toHaveURL(/\/#catalogo$/);
     expect(server.posts).toHaveLength(0);
   });
 
@@ -141,7 +143,7 @@ test.describe('copiar y editar un itinerario', () => {
     await context.grantPermissions(['clipboard-read', 'clipboard-write']);
     await mockApi(page, false);
     await page.addInitScript(() => Object.defineProperty(navigator, 'share', { value: undefined }));
-    await page.goto('/');
+    await page.goto('/#catalogo');
     await action(page).click();
     await guest(page).getByRole('button', { name: 'Guardar el enlace' }).click();
     await expect(guest(page).getByText('Enlace copiado.')).toBeVisible();
@@ -170,15 +172,15 @@ test.describe('copiar y editar un itinerario', () => {
   test('al cambiar de disposición con el diálogo abierto se conservan el nombre y la fecha', async ({ page }) => {
     await page.setViewportSize({ width: 1024, height: 768 });
     await mockApi(page, true);
-    await page.goto('/');
+    await page.goto('/#catalogo');
     await action(page).click();
     await mine(page).getByLabel('Nombre').fill('Mi viaje a las Dolomitas');
     await date(page).fill('2027-06-12');
 
     for (const width of [600, 1024]) {
       await page.setViewportSize({ width, height: 768 });
-      // El carrusel solo existe en móvil: la disposición ya ha cambiado.
-      await expect(page.getByTestId('home-carousel')).toHaveCount(width < 768 ? 1 : 0);
+      // El grupo «Vista» solo existe en escritorio: la disposición ya ha cambiado.
+      await expect(page.getByRole('group', { name: 'Vista', includeHidden: true })).toHaveCount(width < 768 ? 0 : 1);
       await expect(mine(page).getByLabel('Nombre')).toHaveValue('Mi viaje a las Dolomitas');
       await expect(date(page)).toHaveValue('2027-06-12');
     }
@@ -210,7 +212,7 @@ test.describe('copiar y editar un itinerario', () => {
     await expect(page.getByText('Copia creada.', { exact: false })).toBeVisible({ timeout: 30_000 });
     await page.goBack();
     await expect(page).toHaveURL(/localhost:\d+\/$/);
-    await expect(action(page)).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Viajes parada a parada, sobre el mapa');
     await expect(page.getByRole('dialog')).toHaveCount(0);
   });
 
@@ -253,7 +255,7 @@ test.describe('copiar y editar un itinerario', () => {
   test('con el registro abierto ofrece crear cuenta, y el registro vuelve al itinerario', async ({ page }) => {
     const server = await mockApi(page, false);
     server.registration = true;
-    await page.goto('/');
+    await page.goto('/#catalogo');
     await action(page).click();
     await date(page).fill('2027-06-12');
     await expect(guest(page).getByRole('button', { name: 'Ya tengo cuenta: entrar' })).toBeVisible();
@@ -265,12 +267,12 @@ test.describe('copiar y editar un itinerario', () => {
   test('un error del servidor, como la cuota, se ve en el diálogo y no cierra nada', async ({ page }) => {
     const server = await mockApi(page, true);
     server.reply = 'quota';
-    await page.goto('/');
+    await page.goto('/#catalogo');
     await action(page).click();
     await date(page).fill('2027-06-12');
     await mine(page).getByRole('button', { name: 'Crear mi copia' }).click();
     await expect(mine(page).getByRole('alert')).toContainText('Has llegado al límite de tu cuenta (20).');
-    await expect(page).toHaveURL(/\/$/);
+    await expect(page).toHaveURL(/\/#catalogo$/);
   });
 
   test('en el visor del itinerario hay un «Copiar y editar» que abre el mismo diálogo', async ({ page, isMobile }) => {
