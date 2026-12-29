@@ -60,7 +60,7 @@ const sharing = (page: Page) =>
   page.evaluate(() => (window as unknown as { sharing: { shared: { title: string; url: string }[]; copied: string[] } }).sharing);
 const shareStop = (page: Page) => page.getByRole('button', { name: 'Compartir Gullfoss' });
 const shareTrip = (page: Page) => page.getByRole('button', { name: 'Compartir el viaje' });
-const directions = (page: Page) => page.getByRole('link', { name: /^Cómo llegar a / });
+const directions = (page: Page) => page.getByRole('link', { name: / en Google Maps \(en otra pestaña\)$/ });
 const copied = (page: Page) => page.getByRole('status').filter({ hasText: 'Enlace copiado' });
 const start = (page: Page) => page.getByRole('button', { name: 'Empezar el viaje' });
 const linkFor = (page: Page, query = '') => `${new URL(page.url()).origin}/t/islandia-2026${query}`;

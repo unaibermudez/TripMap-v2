@@ -88,7 +88,7 @@ function ShareIcon() {
   );
 }
 
-/** «Compartir» la parada abierta, junto a «Cómo llegar». */
+/** «Compartir» la parada abierta, junto a «Abrir en Maps». */
 export function ShareStopButton({ id, name }: { id: string; name: string }) {
   const share = useContext(ShareContext);
   if (share === null) return null;

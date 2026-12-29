@@ -8,7 +8,7 @@ import { TripEnd } from '@/components/TripEnd';
 import { useTripStore } from '@/components/TripStoreProvider';
 import { useStopSteps } from '@/components/useStopSteps';
 import { readableTextOn } from '@/lib/color';
-import { directionsUrl } from '@/lib/directions';
+import { mapsUrl } from '@/lib/mapsLink';
 import { selectCurrentChapter, selectCurrentStop } from '@/lib/store';
 
 /** El título del relato, a donde va el foco al cambiar de parada. */
@@ -40,16 +40,17 @@ export function StopDetail({ header, afterPhoto, ...hero }: StopDetailProps) {
         </div>
         <div className="mt-4 flex flex-wrap gap-2.5">
           <a
-            href={directionsUrl(stop.coords)}
+            href={mapsUrl(stop.coords)}
             target="_blank"
             rel="noopener noreferrer"
-            aria-label={`Cómo llegar a ${stop.name} (abre Google Maps en otra pestaña)`}
+            aria-label={`Abrir ${stop.name} en Google Maps (en otra pestaña)`}
             className="inline-flex min-h-12 items-center gap-2 rounded-full border border-line px-5 text-[15px] font-semibold text-title no-underline hover:bg-white/5"
           >
             <svg width={16} height={16} viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinejoin="round">
-              <path d="M14.5 1.5 9.6 14.5 7.4 8.6 1.5 6.4Z" />
+              <path d="M8 14.5S13 9.9 13 6.4a5 5 0 0 0-10 0C3 9.9 8 14.5 8 14.5Z" />
+              <circle cx={8} cy={6.4} r={1.7} />
             </svg>
-            Cómo llegar
+            Abrir en Maps
           </a>
           <ShareStopButton id={stop.id} name={stop.name} />
         </div>
