@@ -88,7 +88,10 @@ const test = base.extend<{ consoleErrors: string[] }>({
   ],
 });
 
+// Las capturas son para revisar a mano: en la CI, sin gráfica, capturar justo
+// después de redimensionar falla.
 async function shot(page: Page, name: string, isMobile: boolean) {
+  if (process.env.CI) return;
   await page.setViewportSize(isMobile ? { width: 390, height: 844 } : { width: 1440, height: 900 });
   await page.screenshot({ path: `e2e/screenshots/15.7/${name}-${isMobile ? 'movil' : 'escritorio'}.png` });
 }
@@ -226,7 +229,7 @@ test('en la hoja recogida el autor también enlaza, con 44 px', async ({ page, i
   const signature = page.getByRole('link', { name: LONG_NAME });
   await expect(signature).toBeVisible({ timeout: 30_000 });
   expect((await signature.boundingBox())?.height).toBeGreaterThanOrEqual(44);
-  await page.screenshot({ path: 'e2e/screenshots/15.7/hoja-compacta-movil.png' });
+  if (!process.env.CI) await page.screenshot({ path: 'e2e/screenshots/15.7/hoja-compacta-movil.png' });
   await signature.tap();
   await expect(page).toHaveURL(/\/u\/ana$/);
 });
