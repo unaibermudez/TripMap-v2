@@ -279,7 +279,7 @@ test('la portada y «atrás»: la hoja se recoge, se amplía y el foco no se pie
   const grabber = (name: string) => page.getByRole('button', { name: `${name} la ficha del viaje` });
   const height = async () => (await sheet(page).boundingBox())?.height ?? 0;
   const half = await height();
-  await expect(sheet(page)).toContainText('11 días · 30 paradas · en coche');
+  await expect(sheet(page)).toContainText(/11 días · 30 paradas · [\d.]+ km en coche/);
   await expect(sheet(page)).toContainText('29 abr – 9 may 2026 · 6 capítulos');
 
   await grabber('Ampliar').click();

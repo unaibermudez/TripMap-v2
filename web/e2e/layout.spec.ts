@@ -377,7 +377,7 @@ test.describe('tarjeta de la parada', () => {
       panel.getByRole('heading', { level: 2, name: 'Caminando entre dos continentes' }),
     ).toBeVisible();
     await expect(panel.getByText('Þingvellir', { exact: true })).toBeVisible();
-    await expect(panel.getByText('Día 2 · parada 4 de 30', { exact: true })).toBeVisible();
+    await expect(panel.getByText('Jue 30 abr · parada 4 de 30', { exact: true })).toBeVisible();
     await expect(panel.getByText(/^([\d.,]+ km en coche|En coche)$/)).toBeVisible();
     await expect(panel.getByRole('button', { name: /Anterior/ })).toHaveAccessibleName(
       'Anterior: Cráter Kerið',
@@ -830,7 +830,7 @@ test.describe('tarjetas en móvil', () => {
     await openTrip(page, '?stop=thingvellir');
     const active = carouselOf(page).getByRole('button', { name: /^Abrir el relato de / });
     await expect(active).toHaveAccessibleName('Abrir el relato de Þingvellir');
-    await expect(active).toContainText('Día 2 · 4 de 30');
+    await expect(active).toContainText('Jue 30 abr · 4 de 30');
     await expect(active).toContainText('Caminando entre dos continentes');
     await expect(active).toBeInViewport({ ratio: 1 });
     await expectNothingOverflows(page);
@@ -1056,12 +1056,12 @@ test.describe('portada', () => {
 
     await expect(page.getByRole('heading', { level: 1, name: 'Islandia' })).toBeVisible({ timeout: 30_000 });
     await expect(page.getByText('once días')).toBeVisible();
-    if (!desktop) await expect(fichaViaje(page)).toContainText('11 días · 30 paradas · en coche');
+    if (!desktop) await expect(fichaViaje(page)).toContainText(/11 días · 30 paradas · [\d.]+ km en coche/);
     await expect(empezar).toBeVisible();
     // En escritorio es el panel, con las paradas por día.
     await expect(page.getByRole('complementary', { name: 'Detalle de la parada' })).toHaveCount(desktop ? 1 : 0);
     if (desktop) {
-      await expect(fichaViaje(page)).toContainText('11 días · 30 paradas · en coche');
+      await expect(fichaViaje(page)).toContainText(/11 días · 30 paradas · [\d.]+ km en coche/);
       await expect(fichaViaje(page)).toContainText('6 capítulos');
       // Sin parada de la que venir no se marca ninguna.
       await expect(fichaViaje(page).locator('[aria-current]')).toHaveCount(0);
