@@ -113,7 +113,7 @@ tripmap:
     login-ip: {capacity: 10, period: 1m}
     login-email: {capacity: 20, period: 15m}
     login-email-ip: {capacity: 5, period: 1m}
-    register: {capacity: 5, period: 1h}
+    register: {capacity: 10, period: 1h}
     # Pedir el correo para restablecer la contraseña: por IP y, contando todas las
     # peticiones, por email (para que nadie llene el buzón de otro).
     password-reset-ip: {capacity: 10, period: 1h}

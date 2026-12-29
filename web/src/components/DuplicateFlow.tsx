@@ -9,6 +9,7 @@ import { initAuth, useAuth } from '@/lib/auth';
 import { chapterSchedule, isIsoDate, toRequest, validateDuplicate } from '@/lib/duplicate';
 import { readCopyIntent, withCopyIntent, type CopyIntent } from '@/lib/intent';
 import { parseProblem, problemMessage } from '@/lib/problem';
+import { needsProfile } from '@/lib/profile';
 import { useProviders } from '@/lib/providers';
 
 /**
@@ -56,6 +57,14 @@ function DuplicateContent({ intent: { slug, startDate: initialDate }, onClose }:
   useEffect(() => {
     void initAuth();
   }, []);
+
+  // Sin @usuario no se copia: con la intención en la URL, la puerta del perfil pide el nombre y al volver se abre otra vez.
+  const missingProfile = useAuth((s) => needsProfile(s.user));
+  useEffect(() => {
+    if (!missingProfile) return;
+    const { search, hash } = window.location;
+    void navigate({ search: withCopyIntent(search, { slug, startDate }), hash }, { replace: true, preventScrollReset: true });
+  }, [missingProfile, navigate, slug, startDate]);
 
   useEffect(() => {
     const controller = new AbortController();

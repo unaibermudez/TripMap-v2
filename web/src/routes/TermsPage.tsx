@@ -3,7 +3,7 @@ import { ExternalLink, List, Section } from '@/components/LegalText';
 import { PageShell } from '@/components/SiteHeader';
 
 const CONTACT = 'avisos@unaibermudez.dev';
-const UPDATED = '28 de diciembre de 2026';
+const UPDATED = '29 de diciembre de 2026';
 
 /** Si cambia algo importante, además de la fecha hay que avisar por correo: lo prometen las propias condiciones. */
 export function TermsPage() {
@@ -26,6 +26,11 @@ export function TermsPage() {
               Mi cuenta
             </Link>
             .
+          </p>
+          <p>
+            Tu nombre visible, tu nombre de usuario y tu perfil, con tus viajes públicos, sus estadísticas y los destacados, los puede ver
+            cualquiera. Tu correo no se enseña. No uses un nombre que suplante a otra persona. Si cambias de usuario, el anterior queda
+            reservado para ti mientras exista tu cuenta y se borra con ella.
           </p>
         </Section>
 

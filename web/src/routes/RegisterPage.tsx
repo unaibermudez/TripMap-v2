@@ -1,8 +1,13 @@
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { Field, FormError } from '@/components/Field';
 import { Button, ButtonLink } from '@/components/Button';
 import { AuthShell } from '@/components/AuthShell';
+import { ProfileFields } from '@/components/ProfileFields';
+import { buttonClasses } from '@/lib/buttonClass';
+import { rememberNext } from '@/lib/intent';
+import { profileFieldErrors } from '@/lib/profile';
+import { useFocusFirstError } from '@/lib/useFocusFirstError';
 import { login, register } from '@/lib/auth';
 import { parseProblem, problemMessage, safeNext } from '@/lib/problem';
 import { useProviders } from '@/lib/providers';
@@ -21,6 +26,8 @@ export function RegisterPage() {
   const [error, setError] = useState<string | null>(null);
   const [created, setCreated] = useState(false);
   const [busy, setBusy] = useState(false);
+  const form = useRef<HTMLFormElement>(null);
+  useFocusFirstError(form, fields);
 
   async function submit(event: FormEvent): Promise<void> {
     event.preventDefault();
@@ -31,8 +38,9 @@ export function RegisterPage() {
     if (!result.ok) {
       setBusy(false);
       const problem = parseProblem(result.body);
-      setFields(problem.fields);
-      if (Object.keys(problem.fields).length === 0) {
+      const invalid = profileFieldErrors(result.body);
+      setFields(invalid);
+      if (Object.keys(invalid).length === 0) {
         setError(
           result.status === 403
             ? problemMessage(problem, 'El registro está cerrado por ahora.')
@@ -88,27 +96,8 @@ export function RegisterPage() {
           </Link>
         </p>
       ) : (
-        <form onSubmit={(e) => void submit(e)} className="flex flex-col gap-3" noValidate>
-          <Field
-            label="Nombre visible"
-            autoComplete="name"
-            required
-            maxLength={50}
-            value={displayName}
-            onChange={(e) => setDisplayName(e.target.value)}
-            error={fields['displayName']}
-          />
-          <Field
-            label="Usuario (de 3 a 20 letras minúsculas, números y guiones)"
-            autoComplete="off"
-            autoCapitalize="none"
-            spellCheck={false}
-            required
-            maxLength={20}
-            value={username}
-            onChange={(e) => setUsername(e.target.value)}
-            error={fields['username']}
-          />
+        <form ref={form} onSubmit={(e) => void submit(e)} className="flex flex-col gap-3" noValidate>
+          <ProfileFields displayName={displayName} username={username} onDisplayName={setDisplayName} onUsername={setUsername} errors={fields} />
           <Field
             label="Correo"
             type="email"
@@ -119,7 +108,8 @@ export function RegisterPage() {
             error={fields['email']}
           />
           <Field
-            label="Contraseña (de 10 a 128 caracteres)"
+            label="Contraseña"
+            hint="De 10 a 128 caracteres."
             type="password"
             autoComplete="new-password"
             required
@@ -129,6 +119,7 @@ export function RegisterPage() {
             onChange={(e) => setPassword(e.target.value)}
             error={fields['password']}
           />
+          <p className="text-sm text-muted">Tu nombre y tu usuario son públicos. El correo no lo ve nadie.</p>
           <p className="text-sm text-muted">
             Al crear la cuenta aceptas las{' '}
             <Link to="/condiciones" className="text-accent underline">
@@ -144,6 +135,11 @@ export function RegisterPage() {
           <Button variant="primary" size="lg" type="submit" disabled={busy}>
             Crear cuenta
           </Button>
+          {providers.google ? (
+            <a href="/oauth2/authorization/google" onClick={() => rememberNext(safeNext(asked))} className={buttonClasses('secondary', 'lg')}>
+              Entrar con Google
+            </a>
+          ) : null}
         </form>
       )}
       <p className="text-sm text-body">
