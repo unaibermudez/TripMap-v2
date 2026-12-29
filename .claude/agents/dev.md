@@ -41,8 +41,8 @@ encargo autosuficiente del orquestador; no hablas con Unai.
    - `web/`: `npm run typecheck`, `npm run test` (Vitest completo, son segundos) y
      solo los specs e2e que tocas (`npx playwright test e2e/<fichero>.spec.ts`).
      Los tests e2e nuevos o cambiados, además, con `--repeat-each 5 -g "<nombre>"`
-     (solo esos tests, no el spec entero) para descartar carreras. Todos los specs
-     en **una sola orden** de Playwright: dos a la vez en la misma copia recompilan
+     (solo esos tests, no el spec entero) para descartar carreras. Los specs que
+     toques, en **una sola orden** de Playwright: dos a la vez en la misma copia recompilan
      `dist/` una encima de la otra. Cada copia tiene ya su puerto y usa la gráfica;
      no escribas una configuración temporal para eso. Si algo pasa aquí y falla en
      la CI, repítelo con `E2E_GPU=0`.
@@ -53,8 +53,9 @@ encargo autosuficiente del orquestador; no hablas con Unai.
      -Dsurefire.failIfNoSpecifiedTests=false`.
    - **Esperar gasta uso.** Un comando de más de 3 minutos pasa solo a segundo
      plano. Mientras corre, adelanta lo que no dependa de él; si no queda nada,
-     espera con **una sola** orden que acabe en cuanto termine
-     (`timeout 170 bash -c 'until grep -qE "^ +[0-9]+ passed|failed" x.log; do sleep 3; done'`).
+     espera con **una sola** orden que acabe en cuanto termine: la salida de los
+     tests a un fichero (`> x.log 2>&1`) y, con `timeout: 180000` en la herramienta,
+     `timeout 170 bash -c 'until grep -qE "^ +[0-9]+ (passed|failed)" x.log; do sleep 3; done'`.
      Nunca varios `sleep` en el mismo mensaje: se suman, y a los 5 minutos caduca la
      caché y se vuelve a pagar todo tu contexto.
    - **Un test intermitente** se trata como dice
