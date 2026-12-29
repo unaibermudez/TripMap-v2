@@ -89,6 +89,21 @@ body {
   visibility: visible;
 }
 
+/* Safari de iOS pinta la fecha como un control propio que no hace caso del ancho
+   y se sale de su hueco. Sin ese aspecto se mide como los demás campos; vacía,
+   perdería el alto, y el valor se centraría. */
+@supports (-webkit-touch-callout: none) {
+  input[type='date'] {
+    -webkit-appearance: none;
+    appearance: none;
+  }
+
+  input[type='date']::-webkit-date-and-time-value {
+    min-height: 1.5em;
+    text-align: left;
+  }
+}
+
 /* En la capa base, para que un componente pueda moverlo con utilidades (el de
    las miniaturas, el de anterior/siguiente). */
 @layer base {

@@ -102,7 +102,7 @@ export function Dialog({ open, onClose, title, description, actions, size = 'md'
               </Button>
             )}
           </div>
-          <div className={`flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-6 py-4 text-sm text-body ${sheet ? 'max-md:px-4' : ''}`}>{children}</div>
+          <div className={`flex min-h-0 flex-1 flex-col gap-4 overflow-x-hidden overflow-y-auto px-6 py-4 text-sm text-body ${sheet ? 'max-md:px-4' : ''}`}>{children}</div>
           <div
             className={`flex flex-wrap justify-end gap-2.5 border-t border-hairline px-6 pt-4 pb-5 ${
               sheet ? 'max-md:flex-col max-md:border-t-0 max-md:px-4 max-md:pt-1 max-md:[&>*]:h-12 max-md:[&>*]:rounded-full max-md:[&>*]:text-base max-md:[&>*]:font-semibold' : ''

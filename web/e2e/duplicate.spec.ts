@@ -222,6 +222,24 @@ test.describe('copiar y editar un itinerario', () => {
     await expect(notice).toBeInViewport({ ratio: 1 });
   });
 
+  for (const width of [320, 360, 390]) {
+    test(`a ${width} px el diálogo no se desplaza en horizontal`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 760 });
+      await mockApi(page, true);
+      await page.goto('/?copiar=dolomitas-5-dias&desde=2027-06-12');
+      await expect(date(page)).toBeVisible();
+      const loose = await mine(page).evaluate((dialog) =>
+        [dialog, ...dialog.querySelectorAll('*')]
+          .filter((element) => element.scrollWidth > element.clientWidth && ['auto', 'scroll'].includes(getComputedStyle(element).overflowX))
+          .map((element) => element.className),
+      );
+      expect(loose).toEqual([]);
+      // Un campo que no respeta su hueco, como la fecha de Safari en iOS, tampoco lo desplaza.
+      const scroller = date(page).locator('xpath=ancestor::*[contains(@class, "overflow-y-auto")]');
+      await expect(scroller).toHaveCSS('overflow-x', 'hidden');
+    });
+  }
+
   test('tras volver de Google se reabre con la fecha puesta', async ({ page }) => {
     const server = await mockApi(page, true);
     await page.goto('/privacidad');
