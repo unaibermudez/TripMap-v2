@@ -5,11 +5,8 @@ import { useViewportHeight, useViewportWidth } from '@/components/useIsMobile';
 import { useSheetDrag } from '@/components/useSheetDrag';
 import {
   isCompactRow,
-  sheetFullHeight,
-  sheetHalfHeight,
   TRIP_PEEK_HEIGHT,
   tripCompactHeight,
-  viewerHeight,
   type TripSheetSize,
 } from '@/lib/layout';
 
@@ -44,12 +41,8 @@ export function TripSheet({ editHref, onDuplicate, origin, dragHeight, onDragHei
   const isCompact = compactHeight !== undefined && !isFull && dragHeight === null;
   const inRow = isCompact && isCompactRow({ width, height: viewport });
 
-  const dragHandlers = useSheetDrag({
-    height: () => {
-      if (isFull) return sheetFullHeight(viewerHeight());
-      if (compactHeight !== undefined) return compactHeight;
-      return size === 'peek' ? TRIP_PEEK_HEIGHT : sheetHalfHeight(viewerHeight());
-    },
+  const { handlers, contentRef } = useSheetDrag({
+    canExpand: !isFull,
     closedHeight: compactHeight ?? TRIP_PEEK_HEIGHT,
     onDragHeight,
     onSnap: (next) => {
@@ -75,8 +68,17 @@ export function TripSheet({ editHref, onDuplicate, origin, dragHeight, onDragHei
   );
 
   return (
-    <section aria-labelledby={TRIP_TITLE_ID} className={SHEET}>
-      <div {...dragHandlers} className="shrink-0 cursor-grab touch-none select-none">
+    <section data-sheet aria-labelledby={TRIP_TITLE_ID} className={SHEET}>
+      <div
+        {...handlers}
+        // Recogida, cualquier punto de la cabecera la sube; el asa ya lo hace con teclado.
+        onClick={(event) => {
+          if (size === 'peek' && (event.target as Element).closest('button, a') === null) {
+            tripStore.getState().setTripSheet('half');
+          }
+        }}
+        className="shrink-0 cursor-grab touch-none select-none"
+      >
         <button
           type="button"
           aria-expanded={isFull}
@@ -96,6 +98,7 @@ export function TripSheet({ editHref, onDuplicate, origin, dragHeight, onDragHei
       </div>
 
       <div
+        ref={contentRef}
         id={CONTENT_ID}
         className={`thin-scroll min-h-0 flex-1 ${isCompact ? 'overflow-hidden' : 'overflow-y-auto overscroll-contain pb-4'} ${isPeek ? 'invisible' : ''}`}
       >

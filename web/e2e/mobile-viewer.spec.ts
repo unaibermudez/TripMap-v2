@@ -283,11 +283,13 @@ test('la portada y «atrás»: la hoja se recoge, se amplía y el foco no se pie
   await expect(sheet(page)).toContainText('29 abr – 9 may 2026 · 6 capítulos');
 
   await grabber('Ampliar').click();
-  expect(await height()).toBeGreaterThan(half + 100);
+  await expect.poll(height).toBeGreaterThan(half + 100);
   await grabber('Reducir').click();
   await expect.poll(height).toBeCloseTo(half, 0);
 
   // Arrastrando hacia abajo se queda en la cabecera.
+  // Espera a que acabe de encajar: el asa se mueve con la hoja.
+  await grabber('Ampliar').hover();
   const box = await grabber('Ampliar').boundingBox();
   if (box === null) throw new Error('sin asa');
   await page.mouse.move(box.x + box.width / 2, box.y + 10);
@@ -307,6 +309,8 @@ test('la portada y «atrás»: la hoja se recoge, se amplía y el foco no se pie
 
 /** La hoja del viaje recién abierta: se ve mapa, y se llega a lo de arriba y a su acción. */
 async function expectTripSheetOpen(page: Page, action: Locator): Promise<void> {
+  // Tras reducirla encaja con una transición: `hover` espera a que se quede quieta.
+  await page.getByRole('button', { name: 'Ampliar la ficha del viaje' }).hover();
   await expectReachable(action);
   await expectReachable(searchButton(page));
   await expectReachable(days(page).getByRole('button', { name: 'Viaje' }));

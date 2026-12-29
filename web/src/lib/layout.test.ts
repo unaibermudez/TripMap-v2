@@ -83,6 +83,20 @@ describe('snapSheet', () => {
     expect(snapSheet(280, 844, TRIP_PEEK_HEIGHT)).toBe('closed');
   });
 
+  it('un gesto rápido pasa al siguiente encaje en su sentido aunque no llegue a la mitad', () => {
+    expect(snapSheet(534, 844, 160, 1)).toBe('full');
+    expect(snapSheet(394, 844, 160, -1)).toBe('closed');
+    expect(snapSheet(694, 844, 160, -1)).toBe('half');
+    expect(snapSheet(200, 844, 160, 1)).toBe('half');
+    expect(snapSheet(100, 844, 160, -1)).toBe('closed');
+    expect(snapSheet(534, 844, 160, 0.3)).toBe('half');
+  });
+
+  it('sin media altura, el gesto rápido salta de recogida a completa', () => {
+    expect(snapSheet(170, 375, 160, 1)).toBe('full');
+    expect(snapSheet(300, 375, 160, -1)).toBe('closed');
+  });
+
   it('sin media altura, recogida o completa', () => {
     expect(snapSheet(200, 375)).toBe('closed');
     expect(snapSheet(260, 375)).toBe('full');

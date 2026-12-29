@@ -249,7 +249,7 @@ for (const [density, mobileVariant] of [[2, 'w800'], [3, 'w1200']] as const) {
       await expect.poll(() => full(media, 2), { timeout: 30_000 }).toEqual([variant(2, expected)]);
       expect(full(media, 1)).toEqual([variant(1, expected)]);
       await nextStop(page).click();
-      const photo = hero(page).locator(`img[srcset]`);
+      const photo = hero(page).locator('[data-photo-box] img[srcset]');
       const painted = () => photo.evaluate((img: HTMLImageElement) => img.complete && new URL(img.currentSrc).pathname);
       await expect.poll(painted, { timeout: 30_000 }).toBe(variant(2, expected));
       await page.waitForTimeout(500);
