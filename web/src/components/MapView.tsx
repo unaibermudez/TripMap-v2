@@ -46,6 +46,8 @@ import type { TripStore } from '@/lib/store';
 import { useTripStore, useTripStoreApi } from '@/components/TripStoreProvider';
 
 const FLY_DURATION_MS = 1500;
+/** Lo que tarda la cámara en acompañar a la hoja del móvil (como su transición, en global.css). */
+const SHEET_SETTLE_MS = 200;
 
 /**
  * Encuadra el viaje entero en el hueco que deja `padding`, sin acercarse más que
@@ -293,6 +295,9 @@ export function MapView({ geometries: roadGeometries }: MapViewProps) {
 
     const padding = cameraPadding(size, { isOverview, isPanelOpen, isPanelFolded, tripSheet, hasDayChips });
     const next = { stopIndex: currentStopIndex, isOverview, padding };
+    // En móvil, si ya había encuadre, la cámara acompaña a la hoja en vez de
+    // saltar. Con movimiento reducido MapLibre lo deja en un salto.
+    const settleMs = framing.current !== null && isMobileWidth(size.width) ? SHEET_SETTLE_MS : 0;
     const move = cameraMove({
       previous: framing.current,
       next,
@@ -315,10 +320,10 @@ export function MapView({ geometries: roadGeometries }: MapViewProps) {
         flyToStop(map, { center: move.center, zoom: move.zoom }, padding);
         return;
       case 'jump':
-        map.jumpTo({ center: move.center, zoom: move.zoom, padding });
+        map.easeTo({ center: move.center, zoom: move.zoom, padding, duration: settleMs });
         return;
       case 'repad':
-        map.jumpTo({ padding });
+        map.easeTo({ padding, duration: settleMs });
         return;
     }
   }, [isStyleReady, size, currentStopIndex, isOverview, isPanelOpen, isPanelFolded, isIntro, tripSheet, hasDayChips, trip, bounds]);

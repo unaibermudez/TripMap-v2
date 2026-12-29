@@ -82,6 +82,9 @@ export function App({ geometries, distances, editHref, onDuplicate, isCopy = fal
     <div
       // Oculta las placas tras la galería (global.css).
       data-gallery-open={isGalleryOpen ? '' : undefined}
+      // Mientras el dedo lleva la hoja, sin transiciones (global.css).
+      data-viewer
+      data-dragging={sheetDragHeight === null ? undefined : ''}
       className="relative h-full w-full overflow-hidden bg-basalt"
       style={
         layoutCssVars(

@@ -32,8 +32,10 @@ export function Gallery() {
     if (isOpen && !dialog.open) dialog.showModal();
     if (!isOpen && dialog.open) {
       dialog.close();
-      // Si el botón que abrió ya no está (se ha cambiado de parada), el foco va al de ahora.
-      if (document.activeElement === document.body) {
+      // Si el botón que abrió ya no está (se ha cambiado de parada) o su foto ya no
+      // es la visible de la tira, el foco va al de ahora.
+      const focused = document.activeElement;
+      if (focused === document.body || focused?.closest('[data-hero-strip]')) {
         document.querySelector<HTMLElement>(OPEN_PHOTOS)?.focus({ preventScroll: true });
       }
     }

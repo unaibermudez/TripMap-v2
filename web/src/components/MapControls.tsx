@@ -79,6 +79,7 @@ export function MapControls({ onFocusStop, onShowOverview, onZoomIn, onZoomOut, 
     <div
       // En una ventana baja de móvil la columna no cabe entre los días y lo de
       // abajo: van en fila.
+      data-map-controls
       className={`absolute right-[calc(var(--m-margin)+var(--safe-r))] bottom-[calc(var(--sheet-h)+var(--safe-b)+var(--m-margin))] flex flex-col gap-2.5 max-md:[@media(max-height:479px)]:flex-row md:right-4 md:bottom-8 ${
         covered ? 'max-md:hidden' : ''
       }`}

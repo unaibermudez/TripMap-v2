@@ -120,6 +120,18 @@ body {
   scrollbar-color: rgb(255 255 255 / 0.16) transparent;
 }
 
+/* En móvil, la hoja y lo que cuelga de su altura (`--sheet-h`) encajan con una
+   transición; mientras se arrastra siguen al dedo sin ella. */
+@media (width < 48rem) and (prefers-reduced-motion: no-preference) {
+  [data-viewer]:not([data-dragging]) [data-sheet] {
+    transition: height 0.2s ease-out;
+  }
+
+  [data-viewer]:not([data-dragging]) :is([data-map-controls], .maplibregl-ctrl-bottom-left) {
+    transition: bottom 0.2s ease-out;
+  }
+}
+
 /* Atribución del basemap: abajo a la izquierda, justo encima de la hoja en
    móvil y, en escritorio, a la derecha del panel. Las variables las pone la raíz de la isla
    (`layoutCssVars`), así que se mueve con la hoja. Tiene que verse entera

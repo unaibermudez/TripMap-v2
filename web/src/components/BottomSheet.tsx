@@ -3,7 +3,7 @@ import { STOP_PANEL_CONTENT_ID } from '@/components/StopPanel';
 import { useTripStore, useTripStoreApi } from '@/components/TripStoreProvider';
 import { useViewportHeight } from '@/components/useIsMobile';
 import { useSheetDrag } from '@/components/useSheetDrag';
-import { CARDS_HEIGHT, hasHalfSheet, sheetFullHeight, sheetHalfHeight, viewerHeight, type SheetSize } from '@/lib/layout';
+import { CARDS_HEIGHT, hasHalfSheet, type SheetSize } from '@/lib/layout';
 import { arrivalSummary, sheetEyebrow } from '@/lib/panelText';
 import { selectCurrentStop, type TripStore } from '@/lib/store';
 
@@ -49,8 +49,8 @@ export function BottomSheet({ distances, onDragHeight }: BottomSheetProps) {
 
   const viewport = useViewportHeight();
   const hasHalf = hasHalfSheet(viewport);
-  const dragHandlers = useSheetDrag({
-    height: () => (isFull ? sheetFullHeight(viewerHeight()) : sheetHalfHeight(viewerHeight())),
+  const { handlers, contentRef } = useSheetDrag({
+    canExpand: hasHalf && !isFull,
     closedHeight: CARDS_HEIGHT,
     onDragHeight,
     onSnap: (size) => setSize(tripStore, size),
@@ -63,12 +63,13 @@ export function BottomSheet({ distances, onDragHeight }: BottomSheetProps) {
 
   return (
     <aside
+      data-sheet
       aria-label="Detalle de la parada"
       // Por encima de los controles de MapLibre (z-index 2): la atribución nunca
       // pinta sobre la hoja.
       className={SHEET}
     >
-      <div {...dragHandlers} className="shrink-0 cursor-grab touch-none select-none">
+      <div {...handlers} className="shrink-0 cursor-grab touch-none select-none">
         {/* Sin media altura no hay nada que ampliar: el asa solo se arrastra. */}
         {hasHalf ? (
           <button
@@ -106,8 +107,8 @@ export function BottomSheet({ distances, onDragHeight }: BottomSheetProps) {
       </div>
 
       {/* Con la parada como `key`, cada parada se lee desde arriba. */}
-      <div key={stop.id} id={STOP_PANEL_CONTENT_ID} className="thin-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain">
-        <StopDetail />
+      <div ref={contentRef} key={stop.id} id={STOP_PANEL_CONTENT_ID} className="thin-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain">
+        <StopDetail swipeable />
       </div>
 
       <StopDetailFooter />

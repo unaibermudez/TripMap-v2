@@ -184,12 +184,22 @@ export function sheetHalfHeight(viewportHeight: number): number {
 /** Recogida (las tarjetas o la cabecera de la ficha del viaje), a media altura o completa. */
 export type SheetSize = 'closed' | 'half' | 'full';
 
+/** A partir de esta velocidad (px/ms) al soltar manda el sentido del gesto. */
+const FLING_SPEED = 0.35;
+
 /**
- * La altura en la que se queda la hoja al soltarla: la más cercana de las tres.
- * Un arrastre corto no la mueve de sitio.
+ * La altura en la que se queda la hoja al soltarla. Con un gesto rápido, el
+ * siguiente encaje en ese sentido (`velocity` en px/ms, positiva hacia arriba);
+ * si no, el más cercano de los tres.
  */
-export function snapSheet(height: number, viewportHeight: number, closedHeight = CARDS_HEIGHT): SheetSize {
+export function snapSheet(height: number, viewportHeight: number, closedHeight = CARDS_HEIGHT, velocity = 0): SheetSize {
   const half = sheetHalfHeight(viewportHeight);
+  if (Math.abs(velocity) > FLING_SPEED) {
+    const middle: [SheetSize, number][] = hasHalfSheet(viewportHeight) ? [['half', half]] : [];
+    const snaps: [SheetSize, number][] = [['closed', closedHeight], ...middle, ['full', sheetFullHeight(viewportHeight)]];
+    if (velocity > 0) return snaps.find(([, snap]) => snap > height + 1)?.[0] ?? 'full';
+    return snaps.reverse().find(([, snap]) => snap < height - 1)?.[0] ?? 'closed';
+  }
   if (height < (closedHeight + half) / 2) return 'closed';
   if (!hasHalfSheet(viewportHeight)) return 'full';
   return height > (half + sheetFullHeight(viewportHeight)) / 2 ? 'full' : 'half';

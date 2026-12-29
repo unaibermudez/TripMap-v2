@@ -246,7 +246,10 @@ async function chooseBasemap(page: Page, label: 'Mapa' | 'Satélite') {
 
 /** Arrastra con el ratón el asa de la hoja de móvil `dy` px en vertical. */
 async function dragGrabber(page: Page, dy: number): Promise<void> {
-  const box = await page.getByRole('button', { name: /^(Ampliar|Reducir) el relato$/ }).boundingBox();
+  const grabber = page.getByRole('button', { name: /^(Ampliar|Reducir) el relato$/ });
+  // Espera a que la hoja acabe de encajar: `boundingBox` no lo hace.
+  await grabber.hover();
+  const box = await grabber.boundingBox();
   expect(box).not.toBeNull();
   if (box === null) return;
   const x = box.x + box.width / 2;
@@ -962,7 +965,7 @@ test.describe('hoja inferior en móvil', () => {
 
     await grabber.click();
     await expect(page.getByRole('button', { name: 'Reducir el relato' })).toHaveAttribute('aria-expanded', 'true');
-    expect(await sheetHeightOf(page)).toBeGreaterThan(half + 100);
+    await expect.poll(() => sheetHeightOf(page)).toBeGreaterThan(half + 100);
     await expectAttributionClear(page, 'hoja completa');
     await shoot(page, testInfo, '03-hoja-completa');
 

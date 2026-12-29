@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { Arrow } from '@/components/Arrow';
 import { flyPhoto, reducedMotion } from '@/components/flyPhoto';
@@ -70,6 +70,12 @@ export function PhotoViewer() {
   const [sharp, setSharp] = useState<ReadonlySet<string>>(new Set());
 
   const photo = stop.photos[index];
+  const captionRef = useCallback((element: HTMLParagraphElement) => {
+    // Si la foto a la que se pasa no tiene pie, el foco no se queda en el aire.
+    return () => {
+      if (document.activeElement === element) closeButton.current?.focus({ preventScroll: true });
+    };
+  }, []);
   const total = stop.photos.length;
   const key = `${stop.id} ${photo?.src ?? ''}`;
   const { controls, zoomed, handlers } = usePhotoGestures(
@@ -84,6 +90,12 @@ export function PhotoViewer() {
       onClose: () => tripStore.getState().closeGallery(),
     },
   );
+  // Cada pie se lee desde arriba. El párrafo es el mismo, para no perder el foco.
+  useLayoutEffect(() => {
+    const element = root.current?.querySelector('[data-scroll]');
+    if (element) element.scrollTop = 0;
+  }, [key]);
+
   if (zoomed && photo !== undefined && !sharp.has(photo.src)) setSharp(new Set(sharp).add(photo.src));
 
   // Safari amplía la página con el pellizco aunque haya `touch-action`, y sin
@@ -92,9 +104,11 @@ export function PhotoViewer() {
     const element = root.current;
     if (element === null) return;
     const cancel = (event: Event) => {
-      // El pie largo se desplaza con un dedo.
+      // El pie largo se desplaza con un dedo; el corto no, o el gesto pasaría a
+      // la página («tirar para recargar»).
       const scrolls = 'touches' in event && (event as TouchEvent).touches.length === 1;
-      if (scrolls && (event.target as Element).closest('[data-scroll]') !== null) return;
+      const caption = (event.target as Element).closest('[data-scroll]');
+      if (scrolls && caption !== null && caption.scrollHeight > caption.clientHeight) return;
       event.preventDefault();
     };
     const types = ['touchmove', 'gesturestart', 'gesturechange'];
@@ -260,8 +274,7 @@ export function PhotoViewer() {
         <div className="low:col-start-1 low:row-start-1">
           {photo.caption !== undefined && (
             <p
-              // Con la foto como `key`, cada pie se lee desde arriba.
-              key={key}
+              ref={captionRef}
               data-scroll
               tabIndex={0}
               className="max-h-[30dvh] touch-pan-y overflow-y-auto overscroll-contain text-[15px] leading-5 text-title"
