@@ -92,11 +92,11 @@ export function TripActions({ editHref, onDuplicate, inline = false }: TripActio
   };
 
   return (
-    <div className={inline ? 'relative flex max-w-[60%] min-w-0 shrink-0 items-center gap-2 pr-4' : 'flex flex-col gap-2'}>
+    <div className={inline ? 'relative flex max-w-[65%] min-w-0 shrink-0 items-center gap-2 pr-4' : 'flex flex-col gap-2'}>
       <button
         type="button"
         onClick={savedIndex === null ? start : () => tripStore.getState().pickStop(savedIndex)}
-        className={`flex h-12 min-w-0 cursor-pointer items-center justify-center rounded-full px-6 text-base font-semibold max-[340px]:px-4 ${inline ? 'max-w-[240px] shrink-0' : 'mx-4'}`}
+        className={`flex h-12 min-w-0 cursor-pointer items-center justify-center rounded-full text-base font-semibold ${inline ? 'max-w-[min(240px,100%-184px)] shrink-0 px-3' : 'mx-4 px-6 max-[340px]:px-4'}`}
         style={{ backgroundColor: color, color: readableTextOn(color) }}
       >
         <span className="truncate">{shown === undefined ? 'Empezar el viaje' : `Seguir en ${shown.name}`}</span>
@@ -110,7 +110,7 @@ export function TripActions({ editHref, onDuplicate, inline = false }: TripActio
           onFocus={(event) => {
             if (event.target.matches(':focus-visible')) event.target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
           }}
-          className={`flex gap-2 overflow-x-auto overscroll-x-contain [scrollbar-width:none] ${inline ? 'min-w-0' : 'scroll-px-4 px-4 md:flex-wrap'}`}
+          className={`flex gap-2 overflow-x-auto overscroll-x-contain [scrollbar-width:none] ${inline ? 'min-w-44' : 'scroll-px-4 px-4 md:flex-wrap'}`}
         >
           {saved !== undefined && (
             <button type="button" onClick={start} className={SECONDARY_ACTION}>

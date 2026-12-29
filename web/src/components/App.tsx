@@ -49,6 +49,7 @@ export function App({ geometries, distances, editHref, onDuplicate, isCopy = fal
   const tripSheet = useTripStore((state) => state.tripSheet);
   const viewport = useViewportHeight();
   const viewportWidth = useViewportWidth();
+  const hasActionRow = editHref !== undefined || onDuplicate !== undefined || shareSlug !== undefined;
   // Donde no cabe la media altura, la hoja de la parada abre completa.
   const covering = isSheetCovering({ isOverview, isPanelOpen, isSheetFull, tripSheet }, viewport);
   const isMobile = useIsMobile();
@@ -102,7 +103,7 @@ export function App({ geometries, distances, editHref, onDuplicate, isCopy = fal
             isSheetFull: isSheetFull || (isMobile && covering),
             tripSheet,
             width: viewportWidth,
-            compactTrip: isMobile ? tripCompactHeight({ width: viewportWidth, height: viewport }) : undefined,
+            compactTrip: isMobile ? tripCompactHeight({ width: viewportWidth, height: viewport }, hasActionRow) : undefined,
           },
           sheetDragHeight,
         ) as CSSProperties
@@ -118,7 +119,7 @@ export function App({ geometries, distances, editHref, onDuplicate, isCopy = fal
             <DesktopTopBar />
           </>
         )}
-        <MapView geometries={geometries} />
+        <MapView geometries={geometries} hasActionRow={hasActionRow} />
         {isMobile && (
           <MobileViewer
             distances={distances}

@@ -126,9 +126,11 @@ setWorkerUrl(workerUrl);
 interface MapViewProps {
   /** Rutas de carretera por parada de llegada. */
   geometries: GeometryTable;
+  /** La ficha del viaje tiene fila de acciones bajo el botón principal (`cameraPadding`). */
+  hasActionRow: boolean;
 }
 
-export function MapView({ geometries: roadGeometries }: MapViewProps) {
+export function MapView({ geometries: roadGeometries, hasActionRow }: MapViewProps) {
   const tripStore = useTripStoreApi();
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
@@ -137,9 +139,7 @@ export function MapView({ geometries: roadGeometries }: MapViewProps) {
   // con el mismo encuadre, no mueve la cámara ni deshace lo que el usuario haya
   // desplazado.
   const framing = useRef<Framing | null>(null);
-  // Si la persona ha movido o ampliado el mapa desde el último encuadre, y cómo
-  // estaban entonces el panel y la ventana.
-  const isUserView = useRef(false);
+  // Cómo estaban el panel y la ventana en el último encuadre.
   const wasPanelFolded = useRef(false);
   const framedSize = useRef<Size | null>(null);
   // El vuelo a una parada que está en marcha. Cambiar el padding con `jumpTo` lo
@@ -222,9 +222,7 @@ export function MapView({ geometries: roadGeometries }: MapViewProps) {
       flight.current = null;
       // Solo lo que mueve la persona lleva el evento que lo ha causado: ni
       // nuestros encuadres ni un giro del móvil sacan «Centrar».
-      if (event.originalEvent === undefined) return;
-      isUserView.current = true;
-      tripStore.getState().setMapMoved(!isStillFramed());
+      if (event.originalEvent !== undefined) tripStore.getState().setMapMoved(!isStillFramed());
     });
 
     const isStillFramed = (): boolean => {
@@ -332,7 +330,7 @@ export function MapView({ geometries: roadGeometries }: MapViewProps) {
     const stop = trip.stops[currentStopIndex];
     if (map === null || !isStyleReady || size === null || stop === undefined) return;
 
-    const padding = cameraPadding(size, { isOverview, isPanelOpen, isPanelFolded, tripSheet, hasDayChips });
+    const padding = cameraPadding(size, { isOverview, isPanelOpen, isPanelFolded, tripSheet, hasDayChips, hasActionRow });
     const next = { stopIndex: currentStopIndex, isOverview, padding, request: framingRequest };
     // En móvil, si ya había encuadre, la cámara acompaña a la hoja en vez de
     // saltar. Con movimiento reducido MapLibre lo deja en un salto.
@@ -349,7 +347,8 @@ export function MapView({ geometries: roadGeometries }: MapViewProps) {
       isMoving: map.isMoving(),
       flight: flight.current,
       zoom: map.getZoom(),
-      keepView: isUserView.current && (isResized || isPanelFolded !== wasPanelFolded.current),
+      // La misma marca que saca «Centrar»: un roce que no la saca se reencuadra.
+      keepView: tripStore.getState().isMapMoved && (isResized || isPanelFolded !== wasPanelFolded.current),
     });
     framing.current = next;
     wasPanelFolded.current = isPanelFolded;
@@ -379,11 +378,10 @@ export function MapView({ geometries: roadGeometries }: MapViewProps) {
         return;
       }
     }
-    isUserView.current = false;
     // La cámara acaba de encuadrar. Va después de moverla: cortar una inercia
     // del usuario avisa como si fuera suya.
     tripStore.getState().setMapMoved(false);
-  }, [isStyleReady, size, currentStopIndex, isOverview, isPanelOpen, isPanelFolded, isIntro, tripSheet, hasDayChips, framingRequest, trip, bounds, tripStore]);
+  }, [isStyleReady, size, currentStopIndex, isOverview, isPanelOpen, isPanelFolded, isIntro, tripSheet, hasDayChips, hasActionRow, framingRequest, trip, bounds, tripStore]);
 
   return (
     <div className="absolute inset-0">

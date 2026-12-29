@@ -7,8 +7,14 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
 const MOBILE_SIZES = [{ width: 390, height: 844 }, { width: 360, height: 640 }, { width: 320, height: 568 }];
 const PUBLIC = '/t/islandia-2026';
 const OWN = '/mis-viajes/t1/ver';
+const TOKEN = 'k3Zp0wQ8vN1mXa5RtYb7LcD2eFgH4jUiOsWx9VnBqMo';
 
-async function mockApi(page: Page, kind = islandiaTripView.kind): Promise<void> {
+async function mockApi(page: Page, kind = islandiaTripView.kind, gullfoss?: string): Promise<void> {
+  const chapters = islandiaTripView.itinerary.chapters.map((chapter) => ({
+    ...chapter,
+    stops: chapter.stops.map((stop) => (stop.slug === 'gullfoss' && gullfoss !== undefined ? { ...stop, name: gullfoss } : stop)),
+  }));
+  const view = { ...islandiaTripView, itinerary: { chapters } };
   await page.route('**/api/v1/**', async (route) => {
     const url = new URL(route.request().url());
     const path = url.pathname.replace('/api/v1', '');
@@ -18,7 +24,8 @@ async function mockApi(page: Page, kind = islandiaTripView.kind): Promise<void> 
     }
     if (path === '/me') return route.fulfill({ json: { id: 'u1', email: 'ana@example.com', emailVerified: true, roles: ['USER'] } });
     if (path === '/auth/providers') return route.fulfill({ json: { google: false, registration: true } });
-    if (path === '/public/trips/islandia-2026') return route.fulfill({ json: { ...islandiaTripView, kind } });
+    if (path === '/public/trips/islandia-2026') return route.fulfill({ json: { ...view, kind } });
+    if (path === `/public/shared/${TOKEN}`) return route.fulfill({ json: { ...view, visibility: 'LINK' } });
     if (path === '/trips/t1') return route.fulfill({ json: { ...islandiaTripView, visibility: 'PUBLIC' } });
     if (path === '/trips/t1/itinerary') return route.fulfill({ json: { chapters: islandiaTripView.itinerary.chapters } });
     if (path.endsWith('/geometry')) return route.fulfill({ json: islandiaTripGeometry });
@@ -126,6 +133,49 @@ test('deslizar la fila de acciones no mueve ni cierra la hoja', async ({ page, i
   }
 });
 
+for (const [name, stop] of [
+  ['corto', 'Gullfoss'],
+  ['muy largo', 'Cascada de Gullfoss y mirador del cañón del río Hvítá'],
+] as const) {
+  test(`con un nombre ${name}, ningún botón queda cortado a 320 px ni en apaisado`, async ({ page, isMobile }) => {
+    test.skip(!isMobile, 'La ficha compacta es del móvil.');
+    await mockApi(page, 'TEMPLATE', stop);
+    await page.setViewportSize({ width: 320, height: 568 });
+    await seeGullfoss(page, PUBLIC);
+    for (const size of [{ width: 320, height: 568 }, { width: 568, height: 320 }, { width: 667, height: 375 }]) {
+      await page.setViewportSize(size);
+      await open(page, PUBLIC);
+      const primary = button(page, `Seguir en ${stop}`);
+      await expect(primary).toBeInViewport({ ratio: 1 });
+      const cut = await primary.locator('span').evaluate((span) => span.scrollWidth > span.clientWidth);
+      expect(cut).toBe(name === 'muy largo');
+      await page.screenshot({ path: `e2e/screenshots/13-repaso/nombre-${name.replace(' ', '-')}-${size.width}x${size.height}.png` });
+      // Lo que no cabe asoma.
+      const row = await boxOf(strip(page));
+      expect(row.x + row.width - (await boxOf(strip(page).locator('button, a').nth(1))).x).toBeGreaterThanOrEqual(12);
+      await primary.focus();
+      for (const control of await strip(page).locator('button, a').all()) {
+        await page.keyboard.press('Tab');
+        await expect(control).toBeFocused();
+        // Sin el redondeo de los medios píxeles.
+        await expect(control).toBeInViewport({ ratio: 0.99 });
+      }
+    }
+  });
+}
+
+test('en un enlace secreto, con un solo botón, la ficha compacta no deja hueco', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'La ficha compacta es del móvil.');
+  await page.setViewportSize({ width: 320, height: 568 });
+  await mockApi(page);
+  await open(page, `/s/${TOKEN}`);
+  await expect(strip(page)).toHaveCount(0);
+  const primary = await boxOf(button(page, 'Empezar el viaje'));
+  const below = 568 - primary.y - primary.height;
+  expect(below).toBeGreaterThanOrEqual(0);
+  expect(below).toBeLessThanOrEqual(16);
+});
+
 test('«Empezar el viaje» guarda la primera parada aunque antes se saliera de la portada sin elegir', async ({ page, isMobile }) => {
   test.skip(isMobile, 'Solo el escritorio sale de la portada sin elegir parada.');
   await mockApi(page);
@@ -147,13 +197,13 @@ test('«Empezar el viaje» guarda la primera parada aunque antes se saliera de l
 const mapShot = (page: Page) => page.screenshot({ clip: { x: 460, y: 80, width: 640, height: 560 } });
 
 /** La primera captura que se repite: el vuelo ha terminado y el mapa está pintado. */
-async function settledShot(page: Page): Promise<Buffer> {
-  let last = await mapShot(page);
+async function settled(shot: () => Promise<Buffer>): Promise<Buffer> {
+  let last = await shot();
   await expect
     .poll(
       async () => {
         const previous = last;
-        last = await mapShot(page);
+        last = await shot();
         return last.equals(previous);
       },
       { intervals: [500], timeout: 20_000 },
@@ -170,14 +220,14 @@ for (const [view, query] of [['en una parada', '?stop=gullfoss'], ['en la vista 
     // Sin los rótulos de fuera, lo que cambie entre dos capturas es la cámara.
     await page.route('**/*arcgisonline.com/**', (route) => route.fulfill({ contentType: 'image/png', body: PNG }));
     await open(page, `${PUBLIC}${query}`);
-    const framed = await settledShot(page);
+    const framed = await settled(() => mapShot(page));
     await button(page, 'Acercar').click();
-    const zoomed = await settledShot(page);
+    const zoomed = await settled(() => mapShot(page));
     expect(zoomed.equals(framed)).toBe(false);
     for (const action of ['Plegar el panel', 'Desplegar el panel']) {
       await button(page, action).click();
       await page.mouse.move(0, 0);
-      expect((await settledShot(page)).equals(zoomed), action).toBe(true);
+      expect((await settled(() => mapShot(page))).equals(zoomed), action).toBe(true);
     }
   });
 }
@@ -205,24 +255,39 @@ const changed = (page: Page, a: Buffer, b: Buffer): Promise<number> =>
 /** El hueco de mapa de la vista general en móvil, que no cambia al perder alto. */
 const gapShot = (page: Page) => page.screenshot({ clip: { x: 0, y: 120, width: 260, height: 120 } });
 
-async function settledGap(page: Page): Promise<Buffer> {
-  let last = await gapShot(page);
-  await expect
-    .poll(
-      async () => {
-        const previous = last;
-        last = await gapShot(page);
-        return last.equals(previous);
-      },
-      { intervals: [500], timeout: 20_000 },
-    )
-    .toBe(true);
-  return last;
-}
-
 test.describe('al cambiar el alto de la ventana', () => {
   // A escala 1, dos fotogramas del mismo encuadre salen idénticos.
   test.use({ deviceScaleFactor: 1 });
+
+  test('un arrastre que no saca «Centrar» no impide reencuadrar al girar', async ({ page, isMobile }) => {
+    test.skip(!isMobile, 'Girar es del móvil.');
+    const portrait = { width: 390, height: 844 };
+    const landscape = { width: 667, height: 375 };
+    await page.setViewportSize(portrait);
+    await mockApi(page);
+    await page.route('**/*arcgisonline.com/**', (route) => route.fulfill({ contentType: 'image/png', body: PNG }));
+    await open(page, PUBLIC);
+    const turn = async (size: typeof portrait) => {
+      await page.setViewportSize(size);
+      await expect.poll(async () => (await boxOf(page.locator('.maplibregl-canvas'))).height).toBe(size.height);
+      return settled(() => page.screenshot());
+    };
+    const framedLandscape = await turn(landscape);
+    const framed = await turn(portrait);
+
+    // Con los dedos: se aleja y vuelve hasta quedarse a 20 px.
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 200, y: 200 }] });
+    for (const x of [210, 220, 230, 240, 230, 220]) {
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: 200 }] });
+    }
+    await page.waitForTimeout(200);
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    expect(await changed(page, await settled(() => page.screenshot()), framed)).toBeGreaterThan(0);
+    await expect(button(page, 'Centrar')).toHaveCount(0);
+
+    expect(await changed(page, await turn(landscape), framedLandscape)).toBe(0);
+  });
 
   for (const moved of [true, false]) {
     test(`al perder 60 px de alto, el mapa ${moved ? 'movido se queda como estaba' : 'sin tocar se reencuadra'}`, async ({ page, isMobile }) => {
@@ -232,7 +297,7 @@ test.describe('al cambiar el alto de la ventana', () => {
       await page.route('**/*arcgisonline.com/**', (route) => route.fulfill({ contentType: 'image/png', body: PNG }));
       await open(page, `${PUBLIC}?stop=gullfoss`);
       await button(page, 'Viaje').click();
-      const framed = await settledGap(page);
+      const framed = await settled(() => gapShot(page));
       const centre = button(page, 'Centrar');
       if (moved) {
         const cdp = await page.context().newCDPSession(page);
@@ -245,12 +310,12 @@ test.describe('al cambiar el alto de la ventana', () => {
         await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
         await expect(centre).toBeVisible();
       }
-      const before = await settledGap(page);
+      const before = await settled(() => gapShot(page));
       expect((await changed(page, before, framed)) === 0).toBe(!moved);
 
       await page.setViewportSize({ width: 390, height: 680 });
       await expect.poll(async () => (await boxOf(page.locator('.maplibregl-canvas'))).height).toBe(680);
-      expect(await changed(page, await settledGap(page), before)).toBe(0);
+      expect(await changed(page, await settled(() => gapShot(page)), before)).toBe(0);
       await expect(centre).toHaveCount(moved ? 1 : 0);
     });
   }
