@@ -75,7 +75,7 @@ export function PrivacyPage() {
               guarda en Estados Unidos durante 30 días. No registra si abres el correo ni si pulsas el enlace.
             </li>
             <li>
-              <strong className="text-title">Google:</strong> solo si eliges entrar con tu cuenta de Google o al pulsar «Cómo llegar», que abre Google Maps.
+              <strong className="text-title">Google:</strong> solo si eliges entrar con tu cuenta de Google o al pulsar «Abrir en Maps», que abre Google Maps.
             </li>
             <li>
               <strong className="text-title">Carto y Esri:</strong> sirven las imágenes del mapa. Tu navegador se las pide directamente, así que

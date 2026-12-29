@@ -1,7 +1,7 @@
 import { expect, test, type CDPSession, type Locator, type Page } from '@playwright/test';
 import { islandiaTripGeometry, islandiaTripView } from '../src/fixtures/islandiaApi';
 
-/** La hoja del móvil y «Cómo llegar», con dedos de verdad (CDP) sobre la API simulada. */
+/** La hoja del móvil y «Abrir en Maps», con dedos de verdad (CDP) sobre la API simulada. */
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 
@@ -326,7 +326,7 @@ for (const [width, height] of [[390, 844], [360, 640]] as const) {
   });
 }
 
-test('«Cómo llegar» abre Google Maps en la parada, en otra pestaña y sin pedir nada a Google', async ({ page, isMobile }) => {
+test('«Abrir en Maps» abre Google Maps en la parada, en otra pestaña y sin pedir nada a Google', async ({ page, isMobile }) => {
   const google: string[] = [];
   page.on('request', (request) => {
     if (new URL(request.url()).hostname.endsWith('google.com')) google.push(request.url());
@@ -338,8 +338,8 @@ test('«Cómo llegar» abre Google Maps en la parada, en otra pestaña y sin ped
     await expect(card(page)).toBeVisible({ timeout: 30_000 });
     await card(page).tap();
   }
-  const link = page.getByRole('link', { name: `Cómo llegar a ${first.name} (abre Google Maps en otra pestaña)` });
-  await expect(link).toHaveAttribute('href', `https://www.google.com/maps/dir/?api=1&destination=${first.coords[1]},${first.coords[0]}`, { timeout: 30_000 });
+  const link = page.getByRole('link', { name: `Abrir ${first.name} en Google Maps (en otra pestaña)` });
+  await expect(link).toHaveAttribute('href', `https://www.google.com/maps/search/?api=1&query=${first.coords[1]},${first.coords[0]}`, { timeout: 30_000 });
   await expect(link).toHaveAttribute('target', '_blank');
   await expect(link).toHaveAttribute('rel', 'noopener noreferrer');
   await link.scrollIntoViewIfNeeded();
