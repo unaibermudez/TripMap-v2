@@ -384,6 +384,52 @@ texto y los controles; si WebGL falla, se abre el listado.
 - **15.7 Web, perfil en `/u/:username`.** Mapa fijo de sus viajes, estadísticas, destacados (si no hay, no sale el apartado) y todos los viajes. «Editar perfil» solo lo ve su dueño.
 - **15.8 Datos de producción.** Islandia pasa a la cuenta de Unai cuando elija su usuario, enseñándole antes el SQL y con su visto bueno.
 
+### M16 · Editor simple y un solo concepto, «viaje»
+
+Los hitos M16 a M22 los decidió Unai el 2026-12-30 y van en este orden. TripMap
+sirve para **contar un viaje sobre el mapa**, y es para quien lo hizo. Si el
+producto y lucir el backend chocan, gana el producto. La portada no se toca.
+La referencia del editor es la pestaña «Crear viaje» de la
+[maqueta](https://claude.ai/artifact/8aBWcHMrZDDpSbyFTjscK7).
+
+- **16.1 Un solo concepto.** Fuera «itinerario», el tipo y su filtro, en la API y en la web. Los viajes de `@tripmap` llevan el distintivo «Idea de viaje», que sale del autor. Decidir qué copia «Copiar y editar», que hoy depende del tipo, y pasarlo a un menú.
+- **16.2 Editor.** Título editable, paradas por día y una sola abierta con foto, «Qué pasó aquí», día y «Más opciones». Buscador siempre a mano: elegir un lugar crea la parada. Quitar una parada se puede deshacer. Los capítulos son opcionales y no se piden; Islandia conserva los suyos.
+- **16.3 Guardado automático.** Sin botón. Lo incompleto no bloquea el resto y se señala. Se conserva el aviso de conflicto de `If-Match`, y los kilómetros se actualizan al guardar.
+- **16.4 Alta.** «Nuevo viaje» abre el editor vacío y privado, sin preguntas. No deja viajes vacíos olvidados en «Mis viajes».
+- **16.5 Propuestas desde fotos.** En un menú del editor. Se aceptan con el viaje vacío y con cambios pendientes.
+- **16.6 Compartir.** «Copiar enlace» como única acción a la vista; visibilidad, caducidad y revocar, en «Opciones».
+
+Se piensa primero para el ordenador; en el móvil tiene que funcionar. Voz cercana
+y con curiosidad, de tú, sin chistes ni exclamaciones.
+
+### M17 · Lo privado es privado
+
+- **17.1** La foto de un viaje privado no se sirve sin permiso, tampoco con su dirección exacta, y revocar un enlace la retira. Medir que no empeora la carga de las públicas.
+
+### M18 · Abrir el registro
+
+- **18.1** Con M16 y M17 desplegados. Probar antes que `/admin` retira un viaje y desactiva una cuenta. Abrirlo toca producción: se confirma con Unai. La prueba con dos personas no lo bloquea.
+
+### M19 · MCP: crear viajes desde un agente de IA
+
+- **19.1 Papelera.** Un viaje borrado se recupera durante 30 días, también desde la web. Borrar la cuenta sigue borrándolo todo.
+- **19.2 Servidor MCP.** Cualquiera con cuenta conecta su asistente con OAuth y elige si puede publicar y borrar. Lee, crea, edita, comparte y borra sus viajes, siempre a través de `TripAccessPolicy`. Con límite de uso y revocable desde la cuenta. Lo creado así no lleva distintivo. Pide una ADR.
+
+### M20 · Cuaderno de viaje
+
+- **20.1** Maqueta: base oscura más cálida y uno o dos detalles sutiles de cuaderno. Elige Unai.
+- **20.2** El mapa manda entre paradas y la foto al llegar. Cada parada tiene una foto principal grande.
+- **20.3** Final con el trazado entero dibujándose, la última foto y dos salidas: compartirlo o contar el tuyo.
+- **20.4** «Cómo está hecho», enlace discreto en el pie.
+
+### M21 · El pase
+
+- **21.1** Solo maqueta, con Islandia: el viaje se reproduce solo en unos tres minutos. Se programa si convence a Unai.
+
+### M22 · Correo de aniversario
+
+- **22.1** Voluntario, uno al año por viaje, con baja en un clic.
+
 ### Esfuerzo
 
 | M0 | M1 | M2 | M3 | M4 (MVP) | M5 | M6 | M7 | M8 |
