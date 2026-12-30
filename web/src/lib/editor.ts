@@ -353,11 +353,12 @@ const spanish = z.locales.es().localeError;
 function editorMessage(issue: z.core.$ZodIssue): string {
   if (issue.code === 'too_small' && issue.origin === 'array') {
     const field = issue.path.at(-1);
-    if (field === 'coords') return 'Coloca la parada: búscala o haz clic en el mapa';
-    if (field === 'stops') return 'Añade al menos una parada a este capítulo';
-    if (issue.path.length === 0) return 'Añade al menos una parada';
+    if (field === 'coords') return 'Coloca la parada: búscala o haz clic en el mapa.';
+    if (field === 'stops') return 'Añade al menos una parada a este capítulo.';
+    if (issue.path.length === 0) return 'Añade al menos una parada.';
   }
-  return issue.message;
+  // Los del idioma de Zod vienen sin punto.
+  return issue.message.endsWith('.') ? issue.message : `${issue.message}.`;
 }
 
 /**

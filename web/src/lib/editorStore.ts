@@ -247,7 +247,7 @@ export function saveState(state: EditorState): SaveState {
   return hasUnsaved(state) ? 'failed' : 'saved';
 }
 
-const NOT_SAVED = 'No se han podido guardar los últimos cambios. Siguen aquí y lo volveremos a intentar solos.';
+const NOT_SAVED = 'No se han podido guardar los últimos cambios. Siguen aquí. Se volverá a intentar solo.';
 const WRITTEN_MEANWHILE = 'Has seguido escribiendo durante la recarga, así que no se ha descartado nada. Vuelve a elegir.';
 const UNVERIFIED = 'Verifica tu correo para publicar.';
 const SAVE_FIRST = 'Antes hay que guardar tus cambios y no se ha podido. Inténtalo de nuevo.';

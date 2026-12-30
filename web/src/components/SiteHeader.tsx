@@ -240,7 +240,7 @@ export function SiteHeader({ center, actions }: SiteHeaderProps = {}) {
   const signedIn = status === 'authenticated' && user !== null;
 
   return (
-    <header className={`relative z-20 flex h-14 shrink-0 items-center gap-3 border-b border-hairline bg-basalt px-4 sm:gap-5 sm:px-6`}>
+    <header className={`relative z-20 flex h-14 shrink-0 items-center ${center === undefined ? 'gap-3' : 'gap-2'} border-b border-hairline bg-basalt px-4 sm:gap-5 sm:px-6`}>
       <Logo compact={center !== undefined} />
       {center === undefined ? <MainNav section={section} signedIn={signedIn} /> : <div className="flex min-w-0 flex-1 items-center">{center}</div>}
       {center === undefined ? <div className="flex-1" /> : null}

@@ -88,3 +88,9 @@ const SAVE_LABELS: Record<SaveState, string> = {
 export function saveLabel(state: SaveState): string {
   return SAVE_LABELS[state];
 }
+
+/** La frase de un estado en el que hay algo que hacer, partida antes de su última palabra, que es el verbo. */
+export function splitSaveAction(label: string): [lead: string, verb: string] {
+  const cut = label.lastIndexOf(' ') + 1;
+  return [label.slice(0, cut), label.slice(cut)];
+}
