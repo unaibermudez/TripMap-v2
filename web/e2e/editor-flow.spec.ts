@@ -150,34 +150,40 @@ const test = base.extend<{ consoleErrors: string[] }>({
 });
 
 const stopGroup = (page: Page) => page.getByRole('group', { name: /^Parada \d+$/ });
-const chapterItem = (page: Page, n: number) => page.getByRole('listitem', { name: `Capítulo ${n}`, exact: true });
+const search = (page: Page) => page.getByRole('combobox', { name: /^(Primera|Siguiente) parada/ });
+const stopRow = (page: Page, n: number) => page.getByRole('list', { name: 'Paradas' }).getByRole('button', { name: new RegExp(`^${n} `) });
 
-async function addChapter(page: Page, n: number, title: string): Promise<void> {
-  await page.getByRole('button', { name: 'Añadir capítulo' }).click();
-  await chapterItem(page, n).getByLabel('Título del capítulo').fill(title);
+/** Desde «Opciones del viaje», empieza un capítulo en una parada y le pone nombre. */
+async function startChapter(page: Page, n: number, from: string, title: string): Promise<void> {
+  await page.getByLabel(/empieza uno en|Empezar otro capítulo en/).selectOption({ label: from });
+  await page.getByRole('button', { name: 'Crear capítulo' }).click();
+  const field = page.getByRole('group', { name: `Capítulo ${n}` }).getByLabel('Título del capítulo');
+  await expect(field).toBeFocused();
+  await field.fill(title);
 }
 
-/** Rellena lo que no sale de la búsqueda ni del clic: nombre, título, país, días y modo de llegada. */
-async function fillStop(page: Page, fields: { name?: string; title: string; country?: string; day: number; dayEnd?: number; mode?: string }): Promise<void> {
+/** Lo que se cambia con la parada abierta; `title`, solo si no es el nombre. */
+async function fillStop(page: Page, fields: { name?: string; title?: string; country?: string; dayEnd?: number; mode?: string }): Promise<void> {
   const group = stopGroup(page);
-  if (fields.name !== undefined) await group.getByLabel('Nombre', { exact: true }).fill(fields.name);
-  await group.getByLabel('Título', { exact: true }).fill(fields.title);
+  const more = group.getByRole('button', { name: 'Más opciones' });
+  if ((await more.getAttribute('aria-expanded')) !== 'true') await more.click();
+  if (fields.name !== undefined) await group.getByLabel('Nombre que se ve').fill(fields.name);
+  if (fields.title !== undefined) await group.getByLabel('Título del relato').fill(fields.title);
   if (fields.country !== undefined) await group.getByLabel(/^País/).fill(fields.country);
-  await group.getByLabel('Día de inicio').fill(String(fields.day));
-  if (fields.dayEnd !== undefined) await group.getByLabel('Día de fin (opcional)').fill(String(fields.dayEnd));
+  if (fields.dayEnd !== undefined) await group.getByLabel(/^Último día/).fill(String(fields.dayEnd));
   if (fields.mode !== undefined) await group.getByLabel('Llegada en').selectOption(fields.mode);
 }
 
-async function addStopBySearch(page: Page, chapter: number, place: Place, fields: Parameters<typeof fillStop>[1]): Promise<void> {
-  await chapterItem(page, chapter).getByRole('button', { name: 'Añadir parada' }).click();
-  const group = stopGroup(page);
-  await group.getByLabel('Buscar lugar').fill(place.name);
+async function nextDay(page: Page, day: number): Promise<void> {
+  await page.getByRole('button', { name: `Pasar al día ${day}` }).click();
+  await expect(search(page)).toHaveAccessibleName(`Siguiente parada, día ${day}`);
+}
+
+async function addStopBySearch(page: Page, n: number, place: Place): Promise<void> {
+  await search(page).fill(place.name);
   await page.getByRole('option', { name: new RegExp(place.name) }).click();
-  // La búsqueda pone las coordenadas tal cual vienen de la API ([lng, lat]).
-  await expect(group.getByLabel(/^Longitud/)).toHaveValue(String(place.coords[0]));
-  await expect(group.getByLabel(/^Latitud/)).toHaveValue(String(place.coords[1]));
-  await expect(group.getByLabel('Nombre', { exact: true })).toHaveValue(place.name);
-  await fillStop(page, fields);
+  await expect(stopRow(page, n)).toContainText(place.name);
+  await expect(search(page)).toBeFocused();
 }
 
 /**
@@ -213,48 +219,65 @@ test('M2: de «Mis viajes» a un viaje de 3 capítulos y 10 paradas visto en el 
   await page.getByLabel('Título', { exact: true }).fill('Vuelta a Islandia');
   await page.getByRole('button', { name: 'Crear viaje' }).click();
   await expect(page).toHaveURL(/\/mis-viajes\/t1\/editar$/);
-  await expect(page.getByRole('heading', { name: /^Empieza/ })).toBeVisible();
+  await expect(search(page)).toHaveAccessibleName('Primera parada');
 
-  // 2. Capítulo 1: tres paradas colocadas con un clic en el mapa.
-  await addChapter(page, 1, 'Llegada');
+  // 2. Tres paradas que el buscador no encuentra, colocadas con un clic en el mapa.
   const spots: [number, number][] = [[260, 200], [420, 260], [330, 380]];
   const placed: [string, string][] = [];
   const first = [
     { name: 'Keflavik', title: 'Aeropuerto de Keflavik', country: 'IS', day: 1 },
-    { name: 'Reikiavik', title: 'Reikiavik', day: 1, mode: 'car' },
-    { name: 'Thingvellir', title: 'Parque nacional de Thingvellir', day: 2, mode: 'car' },
+    { name: 'Reikiavik', country: 'IS', day: 1 },
+    { name: 'Thingvellir', title: 'Parque nacional de Thingvellir', country: 'IS', day: 2 },
   ];
-  for (const [i, fields] of first.entries()) {
-    await chapterItem(page, 1).getByRole('button', { name: 'Añadir parada' }).click();
-    await expect(page.getByRole('status').filter({ hasText: 'Haz clic en el mapa para colocar la parada' })).toBeVisible();
+  const hint = page.getByRole('status').filter({ hasText: 'Toca el mapa para colocar la parada' });
+  for (const [i, { name, day, ...fields }] of first.entries()) {
+    if (day === 2) await nextDay(page, 2);
+    await search(page).fill(name);
+    await page.getByRole('button', { name: `Colocar «${name}» en el mapa` }).click();
+    await expect(search(page)).toHaveValue('');
+    await expect(hint).toBeVisible();
     const spot = spots[i];
     if (spot === undefined) throw new Error('faltan posiciones de clic');
     const [lng, lat] = await placeByClick(page, ...spot);
     placed.push([lng, lat]);
-    await expect(page.getByRole('status').filter({ hasText: 'Haz clic en el mapa para colocar la parada' })).toHaveCount(0);
+    await expect(hint).toHaveCount(0);
+    await expect(stopGroup(page).getByLabel('Nombre que se ve')).toHaveValue(name);
     await fillStop(page, fields);
   }
   // Tres clics en sitios distintos del canvas dan tres pares de coordenadas distintos.
   expect(new Set(placed.map((p) => p.join(','))).size).toBe(3);
   expect(placed.every(([lng, lat]) => Number.isFinite(Number(lng)) && Number.isFinite(Number(lat)))).toBe(true);
 
-  // 3. Capítulo 2: cuatro paradas con el buscador, con un tramo de varios días.
-  await addChapter(page, 2, 'Costa sur');
-  const [selfoss, vik, klaustur, hofn] = PLACES;
-  if (selfoss === undefined || vik === undefined || klaustur === undefined || hofn === undefined) throw new Error('faltan lugares');
-  await addStopBySearch(page, 2, selfoss, { title: 'Selfoss', day: 2, mode: 'car' });
-  await addStopBySearch(page, 2, vik, { title: 'Playa negra de Vik', day: 3, mode: 'car' });
-  await addStopBySearch(page, 2, klaustur, { title: 'Kirkjubaejarklaustur', day: 4, dayEnd: 5, mode: 'bus' });
-  await addStopBySearch(page, 2, hofn, { title: 'Laguna de Jokulsarlon', day: 5, mode: 'car' });
+  // 3. Las otras siete, con el buscador y sin salir de él.
+  const daysOf = [2, 3, 4, 5, 6, 7, 8];
+  const before = server.geocodes.length;
+  let day = 2;
+  for (const [i, place] of PLACES.entries()) {
+    const next = daysOf[i] ?? day;
+    if (next !== day) await nextDay(page, next);
+    day = next;
+    await addStopBySearch(page, i + 4, place);
+  }
+  expect(server.geocodes.slice(before)).toHaveLength(7);
+  // La búsqueda pone el país y las coordenadas tal cual vienen de la API ([lng, lat]).
+  for (const [n, fields] of [
+    [5, { title: 'Playa negra de Vik' }],
+    [6, { dayEnd: 5, mode: 'bus' }],
+    [7, { title: 'Laguna de Jokulsarlon' }],
+    [9, { mode: 'plane' }],
+    [10, { title: 'Lago Myvatn', mode: 'car' }],
+  ] as const) {
+    await stopRow(page, n).click();
+    await fillStop(page, fields);
+  }
 
-  // 4. Capítulo 3: tres paradas más con el buscador.
-  await addChapter(page, 3, 'Este y norte');
-  const [egilsstadir, akureyri, myvatn] = PLACES.slice(4);
-  if (egilsstadir === undefined || akureyri === undefined || myvatn === undefined) throw new Error('faltan lugares');
-  await addStopBySearch(page, 3, egilsstadir, { title: 'Egilsstadir', day: 6, mode: 'car' });
-  await addStopBySearch(page, 3, akureyri, { title: 'Akureyri', day: 7, mode: 'plane' });
-  await addStopBySearch(page, 3, myvatn, { title: 'Lago Myvatn', day: 8, mode: 'car' });
-  expect(server.geocodes).toHaveLength(7);
+  // 4. Tres capítulos, desde «Opciones del viaje».
+  await page.getByRole('button', { name: 'Opciones del viaje' }).click();
+  await startChapter(page, 2, '4. Selfoss', 'Costa sur');
+  await startChapter(page, 3, '8. Egilsstadir', 'Este y norte');
+  const chapterOne = page.getByRole('region', { name: /^Capítulo 1/ });
+  await chapterOne.getByRole('button', { name: 'Capítulo 1', exact: true }).click();
+  await chapterOne.getByLabel('Título del capítulo').fill('Llegada');
 
   // 5. Guardar: el PUT lleva If-Match de la versión cargada y el documento completo.
   await page.getByRole('button', { name: 'Guardar', exact: true }).click();
@@ -266,6 +289,7 @@ test('M2: de «Mis viajes» a un viaje de 3 capítulos y 10 paradas visto en el 
   expect(saved?.chapters.map((c) => c.title)).toEqual(['Llegada', 'Costa sur', 'Este y norte']);
   expect(saved?.chapters.map((c) => c.stops.length)).toEqual([3, 4, 3]);
   expect(saved?.chapters[0]?.stops.map((s) => s.coords)).toEqual(placed.map(([lng, lat]) => [Number(lng), Number(lat)]));
+  expect(saved?.chapters.flatMap((c) => c.stops).slice(3).map((s) => [s.name, s.country, s.coords])).toEqual(PLACES.map((p) => [p.name, p.country, p.coords]));
   expect(saved?.chapters[1]?.stops[2]).toMatchObject({ dayStart: 4, dayEnd: 5, arrivalMode: 'bus' });
 
   // 6. «Ver en el visor»: lo guardado es lo que devuelven los GET.

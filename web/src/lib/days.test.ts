@@ -40,6 +40,11 @@ describe('dayGroups', () => {
     ]);
   });
 
+  it('sin dividir en capítulos no se nombra ninguno', () => {
+    const undivided: Chapter[] = [{ id: 'a', title: 'Capítulo 1', color: '#ffffff', dayStart: 1, dayEnd: 1 }];
+    expect(dayGroups({ chapters: undivided, stops: [stop('a', 'a', 1)] })[0]?.chapters).toBe('');
+  });
+
   it('una sola parada de varios días no estira el nombre del día', () => {
     const stops = [stop('a', 'a', 1), stop('b', 'a', 1, { dayEnd: 2 })];
     expect(dayGroups({ chapters, stops })[0]?.label).toBe('Día 1');

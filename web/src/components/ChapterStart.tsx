@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { chapterDetail, chapterStartLabel } from '@/lib/panelText';
+import { isUndivided } from '@/lib/defaultChapter';
 import { chapterSegments } from '@/lib/chapterSegments';
 import { useTripStore } from '@/components/TripStoreProvider';
 
@@ -16,7 +17,7 @@ export function ChapterStart({ compact = false }: { compact?: boolean }) {
 
   const position = segments.findIndex((segment) => segment.startIndex === currentStopIndex);
   const segment = segments[position];
-  if (segment === undefined) return null;
+  if (segment === undefined || isUndivided(trip.chapters)) return null;
   const { chapter } = segment;
 
   if (compact) {

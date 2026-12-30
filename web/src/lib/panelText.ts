@@ -9,6 +9,7 @@ import {
 } from '@/lib/dates';
 import { formatDistance } from '@/lib/distances';
 import type { Photo, Stop, Trip } from '@/lib/schema';
+import { isUndivided } from '@/lib/defaultChapter';
 import type { ChapterSegment } from '@/lib/chapterSegments';
 import { travelModeHeading, travelModeLabel } from '@/lib/travel';
 
@@ -107,7 +108,7 @@ export function endSummary(trip: Pick<Trip, 'stops' | 'chapters' | 'startDate'>)
   const [days, stops, chapters] = introStats(trip);
   return {
     title: `${stops?.value} ${stops?.label} en ${days?.value} ${days?.label}`,
-    detail: `${chapters?.value} ${chapters?.label} · ${tripDateRange(trip)}`,
+    detail: `${isUndivided(trip.chapters) ? '' : `${chapters?.value} ${chapters?.label} · `}${tripDateRange(trip)}`,
   };
 }
 

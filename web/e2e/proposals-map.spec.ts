@@ -78,9 +78,14 @@ const card = (page: Page) => page.getByRole('article', { name: 'Lago di Misurina
 const circles = (page: Page) => page.locator('[data-proposal-circles]');
 const canvas = (page: Page) => page.locator('canvas.maplibregl-canvas').first();
 
+async function openPanel(page: Page): Promise<void> {
+  await page.getByRole('button', { name: 'Más acciones', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Propuestas desde fotos' }).click();
+}
+
 async function open(page: Page): Promise<void> {
   await page.goto('/mis-viajes/t1/editar');
-  await page.getByRole('button', { name: 'Propuestas desde fotos' }).click();
+  await openPanel(page);
   await expect(card(page)).toBeVisible();
 }
 
@@ -102,13 +107,13 @@ async function focusByClick(page: Page): Promise<void> {
 }
 
 test.describe('propuestas en el mapa del editor', () => {
-  test.skip(({ viewport }) => (viewport?.width ?? 1280) < 640, 'en móvil el mapa es otra pestaña');
+  test.skip(({ viewport }) => (viewport?.width ?? 1280) < 640, 'Arrastrar con el ratón se prueba en escritorio.');
 
   test('hay un círculo por propuesta pendiente mientras el panel está abierto', async ({ page }) => {
     await mockApi(page);
     await page.goto('/mis-viajes/t1/editar');
     await expect(circles(page)).toHaveAttribute('data-proposal-circles', '0');
-    await page.getByRole('button', { name: 'Propuestas desde fotos' }).click();
+    await openPanel(page);
     await expect(circles(page)).toHaveAttribute('data-proposal-circles', '1');
     await page.getByRole('button', { name: 'Cerrar propuestas' }).click();
     await expect(circles(page)).toHaveAttribute('data-proposal-circles', '0');

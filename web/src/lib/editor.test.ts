@@ -10,10 +10,11 @@ import {
   moveChapter,
   moveStop,
   moveStopToChapter,
-  removeChapter,
+  joinChapter,
   removeStop,
   reorderStops,
   slugify,
+  splitChapter,
   toInput,
   updateChapter,
   updateStop,
@@ -133,7 +134,7 @@ describe('adoptSaved', () => {
 
   it('no toca los capítulos nuevos que no se enviaron ni los borrados en vuelo', () => {
     const sent = fromDocument(document());
-    const current = removeChapter(addChapter(sent, sequence('n1')), 'sur');
+    const current = joinChapter(addChapter(sent, sequence('n1')), 'sur');
     const adopted = adoptSaved(current, sent, savedFor(sent));
     expect(adopted.chapters.map((c) => [c.id, c.isNew])).toEqual([
       ['norte', false],
@@ -161,9 +162,14 @@ describe('capítulos', () => {
     expect(draft.chapters[2]?.color).toMatch(/^#[0-9a-f]{6}$/i);
   });
 
-  it('borra y reordena', () => {
+  it('quita la división sin perder paradas, y reordena', () => {
     const draft = fromDocument(document());
-    expect(ids(removeChapter(draft, 'norte'))).toEqual([['c', 'd']]);
+    expect(ids(joinChapter(draft, 'norte'))).toEqual([['a', 'b', 'c', 'd']]);
+    expect(joinChapter(draft, 'norte').chapters[0]?.id).toBe('sur');
+    expect(ids(joinChapter(draft, 'sur'))).toEqual([['a', 'b', 'c', 'd']]);
+    expect(joinChapter(draft, 'sur').chapters[0]?.id).toBe('norte');
+    const one = joinChapter(draft, 'sur');
+    expect(joinChapter(one, 'norte')).toBe(one);
     expect(moveChapter(draft, 'sur', 'up').chapters.map((c) => c.id)).toEqual(['sur', 'norte']);
   });
 
@@ -171,8 +177,18 @@ describe('capítulos', () => {
     const draft = fromDocument(document());
     expect(moveChapter(draft, 'norte', 'up')).toBe(draft);
     expect(moveChapter(draft, 'sur', 'down')).toBe(draft);
-    expect(removeChapter(draft, 'x')).toBe(draft);
+    expect(joinChapter(draft, 'x')).toBe(draft);
     expect(updateChapter(draft, 'x', { title: 'X' })).toBe(draft);
+  });
+
+  it('parte un capítulo por una parada', () => {
+    const draft = fromDocument(document());
+    const split = splitChapter(draft, 'b', sequence('n'));
+    expect(ids(split)).toEqual([['a'], ['b'], ['c', 'd']]);
+    expect(split.chapters[1]).toMatchObject({ id: 'n', isNew: true, title: 'Capítulo 3' });
+    expect(validateDraft(split)).toEqual([]);
+    expect(splitChapter(draft, 'c')).toBe(draft);
+    expect(splitChapter(draft, 'x')).toBe(draft);
   });
 
   it('edita sus campos', () => {
@@ -238,6 +254,14 @@ describe('paradas', () => {
     expect(moveStop(draft, 'c', 'up')).toBe(draft);
   });
 
+  it('al reordenar, los días no van hacia atrás y la que era primera hereda la llegada', () => {
+    const draft = fromDocument(document());
+    const up = moveStop(draft, 'b', 'up');
+    expect(stopById(up, 'b')).toMatchObject({ dayStart: 1, dayEnd: 2, arrivalMode: null });
+    expect(stopById(up, 'a')?.arrivalMode).toBe('car');
+    expect(stopById(moveStop(draft, 'a', 'down'), 'a')).toMatchObject({ dayStart: 2, arrivalMode: 'car' });
+  });
+
   it('cambia de capítulo entrando por el lado más cercano', () => {
     const draft = fromDocument(document());
     expect(ids(moveStopToChapter(draft, 'c', 'norte'))).toEqual([['a', 'b', 'c'], ['d']]);
@@ -250,7 +274,7 @@ describe('paradas', () => {
     const empty = addStop(addChapter({ chapters: [] }, sequence('c1')), 'c1', sequence('s1'));
     const messages = new Map(validateDraft(empty).map((e) => [e.pointer, e.message]));
     expect(messages.get('/chapters/0/stops/0/coords')).toBe('Coloca la parada: búscala o haz clic en el mapa');
-    expect(validateDraft({ chapters: [] })).toContainEqual({ pointer: '/chapters', message: 'Añade al menos un capítulo' });
+    expect(validateDraft({ chapters: [] })).toContainEqual({ pointer: '/chapters', message: 'Añade al menos una parada' });
     const noStops = moveStopToChapter(moveStopToChapter(fromDocument(document()), 'c', 'norte'), 'd', 'norte');
     expect(validateDraft(noStops)).toContainEqual({ pointer: '/chapters/1/stops', message: 'Añade al menos una parada a este capítulo' });
   });

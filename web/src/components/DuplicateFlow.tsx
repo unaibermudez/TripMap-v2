@@ -6,6 +6,7 @@ import { Button } from '@/components/Button';
 import { Dialog } from '@/components/Dialog';
 import { Notice } from '@/components/Notice';
 import type { components } from '@/api/schema';
+import { isUndivided } from '@/lib/defaultChapter';
 import { initAuth, useAuth } from '@/lib/auth';
 import { authorName } from '@/lib/author';
 import { chapterSchedule, isIsoDate, toRequest, validateDuplicate } from '@/lib/duplicate';
@@ -187,13 +188,13 @@ function Schedule({ chapters, startDate }: { chapters: TripView['itinerary']['ch
   return (
     <div aria-live="polite" className="shrink-0 rounded-xl bg-white/[0.04] px-3.5 py-1">
       {!isIsoDate(startDate) ? (
-        <p className="py-2.5 text-sm text-muted">Elige el día 1 y verás las fechas de cada capítulo.</p>
+        <p className="py-2.5 text-sm text-muted">{isUndivided(chapters) ? 'Elige el día 1 y verás las fechas del viaje.' : 'Elige el día 1 y verás las fechas de cada capítulo.'}</p>
       ) : (
         <ul className="divide-y divide-hairline text-sm">
           {chapterSchedule(chapters, startDate).map((chapter) => (
             <li key={chapter.title} className="flex items-center justify-between gap-3 py-2">
               <span className="min-w-0">
-                <span className="block text-title">{chapter.title}</span>
+                <span className="block text-title">{isUndivided(chapters) ? 'Todo el viaje' : chapter.title}</span>
                 <span className="block text-xs text-muted first-letter:uppercase">{chapter.days}</span>
               </span>
               <span className="shrink-0 font-semibold text-title tabular-nums">{chapter.dates}</span>

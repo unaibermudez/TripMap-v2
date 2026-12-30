@@ -3,15 +3,13 @@ import { tripApi } from '@/api/trip';
 import { data, isRouteErrorResponse, Link, redirect, useLoaderData, useParams, useRouteError, type LoaderFunctionArgs } from 'react-router';
 import { api } from '@/api/client';
 import { itineraryApi } from '@/api/itinerary';
-import { ChapterList } from '@/components/editor/ChapterList';
 import { EditorMap } from '@/components/editor/EditorMap';
+import { EditorPanel } from '@/components/editor/EditorPanel';
 import { EditorStoreProvider } from '@/components/editor/EditorStoreProvider';
 import { LeaveGuard, SaveControls, SaveFeedback, SaveStatus } from '@/components/editor/SaveControls';
 import { ProposalsPanel } from '@/components/editor/ProposalsPanel';
 import { ShareDialog } from '@/components/editor/ShareDialog';
-import { MobileTabs } from '@/components/editor/MobileTabs';
-import { TripSummary } from '@/components/editor/TripSummary';
-import { useNarrowScreen } from '@/components/editor/useNarrowScreen';
+import { UndoRemove } from '@/components/editor/UndoRemove';
 import { useEditorStore } from '@/components/editor/EditorStoreProvider';
 import { MessagePage } from '@/components/MessagePage';
 import { Button, ButtonLink } from '@/components/Button';
@@ -115,47 +113,26 @@ function EditorShell({ tripId: id }: { tripId: string }) {
       <SaveFeedback />
       <LeaveGuard />
       <ShareDialog trip={current} open={sharing} onClose={() => setSharing(false)} />
-      <EditorBody tripId={id} title={current.title} itinerary={itinerary} />
+      <EditorBody tripId={id} itinerary={itinerary} />
     </div>
   );
 }
 
-interface EditorBodyProps {
-  tripId: string;
-  title: string;
-  itinerary: ItineraryApi;
-}
-
-/** Panel en esquema y mapa. Hasta 640 px son dos pestañas; el mapa sigue montado y con su tamaño, solo se oculta. */
-function EditorBody({ tripId, title, itinerary }: EditorBodyProps) {
-  const narrow = useNarrowScreen();
-  const tab = useEditorStore((s) => s.mobileTab);
+/** El panel y el mapa. En el móvil van uno debajo de otro y se desplazan juntos: escribiendo, el mapa se aparta. */
+function EditorBody({ tripId, itinerary }: { tripId: string; itinerary: ItineraryApi }) {
   const proposalsOpen = useEditorStore((s) => s.proposals.open);
-  const hideList = narrow && tab !== 'list';
-  const hideMap = narrow && tab !== 'map';
   return (
-    <>
-      {narrow ? <MobileTabs /> : null}
-      <div className="relative flex min-h-0 flex-1 flex-col lg:flex-row">
-        <div
-          id="editor-panel-list"
-          {...(narrow ? { role: 'tabpanel', 'aria-labelledby': 'editor-tab-list' } : {})}
-          className={`thin-scroll flex flex-col gap-5 overflow-y-auto bg-basalt px-4 py-5 sm:px-5 lg:w-[28rem] lg:shrink-0 xl:w-[34rem] ${hideList ? 'max-sm:invisible max-sm:absolute max-sm:inset-0' : narrow ? 'max-sm:absolute max-sm:inset-0' : ''}`}
-        >
-          <TripSummary />
-          <ChapterList tripId={tripId} title={title} />
-        </div>
-        <div
-          id="editor-panel-map"
-          data-testid="editor-map-slot"
-          {...(narrow ? { role: 'tabpanel', 'aria-labelledby': 'editor-tab-map' } : {})}
-          className={`min-h-64 flex-1 border-t border-hairline lg:min-h-0 lg:border-t-0 lg:border-l ${hideMap ? 'max-sm:invisible max-sm:absolute max-sm:inset-0' : narrow ? 'max-sm:absolute max-sm:inset-0' : ''}`}
-        >
-          <EditorMap />
-        </div>
-        {proposalsOpen ? <ProposalsPanel tripId={tripId} itinerary={itinerary} /> : null}
+    <div className="thin-scroll relative flex min-h-0 flex-1 flex-col bg-basalt max-md:overflow-y-auto md:flex-row">
+      <div data-testid="editor-map-slot" className="border-hairline max-md:h-[230px] max-md:shrink-0 max-md:border-b md:order-1 md:flex-1 md:border-l">
+        <EditorMap />
       </div>
-    </>
+      {/* En el móvil las propuestas ocupan el sitio de la lista, con el mapa encima para ver sus círculos. */}
+      <div id="editor-panel" className={`thin-scroll md:w-[26.875rem] md:shrink-0 md:overflow-y-auto ${proposalsOpen ? 'max-md:hidden' : ''}`}>
+        <EditorPanel tripId={tripId} />
+      </div>
+      {proposalsOpen ? <ProposalsPanel tripId={tripId} itinerary={itinerary} /> : null}
+      <UndoRemove />
+    </div>
   );
 }
 

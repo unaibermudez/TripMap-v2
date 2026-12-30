@@ -1,4 +1,5 @@
 /** El viaje por días, para las fichas, la lista y la búsqueda del visor en móvil. */
+import { isUndivided } from '@/lib/defaultChapter';
 import { formatDays, tripDayCount } from '@/lib/dates';
 import { formatDistance } from '@/lib/distances';
 import type { Stop, Trip } from '@/lib/schema';
@@ -69,7 +70,7 @@ export function dayGroups(
       day,
       label: formatDays(undefined, day, end),
       dates: trip.startDate === undefined ? undefined : formatDays(trip.startDate, day, end, 'short'),
-      chapters: trip.chapters
+      chapters: (isUndivided(trip.chapters) ? [] : trip.chapters)
         .filter((chapter) => ids.has(chapter.id))
         .map((chapter) => chapter.title)
         .join(' · '),

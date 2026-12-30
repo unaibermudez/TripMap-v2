@@ -35,12 +35,12 @@ interface Server {
 
 const PROPOSALS = [proposal('pa', 'Lago di Misurina', 14), proposal('pb', 'Passo Giau', 63), proposal('pc', null, 5)];
 
-async function mockApi(page: Page, options: { analysed?: boolean; acceptReplies?: Reply[]; pendingGets?: number } = {}): Promise<Server> {
+async function mockApi(page: Page, options: { analysed?: boolean; acceptReplies?: Reply[]; pendingGets?: number; itinerary?: typeof ITINERARY } = {}): Promise<Server> {
   const server: Server = {
     version: 1, requests: 0, pendingGets: options.pendingGets ?? 1, statuses: {}, accepts: [], discards: [],
     acceptReplies: options.acceptReplies ?? [], analysed: options.analysed ?? false,
   };
-  let document = structuredClone(ITINERARY) as { chapters: { stops: unknown[] }[] };
+  let document = structuredClone(options.itinerary ?? ITINERARY) as { chapters: { stops: unknown[] }[] };
   const json = (route: Route, status: number, body: unknown, headers: Record<string, string> = {}) =>
     route.fulfill({ status, contentType: status < 400 ? 'application/json' : 'application/problem+json', body: JSON.stringify(body), headers });
   const batch = (status: string) => ({
@@ -129,12 +129,22 @@ const test = base.extend<{ consoleErrors: string[] }>({
   ],
 });
 
-/** En escritorio es un `aside`; en móvil, el tabpanel de su pestaña. */
-const panel = (page: Page) => page.getByRole('complementary', { name: 'Propuestas' }).or(page.getByRole('tabpanel', { name: 'Propuestas' }));
+const panel = (page: Page) => page.getByRole('complementary', { name: 'Propuestas' });
+
+async function openPanel(page: Page): Promise<void> {
+  await page.getByRole('button', { name: 'Más acciones', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Propuestas desde fotos' }).click();
+}
+
+async function renameReikiavik(page: Page): Promise<void> {
+  await page.getByRole('button', { name: /Reikiavik/ }).click();
+  await page.getByRole('button', { name: 'Más opciones' }).click();
+  await page.getByRole('group', { name: /^Parada \d$/ }).getByLabel('Nombre que se ve').fill('Reykjavik');
+}
 
 async function open(page: Page): Promise<void> {
   await page.goto('/mis-viajes/t1/editar');
-  await page.getByRole('button', { name: 'Propuestas desde fotos' }).click();
+  await openPanel(page);
 }
 
 test.describe('propuestas de paradas', () => {
@@ -178,8 +188,7 @@ test.describe('propuestas de paradas', () => {
   test('con cambios sin guardar «Aceptar» se bloquea y «Guardar ahora» los guarda', async ({ page }) => {
     await mockApi(page, { analysed: true, pendingGets: 0 });
     await open(page);
-    await page.getByRole('button', { name: /Reikiavik/ }).click();
-    await page.getByRole('group', { name: /^Parada \d$/ }).getByLabel('Nombre').fill('Reykjavik');
+    await renameReikiavik(page);
     await expect(panel(page).getByText('Hay cambios sin guardar')).toBeVisible();
     await expect(panel(page).getByRole('button', { name: 'Aceptar Passo Giau' })).toBeDisabled();
     await panel(page).getByRole('button', { name: 'Guardar ahora' }).click();
@@ -231,7 +240,9 @@ test.describe('corregir antes de aceptar', () => {
   test.skip(({ isMobile }) => isMobile, 'Solo en escritorio.');
 
   test('envía solo lo corregido y un 422 se pinta en su campo', async ({ page }) => {
-    const server = await mockApi(page, { analysed: true, pendingGets: 0, acceptReplies: ['invalid'] });
+    // El capítulo solo se elige si hay más de uno.
+    const itinerary = { chapters: [...ITINERARY.chapters, { id: 'c2', title: 'Sur', subtitle: null, color: '#0f766e', stops: [stop('s2', 'Vík')] }] };
+    const server = await mockApi(page, { analysed: true, pendingGets: 0, acceptReplies: ['invalid'], itinerary });
     await open(page);
     const card = panel(page).getByRole('article', { name: 'Passo Giau' });
     await card.getByRole('button', { name: 'Corregir Passo Giau' }).click();
@@ -280,8 +291,7 @@ test.describe('acciones en bloque', () => {
   test('con cambios sin guardar «Aceptar las N» se bloquea', async ({ page }) => {
     const server = await mockApi(page, { analysed: true, pendingGets: 0 });
     await open(page);
-    await page.getByRole('button', { name: /Reikiavik/ }).click();
-    await page.getByRole('group', { name: /^Parada \d$/ }).getByLabel('Nombre').fill('Reykjavik');
+    await renameReikiavik(page);
     await expect(panel(page).getByRole('button', { name: 'Aceptar las 3' })).toBeDisabled();
     await panel(page).getByRole('button', { name: 'Guardar ahora' }).click();
     await expect(panel(page).getByRole('button', { name: 'Aceptar las 3' })).toBeEnabled();
@@ -351,18 +361,18 @@ test.describe('país al corregir', () => {
   });
 });
 
-test.describe('en móvil el panel es una pestaña', () => {
+test.describe('en móvil el panel ocupa el sitio de la lista', () => {
   for (const width of [360, 390]) {
-    test(`a ${width} px: pestaña Propuestas, aceptar y sin desbordar`, async ({ page }) => {
+    test(`a ${width} px: con el mapa encima, aceptar y sin desbordar`, async ({ page }) => {
       await page.setViewportSize({ width, height: 800 });
       const server = await mockApi(page, { analysed: true, pendingGets: 0 });
       await page.goto('/mis-viajes/t1/editar');
-      await expect(page.getByRole('tab', { name: 'Propuestas' })).toHaveCount(0);
-      await page.getByRole('button', { name: 'Propuestas desde fotos' }).click();
-      const tab = page.getByRole('tab', { name: 'Propuestas' });
-      await expect(tab).toHaveAttribute('aria-selected', 'true');
+      await expect(panel(page)).toHaveCount(0);
+      await openPanel(page);
       await expect(panel(page)).toBeVisible();
-      await expect(page.getByTestId('editor-map-slot')).toBeHidden();
+      // El mapa sigue a la vista, para ver los círculos de las propuestas; la lista, no.
+      await expect(page.getByTestId('editor-map-slot')).toBeInViewport();
+      await expect(page.getByRole('list', { name: 'Paradas' })).toBeHidden();
       await expect(panel(page).getByRole('article')).toHaveCount(3);
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
       expect(overflow).toBe(0);
@@ -375,7 +385,7 @@ test.describe('en móvil el panel es una pestaña', () => {
       await expect(panel(page).getByRole('article')).toHaveCount(2);
       expect(server.accepts).toHaveLength(1);
 
-      await page.getByRole('tab', { name: 'Lista' }).click();
+      await page.getByRole('button', { name: 'Cerrar propuestas' }).click();
       await expect(page.getByRole('button', { name: /^2 Lago di Misurina/ })).toBeVisible();
       await expect(panel(page)).toBeHidden();
     });

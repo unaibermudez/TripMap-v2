@@ -96,7 +96,7 @@ function uniqueSlug(base: string, taken: ReadonlySet<string>): string {
   }
 }
 
-function allStops(draft: Draft): DraftStop[] {
+export function allStops(draft: Draft): DraftStop[] {
   return draft.chapters.flatMap((chapter) => chapter.stops);
 }
 
@@ -106,7 +106,7 @@ function allStops(draft: Draft): DraftStop[] {
  * formulario; la que deja de ser primera se queda sin modo y la validación lo
  * pide.
  */
-function normalized(draft: Draft): Draft {
+export function normalized(draft: Draft): Draft {
   const index = draft.chapters.findIndex((chapter) => chapter.stops.length > 0);
   const chapter = draft.chapters[index];
   const first = chapter?.stops[0];
@@ -144,9 +144,40 @@ export function addChapter(draft: Draft, newId: IdGenerator = randomId): Draft {
   };
 }
 
-export function removeChapter(draft: Draft, chapterId: string): Draft {
-  const chapters = draft.chapters.filter((chapter) => chapter.id !== chapterId);
-  return chapters.length === draft.chapters.length ? draft : normalized({ chapters });
+/** Quita la división: las paradas del capítulo pasan al anterior o, si es el primero, al siguiente. El único que queda no se puede quitar. */
+export function joinChapter(draft: Draft, chapterId: string): Draft {
+  const index = draft.chapters.findIndex((chapter) => chapter.id === chapterId);
+  const chapter = draft.chapters[index];
+  if (chapter === undefined || draft.chapters.length === 1) return draft;
+  const target = index === 0 ? 1 : index - 1;
+  return normalized({
+    chapters: draft.chapters
+      .map((other, i) => (i !== target ? other : { ...other, stops: index === 0 ? [...chapter.stops, ...other.stops] : [...other.stops, ...chapter.stops] }))
+      .filter((other) => other.id !== chapterId),
+  });
+}
+
+/** Parte el capítulo de la parada en dos: ella y las que la siguen pasan a uno nuevo. */
+export function splitChapter(draft: Draft, stopId: string, newId: IdGenerator = randomId): Draft {
+  const index = draft.chapters.findIndex((chapter) => chapter.stops.some((stop) => stop.id === stopId));
+  const chapter = draft.chapters[index];
+  const at = chapter?.stops.findIndex((stop) => stop.id === stopId) ?? 0;
+  const added = addChapter(draft, newId).chapters.at(-1);
+  if (chapter === undefined || added === undefined || at === 0) return draft;
+  return {
+    chapters: [
+      ...draft.chapters.slice(0, index),
+      { ...chapter, stops: chapter.stops.slice(0, at) },
+      { ...added, title: `Capítulo ${draft.chapters.length + 1}`, stops: chapter.stops.slice(at) },
+      ...draft.chapters.slice(index + 1),
+    ],
+  };
+}
+
+/** Un capítulo sin paradas no se puede guardar ni se ve en el editor. */
+export function withoutEmptyChapters(draft: Draft): Draft {
+  const chapters = draft.chapters.filter((chapter) => chapter.stops.length > 0);
+  return chapters.length === draft.chapters.length ? draft : { chapters };
 }
 
 export function moveChapter(draft: Draft, chapterId: string, direction: Direction): Draft {
@@ -190,12 +221,43 @@ export function removeStop(draft: Draft, stopId: string): Draft {
   return mapChapter(draft, chapter.id, (c) => ({ ...c, stops: c.stops.filter((stop) => stop.id !== stopId) }));
 }
 
+/** Cambia el día en que empieza la parada sin cambiar cuántos dura. */
+export function onDay(stop: DraftStop, day: number): DraftStop {
+  if (stop.dayStart === day) return stop;
+  return { ...stop, dayStart: day, dayEnd: stop.dayEnd === null ? null : stop.dayEnd + day - stop.dayStart };
+}
+
+/** Tras cambiar de sitio, la parada toma el día de su vecina si con el suyo los días irían hacia atrás. */
+function fitDay(draft: Draft, stopId: string): Draft {
+  const stops = allStops(draft);
+  const index = stops.findIndex((stop) => stop.id === stopId);
+  const stop = stops[index];
+  if (stop === undefined) return draft;
+  const from = stops[index - 1]?.dayStart ?? 1;
+  const to = stops[index + 1]?.dayStart ?? stop.dayStart;
+  const day = stop.dayStart < from ? from : stop.dayStart > to ? Math.max(from, to) : stop.dayStart;
+  return day === stop.dayStart ? draft : updateStop(draft, stopId, onDay(stop, day));
+}
+
+/**
+ * La parada que deja de ser la primera del viaje no tenía llegada: toma la de
+ * la que ocupa su puesto, para que reordenar no deje un campo por rellenar.
+ */
+export function keepArrival(before: Draft, after: Draft): Draft {
+  const first = allStops(before)[0];
+  const stops = allStops(after);
+  const moved = stops.find((stop) => stop.id === first?.id);
+  if (moved === undefined || moved.arrivalMode !== null || moved.id === stops[0]?.id) return after;
+  const replaced = allStops(before).find((stop) => stop.id === stops[0]?.id);
+  return updateStop(after, moved.id, { arrivalMode: replaced?.arrivalMode ?? 'car' });
+}
+
 /** Sube o baja la parada dentro de su capítulo; en el borde no hace nada (para eso, `moveStopToChapter`). */
 export function moveStop(draft: Draft, stopId: string, direction: Direction): Draft {
   const chapter = chapterOf(draft, stopId);
   if (chapter === undefined) return draft;
   const stops = swap(chapter.stops, chapter.stops.findIndex((stop) => stop.id === stopId), direction);
-  return stops === null ? draft : mapChapter(draft, chapter.id, (c) => ({ ...c, stops }));
+  return stops === null ? draft : keepArrival(draft, fitDay(mapChapter(draft, chapter.id, (c) => ({ ...c, stops })), stopId));
 }
 
 /**
@@ -208,13 +270,14 @@ export function moveStopToChapter(draft: Draft, stopId: string, chapterId: strin
   const to = draft.chapters.findIndex((chapter) => chapter.id === chapterId);
   const stop = draft.chapters[from]?.stops.find((s) => s.id === stopId);
   if (stop === undefined || to === -1 || from === to) return draft;
-  return normalized({
+  const moved = normalized({
     chapters: draft.chapters.map((chapter, i) => {
       if (i === from) return { ...chapter, stops: chapter.stops.filter((s) => s.id !== stopId) };
       if (i === to) return { ...chapter, stops: to < from ? [...chapter.stops, stop] : [stop, ...chapter.stops] };
       return chapter;
     }),
   });
+  return keepArrival(draft, fitDay(moved, stopId));
 }
 
 /**
@@ -285,7 +348,7 @@ function editorMessage(issue: z.core.$ZodIssue): string {
     const field = issue.path.at(-1);
     if (field === 'coords') return 'Coloca la parada: búscala o haz clic en el mapa';
     if (field === 'stops') return 'Añade al menos una parada a este capítulo';
-    if (issue.path.length === 0) return 'Añade al menos un capítulo';
+    if (issue.path.length === 0) return 'Añade al menos una parada';
   }
   return issue.message;
 }
