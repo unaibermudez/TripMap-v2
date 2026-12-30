@@ -98,6 +98,8 @@ export interface EditorState {
   tripStatus: TripSaveStatus;
   tripFields: Record<string, string>;
   tripMessage: string | null;
+  /** Se pidió cambiar la visibilidad, no hubo respuesta y no se ha podido releer: la de `tripBase` puede no ser la real. */
+  visibilityUnknown: boolean;
   /** Los datos del viaje tal como están en el servidor; `null` si el editor se abre sin ellos (pruebas). */
   tripBase: TripDetails | null;
   /** Lo escrito en el formulario de datos del viaje; se guarda solo, como la ruta. */
@@ -186,6 +188,8 @@ export interface EditorState {
    * pendiente ya guardado. Devuelve el viaje, o `null` si no ha podido ser.
    */
   saveTripDetails: (patch: TripPatch) => Promise<TripDetails | null>;
+  /** Con la visibilidad sin saber, lo intenta otra vez. */
+  checkVisibility: () => Promise<void>;
 }
 
 /** El panel de propuestas de parada: visible, qué se sabe del lote y qué está en curso. */
@@ -319,6 +323,11 @@ export function createEditorStore(
     let problem: string | null = null;
     /** Lo enviado, todo sobre la misma versión, sin saber si ha entrado. */
     let candidates: Candidate[] = [];
+    /**
+     * Cambios de visibilidad sin respuesta. No se reenvían, pero un 412 puede ser suyo.
+     * Dejan de poder entrar en cuanto cambia la versión.
+     */
+    let lost: Candidate[] = [];
     /** Con un fallo sin respuesta el envío se apunta; con una respuesta que aclara qué hay guardado, se olvidan todos. */
     const track = (result: PutResult | TripPatchResult, sent: Candidate) => {
       if (result.kind === 'conflict') return;
@@ -350,7 +359,10 @@ export function createEditorStore(
     };
 
     /** Aplica un cambio y recalcula lo que depende de él: si queda algo sin guardar, por enviar o a medias. */
-    const commit = (patch: Partial<EditorState>) => {
+    const commit = (changes: Partial<EditorState>) => {
+      // Con una versión nueva ya se sabe qué hay en el servidor.
+      if (changes.version !== undefined) lost = [];
+      const patch = changes.version === undefined ? changes : { ...changes, visibilityUnknown: false };
       const next = { ...get(), ...patch };
       // Un viaje que nunca ha tenido paradas no está a medias: está vacío.
       const empty = next.draft.chapters.length === 0 && next.saved.chapters.length === 0;
@@ -446,7 +458,8 @@ export function createEditorStore(
      * ha guardado otro, devuelve cómo acaba el guardado.
      */
     const onConflict = async (): Promise<Attempt | null> => {
-      if (candidates.length === 0 || services === null) {
+      const sent = [...candidates, ...lost];
+      if (sent.length === 0 || services === null) {
         commit({ saveStatus: 'conflict', saveMessage: null });
         return { kind: 'done' };
       }
@@ -460,7 +473,7 @@ export function createEditorStore(
       const { tripBase, saved, version } = get();
       // La misma versión: no ha entrado nada.
       const unchanged = trip.version === version;
-      const match = unchanged ? undefined : confirmedBy(candidates, { trip: trip.trip, document: route.document }, tripBase, saved);
+      const match = unchanged ? undefined : confirmedBy(sent, { trip: trip.trip, document: route.document }, tripBase, saved);
       if (!unchanged && match === undefined) {
         commit({ saveStatus: 'conflict', saveMessage: null });
         return { kind: 'done' };
@@ -473,6 +486,14 @@ export function createEditorStore(
         commit({ unconfirmed: false, version: trip.version, tripBase: trip.trip });
       }
       return null;
+    };
+
+    /** Relee el viaje tras un cambio de visibilidad sin respuesta; si no se puede, sigue sin saberse. */
+    const verifyVisibility = async () => {
+      const outcome = await onConflict();
+      // Se cuenta al compartir, no como un guardado que reintentar.
+      problem = null;
+      set({ visibilityUnknown: outcome !== null });
     };
 
     /** El PUT de lo que se puede enviar. La respuesta solo aporta la versión, los slugs y los ids de capítulo. */
@@ -731,6 +752,7 @@ export function createEditorStore(
       tripStatus: 'idle',
       tripFields: {},
       tripMessage: null,
+      visibilityUnknown: false,
       tripBase: trip,
       tripValues: formValues(trip ?? EMPTY_TRIP),
       tripRevealErrors: false,
@@ -899,7 +921,17 @@ export function createEditorStore(
             set({ tripStatus: 'failed', tripMessage: SAVE_FIRST });
             return null;
           }
-          const result = await patchTrip(services.trip, patch);
+          let result = await patchTrip(services.trip, patch);
+          // El 412 puede ser de un cambio anterior que sí había entrado: se adopta y se vuelve a pedir.
+          if (result.kind === 'conflict' && lost.length > 0) {
+            const outcome = await onConflict();
+            problem = null;
+            if (outcome !== null) {
+              set(outcome.kind === 'retry' ? { tripStatus: 'failed', tripMessage: NETWORK_ERROR } : { tripStatus: 'idle' });
+              return null;
+            }
+            result = await patchTrip(services.trip, patch);
+          }
           switch (result.kind) {
             case 'saved':
               commit({ version: result.version, tripBase: result.trip, tripStatus: 'idle' });
@@ -913,11 +945,30 @@ export function createEditorStore(
             case 'invalid':
               set({ tripStatus: 'failed', tripMessage: result.message ?? Object.values(result.fields)[0] ?? 'No se ha podido cambiar.' });
               return null;
-            case 'failed':
-              set({ tripStatus: 'failed', tripMessage: result.message });
+            case 'failed': {
+              if (result.unknown === true && patch.visibility !== undefined) {
+                lost.push({ kind: 'trip', patch });
+                await verifyVisibility();
+                const { tripBase, visibilityUnknown } = get();
+                if (!visibilityUnknown && tripBase?.visibility === patch.visibility) {
+                  set({ tripStatus: 'idle' });
+                  return tripBase;
+                }
+              }
+              set({ tripStatus: 'failed', tripMessage: get().visibilityUnknown ? null : result.message });
               return null;
+            }
           }
         });
+      },
+
+      checkVisibility: async () => {
+        if (!get().visibilityUnknown || get().tripStatus === 'saving') return;
+        set({ tripStatus: 'saving', tripMessage: null });
+        await autosave.exclusive(async () => {
+          if (get().saveStatus !== 'conflict') await verifyVisibility();
+        });
+        set({ tripStatus: 'idle' });
       },
 
       connect: () => {

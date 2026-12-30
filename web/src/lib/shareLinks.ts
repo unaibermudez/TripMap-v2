@@ -44,13 +44,20 @@ export function linksNotice(visibility: TripVisibility): string | null {
   return null;
 }
 
+export const UNKNOWN_AUDIENCE = 'No se sabe quién puede ver el viaje ahora.';
+
 /** Quién podrá ver el viaje con lo que copia «Copiar enlace». */
 export const audienceSentence = (visibility: TripVisibility): string =>
   visibility === 'PUBLIC' ? 'Cualquiera puede verlo.' : 'Quien tenga el enlace podrá ver el viaje. No saldrá en el catálogo.';
 
-/** Aviso si al pasar un viaje privado a «Por enlace» van a volver a abrir enlaces de antes, o `null`. */
-export function reopeningNotice(visibility: TripVisibility, links: readonly Pick<ShareLink, 'status'>[]): string | null {
-  return visibility === 'PRIVATE' && links.some((link) => link.status === 'ACTIVE') ? 'También volverán a funcionar los enlaces que ya creaste.' : null;
+/**
+ * Aviso si al pasar un viaje privado a «Por enlace» van a volver a abrir enlaces de antes, o `null`.
+ * `links` es `null` cuando no se han podido leer.
+ */
+export function reopeningNotice(visibility: TripVisibility, links: readonly Pick<ShareLink, 'status'>[] | null): string | null {
+  if (visibility !== 'PRIVATE') return null;
+  if (links === null) return 'Si ya habías creado enlaces, también volverán a funcionar.';
+  return links.some((link) => link.status === 'ACTIVE') ? 'También volverán a funcionar los enlaces que ya creaste.' : null;
 }
 
 export interface KeptLink {

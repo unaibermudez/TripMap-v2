@@ -74,8 +74,10 @@ export function TripEditorPage() {
 function EditorShell({ tripId: id }: { tripId: string }) {
   const store = useEditorStoreApi();
   const current = useEditorStore((s) => s.tripBase);
+  const unknown = useEditorStore((s) => s.visibilityUnknown);
   const [sharing, setSharing] = useState(false);
   if (current === null) return null;
+  const audience = unknown ? null : visibilityLabel(current.visibility);
 
   const share = async () => {
     await store.getState().flush();
@@ -104,10 +106,10 @@ function EditorShell({ tripId: id }: { tripId: string }) {
               <Icon name="eye" />
               <span className="hidden md:inline">Ver</span>
             </ButtonLink>
-            <Button size="sm" variant="secondary" type="button" aria-label={`Compartir · ${visibilityLabel(current.visibility)}`} onClick={() => void share()}>
+            <Button size="sm" variant="secondary" type="button" aria-label={audience === null ? 'Compartir' : `Compartir · ${audience}`} onClick={() => void share()}>
               <Icon name="share" />
               <span className="hidden md:inline">
-                Compartir <span className="text-muted">· {visibilityLabel(current.visibility)}</span>
+                Compartir{audience === null ? null : <span className="text-muted"> · {audience}</span>}
               </span>
             </Button>
           </>
