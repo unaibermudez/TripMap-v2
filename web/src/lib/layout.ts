@@ -112,6 +112,8 @@ interface LayoutState {
   tripSheet?: TripSheetSize;
   /** `tripCompactHeight` de la ventana, para las variables CSS. */
   compactTrip?: number | undefined;
+  /** En móvil, el alto de la hoja del cierre del viaje (`endSheetHeight`). */
+  endSheet?: number | undefined;
   /** En móvil, la ficha del viaje tiene fila de acciones bajo el botón principal. */
   hasActionRow?: boolean;
   /** En móvil, hay fila de días bajo el buscador. */
@@ -120,6 +122,8 @@ interface LayoutState {
   width?: number;
   /** En móvil, el alto de la foto de la tarjeta crecida (`cardPhotoHeight`); 0 si no crece. */
   cardPhotoHeight?: number;
+  /** En móvil, en la última parada va sobre las tarjetas «Ver el viaje entero». */
+  finishButton?: boolean;
 }
 
 export type TripSheetSize = 'peek' | 'half' | 'full';
@@ -277,20 +281,41 @@ export function isSheetCovering(state: LayoutState, viewportHeight: number): boo
  * Lo que tapa por abajo en móvil, para la cámara. A altura completa no se ve
  * mapa: cuenta como media (o compacta), y así pasar de una a otra no la mueve.
  */
+/** El botón «Ver el viaje entero» con su separación de la tarjeta. */
+const FINISH_BUTTON_ROOM = 60;
+
+function cardsWithFinish(state: Pick<LayoutState, 'cardPhotoHeight' | 'finishButton'>): number {
+  return cardsHeight(state.cardPhotoHeight) + (state.finishButton === true ? FINISH_BUTTON_ROOM : 0);
+}
+
 function mobileBottom(size: Size, state: LayoutState): number {
   if (state.isOverview) {
+    if (state.endSheet !== undefined) return state.endSheet;
     return tripCompactHeight(size, state.hasActionRow) ?? (state.tripSheet === 'peek' ? TRIP_PEEK_HEIGHT : sheetHalfHeight(size.height));
   }
   if (state.isPanelOpen && hasHalfSheet(size.height)) return sheetHalfHeight(size.height);
   // Con la tarjeta crecida queda poco mapa y el nombre de la parada caería bajo la atribución.
   const attribution = (state.cardPhotoHeight ?? 0) > 0 ? MOBILE_ATTRIBUTION_ROOM : 0;
-  return cardsHeight(state.cardPhotoHeight) + attribution;
+  return cardsWithFinish(state) + attribution;
 }
 
 /**
  * El hueco de mapa que queda libre de placas, como padding de la cámara: así la
  * parada enfocada cae en el centro de lo que se ve, no debajo de la tarjeta.
  */
+/** La hoja del cierre con las dos salidas y sin foto; lo que suma la foto y lo que quita cada salida. */
+const END_SHEET = 262;
+const END_SHEET_PHOTO = 228;
+const END_SHEET_EXIT = 56;
+/** El mapa que se deja ver como mínimo entre la barra de arriba y la hoja. */
+const END_MAP_ROOM = 120;
+
+/** En móvil, lo que mide la hoja del cierre según lo que lleva; si no cabe, se desplaza por dentro. */
+export function endSheetHeight(height: number, { hasPhoto, exits }: { hasPhoto: boolean; exits: number }): number {
+  const content = END_SHEET + (hasPhoto ? END_SHEET_PHOTO : 0) - END_SHEET_EXIT * (2 - exits);
+  return Math.min(content, height - MOBILE_TOP_WITH_DAYS - END_MAP_ROOM);
+}
+
 export function cameraPadding(size: Size, state: LayoutState): Padding {
   if (isMobileWidth(size.width)) {
     // Simétrico a los lados: los botones del mapa van abajo, en una esquina, y
@@ -381,10 +406,11 @@ export function layoutCssVars(
     if (dragHeight !== null) return px(dragHeight);
     if (state.isOverview) {
       if (state.tripSheet === 'full') return 'var(--sheet-full)';
+      if (state.endSheet !== undefined) return px(state.endSheet);
       if (state.compactTrip !== undefined) return px(state.compactTrip);
       return state.tripSheet === 'peek' ? px(TRIP_PEEK_HEIGHT) : 'var(--sheet-half)';
     }
-    if (!state.isPanelOpen) return px(cardsHeight(state.cardPhotoHeight));
+    if (!state.isPanelOpen) return px(cardsWithFinish(state));
     return state.isSheetFull === true ? 'var(--sheet-full)' : 'var(--sheet-half)';
   };
 

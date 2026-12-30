@@ -4,7 +4,6 @@ import { Markdown } from '@/components/Markdown';
 import { ShareStopButton } from '@/components/Share';
 import { StopHero, type StopHeroProps } from '@/components/StopHero';
 import { Arrow } from '@/components/Arrow';
-import { TripEnd } from '@/components/TripEnd';
 import { useTripStore } from '@/components/TripStoreProvider';
 import { useStopSteps } from '@/components/useStopSteps';
 import { readableTextOn } from '@/lib/color';
@@ -20,7 +19,7 @@ interface StopDetailProps extends StopHeroProps {
   afterPhoto?: ReactNode;
 }
 
-/** La parada actual: el capítulo si empieza, la foto, el relato y el final del viaje. */
+/** La parada actual: el capítulo si empieza, la foto y el relato. */
 export function StopDetail({ header, afterPhoto, ...hero }: StopDetailProps) {
   const stop = useTripStore(selectCurrentStop);
 
@@ -54,7 +53,6 @@ export function StopDetail({ header, afterPhoto, ...hero }: StopDetailProps) {
           </a>
           <ShareStopButton id={stop.id} name={stop.name} />
         </div>
-        <TripEnd />
       </div>
     </>
   );

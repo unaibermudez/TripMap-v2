@@ -1,4 +1,5 @@
 import { useCallback, type CSSProperties } from 'react';
+import { Arrow } from '@/components/Arrow';
 import { ACTIVE_CARD_ID } from '@/components/BottomSheet';
 import { StopCardBody } from '@/components/StopCardBody';
 import { STOP_TITLE_ID } from '@/components/StopDetail';
@@ -8,7 +9,9 @@ import { useStopSteps } from '@/components/useStopSteps';
 import { useCardGrowth } from '@/components/useCardGrowth';
 import { useViewportHeight } from '@/components/useIsMobile';
 import { isPhotoNear } from '@/lib/carousel';
+import { readableTextOn } from '@/lib/color';
 import { grownCardHeight } from '@/lib/layout';
+import { selectCurrentChapter } from '@/lib/store';
 
 /** Visible solo al recibir el foco: quien desliza no lo necesita. */
 const STEP =
@@ -30,6 +33,7 @@ export function StopCarousel({ distances }: StopCarouselProps) {
   const stops = useTripStore((state) => state.trip.stops);
   const current = useTripStore((state) => state.currentStopIndex);
   const arrival = useTripStore((state) => state.arrival);
+  const chapter = useTripStore(selectCurrentChapter);
   const grown = useCardGrowth(useViewportHeight());
   const { back, next, showWholeTrip } = useStopSteps();
   const goTo = useCallback((index: number) => tripStore.getState().goToStop(index), [tripStore]);
@@ -56,14 +60,22 @@ export function StopCarousel({ distances }: StopCarouselProps) {
           Anterior
         </button>
       )}
-      <button
-        type="button"
-        {...(next === null ? {} : { 'aria-label': `Siguiente parada: ${next.name}` })}
-        onClick={next === null ? showWholeTrip : next.run}
-        className={`${STEP} focus:left-32`}
-      >
-        {next === null ? 'Ver el viaje entero' : 'Siguiente'}
-      </button>
+      {next === null ? (
+        // En la última, a la vista: no queda tarjeta a la que deslizar.
+        <button
+          type="button"
+          onClick={showWholeTrip}
+          className="absolute inset-x-4 top-1 z-[1] flex h-12 cursor-pointer items-center justify-between gap-2 rounded-full px-5 text-base font-semibold"
+          style={{ backgroundColor: chapter.color, color: readableTextOn(chapter.color) }}
+        >
+          Ver el viaje entero
+          <Arrow direction="next" size={22} />
+        </button>
+      ) : (
+        <button type="button" aria-label={`Siguiente parada: ${next.name}`} onClick={next.run} className={`${STEP} focus:left-32`}>
+          Siguiente
+        </button>
+      )}
 
       <div
         ref={scroller}

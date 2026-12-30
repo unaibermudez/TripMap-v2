@@ -11,9 +11,11 @@ import { OfflineNotice } from '@/components/OfflineNotice';
 import { ShareProvider } from '@/components/Share';
 import { StopPanel } from '@/components/StopPanel';
 import type { GeometryTable } from '@/lib/route';
+import { isEndingPlaying, lastPhoto } from '@/lib/ending';
+import { useCreateExit } from '@/components/useCreateExit';
 import { keyAction } from '@/lib/keyboard';
 import { useCardGrowth } from '@/components/useCardGrowth';
-import { isMobileWidth, isSheetCovering, layoutCssVars, tripCompactHeight } from '@/lib/layout';
+import { endSheetHeight, isMobileWidth, isSheetCovering, layoutCssVars, tripCompactHeight } from '@/lib/layout';
 import { useTripStore, useTripStoreApi } from '@/components/TripStoreProvider';
 import { useIsMobile, useViewportHeight, useViewportWidth } from '@/components/useIsMobile';
 import { watchConnection } from '@/lib/connection';
@@ -61,6 +63,12 @@ export function App({ geometries, distances, editHref, onDuplicate, idea = false
   const isMobile = useIsMobile();
   const cardGrowth = useCardGrowth(viewport);
   const arrival = useTripStore((state) => state.arrival);
+  const ending = useTripStore((state) => state.ending);
+  const isEnding = ending !== null;
+  const isLastStop = useTripStore((state) => state.currentStopIndex === state.trip.stops.length - 1);
+  const hasPhoto = useTripStore((state) => lastPhoto(state.trip) !== null);
+  const createExit = useCreateExit();
+  const exits = Number(shareSlug !== undefined) + Number(createExit !== null);
   // Altura de la hoja de móvil mientras se arrastra. Vive aquí, y no en la
   // hoja, porque los botones y la atribución del mapa la siguen a través de `--sheet-h`. Solo
   // al soltar pasa algo al store.
@@ -77,8 +85,11 @@ export function App({ geometries, distances, editHref, onDuplicate, idea = false
     const onKeyDown = (event: KeyboardEvent) => {
       // La Esc que ya ha cerrado un menú no sale además de la vista general.
       if (event.key === 'Escape' && event.defaultPrevented) return;
-      // Cualquier tecla salta la llegada, además de hacer lo suyo.
+      // Cualquier tecla salta la llegada, además de hacer lo suyo; en el final
+      // del viaje, solo lo salta.
+      const playing = isEndingPlaying(tripStore.getState().ending);
       tripStore.getState().arrive();
+      if (playing) return;
       const state = tripStore.getState();
       const action = keyAction(event, state);
       if (action === null) return;
@@ -103,6 +114,7 @@ export function App({ geometries, distances, editHref, onDuplicate, idea = false
       // Mientras el dedo lleva la hoja, sin transiciones (global.css).
       data-viewer
       data-arrival={arrival}
+      data-ending={ending ?? undefined}
       data-dragging={sheetDragHeight === null ? undefined : ''}
       className="relative h-full w-full overflow-hidden bg-basalt"
       style={
@@ -115,6 +127,8 @@ export function App({ geometries, distances, editHref, onDuplicate, idea = false
             tripSheet,
             width: viewportWidth,
             cardPhotoHeight: cardGrowth,
+            finishButton: isLastStop,
+            endSheet: isMobile && isEnding ? endSheetHeight(viewport, { hasPhoto, exits }) : undefined,
             compactTrip: isMobile ? tripCompactHeight({ width: viewportWidth, height: viewport }, hasActionRow, author?.username !== undefined) : undefined,
           },
           sheetDragHeight,
@@ -131,7 +145,7 @@ export function App({ geometries, distances, editHref, onDuplicate, idea = false
             <DesktopTopBar />
           </>
         )}
-        <MapView geometries={geometries} hasActionRow={hasActionRow} />
+        <MapView geometries={geometries} hasActionRow={hasActionRow} endExits={exits} />
         {isMobile && (
           <MobileViewer
             distances={distances}

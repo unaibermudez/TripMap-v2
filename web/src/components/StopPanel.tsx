@@ -7,6 +7,7 @@ import { SearchResults } from '@/components/SearchResults';
 import { StopDetail, StopDetailFooter } from '@/components/StopDetail';
 import { StopLines } from '@/components/StopLines';
 import { STOP_TITLE_ID } from '@/components/StopDetail';
+import { END_TITLE_ID, TripEnd } from '@/components/TripEnd';
 import { Arrow } from '@/components/Arrow';
 import { FoldedStopCard } from '@/components/FoldedStopCard';
 import { TRIP_TITLE_ID, TripActions, TripDetails, TripHeading, type TripOrigin } from '@/components/TripOverview';
@@ -24,8 +25,10 @@ export const STOP_PANEL_CONTENT_ID = 'stop-panel-content';
 
 const PANEL_BODY_ID = 'stop-panel-body';
 
-const viewOf = (state: TripState): string => (state.isOverview ? 'trip' : `stop ${state.currentStopIndex}`);
-const focusTargetOf = (state: TripState): string => (state.isOverview ? TRIP_TITLE_ID : STOP_TITLE_ID);
+const viewOf = (state: TripState): string =>
+  state.ending !== null ? 'end' : state.isOverview ? 'trip' : `stop ${state.currentStopIndex}`;
+const focusTargetOf = (state: TripState): string =>
+  state.ending !== null ? END_TITLE_ID : state.isOverview ? TRIP_TITLE_ID : STOP_TITLE_ID;
 
 /** «Editar», en pequeño, en la cabecera de la parada. */
 const HEADER_ACTION =
@@ -54,6 +57,7 @@ export function StopPanel({ distances, editHref, onDuplicate, origin, author }: 
   const mainPhoto = stop.photos[0];
   const trip = useTripStore((state) => state.trip);
   const isOverview = useTripStore((state) => state.isOverview);
+  const isEnding = useTripStore((state) => state.ending !== null);
   const isIntro = useTripStore((state) => state.isIntro);
   const isFolded = useTripStore((state) => state.isPanelFolded);
   const width = useViewportWidth();
@@ -71,7 +75,7 @@ export function StopPanel({ distances, editHref, onDuplicate, origin, author }: 
   const isSearching = query !== null;
   // Por dónde se leía al abrirla, para volver ahí si la parada no ha cambiado.
   const reading = useRef<{ view: string; top: number } | null>(null);
-  const view = `${isOverview} ${stop.id}`;
+  const view = `${isOverview} ${isEnding} ${stop.id}`;
 
   // Enfocar el campo no basta: el tabulador pasa por él con el panel plegado.
   const unfold = useCallback(() => tripStore.getState().setPanelFolded(false), [tripStore]);
@@ -120,7 +124,7 @@ export function StopPanel({ distances, editHref, onDuplicate, origin, author }: 
     const box = element.getBoundingClientRect();
     const target = row.getBoundingClientRect();
     if (target.bottom > box.bottom) element.scrollTop = target.top - box.top - (box.height - target.height) / 2;
-  }, [isOverview, isIntro, stop.id, isSearching]);
+  }, [isOverview, isIntro, isEnding, stop.id, isSearching]);
 
   // Con el foco dentro del panel ya desplaza el navegador.
   useEffect(() => {
@@ -171,7 +175,7 @@ export function StopPanel({ distances, editHref, onDuplicate, origin, author }: 
         </div>
 
         <div id={PANEL_BODY_ID} inert={isFolded} className={`pointer-events-auto relative flex min-h-0 flex-1 flex-col ${slide}`}>
-          {!isOverview && !isSearching && (
+          {(isEnding || !isOverview) && !isSearching && (
             <div className={`flex h-14 shrink-0 items-center justify-between gap-3 border-b px-3 ${isNameGone ? 'border-hairline' : 'border-transparent'}`}>
               <button
                 type="button"
@@ -216,6 +220,8 @@ export function StopPanel({ distances, editHref, onDuplicate, origin, author }: 
               >
                 <SearchResults query={query} onPick={pick} />
               </div>
+            ) : isEnding ? (
+              <TripEnd />
             ) : isOverview ? (
               <section aria-labelledby={TRIP_TITLE_ID} className="pb-4">
                 <div className="px-4 pt-4 wrap-anywhere">

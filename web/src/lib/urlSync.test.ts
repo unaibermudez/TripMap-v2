@@ -370,6 +370,32 @@ describe('lo abierto encima en el historial', () => {
     mobile = true;
   });
 
+  it('el final añade su entrada con la misma URL y «atrás» vuelve a la última parada', async () => {
+    const store = connectLayers('/?stop=c');
+    store.getState().next();
+    store.getState().showEnding();
+    expect(layers()).toEqual(['end']);
+    expect(currentUrl()).toBe('/?stop=d');
+
+    await back();
+    expect(store.getState()).toMatchObject({ ending: null, isOverview: false, currentStopIndex: 3 });
+    expect(currentUrl()).toBe('/?stop=d');
+
+    await forward();
+    expect(store.getState().ending).toBe('done');
+  });
+
+  it('desde el final, ir a otra parada gasta su entrada y «atrás» vuelve a la última', async () => {
+    const store = connectLayers('/?stop=c');
+    store.getState().next();
+    store.getState().showEnding();
+    store.getState().goToStop(1);
+    expect(currentUrl()).toBe('/?stop=b');
+
+    await back();
+    expect(store.getState()).toMatchObject({ ending: null, currentStopIndex: 3 });
+  });
+
   it('la hoja y la galería añaden su entrada y «atrás» cierra de arriba abajo sin moverse', async () => {
     const store = onB();
     store.getState().openStory();

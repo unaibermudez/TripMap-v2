@@ -18,7 +18,7 @@ type Outcome = { kind: 'copied' } | { kind: 'failed'; url: string } | null;
 export function ShareProvider({ slug, children }: { slug: string | undefined; children: ReactNode }) {
   const title = useTripStore((state) => state.trip.title);
   const [outcome, setOutcome] = useState<Outcome>(null);
-  const view = useTripStore((state) => `${state.isIntro} ${state.isOverview} ${state.currentStopIndex}`);
+  const view = useTripStore((state) => `${state.isIntro} ${state.isOverview} ${state.ending === null} ${state.currentStopIndex}`);
 
   // El aviso, y sobre todo el enlace a mano, son de lo que se estaba viendo.
   useEffect(() => setOutcome(null), [view]);
@@ -108,13 +108,13 @@ export function ShareStopButton({ id, name }: { id: string; name: string }) {
 export const useCanShare = (): boolean => useContext(ShareContext) !== null;
 
 /** «Compartir» el viaje. */
-export function ShareTripButton({ className }: { className: string }) {
+export function ShareTripButton({ className, label = 'Compartir' }: { className: string; label?: string }) {
   const share = useContext(ShareContext);
   if (share === null) return null;
   return (
     <button type="button" aria-label="Compartir el viaje" title="Compartir el viaje" onClick={() => share()} className={className}>
       <ShareIcon />
-      Compartir
+      {label}
     </button>
   );
 }

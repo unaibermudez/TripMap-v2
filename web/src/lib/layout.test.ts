@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   cameraPadding,
+  endSheetHeight,
   focusZoom,
   growPadding,
   hasHalfSheet,
@@ -387,5 +388,22 @@ describe('isGalleryWide', () => {
     // Un móvil apaisado tiene el ancho, pero no el alto.
     expect(isGalleryWide(844, 390)).toBe(false);
     expect(isGalleryWide(390, 844)).toBe(false);
+  });
+});
+
+describe('endSheetHeight', () => {
+  it('crece con la foto, mengua sin salidas y deja ver el mapa', () => {
+    expect(endSheetHeight(844, { hasPhoto: true, exits: 2 })).toBe(490);
+    expect(endSheetHeight(844, { hasPhoto: false, exits: 2 })).toBe(262);
+    expect(endSheetHeight(844, { hasPhoto: false, exits: 0 })).toBe(150);
+    expect(endSheetHeight(500, { hasPhoto: true, exits: 2 })).toBeLessThan(400);
+  });
+});
+
+describe('el botón de la última parada', () => {
+  it('suma su sitio a lo que ocupan las tarjetas', () => {
+    const state = { isOverview: false, isPanelOpen: false, tripSheet: 'half' as const, width: 390 };
+    expect(layoutCssVars(state, null)['--sheet-h']).toBe('160px');
+    expect(layoutCssVars({ ...state, finishButton: true }, null)['--sheet-h']).toBe('220px');
   });
 });
