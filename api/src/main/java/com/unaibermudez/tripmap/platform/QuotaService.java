@@ -1,12 +1,14 @@
 package com.unaibermudez.tripmap.platform;
 
 import java.util.UUID;
+import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 /**
  * Cuotas por cuenta con reserva atómica: un único {@code UPDATE ... WHERE
@@ -44,10 +46,20 @@ public class QuotaService {
      * Reserva {@code amount} unidades para el usuario o lanza
      * {@link QuotaExceededException}. Un administrador (el de la petición en
      * curso) no tiene límite y no consume cuota.
+     *
+     * <p>Antes bloquea la cuenta, y si ya no existe responde 401. El orden es el de su borrado (la cuenta
+     * y después lo que cuelga de ella): al revés, un alta y un borrado a la vez se interbloquean.
      */
     @Transactional(propagation = Propagation.MANDATORY)
     public void reserve(UUID userId, Resource resource, long amount) {
-        if (amount <= 0 || isAdmin()) {
+        if (amount <= 0) {
+            return;
+        }
+        if (jdbc.sql("SELECT id FROM app_user WHERE id = :id FOR KEY SHARE")
+                .param("id", userId).query(UUID.class).optional().isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "La cuenta ya no existe");
+        }
+        if (isAdmin()) {
             return;
         }
         long limit = limit(resource);
