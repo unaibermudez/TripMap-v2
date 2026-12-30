@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { copyWhenReady, shareLink, shareUrl } from '@/lib/share';
+import { copyWhenReady, profileUrl, shareLink, shareUrl } from '@/lib/share';
 
 describe('shareUrl', () => {
   it('lleva solo el viaje y la parada', () => {
@@ -9,6 +9,13 @@ describe('shareUrl', () => {
 
   it('codifica lo que no puede ir tal cual', () => {
     expect(shareUrl('https://x.dev', 'a/b', 'c&d=1')).toBe('https://x.dev/t/a%2Fb?stop=c%26d%3D1');
+  });
+});
+
+describe('profileUrl', () => {
+  it('lleva solo el usuario, codificado', () => {
+    expect(profileUrl('https://x.dev', 'ana-1')).toBe('https://x.dev/u/ana-1');
+    expect(profileUrl('https://x.dev', 'a/b?c')).toBe('https://x.dev/u/a%2Fb%3Fc');
   });
 });
 

@@ -327,6 +327,55 @@ test('sin WebGL no hay franja y el perfil funciona', async ({ page }) => {
   await expect(band(page)).toHaveCount(0);
 });
 
+test('«Compartir perfil» copia el enlace limpio y, si no puede, lo enseña', async ({ page, isMobile }) => {
+  // Sin diálogo del sistema y con un portapapeles que se puede hacer fallar.
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'share', { value: undefined, configurable: true });
+    Object.defineProperty(navigator, 'clipboard', {
+      value: {
+        writeText: (text: string) => {
+          if (document.documentElement.dataset.noCopy !== undefined) return Promise.reject(new Error('sin permiso'));
+          document.documentElement.dataset.copied = text;
+          return Promise.resolve();
+        },
+      },
+    });
+  });
+  await mockApi(page);
+  await page.goto('/u/ana?utm=x#parte');
+  const button = page.getByRole('button', { name: 'Compartir perfil' });
+  expect((await button.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+  const notice = page.getByRole('status').filter({ hasText: 'Enlace copiado' });
+  await expect(notice).toHaveCount(0);
+  await button.click();
+  await expect(notice).toBeVisible();
+  const origin = new URL(page.url()).origin;
+  await expect(page.locator('html')).toHaveAttribute('data-copied', `${origin}/u/ana`);
+
+  // El aviso es de este perfil.
+  await page.evaluate(() => {
+    window.history.pushState({}, '', '/u/beto');
+    window.dispatchEvent(new PopStateEvent('popstate'));
+  });
+  await expect(title(page, 'Beto')).toBeVisible();
+  await expect(notice).toHaveCount(0);
+
+  await page.evaluate(() => (document.documentElement.dataset.noCopy = ''));
+  await button.click();
+  await expect(page.getByLabel('Copia este enlace')).toHaveValue(`${origin}/u/beto`);
+  if (isMobile) expect(await overflow(page)).toBe(0);
+});
+
+test('tu perfil a 360 px lleva los dos botones sin desbordar', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'Es el ancho del móvil.');
+  await page.setViewportSize({ width: 360, height: 740 });
+  await mockApi(page, { signedIn: true });
+  await page.goto('/u/ana');
+  await expect(edit(page)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Compartir perfil' })).toBeVisible();
+  expect(await overflow(page)).toBe(0);
+});
+
 test('un usuario imposible no existe', async ({ page }) => {
   await mockApi(page);
   await page.goto('/u/a%2Fb');
