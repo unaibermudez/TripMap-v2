@@ -62,7 +62,7 @@ export function Gallery() {
       }}
       // En escritorio el mapa se adivina detrás, como en el diseño; en móvil el
       // fondo lo pone el visor, que lo aclara al arrastrar para cerrar.
-      className="m-0 size-full max-h-none max-w-none overflow-hidden border-0 bg-transparent p-0 text-ui backdrop:bg-transparent gallery-wide:backdrop:bg-[rgba(8,12,14,0.9)]"
+      className="m-0 size-full max-h-none max-w-none overflow-hidden border-0 bg-transparent p-0 text-ui backdrop:bg-transparent gallery-wide:backdrop:bg-[rgba(12,10,8,0.9)]"
     >
       {isOpen && (isWide ? <GalleryContent /> : <PhotoViewer />)}
     </dialog>
@@ -180,7 +180,7 @@ function GalleryContent() {
           type="button"
           aria-keyshortcuts="Escape"
           onClick={() => tripStore.getState().closeGallery()}
-          className="flex size-11 shrink-0 cursor-pointer items-center justify-center gap-2.5 rounded-[3px] border border-white/12 text-[13px] leading-[normal] font-medium hover:border-white/14 hover:bg-[#19242A] md:rounded-full md:border-title md:bg-title md:text-basalt md:hover:border-white md:hover:bg-white gallery-wide:w-auto gallery-wide:px-4"
+          className="flex size-11 shrink-0 cursor-pointer items-center justify-center gap-2.5 rounded-[3px] border border-white/12 text-[13px] leading-[normal] font-medium hover:border-white/14 hover:bg-raised-2 md:rounded-full md:border-title md:bg-title md:text-basalt md:hover:border-white md:hover:bg-white gallery-wide:w-auto gallery-wide:px-4"
         >
           <CloseIcon />
           <span className="sr-only gallery-wide:not-sr-only">Volver al mapa</span>

@@ -69,7 +69,7 @@ export function drawPhotos(shown: readonly MarkerTrip[], count: number, selected
     context.shadowBlur = 6;
     context.shadowOffsetY = 1;
     circle(x, diameter / 2);
-    context.fillStyle = selected ? '#8ecbff' : '#fff';
+    context.fillStyle = selected ? '#a5d0f5' : '#fff';
     context.fill();
     context.restore();
     const radius = diameter / 2 - 3;
@@ -82,10 +82,10 @@ export function drawPhotos(shown: readonly MarkerTrip[], count: number, selected
       context.drawImage(marker.photo, sx, sy, side, side, x - radius, y - radius, radius * 2, radius * 2);
     } else {
       // Sin foto (o mientras llega): un punto sobre el fondo oscuro.
-      context.fillStyle = '#1c262b';
+      context.fillStyle = '#282420';
       context.fillRect(x - radius, y - radius, radius * 2, radius * 2);
       circle(x, radius / 3);
-      context.fillStyle = '#8ecbff';
+      context.fillStyle = '#a5d0f5';
       context.fill();
     }
     context.restore();
@@ -107,7 +107,7 @@ export function drawTitle(title: string, count: number): ImageData | null {
   context.textAlign = 'center';
   context.lineJoin = 'round';
   context.lineWidth = 3.5;
-  context.strokeStyle = 'rgb(5 10 13 / 0.85)';
+  context.strokeStyle = 'rgb(12 10 8 / 0.85)';
   context.fillStyle = '#fff';
   lines.forEach((line, i) => {
     const baseline = (i + 1) * MARKER.titleLine - 3;

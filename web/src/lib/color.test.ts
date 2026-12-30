@@ -54,14 +54,14 @@ describe('darkenForContrast', () => {
 
 describe('readableTextOn', () => {
   it('elige texto oscuro sobre colores claros y claro sobre oscuros', () => {
-    expect(readableTextOn('#E2B35C')).toBe('#0C1215');
-    expect(readableTextOn('#FFFFFF')).toBe('#0C1215');
-    expect(readableTextOn('#1F3A5F')).toBe('#F1F4F5');
-    expect(readableTextOn('#000000')).toBe('#F1F4F5');
+    expect(readableTextOn('#E2B35C')).toBe('#121110');
+    expect(readableTextOn('#FFFFFF')).toBe('#121110');
+    expect(readableTextOn('#1F3A5F')).toBe('#F6F2EC');
+    expect(readableTextOn('#000000')).toBe('#F6F2EC');
   });
 
   it('con un valor que no es #RRGGBB usa el oscuro', () => {
-    expect(readableTextOn('var(--color-title)')).toBe('#0C1215');
+    expect(readableTextOn('var(--color-title)')).toBe('#121110');
   });
 
   it('alcanza AA (4,5) con los colores de capítulo del viaje de ejemplo', () => {

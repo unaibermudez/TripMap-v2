@@ -6,7 +6,7 @@ export const PROPOSAL_SOURCE = 'proposal-points';
 export const PROPOSAL_LAYER = 'proposal-circles';
 export const PROPOSAL_IMAGE = 'proposal-ring';
 export const PROPOSAL_IMAGE_FOCUSED = 'proposal-ring-focused';
-export const PROPOSAL_COLOR = '#8ecbff';
+export const PROPOSAL_COLOR = '#a5d0f5';
 
 /** Dónde está una propuesta: el punto que ha movido quien revisa o, si no, el del servidor. */
 export type MovedPoints = Readonly<Record<string, readonly [number, number]>>;

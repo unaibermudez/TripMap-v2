@@ -9,20 +9,20 @@
   --font-serif: 'Newsreader Variable', Georgia, serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
 
-  --color-basalt: #0c1215;
-  --color-plate: #10171b;
-  --color-hairline: rgb(255 255 255 / 0.08);
-  --color-title: #f1f4f5;
-  --color-ui: #e6ecee;
-  --color-body: #b9c6ca;
-  --color-secondary: #a9b7bc;
-  --color-secondary-strong: #c5d0d4;
-  --color-muted: #8b9ca2;
+  --color-basalt: #121110;
+  --color-plate: #181614;
+  --color-hairline: rgb(255 236 212 / 0.09);
+  --color-title: #f6f2ec;
+  --color-ui: #ece7df;
+  --color-body: #cac3b9;
+  --color-secondary: #b7afa4;
+  --color-secondary-strong: #d3ccc2;
+  --color-muted: #9d948a;
   /* Basalto 2 (docs/rediseno-basalto-2.md) */
-  --color-raised: #151e23;
-  --color-raised-2: #1b262c;
-  --color-line: rgb(255 255 255 / 0.16);
-  --color-accent: #8ecbff;
+  --color-raised: #1f1c19;
+  --color-raised-2: #282420;
+  --color-line: rgb(255 236 212 / 0.16);
+  --color-accent: #a5d0f5;
   --color-error: #ff9d94;
   --color-warn: #e8c37a;
   --color-ok: #8fd6a4;
@@ -135,7 +135,7 @@ body {
 /* Placa: la superficie de todos los controles y tarjetas sobre el mapa. La
    opacidad sube un poco en la vista general (`--plate-alpha`, layout.ts). */
 @utility plate {
-  background-color: rgb(12 18 21 / var(--plate-alpha, 0.9));
+  background-color: rgb(22 20 18 / var(--plate-alpha, 0.9));
   border: 1px solid var(--color-hairline);
   border-radius: 3px;
 }
@@ -151,7 +151,7 @@ body {
 /* Barras de desplazamiento finas en la tarjeta y la hoja, como en el diseño. */
 @utility thin-scroll {
   scrollbar-width: thin;
-  scrollbar-color: rgb(255 255 255 / 0.16) transparent;
+  scrollbar-color: rgb(255 236 212 / 0.16) transparent;
 }
 
 /* En móvil, la hoja y lo que cuelga de su altura (`--sheet-h`) encajan con una
@@ -201,7 +201,7 @@ body {
   line-height: 1.3;
   /* Tiene que leerse entera, pero no competir con la parada. */
   color: var(--color-secondary);
-  background-color: rgb(12 18 21 / 0.6);
+  background-color: rgb(22 20 18 / 0.6);
   border-radius: 2px;
 }
 
@@ -215,7 +215,7 @@ body {
 /* En móvil va sobre el mapa claro o la nieve: el fondo más opaco mantiene AA. */
 @media (width < 48rem) {
   .maplibregl-ctrl-bottom-left .maplibregl-ctrl.maplibregl-ctrl-attrib {
-    background-color: rgb(12 18 21 / 0.85);
+    background-color: rgb(22 20 18 / 0.85);
   }
 }
 
@@ -248,7 +248,7 @@ body {
   font-size: 10px;
   line-height: 1.3;
   color: var(--color-secondary);
-  background-color: rgb(12 18 21 / 0.85);
+  background-color: rgb(22 20 18 / 0.85);
 }
 
 /* Atribución del minimapa de la galería: dentro de sus 240×120, abajo a la
@@ -261,6 +261,6 @@ body {
   line-height: 1.3;
   /* Tiene que leerse entera, pero no competir con la parada. */
   color: var(--color-secondary);
-  background-color: rgb(12 18 21 / 0.6);
+  background-color: rgb(22 20 18 / 0.6);
   border-radius: 2px 0 0 0;
 }
