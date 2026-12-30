@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { EXPIRY_OPTIONS, linkDetail, linkTitle, linksNotice, shareUrl, statusLabel, type ShareLink } from '@/lib/shareLinks';
+import { describe, expect, it, vi } from 'vitest';
+import { EXPIRY_OPTIONS, linkDetail, linkTitle, linksNotice, shareUrl, statusLabel, type ShareLink, audienceSentence, createLinkKeeper } from '@/lib/shareLinks';
 
 const NOW = new Date('2026-12-15T10:00:00Z');
 
@@ -57,5 +57,48 @@ describe('linksNotice', () => {
     expect(linksNotice('PRIVATE')).toContain('privado');
     expect(linksNotice('PUBLIC')).toContain('público');
     expect(linksNotice('LINK')).toBeNull();
+  });
+});
+
+describe('audienceSentence', () => {
+  it('dice la verdad según la visibilidad', () => {
+    expect(audienceSentence('PUBLIC')).toBe('Cualquiera puede verlo.');
+    expect(audienceSentence('PRIVATE')).toBe('Quien tenga el enlace podrá ver el viaje. No saldrá en el catálogo.');
+    expect(audienceSentence('LINK')).toBe(audienceSentence('PRIVATE'));
+  });
+});
+
+describe('createLinkKeeper', () => {
+  const link = { id: 'l1', token: 'abc' };
+
+  it('crea una sola vez, también con dos peticiones a la vez', async () => {
+    const keeper = createLinkKeeper();
+    const create = vi.fn(() => Promise.resolve(link));
+    await expect(Promise.all([keeper.get(create), keeper.get(create)])).resolves.toEqual([link, link]);
+    await expect(keeper.get(create)).resolves.toEqual(link);
+    expect(create).toHaveBeenCalledTimes(1);
+  });
+
+  it('si no se ha podido crear, la siguiente lo vuelve a intentar', async () => {
+    const keeper = createLinkKeeper();
+    await expect(keeper.get(() => Promise.resolve(null))).resolves.toBeNull();
+    await expect(keeper.get(() => Promise.resolve(link))).resolves.toEqual(link);
+  });
+
+  it('olvida el revocado o caducado, y no lo que la lista no trae', async () => {
+    const keeper = createLinkKeeper();
+    const create = vi.fn(() => Promise.resolve(link));
+    await keeper.get(create);
+    keeper.reconcile([{ id: 'otro', status: 'REVOKED' }]);
+    keeper.reconcile([{ id: 'l1', status: 'ACTIVE' }]);
+    keeper.forget('otro');
+    await keeper.get(create);
+    expect(create).toHaveBeenCalledTimes(1);
+
+    keeper.reconcile([{ id: 'l1', status: 'REVOKED' }]);
+    await keeper.get(create);
+    keeper.forget('l1');
+    await keeper.get(create);
+    expect(create).toHaveBeenCalledTimes(3);
   });
 });

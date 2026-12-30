@@ -43,3 +43,40 @@ export function linksNotice(visibility: TripVisibility): string | null {
   if (visibility === 'PUBLIC') return 'Con un viaje público no hace falta enlace; puedes crearlos para mandar uno con caducidad.';
   return null;
 }
+
+/** Quién podrá ver el viaje con lo que copia «Copiar enlace». */
+export const audienceSentence = (visibility: TripVisibility): string =>
+  visibility === 'PUBLIC' ? 'Cualquiera puede verlo.' : 'Quien tenga el enlace podrá ver el viaje. No saldrá en el catálogo.';
+
+export interface KeptLink {
+  id: string;
+  token: string;
+}
+
+/**
+ * El enlace que ha creado «Copiar enlace» mientras el editor sigue abierto. El token
+ * solo llega al crearlo: se guarda para copiar el mismo en vez de crear otro cada vez.
+ */
+export function createLinkKeeper() {
+  let kept: KeptLink | null = null;
+  let creating: Promise<KeptLink | null> | null = null;
+  return {
+    /** El guardado o, si no hay, el que devuelva `create`; dos peticiones a la vez comparten la creación. */
+    get(create: () => Promise<KeptLink | null>): Promise<KeptLink | null> {
+      if (kept !== null) return Promise.resolve(kept);
+      creating ??= create()
+        .then((link) => (kept = link))
+        .finally(() => (creating = null));
+      return creating;
+    },
+    /** Los que ya no abren se olvidan: el siguiente será nuevo. Uno que no esté en la lista no dice nada. */
+    reconcile(links: readonly Pick<ShareLink, 'id' | 'status'>[]): void {
+      if (links.some((link) => link.id === kept?.id && link.status !== 'ACTIVE')) kept = null;
+    },
+    forget(id: string): void {
+      if (kept?.id === id) kept = null;
+    },
+  };
+}
+
+export type LinkKeeper = ReturnType<typeof createLinkKeeper>;

@@ -33,3 +33,46 @@ export async function shareLink(target: ShareTarget, data: { title: string; url:
     return 'failed';
   }
 }
+
+export interface CopyTarget {
+  clipboard?: { writeText: (text: string) => Promise<void>; write?: (items: ClipboardItem[]) => Promise<void> };
+}
+
+/** `nothing`: no había dirección que copiar; `manual`: la hay y no se ha podido copiar. */
+export type CopyResult = { kind: 'copied' | 'manual'; url: string } | { kind: 'nothing' };
+
+/**
+ * Copia una dirección que todavía se está creando. Hay que llamarla en el propio
+ * clic, sin esperar antes a nada: Safari rechaza la copia que llega después, salvo
+ * que se le entregue en el momento un `ClipboardItem` con la promesa.
+ */
+export async function copyWhenReady(target: CopyTarget, pending: Promise<string | null>, Item = globalThis.ClipboardItem): Promise<CopyResult> {
+  const { clipboard } = target;
+  let written: Promise<boolean> | null = null;
+  if (clipboard?.write !== undefined && Item !== undefined) {
+    const blob = pending.then((url) => {
+      if (url === null) throw new Error('Sin dirección');
+      return new Blob([url], { type: 'text/plain' });
+    });
+    // Si el navegador rechaza la copia sin llegar a leerla, el rechazo no queda suelto.
+    blob.catch(() => undefined);
+    try {
+      written = clipboard.write([new Item({ 'text/plain': blob })]).then(
+        () => true,
+        () => false,
+      );
+    } catch {
+      written = null;
+    }
+  }
+  const url = await pending;
+  if (url === null) return { kind: 'nothing' };
+  if (written !== null && (await written)) return { kind: 'copied', url };
+  try {
+    if (clipboard === undefined) return { kind: 'manual', url };
+    await clipboard.writeText(url);
+    return { kind: 'copied', url };
+  } catch {
+    return { kind: 'manual', url };
+  }
+}

@@ -1,19 +1,24 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useState } from 'react';
 import { shareLinksApi } from '@/api/shareLinks';
 import { VerifyNotice } from '@/components/EmailVerification';
 import { FormError } from '@/components/Field';
 import { useEditorStore, useEditorStoreApi } from '@/components/editor/EditorStoreProvider';
 import { Button } from '@/components/Button';
 import { Dialog } from '@/components/Dialog';
+import { Icon } from '@/components/Icon';
 import { inputClass } from '@/lib/fieldClass';
+import { copyWhenReady, shareUrl as publicUrl } from '@/lib/share';
 import {
   EXPIRY_OPTIONS,
   VISIBILITY_OPTIONS,
+  audienceSentence,
+  createLinkKeeper,
   linkDetail,
   linksNotice,
   linkTitle,
   shareUrl,
   statusLabel,
+  type LinkKeeper,
   type ShareExpiry,
   type ShareLink,
 } from '@/lib/shareLinks';
@@ -26,30 +31,30 @@ interface ShareDialogProps {
   onClose: () => void;
 }
 
+/** La dirección que no se ha podido copiar sale ya seleccionada. */
+function selectOnShow(input: HTMLInputElement | null): void {
+  input?.focus();
+  input?.select();
+}
+
+const NO_STOPS = 'Añade una parada y podrás compartirlo.';
+
 /**
- * «Compartir»: quién puede ver el viaje y sus enlaces, en el `Dialog` común. El
- * contenido solo existe con el diálogo abierto, así que la dirección de un enlace
- * recién creado se pierde al cerrar: solo se enseña una vez.
+ * «Compartir»: copiar el enlace y, plegado en «Opciones», quién puede verlo y sus
+ * enlaces. El contenido solo existe con el diálogo abierto; el enlace copiado se
+ * guarda aquí fuera, para volver a copiar el mismo mientras siga el editor.
  */
 export function ShareDialog({ trip, open, onClose }: ShareDialogProps) {
+  const [keeper] = useState(createLinkKeeper);
+  const hasStops = useEditorStore((s) => s.saved.chapters.some((chapter) => chapter.stops.length > 0));
   return (
-    <Dialog
-      open={open}
-      onClose={onClose}
-      title={`Compartir ${trip.title}`}
-      description="Quién puede verlo"
-      actions={
-        <Button variant="primary" type="button" onClick={onClose}>
-          Cerrar
-        </Button>
-      }
-    >
-      <ShareContent trip={trip} />
+    <Dialog open={open} onClose={onClose} title={`Compartir ${trip.title}`} description={hasStops ? audienceSentence(trip.visibility) : NO_STOPS}>
+      <ShareContent trip={trip} keeper={keeper} hasStops={hasStops} />
     </Dialog>
   );
 }
 
-function ShareContent({ trip }: Pick<ShareDialogProps, 'trip'>) {
+function ShareContent({ trip, keeper, hasStops }: Pick<ShareDialogProps, 'trip'> & { keeper: LinkKeeper; hasStops: boolean }) {
   const store = useEditorStoreApi();
   const links = useMemo(() => shareLinksApi(trip.id), [trip.id]);
   const tripStatus = useEditorStore((s) => s.tripStatus);
@@ -61,21 +66,62 @@ function ShareContent({ trip }: Pick<ShareDialogProps, 'trip'>) {
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [working, setWorking] = useState(false);
+  const [expanded, setExpanded] = useState(false);
+  const [main, setMain] = useState<{ state: 'idle' | 'working' | 'copied' } | { state: 'manual'; url: string }>({ state: 'idle' });
+  const [mainError, setMainError] = useState<string | null>(null);
+  const optionsId = useId();
 
   useEffect(() => {
     let cancelled = false;
     void links.list().then((result) => {
       if (cancelled) return;
-      if (result.ok) setList(result.data);
-      else setError(result.message);
+      if (result.ok) {
+        keeper.reconcile(result.data);
+        setList(result.data);
+      } else setError(result.message);
     });
     return () => {
       cancelled = true;
     };
-  }, [links]);
+  }, [links, keeper]);
+
+  // El enlace de un viaje privado no abre: antes de crearlo, el viaje pasa a «Por enlace».
+  async function openByLink(): Promise<boolean> {
+    if (trip.visibility !== 'PRIVATE') return true;
+    const saved = await store.getState().saveTripDetails({ visibility: 'LINK' });
+    return saved !== null && saved.visibility !== 'PRIVATE';
+  }
+
+  async function create(chosen: ShareExpiry, fail: (message: string) => void) {
+    const result = await links.create(chosen);
+    if (!result.ok) {
+      fail(result.message);
+      return null;
+    }
+    setList((current) => [result.data.link, ...(current ?? [])]);
+    return { id: result.data.link.id, token: result.data.token };
+  }
+
+  async function addressToCopy(): Promise<string | null> {
+    const { origin } = window.location;
+    if (trip.visibility === 'PUBLIC') return publicUrl(origin, trip.slug);
+    if (!(await openByLink())) return null;
+    const link = await keeper.get(() => create('NEVER', setMainError));
+    return link === null ? null : shareUrl(origin, link.token);
+  }
+
+  function copyMain(): void {
+    setMain({ state: 'working' });
+    setMainError(null);
+    // Sin ningún `await` antes: la copia se pide dentro del clic.
+    void copyWhenReady(navigator, addressToCopy()).then((result) =>
+      setMain(result.kind === 'manual' ? { state: 'manual', url: result.url } : { state: result.kind === 'copied' ? 'copied' : 'idle' }),
+    );
+  }
 
   async function chooseVisibility(visibility: TripVisibility): Promise<void> {
     if (visibility === trip.visibility) return;
+    setMain({ state: 'idle' });
     await store.getState().saveTripDetails({ visibility });
   }
 
@@ -83,20 +129,9 @@ function ShareContent({ trip }: Pick<ShareDialogProps, 'trip'>) {
     setWorking(true);
     setError(null);
     setCopied(false);
-    // El enlace de un viaje privado no abre: antes de crearlo, el viaje pasa a «Por enlace».
-    if (trip.visibility === 'PRIVATE') {
-      const saved = await store.getState().saveTripDetails({ visibility: 'LINK' });
-      if (saved === null || saved.visibility === 'PRIVATE') {
-        setWorking(false);
-        return;
-      }
-    }
-    const result = await links.create(expiry);
-    if (result.ok) {
-      setRevealed(result.data.token);
-      setList((current) => [result.data.link, ...(current ?? [])]);
-    } else {
-      setError(result.message);
+    if (await openByLink()) {
+      const link = await create(expiry, setError);
+      if (link !== null) setRevealed(link.token);
     }
     setWorking(false);
   }
@@ -108,6 +143,8 @@ function ShareContent({ trip }: Pick<ShareDialogProps, 'trip'>) {
     if (!result.ok) {
       setError(result.message);
     } else {
+      keeper.forget(id);
+      setMain({ state: 'idle' });
       const next = await links.list();
       if (next.ok) setList(next.data);
     }
@@ -129,95 +166,128 @@ function ShareContent({ trip }: Pick<ShareDialogProps, 'trip'>) {
 
   return (
     <>
-      <fieldset className="flex flex-col gap-2" disabled={savingTrip}>
-        <legend className="sr-only">Visibilidad</legend>
-        {VISIBILITY_OPTIONS.map((option) => (
-          <label
-            key={option.value}
-            className="flex cursor-pointer items-start gap-3 rounded-lg border border-hairline px-3.5 py-3 has-[:checked]:border-accent has-[:checked]:bg-white/[0.04]"
-          >
-            <input
-              type="radio"
-              name="visibility"
-              value={option.value}
-              checked={trip.visibility === option.value}
-              onChange={() => void chooseVisibility(option.value)}
-              className="mt-1 accent-accent"
-            />
-            <span className="flex flex-col">
-              <span className="font-semibold text-title">{option.label}</span>
-              <span className="text-sm text-secondary">{option.hint}</span>
-            </span>
-          </label>
-        ))}
-      </fieldset>
+      {hasStops ? (
+        <Button variant="primary" type="button" data-autofocus className="min-h-11 shrink-0" disabled={savingTrip && main.state !== 'working'} onClick={copyMain}>
+          {main.state === 'working' ? 'Copiando…' : main.state === 'copied' ? 'Enlace copiado' : 'Copiar enlace'}
+        </Button>
+      ) : null}
+      <span aria-live="polite" className="sr-only">
+        {main.state === 'copied' ? 'Enlace copiado' : ''}
+      </span>
+      {main.state === 'manual' ? (
+        <div className="flex flex-col gap-2">
+          <p role="alert" className="text-sm text-warn">
+            No se ha podido copiar. Cópiala a mano.
+          </p>
+          <input
+            readOnly
+            aria-label="Dirección para copiar"
+            value={main.url}
+            ref={selectOnShow}
+            onFocus={(event) => event.currentTarget.select()}
+            className={`${inputClass} font-mono text-xs`}
+          />
+        </div>
+      ) : null}
+      <FormError message={mainError} />
       <FormError message={tripStatus === 'failed' ? tripMessage : null} />
       {tripStatus === 'unverified' ? <VerifyNotice title="Verifica tu correo para publicar" /> : null}
 
-      <section className="flex flex-col gap-3" aria-label="Enlaces">
-        <h3 className="font-mono text-xs tracking-[0.12em] text-secondary uppercase">Enlaces</h3>
-        {notice === null ? null : <p className="text-sm text-secondary">{notice}</p>}
-
-        {url === null ? null : (
-          <div role="status" className="rounded-sm border border-ok/45 bg-ok/[0.06] p-3.5">
-            <p className="mb-2 text-sm text-warn">Cópialo ahora. Por seguridad no se vuelve a mostrar.</p>
-            <div className="flex gap-2">
+      <Button variant="ghost" type="button" className="min-h-11 shrink-0 self-start" aria-expanded={expanded} aria-controls={optionsId} onClick={() => setExpanded(!expanded)}>
+        Opciones
+        <span aria-hidden="true" className={expanded ? '-rotate-90' : 'rotate-90'}>
+          <Icon name="chevron" />
+        </span>
+      </Button>
+      <div id={optionsId} hidden={!expanded} className="flex flex-col gap-4 [&[hidden]]:hidden">
+        <fieldset className="flex flex-col gap-2" disabled={savingTrip}>
+          <legend className="sr-only">Visibilidad</legend>
+          {VISIBILITY_OPTIONS.map((option) => (
+            <label
+              key={option.value}
+              className="flex cursor-pointer items-start gap-3 rounded-lg border border-hairline px-3.5 py-3 has-[:checked]:border-accent has-[:checked]:bg-white/[0.04]"
+            >
               <input
-                readOnly
-                aria-label="Dirección del enlace"
-                value={url}
-                onFocus={(event) => event.currentTarget.select()}
-                className={`${inputClass} min-w-0 flex-1 font-mono text-xs`}
+                type="radio"
+                name="visibility"
+                value={option.value}
+                checked={trip.visibility === option.value}
+                onChange={() => void chooseVisibility(option.value)}
+                className="mt-1 accent-accent"
               />
-              <Button type="button" onClick={() => void copy(url)}>
-                {copied ? 'Copiado' : 'Copiar'}
-              </Button>
+              <span className="flex flex-col">
+                <span className="font-semibold text-title">{option.label}</span>
+                <span className="text-sm text-secondary">{option.hint}</span>
+              </span>
+            </label>
+          ))}
+        </fieldset>
+
+        <section className="flex flex-col gap-3" aria-label="Enlaces">
+          <h3 className="font-mono text-xs tracking-[0.12em] text-secondary uppercase">Enlaces</h3>
+          {notice === null ? null : <p className="text-sm text-secondary">{notice}</p>}
+
+          {url === null ? null : (
+            <div role="status" className="rounded-sm border border-ok/45 bg-ok/[0.06] p-3.5">
+              <p className="mb-2 text-sm text-warn">Cópialo ahora. Por seguridad no se vuelve a mostrar.</p>
+              <div className="flex gap-2">
+                <input
+                  readOnly
+                  aria-label="Dirección del enlace"
+                  value={url}
+                  onFocus={(event) => event.currentTarget.select()}
+                  className={`${inputClass} min-w-0 flex-1 font-mono text-xs`}
+                />
+                <Button type="button" onClick={() => void copy(url)}>
+                  {copied ? 'Copiado' : 'Copiar'}
+                </Button>
+              </div>
             </div>
+          )}
+
+          {list === null ? (
+            error === null ? <p className="text-sm text-secondary">Cargando enlaces…</p> : null
+          ) : list.length === 0 ? (
+            <p className="text-sm text-secondary">Aún no hay enlaces.</p>
+          ) : (
+            <ul className="flex flex-col gap-2">
+              {list.map((link) => (
+                <li key={link.id} className="flex items-center justify-between gap-3 rounded-lg border border-hairline px-3.5 py-2.5">
+                  <div className={link.status === 'ACTIVE' ? '' : 'text-muted'}>
+                    <p className="text-sm text-title">
+                      <span className="mr-2 font-mono text-[11px] tracking-[0.06em] uppercase">{statusLabel(link.status)}</span>
+                      {linkTitle(link)}
+                    </p>
+                    <p className="text-xs text-secondary">{linkDetail(link, now)}</p>
+                  </div>
+                  {link.status === 'ACTIVE' ? (
+                    <Button size="sm" variant="danger" type="button" disabled={working} onClick={() => void revokeLink(link.id)}>
+                      Revocar
+                    </Button>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+          )}
+
+          <div className="flex flex-wrap items-center gap-2">
+            <label htmlFor="share-expiry" className="text-sm text-secondary-strong">
+              Caduca
+            </label>
+            <select id="share-expiry" className={`${inputClass} w-auto!`} value={expiry} onChange={(e) => setExpiry(e.target.value as ShareExpiry)}>
+              {EXPIRY_OPTIONS.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+            <Button type="button" disabled={working || savingTrip} onClick={() => void createLink()}>
+              Crear enlace
+            </Button>
           </div>
-        )}
-
-        {list === null ? (
-          error === null ? <p className="text-sm text-secondary">Cargando enlaces…</p> : null
-        ) : list.length === 0 ? (
-          <p className="text-sm text-secondary">Aún no hay enlaces.</p>
-        ) : (
-          <ul className="flex flex-col gap-2">
-            {list.map((link) => (
-              <li key={link.id} className="flex items-center justify-between gap-3 rounded-lg border border-hairline px-3.5 py-2.5">
-                <div className={link.status === 'ACTIVE' ? '' : 'text-muted'}>
-                  <p className="text-sm text-title">
-                    <span className="mr-2 font-mono text-[11px] tracking-[0.06em] uppercase">{statusLabel(link.status)}</span>
-                    {linkTitle(link)}
-                  </p>
-                  <p className="text-xs text-secondary">{linkDetail(link, now)}</p>
-                </div>
-                {link.status === 'ACTIVE' ? (
-                  <Button size="sm" variant="danger" type="button" disabled={working} onClick={() => void revokeLink(link.id)}>
-                    Revocar
-                  </Button>
-                ) : null}
-              </li>
-            ))}
-          </ul>
-        )}
-
-        <div className="flex flex-wrap items-center gap-2">
-          <label htmlFor="share-expiry" className="text-sm text-secondary-strong">
-            Caduca
-          </label>
-          <select id="share-expiry" className={`${inputClass} w-auto!`} value={expiry} onChange={(e) => setExpiry(e.target.value as ShareExpiry)}>
-            {EXPIRY_OPTIONS.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
-          <Button type="button" disabled={working || savingTrip} onClick={() => void createLink()}>
-            Crear enlace
-          </Button>
-        </div>
-        <FormError message={error} />
-      </section>
+          <FormError message={error} />
+        </section>
+      </div>
     </>
   );
 }
