@@ -9,7 +9,6 @@ import {
 } from '@/lib/dates';
 import { formatDistance } from '@/lib/distances';
 import type { Photo, Stop, Trip } from '@/lib/schema';
-import { isUndivided } from '@/lib/defaultChapter';
 import type { ChapterSegment } from '@/lib/chapterSegments';
 import { travelModeHeading, travelModeLabel } from '@/lib/travel';
 
@@ -74,7 +73,7 @@ export function photoAlt(photo: Pick<Photo, 'caption'>, stopName: string): strin
   return photo.caption ? '' : `Foto de ${stopName}`;
 }
 
-/** Las cifras de la portada: días, paradas y capítulos, en singular o plural. */
+/** Las cifras del viaje: días, paradas y, si hay más de uno, capítulos. */
 export function introStats(
   trip: Pick<Trip, 'stops' | 'chapters'>,
 ): { value: number; label: string }[] {
@@ -85,7 +84,7 @@ export function introStats(
   return [
     plural(tripDayCount(trip), 'día', 'días'),
     plural(trip.stops.length, 'parada', 'paradas'),
-    plural(trip.chapters.length, 'capítulo', 'capítulos'),
+    ...(trip.chapters.length < 2 ? [] : [{ value: trip.chapters.length, label: 'capítulos' }]),
   ];
 }
 
@@ -108,7 +107,7 @@ export function endSummary(trip: Pick<Trip, 'stops' | 'chapters' | 'startDate'>)
   const [days, stops, chapters] = introStats(trip);
   return {
     title: `${stops?.value} ${stops?.label} en ${days?.value} ${days?.label}`,
-    detail: `${isUndivided(trip.chapters) ? '' : `${chapters?.value} ${chapters?.label} · `}${tripDateRange(trip)}`,
+    detail: `${chapters === undefined ? '' : `${chapters.value} ${chapters.label} · `}${tripDateRange(trip)}`,
   };
 }
 

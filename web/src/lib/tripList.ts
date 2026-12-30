@@ -30,7 +30,7 @@ export const visibilityTone = (visibility: TripVisibility): ChipTone =>
 const plural = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;
 
 /**
- * Línea de datos de una fila: fecha de inicio (si hay), días, paradas y capítulos, y última edición. Sin
+ * Línea de datos de una fila: fecha de inicio (si hay), días, paradas, capítulos (si hay más de uno) y última edición. Sin
  * paradas no hay días ni capítulos que contar: «Todavía sin paradas». Los campos que la API no mande se omiten.
  */
 export function tripMeta(trip: { startDate: string | null; stopCount: number; updatedAt: string; days?: number; chapters?: number }): string {
@@ -41,7 +41,7 @@ export function tripMeta(trip: { startDate: string | null; stopCount: number; up
   } else {
     if (trip.days !== undefined && trip.days > 0) parts.push(plural(trip.days, 'día', 'días'));
     parts.push(stopCountLabel(trip.stopCount));
-    if (trip.chapters !== undefined && trip.chapters > 0) parts.push(plural(trip.chapters, 'capítulo', 'capítulos'));
+    if (trip.chapters !== undefined && trip.chapters > 1) parts.push(`${trip.chapters} capítulos`);
   }
   parts.push(`actualizado ${formatDate(trip.updatedAt)}`);
   return parts.join(' · ');

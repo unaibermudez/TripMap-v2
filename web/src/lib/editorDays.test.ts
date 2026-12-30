@@ -162,6 +162,43 @@ describe('quitar y deshacer', () => {
     expect(validateDraft(restored)).toEqual([]);
   });
 
+  const three = (...days: number[]) =>
+    fromDocument({ chapters: [{ id: 'uno', title: 'Uno', subtitle: null, color: '#c2410c', stops: days.map((day, i) => stop('abc'[i] ?? '', day, i === 0 ? { arrivalMode: null } : {})) }] });
+  const take = (draft: Draft, id: string) => {
+    const taken = takeStop(draft, id);
+    if (taken === null) throw new Error('No está la parada.');
+    return taken;
+  };
+  const place = { name: 'Otra', country: 'FR', coords: [-2, 48] };
+
+  it('vuelve donde su día no desordena el viaje, sin cambiárselo', () => {
+    const { draft, removed } = take(three(1, 2, 3), 'c');
+    expect(outline(restoreStop(appendStop(draft, place, 2, sequence('n')).draft, removed))).toEqual(['uno a1 b2 n2 c3']);
+    expect(outline(restoreStop(appendStop(draft, place, 4, sequence('n')).draft, removed))).toEqual(['uno a1 b2 c3 n4']);
+  });
+
+  it('si su capítulo ya no abarca ese día, va al que sí', () => {
+    const { draft, removed } = take(trip(), 'd');
+    const later = updateStop(updateStop(draft, 'e', { dayStart: 9 }), 'c', { dayStart: 4 });
+    expect(outline(restoreStop(later, removed))).toEqual(['norte a1 b2', 'sur c4', 'este d5 e9']);
+    const first = take(trip(), 'b');
+    const shifted = updateStop(updateStop(first.draft, 'a', { dayStart: 1 }), 'c', { dayStart: 1 });
+    expect(outline(restoreStop(shifted, first.removed))).toEqual(['norte a1', 'sur c1 b2', 'este d5 e5']);
+  });
+
+  it('un capítulo que vuelve también respeta los días, aunque tenga que partir otro', () => {
+    const { draft, removed } = take(trip(), 'c');
+    const added = updateStop(updateStop(draft, 'd', { dayStart: 3 }), 'b', { dayStart: 2, dayEnd: null });
+    expect(outline(restoreStop(added, removed))).toEqual(['norte a1 b2', 'este d3', 'sur c4 e5']);
+  });
+
+  it('si otra parada ha cogido su slug, vuelve sin él', () => {
+    const { draft, removed } = take(three(1, 2, 3), 'c');
+    const again = updateStop(appendStop(draft, place, 3, sequence('n')).draft, 'n', { slug: 'c' });
+    expect(restoreStop(again, removed).chapters[0]?.stops.map((s) => [s.id, s.slug])).toContainEqual(['c', '']);
+    expect(restoreStop(draft, removed).chapters[0]?.stops.at(-1)?.slug).toBe('c');
+  });
+
   it('una parada que no existe no se puede quitar', () => {
     expect(takeStop(trip(), 'x')).toBeNull();
   });

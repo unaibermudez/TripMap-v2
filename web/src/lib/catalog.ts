@@ -12,10 +12,10 @@ export type CardEntry = Pick<CatalogEntry, 'slug' | 'title' | 'startDate' | 'day
 
 const plural = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;
 
-/** «11 días · 30 paradas · 6 capítulos», cada cifra con su plural; los capítulos, si se saben. */
+/** «11 días · 30 paradas · 6 capítulos», cada cifra con su plural; los capítulos, si se saben y hay más de uno. */
 export function entryStats(entry: Pick<CardEntry, 'days' | 'stops' | 'chapters'>): string[] {
   const stats = [plural(entry.days, 'día', 'días'), plural(entry.stops, 'parada', 'paradas')];
-  return entry.chapters === undefined ? stats : [...stats, plural(entry.chapters, 'capítulo', 'capítulos')];
+  return entry.chapters === undefined || entry.chapters < 2 ? stats : [...stats, `${entry.chapters} capítulos`];
 }
 
 export interface EntryCover {

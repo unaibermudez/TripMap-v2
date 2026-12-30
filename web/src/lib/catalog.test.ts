@@ -8,7 +8,7 @@ function entry(overrides: Partial<CatalogEntry>): CatalogEntry {
 describe('entryStats', () => {
   it('pone el plural de cada cifra', () => {
     expect(entryStats(entry({ days: 11, stops: 30, chapters: 6 }))).toEqual(['11 días', '30 paradas', '6 capítulos']);
-    expect(entryStats(entry({ days: 1, stops: 1, chapters: 1 }))).toEqual(['1 día', '1 parada', '1 capítulo']);
+    expect(entryStats(entry({ days: 1, stops: 1, chapters: 1 }))).toEqual(['1 día', '1 parada']);
   });
 });
 

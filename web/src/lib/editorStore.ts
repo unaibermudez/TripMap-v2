@@ -26,7 +26,7 @@ import {
   type ItineraryDocument,
   type StopPatch,
 } from '@/lib/editor';
-import { appendStop, lastDay, legKeys, restoreStop, setStopDay, takeStop, type NewStop, type RemovedStop } from '@/lib/editorDays';
+import { appendStop, backInPlace, lastDay, legKeys, lostChapter, restoreStop, setStopDay, takeStop, type NewStop, type RemovedStop } from '@/lib/editorDays';
 import type { Leg } from '@/lib/distances';
 import type { SuggestedOrder } from '@/lib/suggestedOrder';
 import { NETWORK_ERROR, type ItineraryApi, type PutResult, type SaveStatus } from '@/lib/itinerarySave';
@@ -99,7 +99,10 @@ export interface EditorState {
   /** El día elegido para las siguientes paradas con «Pasar al día N»; `null`, el último del viaje. */
   pendingDay: number | null;
   setPendingDay: (day: number | null) => void;
-  /** La última parada quitada, mientras se puede deshacer. */
+  /**
+   * Lo último que se puede deshacer: una parada quitada o, si sigue en el viaje,
+   * la que al cambiar de sitio dejó sin paradas su capítulo.
+   */
   removed: RemovedStop | null;
   undoRemove: () => void;
   /** Deja de ofrecer «Deshacer». */
@@ -244,6 +247,12 @@ export function nextStopDay({ draft, pendingDay }: Pick<EditorState, 'draft' | '
   return Math.max(pendingDay ?? 1, lastDay(draft));
 }
 
+/** El capítulo al que volver tras guardar: el del servidor si se ha enviado; si no, allí ya se ha borrado y vuelve como nuevo. */
+function savedChapter(chapter: RemovedStop['chapter'], sent: Draft, saved: ItineraryDocument): RemovedStop['chapter'] {
+  const kept = saved.chapters[sent.chapters.findIndex((other) => other.id === chapter.id)];
+  return kept === undefined ? { ...chapter, isNew: true } : { ...chapter, id: kept.id, isNew: false };
+}
+
 /**
  * El estado del editor, aparte del del visor. Los formularios y la lista de
  * paradas leen de aquí y escriben con sus acciones, que envuelven las
@@ -269,6 +278,19 @@ export function createEditorStore(
       const { draft, serverErrors } = get();
       if (next === draft) return;
       set({ draft: next, dirty: next.chapters.length > 0 || !savedEmpty, serverErrors: serverErrors.filter(keep) });
+    };
+
+    /**
+     * Cambia una parada de sitio. Si su capítulo desaparece, se puede deshacer; los
+     * cambios siguientes de la misma parada (recorrer un selector con las flechas)
+     * no pisan lo que había antes del primero, solo alargan el aviso.
+     */
+    const relocate = (stopId: string, next: Draft, keep?: (error: ServerError) => boolean) => {
+      const { draft, removed } = get();
+      edit(next, keep);
+      if (next === draft) return;
+      const lost = removed?.stop.id === stopId ? { ...removed } : lostChapter(draft, next, stopId);
+      if (lost !== null) set({ removed: lost });
     };
 
     /** Editar un campo cuenta como tocarlo: desde ahí dice si es válido. */
@@ -606,7 +628,10 @@ export function createEditorStore(
         const taken = takeStop(get().draft, stopId);
         if (taken === null) return;
         edit(taken.draft, (e) => e.stopId !== stopId);
-        set({ removed: taken.removed });
+        const { removed } = get();
+        // Si antes había hecho desaparecer su capítulo, deshacer vuelve a como estaba entonces.
+        const pending = removed?.stop.id === stopId ? removed : null;
+        set({ removed: pending === null ? taken.removed : { ...pending, stop: backInPlace(taken.removed.stop, pending.stop), next: pending.next ?? taken.removed.next } });
         if (get().selectedStopId === stopId) set({ selectedStopId: null, placing: false });
       },
       undoRemove: () => {
@@ -617,11 +642,11 @@ export function createEditorStore(
       },
       forgetRemoved: () => set({ removed: null }),
       setStopDay: (stopId, day) => {
-        edit(setStopDay(get().draft, stopId, day), (e) => !(e.stopId === stopId && (e.field === 'dayStart' || e.field === 'dayEnd')));
+        relocate(stopId, setStopDay(get().draft, stopId, day), (e) => !(e.stopId === stopId && (e.field === 'dayStart' || e.field === 'dayEnd')));
         markTouched(stopId, ['dayStart']);
       },
       moveStop: (stopId, direction) => edit(moveStop(get().draft, stopId, direction)),
-      moveStopToChapter: (stopId, chapterId) => edit(withoutEmptyChapters(moveStopToChapter(get().draft, stopId, chapterId))),
+      moveStopToChapter: (stopId, chapterId) => relocate(stopId, withoutEmptyChapters(moveStopToChapter(get().draft, stopId, chapterId))),
       applySuggestedOrder: (order) => edit(reorderStops(get().draft, order.chapters)),
       updateStop: (stopId, patch) => {
         edit(
@@ -707,8 +732,8 @@ export function createEditorStore(
           dirty: !unchanged,
           // La versión del itinerario es ya la más reciente: el PATCH parte de ella.
           tripRetryVersion: null,
-          // Al recargar se parte de otro borrador. Tras guardar aún se puede deshacer, pero su capítulo puede haberse borrado ya en el servidor.
-          removed: removed === null || sent === undefined ? null : { ...removed, chapter: { ...removed.chapter, isNew: true } },
+          // Al recargar se parte de otro borrador.
+          removed: removed === null || sent === undefined ? null : { ...removed, chapter: savedChapter(removed.chapter, sent, saved) },
           serverErrors: [],
           selectedStopId: stillThere ? selectedStopId : null,
           revealErrors: false,

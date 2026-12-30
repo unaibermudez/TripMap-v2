@@ -328,6 +328,12 @@ async function expectTripSheetOpen(page: Page, action: Locator): Promise<void> {
 /** Dentro de la ventana y sin nada encima en sus esquinas. */
 async function expectReachable(control: Locator): Promise<void> {
   await expect(control).toBeInViewport({ ratio: 1 });
+  // La hoja encaja con una transición, y hasta que acaba puede haber algo encima.
+  await control.evaluate(async () => {
+    const transitions = () => document.getAnimations().filter((animation) => animation instanceof CSSTransition);
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    while (transitions().length > 0) await Promise.allSettled(transitions().map((animation) => animation.finished));
+  });
   const covered = await control.evaluate((element) => {
     const { left, right, top, bottom, width, height } = element.getBoundingClientRect();
     const points = [
