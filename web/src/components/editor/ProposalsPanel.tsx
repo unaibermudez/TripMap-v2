@@ -209,7 +209,7 @@ function ProposalItem({ card, api }: { card: ProposalCard; api: ReturnType<typeo
         aria-busy={busy}
         aria-current={focused ? 'true' : undefined}
         onClick={() => store.getState().focusProposal(card.id)}
-        className={`flex flex-col gap-3 rounded-lg border bg-raised p-3 ${focused ? 'border-[#8ecbff] shadow-[0_0_0_1px_#8ecbff]' : 'border-line'}`}
+        className={`flex flex-col gap-3 rounded-lg border bg-raised p-3 ${focused ? 'border-accent shadow-[0_0_0_1px_var(--color-accent)]' : 'border-line'}`}
       >
         <div className="flex gap-3">
           <div className="relative size-16 shrink-0 overflow-hidden rounded-sm border border-hairline bg-plate">

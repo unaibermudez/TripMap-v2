@@ -93,7 +93,7 @@ export const LAYER = {
 
 /** Los números van en blanco: el relleno se oscurece hasta que pasen AA. */
 export const BADGE_TEXT = '#FFFFFF';
-export const ACTIVE_BADGE_FILL = '#0C1215';
+export const ACTIVE_BADGE_FILL = '#121110';
 
 export const badgeFill = (chapterHex: string): string => darkenForContrast(chapterHex, BADGE_TEXT, 4.5);
 

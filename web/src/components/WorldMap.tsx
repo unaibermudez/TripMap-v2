@@ -280,7 +280,7 @@ export function WorldMap(props: WorldMapProps) {
   };
 
   return (
-    <div data-testid="world-map" data-projection={globe ? 'globe' : 'mercator'} className="world-map absolute inset-0 bg-[#0d1316]">
+    <div data-testid="world-map" data-projection={globe ? 'globe' : 'mercator'} className="world-map absolute inset-0 bg-basalt">
       {/* MapLibre pone `position: relative` en su contenedor: el hueco lo da el de fuera. */}
       <div ref={container} data-testid="world-canvas" className="size-full" />
       {hideControls ? null : (

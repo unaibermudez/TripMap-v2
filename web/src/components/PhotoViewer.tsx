@@ -161,7 +161,7 @@ export function PhotoViewer() {
 
   return (
     <div ref={root} className="relative size-full touch-none overflow-hidden select-none [-webkit-touch-callout:none]">
-      <div ref={backdrop} className="absolute inset-0 bg-[#05080a]" />
+      <div ref={backdrop} className="absolute inset-0 bg-[#080706]" />
       <div data-stage className="absolute inset-0 overflow-hidden" {...handlers}>
         <div ref={track} className="absolute inset-0">
           {[-1, 0, 1].map((offset) => {

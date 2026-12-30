@@ -168,7 +168,7 @@ test.describe('visor de Basalto 2', () => {
     const box = await thumbs.first().boundingBox();
     expect([box?.width, box?.height]).toEqual([44, 30]);
     await expect(thumbs.first()).toHaveAttribute('aria-current', 'true');
-    await expect(thumbs.first()).toHaveCSS('outline-color', 'rgb(142, 203, 255)');
+    await expect(thumbs.first()).toHaveCSS('outline-color', 'rgb(165, 208, 245)');
     await thumbs.nth(1).focus();
     await page.keyboard.press('Tab');
     await page.keyboard.press('Shift+Tab');

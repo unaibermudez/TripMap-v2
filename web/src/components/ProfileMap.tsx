@@ -51,7 +51,7 @@ export function ProfileMap({ points, onFail }: ProfileMapProps) {
         id: 'trips',
         type: 'circle',
         source: 'trips',
-        paint: { 'circle-radius': 6, 'circle-color': '#8ecbff', 'circle-stroke-width': 2.5, 'circle-stroke-color': '#ffffff' },
+        paint: { 'circle-radius': 6, 'circle-color': '#a5d0f5', 'circle-stroke-width': 2.5, 'circle-stroke-color': '#ffffff' },
       });
     });
     // El canvas no deja ver desde fuera dónde cae cada punto: se apunta en el contenedor.

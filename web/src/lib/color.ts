@@ -89,8 +89,8 @@ export function darkenForContrast(hex: string, against = '#FFFFFF', min = 3): st
   return '#000000';
 }
 
-const DARK_TEXT = '#0C1215';
-const LIGHT_TEXT = '#F1F4F5';
+const DARK_TEXT = '#121110';
+const LIGHT_TEXT = '#F6F2EC';
 const AA = 4.5;
 
 /**

@@ -136,7 +136,7 @@ describe('minimapLayers', () => {
     expect(layers[1]?.paint).toMatchObject({
       'circle-radius': 6,
       'circle-color': '#E2B35C',
-      'circle-stroke-color': '#0C1215',
+      'circle-stroke-color': '#121110',
     });
   });
 

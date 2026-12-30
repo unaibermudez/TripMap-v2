@@ -114,11 +114,11 @@ const BASEMAPS: Record<BasemapId, Basemap> = {
     // Sobre el fondo claro el color del capítulo se oscurece hasta 3:1 con el blanco.
     palette: {
       casing: 'rgba(255, 255, 255, 0.9)',
-      pending: '#5B6B71',
+      pending: '#6E665D',
       stopStroke: '#FFFFFF',
       pendingFill: '#FFFFFF',
-      pendingStroke: '#5B6B71',
-      labelText: '#0C1215',
+      pendingStroke: '#6E665D',
+      labelText: '#121110',
       labelHalo: '#FFFFFF',
       chapterColor: (hex) => darkenForContrast(hex),
     },
@@ -130,13 +130,13 @@ const BASEMAPS: Record<BasemapId, Basemap> = {
     // Lo pendiente va en blanco punteado: el casing oscuro lo separa de las
     // fronteras blancas de la capa de referencia.
     palette: {
-      casing: 'rgba(6, 10, 12, 0.55)',
-      pending: 'rgba(244, 247, 248, 0.85)',
-      stopStroke: '#0C1215',
-      pendingFill: '#0C1215',
-      pendingStroke: '#F4F7F8',
+      casing: 'rgba(12, 10, 8, 0.55)',
+      pending: 'rgba(246, 242, 236, 0.85)',
+      stopStroke: '#121110',
+      pendingFill: '#121110',
+      pendingStroke: '#F6F2EC',
       labelText: '#FFFFFF',
-      labelHalo: '#0C1215',
+      labelHalo: '#121110',
       chapterColor: (hex) => hex,
     },
   },

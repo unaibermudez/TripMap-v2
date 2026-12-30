@@ -56,11 +56,11 @@ describe('dashedRing', () => {
   const alphaAt = (image: ReturnType<typeof dashedRing>, x: number, y: number) => image.data[(y * image.width + x) * 4 + 3] ?? -1;
   const ring = dashedRing(RING);
 
-  it('tiene el tamaño pedido y el color #8ecbff', () => {
+  it('tiene el tamaño pedido y el color #a5d0f5', () => {
     expect(ring.width).toBe(RING.size);
     expect(ring.data).toHaveLength(RING.size * RING.size * 4);
     const at = (Math.round((RING.size - 1) / 2) * RING.size + Math.round((RING.size - 1) / 2) + RING.radius) * 4;
-    expect([...ring.data.slice(at, at + 3)]).toEqual([0x8e, 0xcb, 0xff]);
+    expect([...ring.data.slice(at, at + 3)]).toEqual([0xa5, 0xd0, 0xf5]);
   });
 
   it('el borde es discontinuo: hay trazos opacos y huecos a lo largo de la circunferencia', () => {

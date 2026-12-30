@@ -131,7 +131,7 @@ function ProfileView({ profile, entry }: { profile: PublicProfile; entry: string
       <main ref={main}>
         {withMap ? (
           // La altura está reservada desde el principio: al llegar el mapa nada salta.
-          <div data-testid="profile-map" className="relative isolate h-[270px] bg-[#0b2230] md:h-[360px]">
+          <div data-testid="profile-map" className="relative isolate h-[270px] bg-basalt md:h-[360px]">
             {ProfileMap === null ? null : <ProfileMap points={points} onFail={failMap} />}
           </div>
         ) : null}

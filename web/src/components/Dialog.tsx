@@ -74,7 +74,7 @@ export function Dialog({ open, onClose, title, description, actions, size = 'md'
         if (onClose === undefined) dialog.showModal();
         else onClose();
       }}
-      className={`m-auto max-h-[calc(100dvh-2rem)] max-w-none flex-col rounded-lg border border-line bg-raised p-0 text-ui shadow-[0_30px_80px_rgb(0_0_0/0.55)] backdrop:bg-[rgb(6_10_12/0.72)] open:flex ${WIDTH[size]} ${sheet ? SHEET_DIALOG : ''}`}
+      className={`m-auto max-h-[calc(100dvh-2rem)] max-w-none flex-col rounded-lg border border-line bg-raised p-0 text-ui shadow-[0_30px_80px_rgb(0_0_0/0.55)] backdrop:bg-[rgb(10_8_6/0.72)] open:flex ${WIDTH[size]} ${sheet ? SHEET_DIALOG : ''}`}
     >
       {open ? (
         <>
