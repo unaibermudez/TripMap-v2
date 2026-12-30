@@ -46,6 +46,8 @@ encargo autosuficiente del orquestador; no hablas con Unai.
      `dist/` una encima de la otra. Cada copia tiene ya su puerto y usa la gráfica;
      no escribas una configuración temporal para eso. Si algo pasa aquí y falla en
      la CI, repítelo con `E2E_GPU=0`.
+     Con el reloj simulado, `page.clock.fastForward` y no `runFor`: sin gráfica,
+     `runFor` pinta cada fotograma del mapa y agota el minuto en la CI (PR #131 y #134).
    - `api/`: **nada de `./mvnw verify` completo** (son minutos con Testcontainers).
      Solo las clases de test que tocas o que cubren lo que cambias, más
      `ModularityTest` si añades dependencias entre módulos y `OpenApiContractTest`
