@@ -133,6 +133,28 @@ test.describe('la portada es un mapa del mundo', () => {
     expect(requested).not.toContain(COVER);
   });
 
+  test('el pie enlaza a cómo está hecho, en otra pestaña y sin tapar ni salirse', async ({ page, isMobile }) => {
+    await mockApi(page);
+    await page.goto('/');
+    const link = page.getByRole('link', { name: 'Cómo está hecho (en otra pestaña)' });
+    for (const view of ['mapa', 'listado']) {
+      if (view === 'listado') await showList(page, isMobile);
+      await expect(link).toHaveAttribute('href', 'https://github.com/unaibermudez/TripMap-v2#readme');
+      await expect(link).toHaveAttribute('target', '_blank');
+      await expect(link).toHaveAttribute('rel', 'noopener');
+      await link.scrollIntoViewIfNeeded();
+      await expect(link).toBeInViewport({ ratio: 1 });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+      if (view === 'mapa' && isMobile) {
+        const footer = await page.locator('footer').boundingBox();
+        for (const name of ['Ver listado', 'Globo']) {
+          const button = await page.getByRole('button', { name }).boundingBox();
+          expect((button?.y ?? 0) + (button?.height ?? 0)).toBeLessThanOrEqual(footer?.y ?? 0);
+        }
+      }
+    }
+  });
+
   test('recorre todas las páginas de la API', async ({ page }) => {
     const many = Array.from({ length: 101 }, (_, i): Trip => ({ slug: `v${i}`, title: `Viaje ${i}`, idea: true, point: null }));
     const server = await mockApi(page, many);

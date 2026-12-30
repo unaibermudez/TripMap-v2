@@ -78,7 +78,7 @@ function ViewToggle({ view, phone, onChange }: { view: HomeView; phone: boolean;
       <button
         type="button"
         onClick={() => onChange(view === 'map' ? 'list' : 'map')}
-        className={`absolute bottom-[calc(4rem+env(safe-area-inset-bottom))] left-1/2 z-10 h-12 -translate-x-1/2 cursor-pointer rounded-full bg-title px-6 text-[15px] font-semibold whitespace-nowrap text-basalt ${shadow}`}
+        className={`absolute bottom-[calc(5.5rem+env(safe-area-inset-bottom))] left-1/2 z-10 h-12 -translate-x-1/2 cursor-pointer rounded-full bg-title px-6 text-[15px] font-semibold whitespace-nowrap text-basalt ${shadow}`}
       >
         {view === 'map' ? 'Ver listado' : 'Ver mapa'}
       </button>
@@ -116,6 +116,14 @@ function LegalLinks({ className, linkClassName }: { className: string; linkClass
       <Link to="/creditos" className={link}>
         Créditos de las fotos
       </Link>
+      {/* En móvil no cabe en la misma línea: pasa a la segunda, sin punto delante ni detrás. */}
+      <span aria-hidden="true" className="max-md:hidden">
+        ·
+      </span>
+      <span aria-hidden="true" className="basis-full md:hidden" />
+      <a href="https://github.com/unaibermudez/TripMap-v2#readme" target="_blank" rel="noopener" className={link}>
+        Cómo está hecho<span className="sr-only"> (en otra pestaña)</span>
+      </a>
     </footer>
   );
 }
@@ -225,7 +233,7 @@ export function HomePage() {
         ) : null}
         {phone && pickedTrips.length > 0 ? null : (
           <LegalLinks
-            className="absolute bottom-[calc(2rem+env(safe-area-inset-bottom))] left-2 rounded-full bg-plate/85 px-2 md:bottom-4 md:left-20"
+            className="absolute bottom-[calc(2rem+env(safe-area-inset-bottom))] left-2 rounded-2xl bg-plate/85 px-2 md:bottom-4 md:left-20 md:rounded-full"
             linkClassName="min-h-6"
           />
         )}
