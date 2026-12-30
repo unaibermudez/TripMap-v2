@@ -17,13 +17,14 @@ record TripSummary(
         @Schema(requiredMode = RequiredMode.REQUIRED) UUID id,
         @Schema(requiredMode = RequiredMode.REQUIRED) String slug,
         @Schema(requiredMode = RequiredMode.REQUIRED) String title,
-        @Schema(requiredMode = RequiredMode.REQUIRED) Trip.Kind kind,
+        @Schema(requiredMode = RequiredMode.REQUIRED,
+                description = "Si es una idea de viaje generada por TripMap.") boolean idea,
         @Schema(requiredMode = RequiredMode.REQUIRED) Trip.Visibility visibility,
         @Schema(requiredMode = RequiredMode.REQUIRED, nullable = true) LocalDate startDate,
         @Schema(requiredMode = RequiredMode.REQUIRED) long stopCount,
         @Schema(requiredMode = RequiredMode.REQUIRED) Instant updatedAt,
         @Schema(requiredMode = RequiredMode.REQUIRED) long version,
-        @Schema(requiredMode = RequiredMode.NOT_REQUIRED, description = "El último día del itinerario; 0 sin paradas.")
+        @Schema(requiredMode = RequiredMode.NOT_REQUIRED, description = "El último día del viaje; 0 sin paradas.")
         int days,
         @Schema(requiredMode = RequiredMode.NOT_REQUIRED) int chapters,
         @Schema(requiredMode = RequiredMode.NOT_REQUIRED, nullable = true,

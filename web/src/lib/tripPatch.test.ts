@@ -4,7 +4,6 @@ import { buildPatch, formValues, patchFailure, validateTripForm, type TripMeta }
 const BASE: TripMeta = {
   title: 'Islandia',
   description: 'Dos semanas',
-  kind: 'JOURNEY',
   visibility: 'PRIVATE',
   startDate: '2026-04-12',
 };

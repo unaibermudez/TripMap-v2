@@ -20,12 +20,12 @@ const NOTE_ID = 'trip-actions-note';
 const SECONDARY_ACTION =
   'flex h-12 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full border border-line px-4 text-[15px] font-semibold text-title no-underline -outline-offset-2 hover:bg-white/5 max-[340px]:px-3 max-[340px]:text-sm';
 
-/** De dónde sale el viaje: un itinerario o un viaje hecho que se pueden copiar, o la copia que se acaba de crear. */
-export type TripOrigin = 'template' | 'journey' | 'copy' | undefined;
+/** De dónde sale el viaje: una idea de TripMap o un viaje que se pueden copiar, o la copia que se acaba de crear. */
+export type TripOrigin = 'idea' | 'trip' | 'copy' | undefined;
 
 const NOTES: Record<NonNullable<TripOrigin>, string> = {
-  template: 'Te quedas una copia con tus fechas, para cambiar lo que quieras.',
-  journey: 'Te quedas una copia de la ruta con tus fechas. Las fotos y el relato se quedan en el original.',
+  idea: 'Te quedas una copia con tus fechas, para cambiar lo que quieras.',
+  trip: 'Te quedas una copia de la ruta con tus fechas. Las fotos y el relato se quedan en el original.',
   copy: 'Cambia paradas, fechas y textos en Editar. El original no cambia.',
 };
 
@@ -45,12 +45,16 @@ export function TripHeading({
   const trip = useTripStore((state) => state.trip);
   const distances = useTripStore((state) => state.distances);
   const summary =
-    origin === 'copy' ? (
+    origin === 'idea' ? (
+      <>
+        <span className="font-semibold text-warn">Idea de viaje</span> · {tripSummary(trip, distances, brief)}
+      </>
+    ) : origin === 'copy' ? (
       <>
         <span className="font-semibold text-ok">Tu copia</span> · {tripDateRange(trip)} · solo la ves tú
       </>
     ) : (
-      `${origin === 'template' ? 'Itinerario · ' : ''}${tripSummary(trip, distances, brief)}`
+      tripSummary(trip, distances, brief)
     );
 
   return (
@@ -63,6 +67,7 @@ export function TripHeading({
         {trip.title}
       </h1>
       {author !== undefined && !brief && <AuthorName author={author} className="-my-1" />}
+      {origin === 'idea' && !brief && <p className="text-[13px] leading-[18px] text-secondary">Creada por TripMap con IA. No es el viaje de una persona.</p>}
       {author !== undefined && brief ? (
         <div className="flex min-w-0 text-[15px] leading-5 text-secondary">
           {/* 44 px de zona táctil hacia abajo, para no pisar el título: la línea ocupa 32 y los otros 12 caen en el hueco. */}

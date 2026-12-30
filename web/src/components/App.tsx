@@ -17,7 +17,6 @@ import { useTripStore, useTripStoreApi } from '@/components/TripStoreProvider';
 import { useIsMobile, useViewportHeight, useViewportWidth } from '@/components/useIsMobile';
 import { watchConnection } from '@/lib/connection';
 import { syncStoreWithUrl } from '@/lib/urlSync';
-import type { TripView } from '@/api/client';
 
 interface AppProps {
   /** Rutas de carretera por parada de llegada. */
@@ -29,7 +28,7 @@ interface AppProps {
   /** En un viaje público, la acción de duplicarlo. */
   onDuplicate?: () => void;
   /** Qué se duplica: decide lo que se explica de la copia. */
-  kind?: TripView['kind'];
+  idea?: boolean;
   /** Quién firma un viaje público; en un enlace secreto no se pasa. */
   author?: Author | undefined;
   /** El slug de un viaje público: con él se puede compartir. */
@@ -42,10 +41,10 @@ interface AppProps {
  * El visor de un viaje. Mapa, días y panel viven aquí dentro y se hablan
  * solo a través del store.
  */
-export function App({ geometries, distances, editHref, onDuplicate, kind, author, isCopy = false, shareSlug }: AppProps) {
+export function App({ geometries, distances, editHref, onDuplicate, idea = false, author, isCopy = false, shareSlug }: AppProps) {
   const tripStore = useTripStoreApi();
   let origin: TripOrigin;
-  if (onDuplicate !== undefined) origin = kind === 'JOURNEY' ? 'journey' : 'template';
+  if (onDuplicate !== undefined) origin = idea ? 'idea' : 'trip';
   else if (isCopy) origin = 'copy';
   const isPanelOpen = useTripStore((state) => state.isPanelOpen);
   const isPanelFolded = useTripStore((state) => state.isPanelFolded);

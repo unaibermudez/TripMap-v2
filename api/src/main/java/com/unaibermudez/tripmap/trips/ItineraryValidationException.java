@@ -8,7 +8,7 @@ public class ItineraryValidationException extends RuntimeException {
     private final transient List<ItineraryViolation> violations;
 
     public ItineraryValidationException(List<ItineraryViolation> violations) {
-        super("El itinerario incumple " + violations.size() + " regla(s).");
+        super("La ruta incumple " + violations.size() + " regla(s).");
         this.violations = List.copyOf(violations);
     }
 

@@ -2,13 +2,13 @@ import { test as base, expect } from '@playwright/test';
 import { islandiaTripGeometry, islandiaTripView } from '../src/fixtures/islandiaApi';
 
 /**
- * Un itinerario no lleva fecha de inicio ni fotos: el visor la cuenta en «Día N»
+ * Una idea de viaje no lleva fecha de inicio ni fotos: el visor la cuenta en «Día N»
  * y no se rompe sin la primera foto que la portada y el panel dan por sentada.
  */
 const template = structuredClone(islandiaTripView);
 template.slug = 'dolomitas-5-dias';
 template.title = 'Dolomitas en 5 días';
-template.kind = 'TEMPLATE';
+template.idea = true;
 template.startDate = null;
 for (const chapter of template.itinerary.chapters) {
   for (const stop of chapter.stops) stop.photos = [];
@@ -29,7 +29,7 @@ const test = base.extend<{ consoleErrors: string[] }>({
   ],
 });
 
-test('el itinerario se cuenta en «Día N» y se recorre sin fotos', async ({ page, isMobile }) => {
+test('la idea de viaje se cuenta en «Día N» y se recorre sin fotos', async ({ page, isMobile }) => {
   test.skip(isMobile, 'El recorrido del visor se prueba en escritorio.');
   await page.route('**/api/v1/public/trips/dolomitas-5-dias', (route) => route.fulfill({ json: template }));
   await page.route('**/api/v1/public/trips/dolomitas-5-dias/geometry', (route) =>

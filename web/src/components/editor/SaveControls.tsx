@@ -114,7 +114,7 @@ export function SaveControls({ api, tripApi }: { api: ItineraryApi; tripApi: Tri
             </>
           }
         >
-          <p>El itinerario ha cambiado desde que lo abriste, en otra pestaña o en otro dispositivo.</p>
+          <p>La ruta ha cambiado desde que la abriste, en otra pestaña o en otro dispositivo.</p>
           {dirty ? <p>Recargar descarta tus cambios; sobrescribir sustituye la versión guardada por la tuya.</p> : null}
           {message === null ? null : <p className="text-error">{message}</p>}
         </Dialog>

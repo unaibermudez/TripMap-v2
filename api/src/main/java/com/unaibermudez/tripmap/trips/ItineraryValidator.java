@@ -70,17 +70,17 @@ public class ItineraryValidator {
         void document(ItineraryDocument document) {
             List<ChapterDoc> chapters = document == null ? null : document.chapters();
             if (chapters == null || chapters.isEmpty()) {
-                add("/chapters", "chapters-empty", "El itinerario necesita al menos un capítulo.");
+                add("/chapters", "chapters-empty", "El viaje necesita al menos un capítulo.");
                 return;
             }
             if (chapters.size() > MAX_CHAPTERS) {
-                add("/chapters", "too-many-chapters", "Un itinerario admite como máximo " + MAX_CHAPTERS + " capítulos.");
+                add("/chapters", "too-many-chapters", "Un viaje admite como máximo " + MAX_CHAPTERS + " capítulos.");
             }
             int total = chapters.stream()
                     .mapToInt(c -> c == null || c.stops() == null ? 0 : c.stops().size())
                     .sum();
             if (total > MAX_STOPS) {
-                add("/chapters", "too-many-stops", "Un itinerario admite como máximo " + MAX_STOPS + " paradas.");
+                add("/chapters", "too-many-stops", "Un viaje admite como máximo " + MAX_STOPS + " paradas.");
             }
             for (int i = 0; i < chapters.size(); i++) {
                 chapter("/chapters/" + i, chapters.get(i));

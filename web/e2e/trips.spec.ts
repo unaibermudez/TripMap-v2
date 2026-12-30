@@ -3,7 +3,7 @@ import { islandiaTripView } from '../src/fixtures/islandiaApi';
 
 interface Trip {
   id: string;
-  kind: 'JOURNEY' | 'TEMPLATE';
+  idea: boolean;
   slug: string;
   startDate: string | null;
   stopCount: number;
@@ -27,7 +27,7 @@ const TEMPLATES = [
 
 const trip = (id: string, title: string, visibility: Trip['visibility'] = 'PRIVATE'): Trip => ({
   id,
-  kind: 'JOURNEY',
+  idea: false,
   slug: title.toLowerCase(),
   startDate: null,
   stopCount: 3,
@@ -52,7 +52,7 @@ async function mockApi(page: Page, trips: Trip[], templates: unknown[] = []) {
       calls.catalog += 1;
       return route.fulfill(json(200, { journeys: [], templates }));
     }
-    if (path === '/public/trips/dolomitas-5-dias') return route.fulfill(json(200, { ...islandiaTripView, id: 'tpl-1', slug: 'dolomitas-5-dias', title: 'Dolomitas en 5 días', kind: 'TEMPLATE', startDate: null }));
+    if (path === '/public/trips/dolomitas-5-dias') return route.fulfill(json(200, { ...islandiaTripView, id: 'tpl-1', slug: 'dolomitas-5-dias', title: 'Dolomitas en 5 días', idea: true, startDate: null }));
     if (path === '/trips/tpl-1/duplicate' && method === 'POST') {
       calls.duplicated.push(request.postDataJSON());
       trips.push(trip('dup', 'Mi viaje a las Dolomitas'));
@@ -60,7 +60,7 @@ async function mockApi(page: Page, trips: Trip[], templates: unknown[] = []) {
     }
     if (path === '/trips' && method === 'GET') return route.fulfill(json(200, { items: trips, page: 0, size: 100, totalItems: trips.length }));
     if (path === '/trips' && method === 'POST') {
-      const body = request.postDataJSON() as Pick<Trip, 'title' | 'kind' | 'visibility'>;
+      const body = request.postDataJSON() as Pick<Trip, 'title' | 'visibility'>;
       calls.created.push(body);
       return route.fulfill(json(201, { ...trip('new', body.title), ...body }));
     }
@@ -140,7 +140,7 @@ test('sin viajes: estado vacío con CTA y salida al catálogo', async ({ page })
   await mockApi(page, []);
   await page.goto('/mis-viajes');
   await expect(page.getByRole('heading', { name: 'Todavía no tienes viajes' })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Ver itinerarios' })).toHaveAttribute('href', '/#catalogo');
+  await expect(page.getByRole('link', { name: 'Ver viajes' })).toHaveAttribute('href', '/#catalogo');
   await page.getByRole('button', { name: 'Crear mi primer viaje' }).click();
   await expect(page.getByRole('dialog', { name: 'Nuevo viaje' })).toBeVisible();
 });
@@ -152,7 +152,7 @@ test('el diálogo de nuevo viaje: ?nuevo=1 lo abre, radios con grupo, Escape cie
   await expect(dialog).toBeVisible();
   await expect(page).toHaveURL(/\/mis-viajes$/);
   await expect(dialog.getByRole('textbox', { name: 'Título' })).toBeFocused();
-  await expect(dialog.getByRole('group', { name: '¿Qué es?' }).getByRole('radio')).toHaveCount(2);
+  await expect(dialog.getByRole('group', { name: '¿Qué es?' })).toHaveCount(0);
   await expect(dialog.getByRole('group', { name: 'Visibilidad' }).getByRole('radio', { name: 'Privado' })).toBeChecked();
   await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();
@@ -160,11 +160,10 @@ test('el diálogo de nuevo viaje: ?nuevo=1 lo abre, radios con grupo, Escape cie
   await page.getByRole('button', { name: 'Nuevo viaje' }).click();
   await expect(dialog.getByRole('textbox', { name: 'Título' })).toHaveValue('');
   await dialog.getByRole('textbox', { name: 'Título' }).fill('Ruta del Cantábrico');
-  await dialog.getByRole('radio', { name: 'Itinerario' }).check();
   await dialog.getByRole('radio', { name: 'Público' }).check();
   await dialog.getByRole('button', { name: 'Crear viaje' }).click();
   await expect(page).toHaveURL(/\/mis-viajes\/new\/editar$/);
-  expect(calls.created).toEqual([{ title: 'Ruta del Cantábrico', kind: 'TEMPLATE', visibility: 'PUBLIC' }]);
+  expect(calls.created).toEqual([{ title: 'Ruta del Cantábrico', visibility: 'PUBLIC' }]);
 });
 
 for (const width of [360, 390]) {
@@ -211,45 +210,17 @@ test('la miniatura es la portada, el trazo o el marcador, y la línea de datos c
   await expect(row(page, 'Lisboa').getByText('Todavía sin paradas')).toBeVisible();
 });
 
-test('el subtítulo cuenta viajes e itinerarios y los filtros cambian la lista y la URL', async ({ page }) => {
-  await mockApi(page, [trip('1', 'Islandia'), { ...trip('2', 'Ruta del Cantábrico'), kind: 'TEMPLATE' }, trip('3', 'Lisboa')], TEMPLATES);
-  await page.goto('/mis-viajes');
-  await expect(page.getByText('2 viajes · 1 itinerario')).toBeVisible();
-  const group = page.getByRole('group', { name: 'Filtrar por tipo' });
-  await expect(group.getByRole('button', { name: 'Todos' })).toHaveAttribute('aria-pressed', 'true');
+test('el subtítulo cuenta los viajes, sin filtros ni etiquetas de tipo, también desde un enlace antiguo', async ({ page }) => {
+  await mockApi(page, [trip('1', 'Islandia'), trip('2', 'Ruta del Cantábrico'), trip('3', 'Lisboa')], TEMPLATES);
+  await page.goto('/mis-viajes?tipo=itinerarios');
+  await expect(page.getByText('3 viajes', { exact: true })).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Filtrar por tipo' })).toHaveCount(0);
   await expect(page.getByRole('listitem').filter({ hasText: /Islandia|Cantábrico|Lisboa/ })).toHaveCount(3);
-
-  await group.getByRole('button', { name: 'Itinerarios' }).click();
-  await expect(page).toHaveURL(/\?tipo=itinerarios$/);
-  await expect(group.getByRole('button', { name: 'Itinerarios' })).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.getByRole('listitem').filter({ hasText: /Islandia|Cantábrico|Lisboa/ })).toHaveCount(1);
-  await expect(row(page, 'Ruta del Cantábrico')).toBeVisible();
-
-  await group.getByRole('button', { name: 'Viajes', exact: true }).click();
-  await expect(page).toHaveURL(/\?tipo=hechos$/);
-  await expect(row(page, 'Ruta del Cantábrico')).toHaveCount(0);
-  await expect(row(page, 'Lisboa')).toBeVisible();
-
-  await page.goBack();
-  await expect(page).toHaveURL(/\?tipo=itinerarios$/);
-  await expect(group.getByRole('button', { name: 'Itinerarios' })).toHaveAttribute('aria-pressed', 'true');
-
-  await page.goto('/mis-viajes?tipo=hechos');
-  await expect(group.getByRole('button', { name: 'Viajes', exact: true })).toHaveAttribute('aria-pressed', 'true');
-  await expect(row(page, 'Islandia')).toBeVisible();
-  // La URL con un filtro y el alta: abrir el diálogo conserva `tipo`.
+  await expect(page.getByText(/Idea de viaje|Itinerario|Viaje hecho/)).toHaveCount(0);
+  // Lo demás de la URL se conserva al abrir el alta desde un enlace.
   await page.goto('/mis-viajes?tipo=hechos&nuevo=1');
   await expect(page.getByRole('dialog', { name: 'Nuevo viaje' })).toBeVisible();
   await expect(page).toHaveURL(/\?tipo=hechos$/);
-});
-
-test('un filtro sin filas da su estado vacío', async ({ page }) => {
-  await mockApi(page, [trip('1', 'Islandia')], TEMPLATES);
-  await page.goto('/mis-viajes?tipo=itinerarios');
-  await expect(page.getByRole('status').filter({ hasText: 'No tienes itinerarios.' })).toBeVisible();
-  await expect(page.getByRole('listitem').filter({ hasText: 'Islandia' })).toHaveCount(0);
-  await page.getByRole('button', { name: 'Todos' }).click();
-  await expect(row(page, 'Islandia')).toBeVisible();
 });
 
 test('«Para empezar» sale con la lista vacía o con menos de 3 viajes y abre «Copiar y editar»', async ({ page }) => {
@@ -258,6 +229,9 @@ test('«Para empezar» sale con la lista vacía o con menos de 3 viajes y abre �
   await expect(page.getByRole('heading', { name: 'Todavía no tienes viajes' })).toBeVisible();
   const section = page.getByRole('region', { name: 'Para empezar' });
   await expect(section.getByRole('article')).toHaveCount(2);
+  await expect(section.getByText('Ideas de viaje', { exact: true })).toBeVisible();
+  await expect(section.getByText('Cópiala, cámbiale lo que quieras y es solo tuya.')).toBeVisible();
+  await expect(section.getByRole('article').first()).toContainText('Idea de viaje, 5 días');
   await expect(section.getByRole('heading', { name: 'Dolomitas en 5 días' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Crear mi primer viaje' })).toBeVisible();
 
@@ -308,7 +282,7 @@ for (const { nombre, route, dibujo } of [
 }
 
 for (const width of [360, 390]) {
-  test(`a ${width} px los filtros, el subtítulo y «Para empezar» no desbordan`, async ({ page }) => {
+  test(`a ${width} px el subtítulo y «Para empezar» no desbordan`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
     await mockApi(
       page,
@@ -317,7 +291,7 @@ for (const width of [360, 390]) {
     );
     await page.goto('/mis-viajes');
     await expect(page.getByRole('region', { name: 'Para empezar' }).getByRole('article')).toHaveCount(2);
-    await expect(page.getByRole('group', { name: 'Filtrar por tipo' })).toBeVisible();
+    await expect(page.getByText('2 viajes', { exact: true })).toBeVisible();
     const overflow = () => page.evaluate(() => document.querySelector('main')!.scrollWidth - window.innerWidth);
     expect(await overflow()).toBeLessThanOrEqual(0);
   });

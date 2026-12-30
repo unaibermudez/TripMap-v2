@@ -210,7 +210,7 @@ const NO_PROPOSALS: ProposalsState = {
   moved: {},
 };
 
-const EMPTY_TRIP = { title: '', description: null, kind: 'JOURNEY', visibility: 'PRIVATE', startDate: null } as const;
+const EMPTY_TRIP = { title: '', description: null, idea: false, visibility: 'PRIVATE', startDate: null } as const;
 
 export type EditorStore = StoreApi<EditorState>;
 
@@ -647,8 +647,8 @@ export function createEditorStore(
               const { tripStatus: failed, tripMessage } = get();
               const message =
                 failed === 'conflict'
-                  ? 'Alguien ha cambiado el viaje. Se ha leído su versión actual; revisa los datos y vuelve a guardar. El itinerario no se ha guardado.'
-                  : `No se han guardado los datos del viaje. ${tripMessage ?? 'Revisa los campos marcados.'} El itinerario no se ha guardado.`;
+                  ? 'Alguien ha cambiado el viaje. Se ha leído su versión actual; revisa los datos y vuelve a guardar. La ruta no se ha guardado.'
+                  : `No se han guardado los datos del viaje. ${tripMessage ?? 'Revisa los campos marcados.'} La ruta no se ha guardado.`;
               set({ saveStatus: 'failed', saveMessage: message });
               return;
             }

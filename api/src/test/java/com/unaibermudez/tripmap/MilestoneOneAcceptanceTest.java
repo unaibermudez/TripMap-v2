@@ -67,7 +67,7 @@ class MilestoneOneAcceptanceTest {
         // Alice crea un viaje privado y le pone paradas.
         MvcTestResult created = mvc.post().uri("/api/v1/trips").header(HttpHeaders.AUTHORIZATION, "Bearer " + alice)
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"title\":\"Islandia en coche\",\"kind\":\"JOURNEY\",\"visibility\":\"PRIVATE\"}")
+                .content("{\"title\":\"Islandia en coche\",\"visibility\":\"PRIVATE\"}")
                 .exchange();
         assertThat(created).hasStatus(HttpStatus.CREATED);
         String trip = read(created, "$.id");

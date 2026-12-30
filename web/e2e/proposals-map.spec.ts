@@ -9,7 +9,7 @@ const STOP = {
 };
 const ITINERARY = { chapters: [{ id: 'c1', title: 'Llegada', subtitle: null, color: '#c2410c', stops: [STOP] }] };
 const TRIP = {
-  id: 't1', slug: 'islandia', title: 'Islandia', description: null, kind: 'JOURNEY', visibility: 'PRIVATE', startDate: null,
+  id: 't1', slug: 'islandia', title: 'Islandia', description: null, idea: false, visibility: 'PRIVATE', startDate: null,
   featured: false, version: 1, createdAt: '2026-12-01T10:00:00Z', updatedAt: '2026-12-01T10:00:00Z', canEdit: true,
 };
 const LAT = 46.589;

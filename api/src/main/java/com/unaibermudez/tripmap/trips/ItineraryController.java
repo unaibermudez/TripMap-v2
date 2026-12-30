@@ -25,7 +25,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@Tag(name = "itinerary", description = "El itinerario de un viaje como documento")
+@Tag(name = "itinerary", description = "La ruta de un viaje como documento")
 @RequestMapping("/api/v1/trips/{id}")
 class ItineraryController {
 
@@ -34,7 +34,7 @@ class ItineraryController {
      * el id de un capítulo nuevo va vacío. El cuerpo se lee como
      * {@link ItineraryDocument}, que ya lo admite nulo.
      */
-    @Schema(name = "ItineraryInput", description = "El itinerario que se guarda. Las paradas llevan su UUID, creado "
+    @Schema(name = "ItineraryInput", description = "La ruta que se guarda. Las paradas llevan su UUID, creado "
             + "en el cliente; los capítulos nuevos van sin id.")
     record ItineraryInput(@Schema(requiredMode = RequiredMode.REQUIRED) List<ChapterInput> chapters) {
     }
@@ -77,7 +77,7 @@ class ItineraryController {
             description = "Vecino más cercano y 2-opt en línea recta dentro de cada capítulo, con la primera parada "
                     + "de cada capítulo fija. Los capítulos conservan su orden y cada parada se queda en el suyo. "
                     + "Las distancias son las del recorrido completo. No modifica el viaje: para aplicarlo hay que "
-                    + "guardar el itinerario con PUT e If-Match. Basta con poder leer el viaje, porque no cambia nada.")
+                    + "guardar la ruta con PUT e If-Match. Basta con poder leer el viaje, porque no cambia nada.")
     @ApiResponse(responseCode = "200", description = "El orden sugerido y las distancias", content = @Content(
             mediaType = "application/json", schema = @Schema(implementation = SuggestedOrder.class)))
     @ApiResponse(responseCode = "404", description = "No existe o no lo puedes leer", content = @Content(
@@ -102,7 +102,7 @@ class ItineraryController {
     }
 
     @GetMapping("/itinerary")
-    @Operation(operationId = "getItinerary", summary = "El itinerario de un viaje")
+    @Operation(operationId = "getItinerary", summary = "La ruta de un viaje")
     @ApiResponse(responseCode = "200", description = "El documento, con la versión del viaje en el ETag",
             headers = @Header(name = HttpHeaders.ETAG, schema = @Schema(type = "string")), content = @Content(
                     mediaType = "application/json", schema = @Schema(implementation = ItineraryDocument.class)))
@@ -113,7 +113,7 @@ class ItineraryController {
     }
 
     @PutMapping(value = "/itinerary", consumes = MediaType.APPLICATION_JSON_VALUE)
-    @Operation(operationId = "replaceItinerary", summary = "Sustituye el itinerario de un viaje",
+    @Operation(operationId = "replaceItinerary", summary = "Sustituye la ruta de un viaje",
             description = "El documento entero, aplicado por ids: una parada con un id que ya existe se "
                     + "actualiza, una nueva se crea y la que falta se borra. Los tramos calculados cuya llegada "
                     + "cambia se descartan. Exige `If-Match` con el ETag del viaje (`\"<version>\"`) y sube "

@@ -2,7 +2,7 @@
   "components" : {
     "schemas" : {
       "AcceptedStopProposal" : {
-        "description" : "La parada creada y el itinerario guardado, con su nueva versión en el ETag.",
+        "description" : "La parada creada y la ruta guardada, con su nueva versión en el ETag.",
         "properties" : {
           "itinerary" : {
             "$ref" : "#/components/schemas/ItineraryDocument"
@@ -81,14 +81,14 @@
       "Catalog" : {
         "properties" : {
           "journeys" : {
-            "description" : "Viajes hechos, el más reciente primero.",
+            "description" : "Viajes, el más reciente primero.",
             "items" : {
               "$ref" : "#/components/schemas/CatalogEntry"
             },
             "type" : "array"
           },
           "templates" : {
-            "description" : "Itinerarios, por orden alfabético.",
+            "description" : "Ideas de viaje, por orden alfabético.",
             "items" : {
               "$ref" : "#/components/schemas/CatalogEntry"
             },
@@ -114,7 +114,7 @@
             "type" : [ "integer", "null" ]
           },
           "coverSrc" : {
-            "description" : "Una foto del viaje; nulo si no tiene (los itinerarios).",
+            "description" : "Una foto del viaje; nulo si no tiene.",
             "type" : [ "string", "null" ]
           },
           "coverWidth" : {
@@ -148,7 +148,7 @@
             "type" : "string"
           },
           "startDate" : {
-            "description" : "Fecha del día 1; los itinerarios no la llevan.",
+            "description" : "Fecha del día 1, si la tiene.",
             "format" : "date",
             "type" : [ "string", "null" ]
           },
@@ -248,12 +248,8 @@
             "minLength" : 0,
             "type" : "string"
           },
-          "kind" : {
-            "enum" : [ "JOURNEY", "TEMPLATE" ],
-            "type" : "string"
-          },
           "startDate" : {
-            "description" : "Fecha del día 1. Un viaje de tipo itinerario no la lleva.",
+            "description" : "Fecha del día 1.",
             "format" : "date",
             "type" : "string"
           },
@@ -267,7 +263,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "kind", "title", "visibility" ],
+        "required" : [ "title", "visibility" ],
         "type" : "object"
       },
       "CreatedShareLink" : {
@@ -359,7 +355,7 @@
         "type" : "object"
       },
       "ItineraryDocument" : {
-        "description" : "El itinerario de un viaje: capítulos en orden, cada uno con sus paradas.",
+        "description" : "La ruta de un viaje: capítulos en orden, cada uno con sus paradas.",
         "properties" : {
           "chapters" : {
             "items" : {
@@ -372,7 +368,7 @@
         "type" : "object"
       },
       "ItineraryInput" : {
-        "description" : "El itinerario que se guarda. Las paradas llevan su UUID, creado en el cliente; los capítulos nuevos van sin id.",
+        "description" : "La ruta que se guarda. Las paradas llevan su UUID, creado en el cliente; los capítulos nuevos van sin id.",
         "properties" : {
           "chapters" : {
             "items" : {
@@ -578,7 +574,7 @@
         "type" : "object"
       },
       "ProfileStats" : {
-        "description" : "Cifras de los viajes públicos, hechos e itinerarios.",
+        "description" : "Cifras de los viajes públicos.",
         "properties" : {
           "countries" : {
             "description" : "Países distintos.",
@@ -653,7 +649,7 @@
         "type" : "object"
       },
       "PublicTripView" : {
-        "description" : "Un viaje público con su itinerario y su autor.",
+        "description" : "Un viaje público con su ruta y su autor.",
         "properties" : {
           "authorDisplayName" : {
             "description" : "Nulo a la vez que `authorUsername`.",
@@ -673,19 +669,19 @@
             "format" : "uuid",
             "type" : "string"
           },
+          "idea" : {
+            "description" : "Si es una idea de viaje generada por TripMap.",
+            "type" : "boolean"
+          },
           "itinerary" : {
             "$ref" : "#/components/schemas/ItineraryDocument"
-          },
-          "kind" : {
-            "enum" : [ "JOURNEY", "TEMPLATE" ],
-            "type" : "string"
           },
           "slug" : {
             "description" : "Identificador de la URL pública.",
             "type" : "string"
           },
           "startDate" : {
-            "description" : "Fecha del día 1; sin ella (un viaje de tipo itinerario) se muestra «Día N».",
+            "description" : "Fecha del día 1; sin ella se muestra «Día N».",
             "format" : "date",
             "type" : [ "string", "null" ]
           },
@@ -701,7 +697,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "authorDisplayName", "authorUsername", "description", "featured", "id", "itinerary", "kind", "slug", "startDate", "title", "version", "visibility" ],
+        "required" : [ "authorDisplayName", "authorUsername", "description", "featured", "id", "idea", "itinerary", "slug", "startDate", "title", "version", "visibility" ],
         "type" : "object"
       },
       "PublishedTrip" : {
@@ -713,9 +709,9 @@
             "format" : "uuid",
             "type" : "string"
           },
-          "kind" : {
-            "enum" : [ "JOURNEY", "TEMPLATE" ],
-            "type" : "string"
+          "idea" : {
+            "description" : "Si es una idea de viaje generada por TripMap.",
+            "type" : "boolean"
           },
           "ownerId" : {
             "format" : "uuid",
@@ -736,7 +732,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "featured", "id", "kind", "ownerId", "slug", "title", "updatedAt", "visibility" ],
+        "required" : [ "featured", "id", "idea", "ownerId", "slug", "title", "updatedAt", "visibility" ],
         "type" : "object"
       },
       "PublishedTripPage" : {
@@ -1028,7 +1024,7 @@
         "type" : "object"
       },
       "StopProposalCorrection" : {
-        "description" : "Lo que se corrige de la propuesta al aceptarla. Todo es opcional: lo que falta sale de la propuesta o del itinerario.",
+        "description" : "Lo que se corrige de la propuesta al aceptarla. Todo es opcional: lo que falta sale de la propuesta o de la ruta.",
         "properties" : {
           "chapterId" : {
             "description" : "Capítulo del viaje; por defecto, el último.",
@@ -1147,9 +1143,9 @@
             "format" : "uuid",
             "type" : "string"
           },
-          "kind" : {
-            "enum" : [ "JOURNEY", "TEMPLATE" ],
-            "type" : "string"
+          "idea" : {
+            "description" : "Si es una idea de viaje generada por TripMap.",
+            "type" : "boolean"
           },
           "point" : {
             "description" : "[lng, lat] de una parada del viaje: la de la portada o, sin fotos, la del medio. Nulo si no tiene paradas.",
@@ -1163,7 +1159,7 @@
             "type" : "string"
           },
           "startDate" : {
-            "description" : "Fecha del día 1; los itinerarios no la llevan.",
+            "description" : "Fecha del día 1, si la tiene.",
             "format" : "date",
             "type" : [ "string", "null" ]
           },
@@ -1175,11 +1171,11 @@
             "type" : "string"
           }
         },
-        "required" : [ "authorDisplayName", "authorUsername", "coverFocus", "coverHeight", "coverSrc", "coverWidth", "days", "description", "id", "kind", "point", "slug", "startDate", "stops", "title" ],
+        "required" : [ "authorDisplayName", "authorUsername", "coverFocus", "coverHeight", "coverSrc", "coverWidth", "days", "description", "id", "idea", "point", "slug", "startDate", "stops", "title" ],
         "type" : "object"
       },
       "TripDetails" : {
-        "description" : "Los metadatos de un viaje, sin su itinerario.",
+        "description" : "Los metadatos de un viaje, sin su ruta.",
         "properties" : {
           "canEdit" : {
             "description" : "Si quien pregunta puede editarlo (según TripAccessPolicy).",
@@ -1199,9 +1195,9 @@
             "format" : "uuid",
             "type" : "string"
           },
-          "kind" : {
-            "enum" : [ "JOURNEY", "TEMPLATE" ],
-            "type" : "string"
+          "idea" : {
+            "description" : "Si es una idea de viaje generada por TripMap.",
+            "type" : "boolean"
           },
           "slug" : {
             "type" : "string"
@@ -1227,7 +1223,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "canEdit", "createdAt", "description", "featured", "id", "kind", "slug", "startDate", "title", "updatedAt", "version", "visibility" ],
+        "required" : [ "canEdit", "createdAt", "description", "featured", "id", "idea", "slug", "startDate", "title", "updatedAt", "version", "visibility" ],
         "type" : "object"
       },
       "TripGeometry" : {
@@ -1281,10 +1277,6 @@
           "featured" : {
             "type" : "boolean"
           },
-          "kind" : {
-            "enum" : [ "JOURNEY", "TEMPLATE" ],
-            "type" : "string"
-          },
           "startDate" : {
             "format" : "date",
             "type" : [ "string", "null" ]
@@ -1323,7 +1315,7 @@
             "type" : [ "integer", "null" ]
           },
           "days" : {
-            "description" : "El último día del itinerario; 0 sin paradas.",
+            "description" : "El último día del viaje; 0 sin paradas.",
             "format" : "int32",
             "type" : "integer"
           },
@@ -1331,9 +1323,9 @@
             "format" : "uuid",
             "type" : "string"
           },
-          "kind" : {
-            "enum" : [ "JOURNEY", "TEMPLATE" ],
-            "type" : "string"
+          "idea" : {
+            "description" : "Si es una idea de viaje generada por TripMap.",
+            "type" : "boolean"
           },
           "slug" : {
             "type" : "string"
@@ -1373,11 +1365,11 @@
             "type" : "string"
           }
         },
-        "required" : [ "id", "kind", "slug", "startDate", "stopCount", "title", "updatedAt", "version", "visibility" ],
+        "required" : [ "id", "idea", "slug", "startDate", "stopCount", "title", "updatedAt", "version", "visibility" ],
         "type" : "object"
       },
       "TripView" : {
-        "description" : "Un viaje con sus metadatos y su itinerario.",
+        "description" : "Un viaje con sus metadatos y su ruta.",
         "properties" : {
           "description" : {
             "type" : [ "string", "null" ]
@@ -1389,19 +1381,19 @@
             "format" : "uuid",
             "type" : "string"
           },
+          "idea" : {
+            "description" : "Si es una idea de viaje generada por TripMap.",
+            "type" : "boolean"
+          },
           "itinerary" : {
             "$ref" : "#/components/schemas/ItineraryDocument"
-          },
-          "kind" : {
-            "enum" : [ "JOURNEY", "TEMPLATE" ],
-            "type" : "string"
           },
           "slug" : {
             "description" : "Identificador de la URL pública.",
             "type" : "string"
           },
           "startDate" : {
-            "description" : "Fecha del día 1; sin ella (un viaje de tipo itinerario) se muestra «Día N».",
+            "description" : "Fecha del día 1; sin ella se muestra «Día N».",
             "format" : "date",
             "type" : [ "string", "null" ]
           },
@@ -1417,7 +1409,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "description", "featured", "id", "itinerary", "kind", "slug", "startDate", "title", "version", "visibility" ],
+        "required" : [ "description", "featured", "id", "idea", "itinerary", "slug", "startDate", "title", "version", "visibility" ],
         "type" : "object"
       },
       "UploadedPhoto" : {
@@ -2278,7 +2270,7 @@
     },
     "/api/v1/me/export" : {
       "get" : {
-        "description" : "La cuenta, sus viajes con el itinerario y los metadatos de sus fotos. Se descarga como fichero.",
+        "description" : "La cuenta, sus viajes con su ruta y los metadatos de sus fotos. Se descarga como fichero.",
         "operationId" : "exportMe",
         "responses" : {
           "200" : {
@@ -2490,7 +2482,7 @@
     },
     "/api/v1/public/catalog" : {
       "get" : {
-        "description" : "Los viajes públicos destacados por un administrador: los viajes hechos y los itinerarios.",
+        "description" : "Los viajes públicos destacados por un administrador: los viajes y las ideas de viaje.",
         "operationId" : "getCatalog",
         "responses" : {
           "200" : {
@@ -2541,7 +2533,7 @@
             "description" : "El enlace no vale o el viaje es privado"
           }
         },
-        "summary" : "Un viaje con su itinerario, por enlace compartido",
+        "summary" : "Un viaje con su ruta, por enlace compartido",
         "tags" : [ "public" ]
       }
     },
@@ -2588,7 +2580,7 @@
     },
     "/api/v1/public/trips" : {
       "get" : {
-        "description" : "Viajes hechos e itinerarios de cuentas activas y verificadas. Primero los que tienen fecha, del más reciente al más antiguo; el resto, por título. Sin traza ni ruta.",
+        "description" : "Viajes de cuentas activas y verificadas. Primero los que tienen fecha, del más reciente al más antiguo; el resto, por título. Sin traza ni ruta.",
         "operationId" : "listPublicTrips",
         "parameters" : [ {
           "in" : "query",
@@ -2612,15 +2604,6 @@
             "minimum" : 1,
             "type" : "integer"
           }
-        }, {
-          "description" : "Solo los de este tipo; sin él, todos.",
-          "in" : "query",
-          "name" : "kind",
-          "required" : false,
-          "schema" : {
-            "enum" : [ "JOURNEY", "TEMPLATE" ],
-            "type" : "string"
-          }
         } ],
         "responses" : {
           "200" : {
@@ -2641,7 +2624,7 @@
                 }
               }
             },
-            "description" : "Página, tamaño o tipo no válidos"
+            "description" : "Página o tamaño no válidos"
           }
         },
         "summary" : "Todos los viajes públicos, paginados",
@@ -2681,7 +2664,7 @@
             "description" : "El viaje no existe o no es público"
           }
         },
-        "summary" : "Un viaje público con su itinerario",
+        "summary" : "Un viaje público con su ruta",
         "tags" : [ "public" ]
       }
     },
@@ -2728,7 +2711,7 @@
     },
     "/api/v1/public/users/{username}" : {
       "get" : {
-        "description" : "El usuario no distingue mayúsculas. Las cifras y los viajes salen solo de sus viajes públicos (hechos e itinerarios). `page` y `size` paginan `trips`.",
+        "description" : "El usuario no distingue mayúsculas. Las cifras y los viajes salen solo de sus viajes públicos. `page` y `size` paginan `trips`.",
         "operationId" : "getPublicProfile",
         "parameters" : [ {
           "in" : "path",
@@ -2850,7 +2833,7 @@
         "tags" : [ "trips" ]
       },
       "post" : {
-        "description" : "El slug sale del título; si ya existe, lleva un sufijo numérico. El itinerario se rellena después con su propio endpoint.",
+        "description" : "El slug sale del título; si ya existe, lleva un sufijo numérico. La ruta se rellena después con su propio endpoint.",
         "operationId" : "createTrip",
         "requestBody" : {
           "content" : {
@@ -2889,7 +2872,7 @@
                 }
               }
             },
-            "description" : "Datos no válidos (un viaje de tipo itinerario no lleva `startDate`)"
+            "description" : "Datos no válidos"
           },
           "409" : {
             "content" : {
@@ -2949,7 +2932,7 @@
         "security" : [ {
           "bearer" : [ ]
         } ],
-        "summary" : "Borra un viaje con su itinerario",
+        "summary" : "Borra un viaje con su ruta",
         "tags" : [ "trips" ]
       },
       "get" : {
@@ -3108,7 +3091,7 @@
     },
     "/api/v1/trips/{id}/duplicate" : {
       "post" : {
-        "description" : "De un itinerario se copia todo, textos incluidos. De un viaje hecho, aunque sea tuyo, solo la ruta: los capítulos con su nombre y su color, y las paradas con su nombre, país, punto, días y forma de llegar. Las fotos, las descripciones, los subtítulos y el relato se quedan en el original; el título de cada parada pasa a ser su nombre. La fecha del original nunca se copia. El viaje nuevo es un viaje hecho, privado, con la fecha de inicio que se pide, y recuerda de qué viaje se copió. Cuenta para la cuota de viajes. El slug sale del título.",
+        "description" : "De una idea de viaje se copia todo, textos incluidos. De cualquier otro viaje, aunque sea tuyo, solo la ruta: los capítulos con su nombre y su color, y las paradas con su nombre, país, punto, días y forma de llegar. Las fotos, las descripciones, los subtítulos y el relato se quedan en el original; el título de cada parada pasa a ser su nombre. La fecha del original nunca se copia. El viaje nuevo es privado, con la fecha de inicio que se pide, y recuerda de qué viaje se copió. Cuenta para la cuota de viajes. El slug sale del título.",
         "operationId" : "duplicateTrip",
         "parameters" : [ {
           "in" : "path",
@@ -3273,7 +3256,7 @@
         "security" : [ {
           "bearer" : [ ]
         } ],
-        "summary" : "El itinerario de un viaje",
+        "summary" : "La ruta de un viaje",
         "tags" : [ "itinerary" ]
       },
       "put" : {
@@ -3389,7 +3372,7 @@
         "security" : [ {
           "bearer" : [ ]
         } ],
-        "summary" : "Sustituye el itinerario de un viaje",
+        "summary" : "Sustituye la ruta de un viaje",
         "tags" : [ "itinerary" ]
       }
     },
@@ -3723,7 +3706,7 @@
     },
     "/api/v1/trips/{id}/stop-proposals/{proposalId}/accept" : {
       "post" : {
-        "description" : "Añade una parada al itinerario con el nombre, el país, la posición y las fotos que sigan existiendo de la propuesta (hasta 50), y la deja ACCEPTED, todo a la vez. El cuerpo, opcional, corrige campos. Va al capítulo indicado o al último (si no hay, se crea uno); dentro, antes de la primera parada de otra propuesta aceptada con hora posterior, o al final. El día sale de la hora de la primera foto y la fecha de inicio del viaje; sin ellas, el de la parada anterior. Exige `If-Match` con el ETag del itinerario, como el PUT.",
+        "description" : "Añade una parada a la ruta con el nombre, el país, la posición y las fotos que sigan existiendo de la propuesta (hasta 50), y la deja ACCEPTED, todo a la vez. El cuerpo, opcional, corrige campos. Va al capítulo indicado o al último (si no hay, se crea uno); dentro, antes de la primera parada de otra propuesta aceptada con hora posterior, o al final. El día sale de la hora de la primera foto y la fecha de inicio del viaje; sin ellas, el de la parada anterior. Exige `If-Match` con el ETag de la ruta, como el PUT.",
         "operationId" : "acceptStopProposal",
         "parameters" : [ {
           "in" : "path",
@@ -3742,7 +3725,7 @@
             "type" : "string"
           }
         }, {
-          "description" : "El ETag del itinerario",
+          "description" : "El ETag de la ruta",
           "in" : "header",
           "name" : "If-Match",
           "required" : false,
@@ -3768,7 +3751,7 @@
                 }
               }
             },
-            "description" : "La parada creada y el itinerario, con la nueva versión en el ETag",
+            "description" : "La parada creada y la ruta, con la nueva versión en el ETag",
             "headers" : {
               "ETag" : {
                 "schema" : {
@@ -3826,7 +3809,7 @@
                 }
               }
             },
-            "description" : "La parada incumple las reglas del itinerario, con un JSON Pointer por error: al campo del cuerpo (`/name`, `/lat`...) si es de la parada nueva"
+            "description" : "La parada incumple las reglas de la ruta, con un JSON Pointer por error: al campo del cuerpo (`/name`, `/lat`...) si es de la parada nueva"
           },
           "428" : {
             "content" : {
@@ -3848,7 +3831,7 @@
     },
     "/api/v1/trips/{id}/stop-proposals/{proposalId}/discard" : {
       "post" : {
-        "description" : "La deja DISCARDED; no toca el itinerario ni pide `If-Match`. Regenerar las propuestas no la vuelve a proponer.",
+        "description" : "La deja DISCARDED; no toca la ruta ni pide `If-Match`. Regenerar las propuestas no la vuelve a proponer.",
         "operationId" : "discardStopProposal",
         "parameters" : [ {
           "in" : "path",
@@ -3911,7 +3894,7 @@
     },
     "/api/v1/trips/{id}/suggested-order" : {
       "get" : {
-        "description" : "Vecino más cercano y 2-opt en línea recta dentro de cada capítulo, con la primera parada de cada capítulo fija. Los capítulos conservan su orden y cada parada se queda en el suyo. Las distancias son las del recorrido completo. No modifica el viaje: para aplicarlo hay que guardar el itinerario con PUT e If-Match. Basta con poder leer el viaje, porque no cambia nada.",
+        "description" : "Vecino más cercano y 2-opt en línea recta dentro de cada capítulo, con la primera parada de cada capítulo fija. Los capítulos conservan su orden y cada parada se queda en el suyo. Las distancias son las del recorrido completo. No modifica el viaje: para aplicarlo hay que guardar la ruta con PUT e If-Match. Basta con poder leer el viaje, porque no cambia nada.",
         "operationId" : "getSuggestedOrder",
         "parameters" : [ {
           "in" : "path",
@@ -4000,6 +3983,9 @@
     "description" : "Enlaces para compartir un viaje sin cuenta",
     "name" : "sharing"
   }, {
+    "description" : "La ruta de un viaje como documento",
+    "name" : "itinerary"
+  }, {
     "description" : "La cuenta del usuario autenticado",
     "name" : "me"
   }, {
@@ -4011,9 +3997,6 @@
   }, {
     "description" : "Mis viajes: alta, metadatos y borrado",
     "name" : "trips"
-  }, {
-    "description" : "El itinerario de un viaje como documento",
-    "name" : "itinerary"
   }, {
     "description" : "Búsqueda de lugares (proxy de Nominatim con caché)",
     "name" : "geocoding"

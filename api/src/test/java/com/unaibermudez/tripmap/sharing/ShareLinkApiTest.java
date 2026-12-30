@@ -217,7 +217,7 @@ class ShareLinkApiTest {
     private String createTrip(String visibility) throws Exception {
         MvcTestResult result = mvc.post().uri("/api/v1/trips").header(HttpHeaders.AUTHORIZATION, "Bearer " + owner)
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"title\":\"Viaje\",\"kind\":\"JOURNEY\",\"visibility\":\"" + visibility + "\"}")
+                .content("{\"title\":\"Viaje\",\"visibility\":\"" + visibility + "\"}")
                 .exchange();
         assertThat(result).hasStatus(HttpStatus.CREATED);
         return json(result).read("$.id");

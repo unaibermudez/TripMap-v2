@@ -23,7 +23,7 @@ const smallTrip = {
   slug: 'dolomitas',
   title: dolomitas.trip.title,
   description: dolomitas.trip.description,
-  kind: 'TEMPLATE',
+  idea: true,
   startDate: null,
   itinerary: {
     chapters: dolomitas.itinerary.chapters.map((chapter, c) => ({

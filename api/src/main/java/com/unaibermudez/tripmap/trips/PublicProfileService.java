@@ -14,7 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional(readOnly = true)
 class PublicProfileService {
 
-    @Schema(name = "ProfileStats", description = "Cifras de los viajes públicos, hechos e itinerarios.")
+    @Schema(name = "ProfileStats", description = "Cifras de los viajes públicos.")
     record ProfileStats(
             @Schema(requiredMode = RequiredMode.REQUIRED) long trips,
             @Schema(requiredMode = RequiredMode.REQUIRED, description = "Países distintos.") int countries,

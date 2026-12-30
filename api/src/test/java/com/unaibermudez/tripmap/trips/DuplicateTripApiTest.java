@@ -89,7 +89,7 @@ class DuplicateTripApiTest {
     }
 
     @Test
-    void theCopyIsAPrivateJourneyOfTheUserWithDatesAndItsOwnIds() throws Exception {
+    void theCopyIsAPrivateTripOfTheUserWithDatesAndItsOwnIds() throws Exception {
         Trip template = template(Trip.Visibility.PUBLIC);
         UUID firstStop = template.getChapters().get(0).getStops().get(0).getId();
 
@@ -99,7 +99,7 @@ class DuplicateTripApiTest {
         String id = body.read("$.id");
         assertThat(result.getResponse().getHeader(HttpHeaders.LOCATION)).isEqualTo("/api/v1/trips/" + id);
         assertThat(result.getResponse().getHeader(HttpHeaders.ETAG)).isEqualTo("\"0\"");
-        assertThat(body.<String>read("$.kind")).isEqualTo("JOURNEY");
+        assertThat(body.<Boolean>read("$.idea")).isFalse();
         assertThat(body.<String>read("$.visibility")).isEqualTo("PRIVATE");
         assertThat(body.<String>read("$.startDate")).isEqualTo("2027-06-12");
         assertThat(body.<String>read("$.title")).isEqualTo("Mi Ring Road");
@@ -194,7 +194,7 @@ class DuplicateTripApiTest {
     }
 
     @Test
-    void aCopyOfATemplateKeepsItsTexts() throws Exception {
+    void aCopyOfAnIdeaKeepsItsTexts() throws Exception {
         UUID source = fullTrip(Trip.Kind.TEMPLATE, AUTHOR_ID);
         UUID copy = copyOf(user, source);
 
@@ -207,6 +207,20 @@ class DuplicateTripApiTest {
                 entry("position", SAME), entry("slug", SAME), entry("name", SAME), entry("title", SAME),
                 entry("country", SAME), entry("point", SAME), entry("day_start", SAME), entry("day_end", SAME),
                 entry("body", SAME), entry("arrival_mode", SAME), entry("arrival_via", SAME), entry("photos", SAME)));
+    }
+
+    /** Privacidad: una plantilla antigua de una persona es un viaje suyo, con su relato y sus fotos. */
+    @Test
+    void aTemplateOfAPersonNeverPassesItsTextsOrPhotos() throws Exception {
+        for (UUID owner : List.of(userId, user("USER"))) {
+            UUID source = fullTrip(Trip.Kind.TEMPLATE, owner);
+
+            UUID copy = copyOf(user, source);
+
+            assertThat(snapshot(copy)).doesNotContainIgnoringCase("secreto").doesNotContain("/media/");
+            assertThat(jdbc.queryForObject("SELECT kind FROM trip WHERE id = ?", String.class, copy))
+                    .isEqualTo("JOURNEY");
+        }
     }
 
     @Test

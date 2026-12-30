@@ -40,7 +40,7 @@ class MilestoneThreeAcceptanceTest {
         String owner = signIn("dueno-" + UUID.randomUUID() + "@example.com");
         MvcTestResult created = mvc.post().uri("/api/v1/trips").header(HttpHeaders.AUTHORIZATION, "Bearer " + owner)
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"title\":\"Fin de semana en Bilbao\",\"kind\":\"JOURNEY\",\"visibility\":\"LINK\"}")
+                .content("{\"title\":\"Fin de semana en Bilbao\",\"visibility\":\"LINK\"}")
                 .exchange();
         assertThat(created).hasStatus(HttpStatus.CREATED);
         String trip = read(created, "$.id");
@@ -104,7 +104,7 @@ class MilestoneThreeAcceptanceTest {
                 .content("{\"title\":\"Mi viaje a las Dolomitas\",\"startDate\":\"2027-06-12\"}").exchange();
         assertThat(copy).hasStatus(HttpStatus.CREATED);
         String id = read(copy, "$.id");
-        assertThat(read(copy, "$.kind")).isEqualTo("JOURNEY");
+        assertThat(JsonPath.<Boolean>read(copy.getResponse().getContentAsString(), "$.idea")).isFalse();
         assertThat(read(copy, "$.visibility")).isEqualTo("PRIVATE");
         assertThat(read(copy, "$.startDate")).isEqualTo("2027-06-12");
 

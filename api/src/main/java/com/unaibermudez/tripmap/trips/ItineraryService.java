@@ -231,7 +231,7 @@ class ItineraryService {
                     "No se ha podido guardar una " + what + ": otra petición la ha tocado a la vez. "
                             + "Vuelve a cargar el viaje y prueba de nuevo.");
             problem.setType(WRITE_CONFLICT);
-            problem.setTitle("Conflicto al guardar el itinerario");
+            problem.setTitle("Conflicto al guardar el viaje");
             throw new ErrorResponseException(HttpStatus.CONFLICT, problem, null);
         }
     }

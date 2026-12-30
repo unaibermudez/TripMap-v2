@@ -20,7 +20,7 @@ async function mockApi(page: Page, roles: string[]): Promise<Server> {
     if (path === '/me') return json(route, 200, { id: 'admin', email: 'admin@example.com', emailVerified: true, roles });
     if (path === '/admin/trips' && method === 'GET') {
       const items = server.published
-        ? [{ id: 't1', slug: 'viaje', title: 'Un viaje publicado', kind: 'JOURNEY', visibility: 'PUBLIC', featured: true, ownerId: 'u2', updatedAt: '2026-12-01T10:00:00Z' }]
+        ? [{ id: 't1', slug: 'viaje', title: 'Un viaje publicado', idea: false, visibility: 'PUBLIC', featured: true, ownerId: 'u2', updatedAt: '2026-12-01T10:00:00Z' }]
         : [];
       return json(route, 200, { items, page: 0, size: 100, totalItems: items.length });
     }
@@ -96,7 +96,7 @@ test.describe('administración', () => {
     await page.goto('/admin');
 
     const trips = page.getByRole('table', { name: 'Viajes publicados' });
-    await expect(trips.getByRole('columnheader')).toHaveText(['Título', 'Tipo', 'Visibilidad', 'Destacado', 'Actualizado', 'Acciones']);
+    await expect(trips.getByRole('columnheader')).toHaveText(['Título', 'Visibilidad', 'Destacado', 'Actualizado', 'Acciones']);
     await expect(trips.getByRole('row', { name: /Un viaje publicado/ })).toContainText('Destacado');
     const users = page.getByRole('table', { name: 'Cuentas' });
     await expect(users.getByRole('rowheader')).toHaveText(['admin@example.com', 'otra@example.com']);

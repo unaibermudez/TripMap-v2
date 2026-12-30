@@ -10,7 +10,7 @@ interface MockOptions {
 
 interface Trip {
   id: string;
-  kind: 'JOURNEY' | 'TEMPLATE';
+  idea: boolean;
   slug: string;
   startDate: string | null;
   stopCount: number;
@@ -29,7 +29,7 @@ async function mockApi(page: Page, options: MockOptions = {}) {
   let cookie = options.signedIn ?? false;
   let nextId = 2;
   const trips: Trip[] = [
-    { id: '1', kind: 'JOURNEY', slug: 'islandia', startDate: '2026-04-12', stopCount: 7, title: 'Islandia', updatedAt: '2026-05-01T10:00:00Z', version: 1, visibility: 'PUBLIC' },
+    { id: '1', idea: false, slug: 'islandia', startDate: '2026-04-12', stopCount: 7, title: 'Islandia', updatedAt: '2026-05-01T10:00:00Z', version: 1, visibility: 'PUBLIC' },
   ];
   const calls = { refresh: 0, login: 0 };
   const token = { accessToken: 'tok', expiresIn: 900, tokenType: 'Bearer' };
@@ -77,8 +77,8 @@ async function mockApi(page: Page, options: MockOptions = {}) {
     }
     if (path === '/trips' && method === 'POST') {
       if (options.createTrip !== undefined) return json(route, options.createTrip.status, JSON.stringify(options.createTrip.body));
-      const body = request.postDataJSON() as Pick<Trip, 'title' | 'kind' | 'visibility'>;
-      const created = { ...body, id: String(nextId), slug: `viaje-${nextId}`, startDate: null, stopCount: 0, updatedAt: '2026-06-01T10:00:00Z', version: 1 };
+      const body = request.postDataJSON() as Pick<Trip, 'title' | 'visibility'>;
+      const created = { ...body, idea: false, id: String(nextId), slug: `viaje-${nextId}`, startDate: null, stopCount: 0, updatedAt: '2026-06-01T10:00:00Z', version: 1 };
       trips.push(created);
       nextId += 1;
       return json(route, 201, JSON.stringify(created), 'application/json');
@@ -122,7 +122,7 @@ test('un login correcto lleva a Mis viajes con la lista', async ({ page }) => {
   await expect(page).toHaveURL(/\/mis-viajes$/);
   await expect(page.getByRole('heading', { name: 'Mis viajes' })).toBeVisible();
   const row = page.getByRole('listitem').filter({ hasText: 'Islandia' });
-  await expect(row).toContainText('Viaje');
+  await expect(row.getByText('Viaje', { exact: true })).toHaveCount(0);
   await expect(row).toContainText('Público');
   await expect(row).toContainText('7 paradas');
   // Toda la fila lleva al editor; el visor público está en el menú de la fila.
@@ -169,7 +169,7 @@ test('con el registro cerrado, /registro lo dice sin pedir datos y lleva al cat�
   await page.goto('/registro');
   await expect(page.getByText('Ahora mismo no se pueden crear cuentas.')).toBeVisible();
   await expect(page.getByLabel('Correo')).toHaveCount(0);
-  await expect(page.getByRole('link', { name: 'Ver viajes e itinerarios' })).toHaveAttribute('href', '/#catalogo');
+  await expect(page.getByRole('link', { name: 'Ver viajes' })).toHaveAttribute('href', '/#catalogo');
 });
 
 test('con el registro cerrado, el login no ofrece crear cuenta ni promete que Google la crea', async ({ page }) => {

@@ -190,15 +190,15 @@ export function ProposalsPanel({ tripId, itinerary }: { tripId: string; itinerar
         open={conflict}
         alert
         size="sm"
-        title="El itinerario ha cambiado"
+        title="La ruta ha cambiado"
         actions={
           <Button data-autofocus onClick={() => void actions.reloadAfterProposalConflict(itinerary)}>
-            Recargar el itinerario
+            Recargar la ruta
           </Button>
         }
       >
         <p>Alguien ha guardado otra versión desde que lo abriste, así que la propuesta no se ha añadido.</p>
-        <p>Recarga el itinerario guardado y vuelve a aceptarla.</p>
+        <p>Recarga la ruta guardada y vuelve a aceptarla.</p>
       </Dialog>
     </aside>
   );

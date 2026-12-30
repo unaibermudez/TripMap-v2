@@ -15,9 +15,9 @@ class ItineraryValidationExceptionHandler {
     @ExceptionHandler(ItineraryValidationException.class)
     ProblemDetail handle(ItineraryValidationException exception) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(
-                HttpStatus.UNPROCESSABLE_CONTENT, "El itinerario no cumple las reglas del servidor.");
+                HttpStatus.UNPROCESSABLE_CONTENT, "El viaje no cumple las reglas del servidor.");
         problem.setType(TYPE);
-        problem.setTitle("Itinerario no válido");
+        problem.setTitle("Viaje no válido");
         problem.setProperty("errors", exception.getViolations());
         return problem;
     }

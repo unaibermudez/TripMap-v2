@@ -72,7 +72,7 @@ export function RegisterPage() {
           <>
             <p className="text-body">Ahora mismo no se pueden crear cuentas.</p>
             <ButtonLink to="/#catalogo" variant="primary" size="lg">
-              Ver viajes e itinerarios
+              Ver viajes
             </ButtonLink>
             <p className="text-sm text-body">
               ¿Ya tienes cuenta?{' '}

@@ -124,7 +124,7 @@ class SharedTripPageTest {
     private String createTrip(String owner, String visibility, String title) throws Exception {
         MvcTestResult result = mvc.post().uri("/api/v1/trips").header(HttpHeaders.AUTHORIZATION, "Bearer " + owner)
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"title\":\"" + title + "\",\"kind\":\"JOURNEY\",\"visibility\":\"" + visibility + "\"}")
+                .content("{\"title\":\"" + title + "\",\"visibility\":\"" + visibility + "\"}")
                 .exchange();
         assertThat(result).hasStatus(HttpStatus.CREATED);
         return JsonPath.read(result.getResponse().getContentAsString(), "$.id");

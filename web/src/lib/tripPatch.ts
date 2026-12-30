@@ -1,18 +1,17 @@
 import type { components } from '@/api/schema';
 import { isEmailNotVerified } from '@/lib/emailVerification';
 import { parseProblem, problemMessage } from '@/lib/problem';
-import type { TripKind, TripVisibility } from '@/lib/tripList';
+import type { TripVisibility } from '@/lib/tripList';
 
 export type TripDetails = components['schemas']['TripDetails'];
 export type TripPatch = components['schemas']['TripPatch'];
 
-export type TripMeta = Pick<TripDetails, 'title' | 'description' | 'kind' | 'visibility' | 'startDate'>;
+export type TripMeta = Pick<TripDetails, 'title' | 'description' | 'visibility' | 'startDate'>;
 
 /** Los campos del formulario del viaje; los opcionales vacíos son cadena vacía, no `null`. */
 export interface TripFormValues {
   title: string;
   description: string;
-  kind: TripKind;
   visibility: TripVisibility;
   startDate: string;
 }
@@ -24,7 +23,6 @@ export function formValues(trip: TripMeta): TripFormValues {
   return {
     title: trip.title,
     description: trip.description ?? '',
-    kind: trip.kind,
     visibility: trip.visibility,
     startDate: trip.startDate ?? '',
   };
@@ -41,7 +39,6 @@ export function buildPatch(base: TripMeta, values: TripFormValues): TripPatch {
   const startDate = values.startDate === '' ? null : values.startDate;
   if (title !== base.title) patch.title = title;
   if (description !== base.description) patch.description = description;
-  if (values.kind !== base.kind) patch.kind = values.kind;
   if (values.visibility !== base.visibility) patch.visibility = values.visibility;
   if (startDate !== base.startDate) patch.startDate = startDate;
   return patch;

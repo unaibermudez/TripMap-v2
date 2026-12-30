@@ -29,7 +29,7 @@ class PublicProfileController {
     @GetMapping("/api/v1/public/users/{username}")
     @Operation(operationId = "getPublicProfile", summary = "El perfil público de una persona",
             description = "El usuario no distingue mayúsculas. Las cifras y los viajes salen solo de sus viajes "
-                    + "públicos (hechos e itinerarios). `page` y `size` paginan `trips`.")
+                    + "públicos. `page` y `size` paginan `trips`.")
     @ApiResponse(responseCode = "200", description = "El perfil", content = @Content(
             mediaType = "application/json", schema = @Schema(implementation = PublicProfileService.PublicProfile.class)))
     @ApiResponse(responseCode = "400", description = "Página o tamaño fuera de rango", content = @Content(

@@ -75,7 +75,8 @@ class PublicTripApiTest {
 
         assertThat(json.<String>read("$.slug")).isEqualTo("islandia-2026");
         assertThat(json.<String>read("$.title")).isEqualTo("Islandia");
-        assertThat(json.<String>read("$.kind")).isEqualTo("JOURNEY");
+        // Es de la cuenta de la plataforma, pero no es una plantilla: no es una idea.
+        assertThat(json.<Boolean>read("$.idea")).isFalse();
         assertThat(json.<String>read("$.startDate")).isEqualTo("2026-04-29");
         assertThat(json.<Boolean>read("$.featured")).isTrue();
         assertThat(json.<List<?>>read("$.itinerary.chapters")).hasSize(6);

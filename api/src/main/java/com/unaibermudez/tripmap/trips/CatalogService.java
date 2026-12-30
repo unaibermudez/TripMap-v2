@@ -41,12 +41,12 @@ class CatalogService {
             @Schema(requiredMode = RequiredMode.REQUIRED) String title,
             @Schema(requiredMode = RequiredMode.REQUIRED, nullable = true) String description,
             @Schema(requiredMode = RequiredMode.REQUIRED, nullable = true,
-                    description = "Fecha del día 1; los itinerarios no la llevan.") LocalDate startDate,
+                    description = "Fecha del día 1, si la tiene.") LocalDate startDate,
             @Schema(requiredMode = RequiredMode.REQUIRED, description = "El último día del viaje.") int days,
             @Schema(requiredMode = RequiredMode.REQUIRED) int stops,
             @Schema(requiredMode = RequiredMode.REQUIRED) int chapters,
             @Schema(requiredMode = RequiredMode.REQUIRED, nullable = true,
-                    description = "Una foto del viaje; nulo si no tiene (los itinerarios).") String coverSrc,
+                    description = "Una foto del viaje; nulo si no tiene.") String coverSrc,
             @Schema(requiredMode = RequiredMode.REQUIRED, nullable = true) Integer coverWidth,
             @Schema(requiredMode = RequiredMode.REQUIRED, nullable = true) Integer coverHeight,
             @Schema(requiredMode = RequiredMode.REQUIRED, nullable = true,
@@ -62,9 +62,9 @@ class CatalogService {
 
     @Schema(name = "Catalog")
     record Catalog(
-            @Schema(requiredMode = RequiredMode.REQUIRED, description = "Viajes hechos, el más reciente primero.")
+            @Schema(requiredMode = RequiredMode.REQUIRED, description = "Viajes, el más reciente primero.")
             List<CatalogEntry> journeys,
-            @Schema(requiredMode = RequiredMode.REQUIRED, description = "Itinerarios, por orden alfabético.")
+            @Schema(requiredMode = RequiredMode.REQUIRED, description = "Ideas de viaje, por orden alfabético.")
             List<CatalogEntry> templates) {
     }
 
@@ -81,12 +81,12 @@ class CatalogService {
 
     Catalog catalog() {
         List<Trip> featured = trips.findByFeaturedTrueAndVisibility(Trip.Visibility.PUBLIC);
-        List<Trip> journeys = featured.stream().filter(trip -> trip.getKind() == Trip.Kind.JOURNEY)
+        List<Trip> journeys = featured.stream().filter(trip -> !trip.isIdea())
                 .sorted(Comparator.comparing(Trip::getStartDate, Comparator.nullsLast(Comparator.reverseOrder()))
                         .thenComparing(Trip::getUpdatedAt, Comparator.nullsLast(Comparator.<Instant>reverseOrder()))
                         .thenComparing(Trip::getId))
                 .limit(MAX_ENTRIES).toList();
-        List<Trip> templates = featured.stream().filter(trip -> trip.getKind() == Trip.Kind.TEMPLATE)
+        List<Trip> templates = featured.stream().filter(Trip::isIdea)
                 .sorted(Comparator.comparing(Trip::getTitle, String.CASE_INSENSITIVE_ORDER).thenComparing(Trip::getId))
                 .limit(MAX_ENTRIES).toList();
         Map<UUID, List<List<Double>>> routes = routes(Stream.concat(journeys.stream(), templates.stream())

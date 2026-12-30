@@ -65,7 +65,7 @@ class TripApiTest {
     @Test
     void theOwnerCreatesReadsListsUpdatesAndDeletes() throws Exception {
         MvcTestResult created = create(owner, """
-                {"title":"Japón en primavera","description":"Con Kioto","kind":"JOURNEY",
+                {"title":"Japón en primavera","description":"Con Kioto",
                  "startDate":"2027-04-01","visibility":"PRIVATE"}""");
         assertThat(created).hasStatus(HttpStatus.CREATED);
         DocumentContext body = json(created);
@@ -181,7 +181,7 @@ class TripApiTest {
         assertThat(patch(owner, id, "\"0\"", "{\"featured\":true}")).hasStatus(HttpStatus.FORBIDDEN);
         // Al crear, featured se ignora.
         MvcTestResult created = create(owner, """
-                {"title":"Destacado","kind":"JOURNEY","visibility":"PUBLIC","featured":true}""");
+                {"title":"Destacado","visibility":"PUBLIC","featured":true}""");
         assertThat(created).hasStatus(HttpStatus.CREATED);
         assertThat(created.getResponse().getContentAsString()).contains("\"featured\":false");
     }
@@ -224,7 +224,7 @@ class TripApiTest {
     void slugsAreUniqueWithANumericSuffix() throws Exception {
         String title = "Ruta " + UUID.randomUUID();
         String base = TripService.slugify(title);
-        String body = "{\"title\":\"" + title + "\",\"kind\":\"JOURNEY\",\"visibility\":\"PRIVATE\"}";
+        String body = "{\"title\":\"" + title + "\",\"visibility\":\"PRIVATE\"}";
 
         assertThat(json(create(owner, body)).<String>read("$.slug")).isEqualTo(base);
         assertThat(json(create(other, body)).<String>read("$.slug")).isEqualTo(base + "-2");
@@ -240,33 +240,35 @@ class TripApiTest {
     }
 
     @Test
-    void aTemplateCannotHaveAStartDate() throws Exception {
+    void anOldTemplateOfAPersonTakesADateAndIsNotAnIdea() throws Exception {
+        String id = createdId(owner, "PRIVATE");
+        jdbc.update("UPDATE trip SET kind = 'TEMPLATE' WHERE id = ?::uuid", id);
+
+        MvcTestResult patched = patch(owner, id, "\"0\"", "{\"startDate\":\"2027-01-01\"}");
+
+        assertThat(patched).hasStatus(HttpStatus.OK);
+        assertThat(json(patched).<String>read("$.startDate")).isEqualTo("2027-01-01");
+        assertThat(json(patched).<Boolean>read("$.idea")).isFalse();
+    }
+
+    /** Una pestaña abierta con la web anterior todavía manda el tipo. */
+    @Test
+    void theOldTripTypeIsIgnoredOnCreationAndRefusedOnPatch() throws Exception {
         MvcTestResult created = create(owner, """
-                {"title":"Plantilla","kind":"TEMPLATE","startDate":"2027-01-01","visibility":"PRIVATE"}""");
-        assertViolation(created, "/startDate", "template-start-date");
+                {"title":"Antigua","kind":"TEMPLATE","startDate":"2027-01-01","visibility":"PRIVATE"}""");
+        assertThat(created).hasStatus(HttpStatus.CREATED);
+        assertThat(created.getResponse().getContentAsString()).doesNotContain("\"kind\"");
+        String id = json(created).read("$.id");
+        assertThat(jdbc.queryForObject("SELECT kind FROM trip WHERE id = ?::uuid", String.class, id))
+                .isEqualTo("JOURNEY");
 
-        MvcTestResult template = create(owner, """
-                {"title":"Plantilla","kind":"TEMPLATE","visibility":"PRIVATE"}""");
-        assertThat(template).hasStatus(HttpStatus.CREATED);
-        String id = json(template).read("$.id");
-        assertViolation(patch(owner, id, "\"0\"", "{\"startDate\":\"2027-01-01\"}"), "/startDate",
-                "template-start-date");
-
-        // Un viaje con fecha pasa a plantilla solo si la fecha se quita a la vez.
-        String journey = json(create(owner, """
-                {"title":"Hecho","kind":"JOURNEY","startDate":"2026-04-20","visibility":"PRIVATE"}""")).read("$.id");
-        assertViolation(patch(owner, journey, "\"0\"", "{\"kind\":\"TEMPLATE\"}"), "/startDate",
-                "template-start-date");
-        MvcTestResult converted = patch(owner, journey, "\"0\"", "{\"kind\":\"TEMPLATE\",\"startDate\":null}");
-        assertThat(converted).hasStatus(HttpStatus.OK);
-        assertThat(json(converted).<String>read("$.startDate")).isNull();
+        assertViolation(patch(owner, id, "\"0\"", "{\"kind\":\"TEMPLATE\"}"), "/kind", "unknown-property");
     }
 
     @Test
     void invalidBodiesAreProblemDetailsWithPointers() throws Exception {
-        assertViolation(create(owner, "{\"title\":\"  \",\"kind\":\"JOURNEY\",\"visibility\":\"PRIVATE\"}"),
+        assertViolation(create(owner, "{\"title\":\"  \",\"visibility\":\"PRIVATE\"}"),
                 "/title", "not-blank");
-        assertViolation(create(owner, "{\"title\":\"Sin tipo\",\"visibility\":\"PRIVATE\"}"), "/kind", "not-null");
 
         String id = createdId(owner, "PRIVATE");
         assertViolation(patch(owner, id, "\"0\"", "{\"title\":\"\"}"), "/title", "not-blank");
@@ -329,7 +331,7 @@ class TripApiTest {
 
     private String createdId(String token, String visibility) {
         MvcTestResult result = create(token,
-                "{\"title\":\"Viaje\",\"kind\":\"JOURNEY\",\"visibility\":\"" + visibility + "\"}");
+                "{\"title\":\"Viaje\",\"visibility\":\"" + visibility + "\"}");
         assertThat(result).hasStatus(HttpStatus.CREATED);
         try {
             return json(result).read("$.id");

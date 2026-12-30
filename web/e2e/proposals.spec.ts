@@ -7,7 +7,7 @@ const stop = (id: string, name: string, extra: object = {}) => ({
 const ITINERARY = { chapters: [{ id: 'c1', title: 'Llegada', subtitle: null, color: '#c2410c', stops: [stop('s1', 'Reikiavik')] }] };
 
 const TRIP = {
-  id: 't1', slug: 'islandia', title: 'Islandia', description: null, kind: 'JOURNEY', visibility: 'PRIVATE', startDate: null,
+  id: 't1', slug: 'islandia', title: 'Islandia', description: null, idea: false, visibility: 'PRIVATE', startDate: null,
   featured: false, version: 1, createdAt: '2026-12-01T10:00:00Z', updatedAt: '2026-12-01T10:00:00Z', canEdit: true,
 };
 
@@ -199,10 +199,10 @@ test.describe('propuestas de paradas', () => {
     const server = await mockApi(page, { analysed: true, pendingGets: 0, acceptReplies: ['conflict'] });
     await open(page);
     await panel(page).getByRole('button', { name: 'Aceptar Passo Giau' }).click();
-    const dialog = page.getByRole('alertdialog', { name: 'El itinerario ha cambiado' });
+    const dialog = page.getByRole('alertdialog', { name: 'La ruta ha cambiado' });
     await expect(dialog).toBeVisible();
     await expect(dialog.getByRole('button', { name: /Sobrescribir/ })).toHaveCount(0);
-    await dialog.getByRole('button', { name: 'Recargar el itinerario' }).click();
+    await dialog.getByRole('button', { name: 'Recargar la ruta' }).click();
     await expect(dialog).toHaveCount(0);
     await expect(page.getByRole('button', { name: /^2 Parada de otra pestaña/ })).toBeVisible();
     await panel(page).getByRole('button', { name: 'Aceptar Passo Giau' }).click();

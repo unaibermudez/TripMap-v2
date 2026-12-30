@@ -20,6 +20,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
@@ -34,6 +35,9 @@ class CatalogApiTest {
 
     @Autowired
     private MockMvcTester mvc;
+
+    @Autowired
+    private JdbcTemplate jdbc;
 
     @Autowired
     private TripRepository trips;
@@ -130,6 +134,21 @@ class CatalogApiTest {
         assertThat(body.<Integer>read("$.templates[" + at + "].stops")).isEqualTo(3);
         assertThat(body.<Integer>read("$.templates[" + at + "].chapters")).isEqualTo(1);
         assertThat(body.<Object>read("$.templates[" + at + "].coverSrc")).isNull();
+    }
+
+    @Test
+    void aFeaturedTemplateOfAPersonIsNotAnIdea() throws Exception {
+        String tag = UUID.randomUUID().toString().substring(0, 8);
+        UUID person = UUID.randomUUID();
+        jdbc.update("INSERT INTO app_user (id, email, role) VALUES (?, ?, 'USER')", person, tag + "@example.com");
+        save("suya-" + tag, "Suya " + tag, Trip.Kind.TEMPLATE, Trip.Visibility.PUBLIC, true, 1);
+        jdbc.update("UPDATE trip SET owner_id = ? WHERE slug = ?", person, "suya-" + tag);
+
+        DocumentContext body = JsonPath.parse(
+                mvc.get().uri("/api/v1/public/catalog").exchange().getResponse().getContentAsString());
+
+        assertThat(body.<List<String>>read("$.templates[*].slug")).doesNotContain("suya-" + tag);
+        assertThat(body.<List<String>>read("$.journeys[*].slug")).contains("suya-" + tag);
     }
 
     @Test

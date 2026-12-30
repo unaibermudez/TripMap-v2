@@ -1,4 +1,3 @@
-import { FILTER_PARAM } from '@/lib/catalogFilter';
 
 export type HomeView = 'map' | 'list';
 
@@ -25,7 +24,18 @@ export function saveView(view: HomeView): void {
   }
 }
 
-/** «Explorar» (`/#catalogo`) y los enlaces con filtro llevan al listado, diga lo que diga lo recordado. */
+/** La web anterior guardaba en `?tipo=` un filtro del listado, que ya no existe. */
+const OLD_FILTER_PARAM = 'tipo';
+
+/** «Explorar» (`/#catalogo`) lleva al listado, diga lo que diga lo recordado; un enlace antiguo con filtro, también. */
 export function asksForList(search: string, hash: string): boolean {
-  return hash === '#catalogo' || new URLSearchParams(search).has(FILTER_PARAM);
+  return hash === '#catalogo' || new URLSearchParams(search).has(OLD_FILTER_PARAM);
+}
+
+/** La query sin ese filtro: si no, al pasar al mapa se volvería al listado. */
+export function withoutOldFilter(search: string): string {
+  const params = new URLSearchParams(search);
+  params.delete(OLD_FILTER_PARAM);
+  const query = params.toString();
+  return query === '' ? '' : `?${query}`;
 }

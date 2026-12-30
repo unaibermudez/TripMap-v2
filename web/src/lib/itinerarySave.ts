@@ -24,7 +24,7 @@ export interface ItineraryApi {
 }
 
 export const NETWORK_ERROR = 'No se ha podido conectar con el servidor. Inténtalo de nuevo.';
-const SAVE_ERROR = 'No se ha podido guardar el itinerario. Inténtalo de nuevo.';
+const SAVE_ERROR = 'No se ha podido guardar la ruta. Inténtalo de nuevo.';
 const LOAD_ERROR = 'No se ha podido leer la versión guardada. Inténtalo de nuevo.';
 
 /** Una respuesta HTTP ya leída, sin depender de `fetch`. */
@@ -44,10 +44,10 @@ export function putResult({ status, data, error, etag }: ApiResponse): PutResult
   if (status === 412) return { kind: 'conflict' };
   const problem = parseProblem(error);
   if (status === 422) {
-    return { kind: 'invalid', errors: problemViolations(error), message: problemMessage(problem, 'El itinerario no cumple las reglas del servidor.') };
+    return { kind: 'invalid', errors: problemViolations(error), message: problemMessage(problem, 'El viaje no cumple las reglas del servidor.') };
   }
   if (status === 403) return { kind: 'failed', message: 'No tienes permiso para editar este viaje.' };
-  if (status === 413) return { kind: 'failed', message: 'El itinerario es demasiado grande para guardarlo.' };
+  if (status === 413) return { kind: 'failed', message: 'La ruta es demasiado grande para guardarla.' };
   return { kind: 'failed', message: status >= 500 ? SAVE_ERROR : problemMessage(problem, SAVE_ERROR) };
 }
 

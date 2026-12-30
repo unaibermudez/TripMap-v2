@@ -12,7 +12,7 @@ final class StopProposalDecision {
     }
 
     @Schema(name = "StopProposalCorrection", description = "Lo que se corrige de la propuesta al aceptarla. Todo es "
-            + "opcional: lo que falta sale de la propuesta o del itinerario.")
+            + "opcional: lo que falta sale de la propuesta o de la ruta.")
     record Correction(
             @Schema(nullable = true, description = "Nombre y título de la parada.") String name,
             @Schema(nullable = true, description = "País ISO 3166-1 alfa-2 en mayúsculas; obligatorio si la "
@@ -24,7 +24,7 @@ final class StopProposalDecision {
             @Schema(nullable = true, minimum = "1") Integer dayEnd) {
     }
 
-    @Schema(name = "AcceptedStopProposal", description = "La parada creada y el itinerario guardado, con su nueva "
+    @Schema(name = "AcceptedStopProposal", description = "La parada creada y la ruta guardada, con su nueva "
             + "versión en el ETag.")
     record Accepted(
             @Schema(requiredMode = RequiredMode.REQUIRED) UUID stopId,

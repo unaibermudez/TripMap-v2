@@ -6,7 +6,6 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.media.Schema.RequiredMode;
 import java.time.Duration;
 import java.time.LocalDate;
-import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -37,9 +36,10 @@ class TripCards {
             @Schema(requiredMode = RequiredMode.REQUIRED) String slug,
             @Schema(requiredMode = RequiredMode.REQUIRED) String title,
             @Schema(requiredMode = RequiredMode.REQUIRED, nullable = true) String description,
-            @Schema(requiredMode = RequiredMode.REQUIRED) Trip.Kind kind,
+            @Schema(requiredMode = RequiredMode.REQUIRED,
+                    description = "Si es una idea de viaje generada por TripMap.") boolean idea,
             @Schema(requiredMode = RequiredMode.REQUIRED, nullable = true,
-                    description = "Fecha del día 1; los itinerarios no la llevan.") LocalDate startDate,
+                    description = "Fecha del día 1, si la tiene.") LocalDate startDate,
             @Schema(requiredMode = RequiredMode.REQUIRED, description = "El último día del viaje.") int days,
             @Schema(requiredMode = RequiredMode.REQUIRED) int stops,
             @Schema(requiredMode = RequiredMode.REQUIRED, nullable = true) String coverSrc,
@@ -72,9 +72,8 @@ class TripCards {
         this.authors = authors;
     }
 
-    PublicTripPage listed(Trip.Kind kind, int page, int size) {
-        return page(trips.findListed(kind == null ? EnumSet.allOf(Trip.Kind.class) : EnumSet.of(kind),
-                PageRequest.of(page, size)), page, size);
+    PublicTripPage listed(int page, int size) {
+        return page(trips.findListed(PageRequest.of(page, size)), page, size);
     }
 
     PublicTripPage listedByOwner(UUID ownerId, int page, int size) {
@@ -111,7 +110,8 @@ class TripCards {
     private static TripCard card(TripRepository.CardRow row, List<TripRepository.StopPhotos> stops,
             PublicAuthor author) {
         CatalogService.Cover cover = CatalogService.coverOf(stops);
-        return new TripCard(row.id(), row.slug(), row.title(), row.description(), row.kind(), row.startDate(),
+        return new TripCard(row.id(), row.slug(), row.title(), row.description(),
+                Trip.isIdea(row.kind(), row.ownerId()), row.startDate(),
                 row.days(), (int) row.stopCount(),
                 cover == null ? null : cover.src(), cover == null ? null : cover.width(),
                 cover == null ? null : cover.height(), cover == null ? null : cover.focus(),

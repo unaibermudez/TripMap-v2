@@ -10,7 +10,7 @@ import { PageShell } from '@/components/SiteHeader';
 import { useAuth } from '@/lib/auth';
 import { initials } from '@/lib/author';
 import { fetchProfile, isPossibleUsername, profilePoints, profileStats, type PublicProfile } from '@/lib/publicProfile';
-import { cardEntry, PAGE_SIZE, tripKind, type PublicTrip } from '@/lib/publicTrips';
+import { cardEntry, PAGE_SIZE, type PublicTrip } from '@/lib/publicTrips';
 
 /** Lo que se veía en cada entrada del historial, para que «atrás» vuelva al mismo sitio de la lista. */
 const visited = new Map<string, { profile: PublicProfile; scroll: number }>();
@@ -120,7 +120,7 @@ function ProfileView({ profile, entry }: { profile: PublicProfile; entry: string
   const cards = (list: PublicTrip[]) => (
     <div className="mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
       {list.map((trip) => (
-        <CatalogCard key={trip.id} entry={cardEntry(trip)} kind={tripKind(trip)} onDuplicate={() => duplicate.request(trip.slug)} />
+        <CatalogCard key={trip.id} entry={cardEntry(trip)} idea={trip.idea} onDuplicate={() => duplicate.request(trip.slug)} />
       ))}
     </div>
   );

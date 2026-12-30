@@ -56,12 +56,12 @@ class TripController {
 
     @PostMapping
     @Operation(operationId = "createTrip", summary = "Crea un viaje vacío",
-            description = "El slug sale del título; si ya existe, lleva un sufijo numérico. El itinerario se "
+            description = "El slug sale del título; si ya existe, lleva un sufijo numérico. La ruta se "
                     + "rellena después con su propio endpoint.")
     @ApiResponse(responseCode = "201", description = "El viaje creado, con su versión en el ETag",
             headers = @Header(name = HttpHeaders.ETAG, schema = @Schema(type = "string")), content = @Content(
                     mediaType = "application/json", schema = @Schema(implementation = TripService.TripDetails.class)))
-    @ApiResponse(responseCode = "400", description = "Datos no válidos (un viaje de tipo itinerario no lleva `startDate`)",
+    @ApiResponse(responseCode = "400", description = "Datos no válidos",
             content = @Content(mediaType = "application/problem+json",
                     schema = @Schema(implementation = ProblemDetail.class)))
     @ApiResponse(responseCode = "409", description = "Cuota de viajes de la cuenta agotada (`quota-exceeded`)",
@@ -76,12 +76,12 @@ class TripController {
 
     @PostMapping("/{id}/duplicate")
     @Operation(operationId = "duplicateTrip", summary = "Copia un viaje que puedes leer como un viaje tuyo",
-            description = "De un itinerario se copia todo, textos incluidos. De un viaje hecho, aunque sea tuyo, "
+            description = "De una idea de viaje se copia todo, textos incluidos. De cualquier otro viaje, aunque sea tuyo, "
                     + "solo la ruta: los capítulos con su nombre y su color, y las paradas con su nombre, país, "
                     + "punto, días y forma de llegar. Las fotos, las descripciones, los subtítulos y el relato se "
                     + "quedan en el original; el título de cada parada pasa a ser su nombre. La fecha del original "
                     + "nunca se copia. "
-                    + "El viaje nuevo es un viaje hecho, privado, con la fecha de inicio que se pide, y "
+                    + "El viaje nuevo es privado, con la fecha de inicio que se pide, y "
                     + "recuerda de qué viaje se copió. Cuenta para la cuota de viajes. El slug sale del título.")
     @ApiResponse(responseCode = "201", description = "El viaje nuevo, con su versión en el ETag",
             headers = @Header(name = HttpHeaders.ETAG, schema = @Schema(type = "string")), content = @Content(
@@ -143,7 +143,7 @@ class TripController {
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    @Operation(operationId = "deleteTrip", summary = "Borra un viaje con su itinerario")
+    @Operation(operationId = "deleteTrip", summary = "Borra un viaje con su ruta")
     @ApiResponse(responseCode = "204", description = "Borrado")
     @ApiResponse(responseCode = "403", description = "Lo puedes leer pero no borrar", content = @Content(
             mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
