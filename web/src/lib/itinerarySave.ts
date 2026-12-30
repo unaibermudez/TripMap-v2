@@ -60,8 +60,8 @@ export function loadResult({ data, etag }: ApiResponse): LoadResult {
   return { kind: 'failed', message: LOAD_ERROR };
 }
 
-/** Qué hace el guardado ahora mismo; `failed`, el último no ha entrado. */
-export type SaveStatus = 'idle' | 'saving' | 'reloading' | 'conflict' | 'failed';
+/** Cómo está el guardado, aparte de si hay uno en vuelo; `failed`, el último no ha entrado. */
+export type SaveStatus = 'idle' | 'reloading' | 'conflict' | 'failed';
 
 /** Lo que dice la cabecera del guardado. */
 export type SaveState = 'saving' | 'reloading' | 'saved' | 'incomplete' | 'failed' | 'conflict';

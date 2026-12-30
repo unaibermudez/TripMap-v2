@@ -411,6 +411,123 @@ describe('cuando no entra', () => {
   });
 });
 
+describe('lo que cambia con el guardado en vuelo', () => {
+  const chapterIds = ({ puts }: Pick<Saving, 'puts'>) => last(puts).body.chapters.map((c) => c.id);
+
+  it('deshacer un capítulo quitado antes de la respuesta lo envía como nuevo', async () => {
+    const saving = savingStore();
+    const { store, puts } = saving;
+    store.getState().removeStop('c');
+    store.getState().removeStop('d');
+    await pass(IDLE_MS);
+    store.getState().undoRemove();
+    await accept(saving);
+    expect(store.getState().draft.chapters[1]).toMatchObject({ title: 'Sur', isNew: true });
+    await pass(IDLE_MS);
+    expect(puts).toHaveLength(2);
+    expect(chapterIds(saving)).toEqual(['norte', undefined]);
+    await accept(saving, '"v3"');
+    expect(store.getState().draft.chapters[1]).toMatchObject({ id: 'srv-1', isNew: false });
+    expect(saveState(store.getState())).toBe('saved');
+  });
+
+  it('un capítulo que solo tiene una parada sin colocar no se envía y luego entra como nuevo', async () => {
+    const saving = savingStore();
+    const { store } = saving;
+    store.getState().addStopOnMap('Mirador');
+    store.getState().removeStop('c');
+    store.getState().removeStop('d');
+    await pass(IDLE_MS);
+    expect(chapterIds(saving)).toEqual(['norte']);
+    await accept(saving);
+    store.getState().updateStop('n1', { coords: [-18, 63] });
+    await pass(IDLE_MS);
+    expect(chapterIds(saving)).toEqual(['norte', undefined]);
+  });
+
+  it('salir tras deshacer espera al guardado en vuelo y guarda también lo deshecho', async () => {
+    const saving = savingStore();
+    const { store, puts } = saving;
+    store.getState().removeStop('b');
+    await pass(IDLE_MS);
+    store.getState().undoRemove();
+    // El borrador vuelve a ser el de antes, pero el servidor está a punto de quedarse sin `b`.
+    expect(store.getState().dirty).toBe(false);
+    expect(hasUnsaved(store.getState())).toBe(true);
+    expect(saveState(store.getState())).toBe('saving');
+    let left = false;
+    void store.getState().flush().then(() => (left = true));
+    await accept(saving);
+    expect(left).toBe(false);
+    expect(puts).toHaveLength(2);
+    expect(last(puts).body.chapters[0]?.stops.map((s) => s.id)).toEqual(['a', 'b']);
+    await accept(saving, '"v3"');
+    expect(left).toBe(true);
+    expect(hasUnsaved(store.getState())).toBe(false);
+  });
+
+  it('un 422 en un campo que no se había tocado se señala allí, sin decir que falla el guardado', async () => {
+    const { store, puts } = savingStore();
+    rename(store, 'c', 'Vik');
+    await pass(IDLE_MS);
+    last(puts).resolve({ kind: 'invalid', errors: [{ pointer: '/chapters/1/stops/1/name', message: 'No se admite.' }], message: 'No válido' });
+    await pass(60_000);
+    expect(puts).toHaveLength(1);
+    expect(saveState(store.getState())).toBe('incomplete');
+    expect(hasUnsaved(store.getState())).toBe(true);
+  });
+
+  it('un 422 que no es de ningún campo editable queda «Sin guardar», también si luego entra otra cosa', async () => {
+    const { store, puts, patches } = savingStore();
+    store.getState().addStopOnMap('A medias');
+    rename(store, 'c', 'Vik');
+    await pass(IDLE_MS);
+    last(puts).resolve({ kind: 'invalid', errors: [{ pointer: '/chapters/1/id', message: 'No existe.' }], message: 'No válido' });
+    await pass(60_000);
+    expect(puts).toHaveLength(1);
+    expect(store.getState()).toMatchObject({ saveMessage: 'No válido', serverErrors: [] });
+    expect(saveState(store.getState())).toBe('failed');
+    expect(hasUnsaved(store.getState())).toBe(true);
+    store.getState().setTripValue('title', 'Noruega');
+    await pass(IDLE_MS);
+    last(patches).resolve({ kind: 'saved', trip: { ...TRIP, title: 'Noruega' }, version: '"v2"' });
+    await pass(0);
+    expect(puts).toHaveLength(1);
+    expect(saveState(store.getState())).toBe('failed');
+  });
+
+  it('con un reintento lejano, deshacer lo pendiente y editar otra cosa no lo espera', async () => {
+    const { store, puts } = savingStore();
+    rename(store, 'c', 'Vik');
+    await pass(IDLE_MS);
+    for (const wait of [2000, 4000, 8000, 16_000, 32_000]) {
+      last(puts).resolve({ kind: 'failed', message: 'x', retry: { afterMs: null } });
+      await pass(wait);
+    }
+    last(puts).resolve({ kind: 'failed', message: 'x', retry: { afterMs: null } });
+    await pass(0);
+    const sent = puts.length;
+    rename(store, 'c', 'C');
+    rename(store, 'd', 'Hella');
+    await pass(IDLE_MS);
+    expect(puts).toHaveLength(sent + 1);
+  });
+
+  it('esa otra cosa sí espera lo que haya pedido un 429', async () => {
+    const { store, puts } = savingStore();
+    rename(store, 'c', 'Vik');
+    await pass(IDLE_MS);
+    last(puts).resolve({ kind: 'failed', message: 'x', retry: { afterMs: 30_000 } });
+    await pass(0);
+    rename(store, 'c', 'C');
+    rename(store, 'd', 'Hella');
+    await pass(29_999);
+    expect(puts).toHaveLength(1);
+    await pass(1);
+    expect(puts).toHaveLength(2);
+  });
+});
+
 describe('conflicto (412)', () => {
   const OTHER = { chapters: DOC.chapters.slice(1) };
 
@@ -446,6 +563,29 @@ describe('conflicto (412)', () => {
     rename(store, 'c', 'Vik');
     await pass(IDLE_MS);
     expect(last(puts).version).toBe('"v9"');
+  });
+
+  it('lo que se escribe mientras se recarga no se descarta: vuelve a preguntar', async () => {
+    const { store, puts } = await conflicted();
+    const reloading = store.getState().reloadSaved();
+    rename(store, 'c', 'Vik');
+    store.getState().setTripValue('title', 'Mío');
+    await reloading;
+    expect(store.getState()).toMatchObject({ saveStatus: 'conflict', tripValues: { title: 'Mío' } });
+    expect(store.getState().draft.chapters[1]?.stops.map((s) => s.name)).toEqual(['Vik', 'Hella']);
+    await pass(60_000);
+    expect(puts).toHaveLength(1);
+  });
+
+  it('tras sobrescribir, deshacer devuelve como nuevo un capítulo que allí ya no está', async () => {
+    const { store, puts } = await conflicted();
+    store.getState().removeStop('a');
+    store.getState().removeStop('b');
+    void store.getState().overwrite();
+    // La respuesta aún no ha llegado: solo se sabe lo que se acaba de leer.
+    await pass(0);
+    expect(puts).toHaveLength(2);
+    expect(store.getState().removed?.chapter).toMatchObject({ id: 'norte', isNew: true });
   });
 
   it('sobrescribir envía lo mío con la versión actual y crea de nuevo los capítulos que ya no están', async () => {
