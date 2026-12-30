@@ -21,7 +21,7 @@ export function EditorPanel({ tripId }: { tripId: string }) {
   const touched = useEditorStore((s) => s.touched);
   const reveal = useEditorStore((s) => s.revealErrors);
   const optionsInvalid = useEditorStore((s) => {
-    const fields = visibleTripErrors(s.tripValues, s.touched, s.tripRevealErrors, s.tripFields);
+    const fields = visibleTripErrors(s.tripValues, s.touched, s.tripRevealErrors, s.tripFields, s.tripBase);
     return fields['description'] !== undefined || fields['startDate'] !== undefined;
   });
   const errors = useMemo(() => chapterErrors(draft, serverErrors, { touched, reveal }), [draft, serverErrors, touched, reveal]);

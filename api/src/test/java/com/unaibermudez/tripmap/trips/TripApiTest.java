@@ -232,6 +232,36 @@ class TripApiTest {
     }
 
     @Test
+    void theSlugOfTheDefaultTitleIsRebuiltOnTheFirstRenameOnly() throws Exception {
+        String untitled = "{\"title\":\"" + TripService.DEFAULT_TITLE + "\",\"visibility\":\"PRIVATE\"}";
+        String first = createdId(owner, "PRIVATE");
+        String taken = "Ruta " + UUID.randomUUID();
+        patch(owner, first, "\"0\"", "{\"title\":\"" + taken + "\"}");
+        // Sin ser el del título por defecto, el slug no cambia aunque cambie el título.
+        assertThat(json(get(owner, first)).<String>read("$.slug")).doesNotStartWith(TripService.slugify(taken));
+
+        String base = "Ruta " + UUID.randomUUID();
+        String holder = json(create(other, "{\"title\":\"" + base + "\",\"visibility\":\"PRIVATE\"}")).read("$.slug");
+        create(other, untitled);
+        DocumentContext created = json(create(owner, untitled));
+        String id = created.read("$.id");
+        // El segundo viaje sin título lleva sufijo, y también se rehace.
+        assertThat(created.<String>read("$.slug")).matches("viaje-sin-titulo-\\d+");
+
+        DocumentContext same = json(patch(owner, id, "\"0\"", "{\"description\":\"x\"}"));
+        assertThat(same.<String>read("$.slug")).isEqualTo(created.<String>read("$.slug"));
+
+        MvcTestResult renamed = patch(owner, id, "\"1\"", "{\"title\":\"" + base + "\"}");
+        assertThat(renamed).hasStatus(HttpStatus.OK);
+        assertThat(renamed.getResponse().getHeader(HttpHeaders.ETAG)).isEqualTo("\"2\"");
+        assertThat(json(renamed).<String>read("$.slug")).isEqualTo(holder + "-2");
+        assertThat(json(get(owner, id)).<String>read("$.slug")).isEqualTo(holder + "-2");
+
+        DocumentContext again = json(patch(owner, id, "\"2\"", "{\"title\":\"Otro nombre\"}"));
+        assertThat(again.<String>read("$.slug")).isEqualTo(holder + "-2");
+    }
+
+    @Test
     void slugifyStripsAccentsAndSymbols() throws Exception {
         assertThat(TripService.slugify("  Islandia: ¡Ring Road 2026!  ")).isEqualTo("islandia-ring-road-2026");
         assertThat(TripService.slugify("Niño & Ñandú")).isEqualTo("nino-nandu");

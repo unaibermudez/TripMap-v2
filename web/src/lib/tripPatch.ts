@@ -1,5 +1,6 @@
 import type { components } from '@/api/schema';
 import { isEmailNotVerified } from '@/lib/emailVerification';
+import { DEFAULT_TRIP_TITLE } from '@/lib/newTrip';
 import { parseProblem, problemMessage } from '@/lib/problem';
 import type { TripVisibility } from '@/lib/tripList';
 
@@ -21,7 +22,8 @@ const MAX_DESCRIPTION = 2000;
 
 export function formValues(trip: TripMeta): TripFormValues {
   return {
-    title: trip.title,
+    // El título por defecto es no tener ninguno: el campo sale vacío.
+    title: trip.title === DEFAULT_TRIP_TITLE ? '' : trip.title,
     description: trip.description ?? '',
     visibility: trip.visibility,
     startDate: trip.startDate ?? '',
@@ -37,18 +39,19 @@ export function buildPatch(base: TripMeta, values: TripFormValues): TripPatch {
   const title = values.title.trim();
   const description = values.description.trim() === '' ? null : values.description.trim();
   const startDate = values.startDate === '' ? null : values.startDate;
-  if (title !== base.title) patch.title = title;
+  // Vacío sobre el título por defecto es no haber escrito nada.
+  if (title !== base.title && !(title === '' && base.title === DEFAULT_TRIP_TITLE)) patch.title = title;
   if (description !== base.description) patch.description = description;
   if (values.visibility !== base.visibility) patch.visibility = values.visibility;
   if (startDate !== base.startDate) patch.startDate = startDate;
   return patch;
 }
 
-/** Errores por campo que el cliente puede ver sin preguntar al servidor. */
-export function validateTripForm(values: TripFormValues): Record<string, string> {
+/** Errores por campo que el cliente puede ver sin preguntar al servidor. `base` es el viaje guardado. */
+export function validateTripForm(values: TripFormValues, base: Pick<TripMeta, 'title'> | null = null): Record<string, string> {
   const errors: Record<string, string> = {};
   const title = values.title.trim();
-  if (title === '') errors['title'] = 'El título es obligatorio.';
+  if (title === '' && base?.title !== DEFAULT_TRIP_TITLE) errors['title'] = 'El título es obligatorio.';
   else if (title.length > MAX_TITLE) errors['title'] = `Máximo ${MAX_TITLE} caracteres.`;
   if (values.description.trim().length > MAX_DESCRIPTION) errors['description'] = `Máximo ${MAX_DESCRIPTION} caracteres.`;
   return errors;

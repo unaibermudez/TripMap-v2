@@ -78,7 +78,7 @@ async function mockApi(page: Page, options: MockOptions = {}) {
     if (path === '/trips' && method === 'POST') {
       if (options.createTrip !== undefined) return json(route, options.createTrip.status, JSON.stringify(options.createTrip.body));
       const body = request.postDataJSON() as Pick<Trip, 'title' | 'visibility'>;
-      const created = { ...body, idea: false, id: String(nextId), slug: `viaje-${nextId}`, startDate: null, stopCount: 0, updatedAt: '2026-06-01T10:00:00Z', version: 1 };
+      const created = { ...body, idea: false, id: String(nextId), slug: `viaje-${nextId}`, startDate: null, stopCount: 0, updatedAt: '2026-06-01T10:00:00Z', version: 0 };
       trips.push(created);
       nextId += 1;
       return json(route, 201, JSON.stringify(created), 'application/json');
@@ -90,7 +90,7 @@ async function mockApi(page: Page, options: MockOptions = {}) {
     }
     return json(route, 404, problem(404, 'Not Found'));
   });
-  return { calls };
+  return { calls, trips };
 }
 
 const test = base.extend<{ consoleErrors: string[] }>({
@@ -300,14 +300,15 @@ test('la vuelta de Google recupera la sesión y, si falla, vuelve al login con e
 });
 
 test('crear y borrar un viaje', async ({ page }) => {
-  await mockApi(page, { signedIn: true });
+  const { trips } = await mockApi(page, { signedIn: true });
   await page.goto('/mis-viajes');
   await page.getByRole('button', { name: 'Nuevo viaje' }).click();
-  await page.getByLabel('Título').fill('Japón');
-  await page.getByRole('radio', { name: 'Con enlace' }).check();
-  await page.getByRole('button', { name: 'Crear viaje' }).click();
   // Crear lleva al editor del viaje nuevo.
-  await expect(page).toHaveURL(/\/mis-viajes\/[^/]+\/editar$/);
+  await expect(page).toHaveURL(/\/mis-viajes\/2\/editar$/);
+  // Como si se hubiera escrito en él: sin tocar nada no saldría en la lista.
+  const created = trips[1];
+  if (created === undefined) throw new Error('no se ha creado el viaje');
+  Object.assign(created, { title: 'Japón', visibility: 'LINK', version: 1 });
   await page.goto('/mis-viajes');
   const row = page.getByRole('listitem').filter({ hasText: 'Japón' });
   await expect(row).toContainText('Con enlace');
@@ -326,7 +327,18 @@ test('la cuota superada se muestra con el texto del servidor', async ({ page }) 
   });
   await page.goto('/mis-viajes');
   await page.getByRole('button', { name: 'Nuevo viaje' }).click();
-  await page.getByLabel('Título').fill('Uno más');
-  await page.getByRole('button', { name: 'Crear viaje' }).click();
   await expect(page.getByRole('alert')).toHaveText('Has alcanzado el máximo de 20 viajes.');
+  await expect(page).toHaveURL(/\/mis-viajes$/);
+
+  // Desde la cabecera se explica bajo ella, sin cambiar de página.
+  // En móvil el enlace está en el menú de la cuenta.
+  const link = page.getByRole('link', { name: 'Nuevo viaje' });
+  if (await link.isVisible()) await link.click();
+  else {
+    await page.getByRole('button', { name: 'Cuenta', exact: true }).click();
+    await page.getByRole('menuitem', { name: 'Nuevo viaje' }).click();
+  }
+  await expect(page.getByRole('alert')).toContainText('Has alcanzado el máximo de 20 viajes.');
+  await page.getByRole('button', { name: 'Cerrar' }).click();
+  await expect(page.getByRole('alert')).toHaveCount(0);
 });

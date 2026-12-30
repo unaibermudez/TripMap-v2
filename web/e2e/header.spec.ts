@@ -12,6 +12,7 @@ async function mockApi(page: Page, options: { signedIn?: boolean; roles?: string
     if (path === '/me') {
       return route.fulfill(json(200, { id: 'u1', email: 'ana@example.com', emailVerified: true, roles: options.roles ?? ['USER'] }));
     }
+    if (path === '/trips' && route.request().method() === 'POST') return route.fulfill(json(201, { id: 'nuevo' }));
     if (path === '/trips') return route.fulfill(json(200, { items: [], page: 0, size: 100, totalItems: 0 }));
     if (path === '/public/trips') return route.fulfill(json(200, { items: [], page: 0, size: 100, totalItems: 0 }));
     if (path === '/public/catalog') return route.fulfill(json(200, { journeys: [], templates: [] }));
@@ -75,7 +76,7 @@ test.describe('cabecera en escritorio', () => {
     await expectHeaderFits(page);
   });
 
-  test('con sesión: Mis viajes marcado, Nuevo viaje abre el alta y Explorar lleva a la portada', async ({ page }) => {
+  test('con sesión: Mis viajes marcado, Nuevo viaje abre el editor y Explorar lleva a la portada', async ({ page }) => {
     await mockApi(page, { signedIn: true });
     await page.goto('/mis-viajes');
     const nav = page.getByRole('navigation', { name: 'Principal' });
@@ -83,11 +84,8 @@ test.describe('cabecera en escritorio', () => {
     await expect(nav.getByRole('link', { name: 'Explorar' })).not.toHaveAttribute('aria-current', 'page');
 
     await page.getByRole('link', { name: 'Nuevo viaje' }).click();
-    await expect(page.getByRole('dialog', { name: 'Nuevo viaje' })).toBeVisible();
-    await expect(page).toHaveURL(/\/mis-viajes$/);
-    // El diálogo es modal: se cierra antes de usar la navegación.
-    await page.keyboard.press('Escape');
-    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(page).toHaveURL(/\/mis-viajes\/nuevo\/editar$/);
+    await page.goBack();
 
     await nav.getByRole('link', { name: 'Explorar' }).click();
     await expect(page).toHaveURL('/#catalogo');

@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
-import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Link, Navigate, replace, useLocation, type LoaderFunctionArgs } from 'react-router';
 import { api } from '@/api/client';
+import { useNewTrip } from '@/api/newTrip';
 import type { components } from '@/api/schema';
 import { VerifyStrip } from '@/components/EmailVerification';
-import { Field, FormError } from '@/components/Field';
+import { FormError } from '@/components/Field';
 import { LoadingPage } from '@/components/MessagePage';
 import { SkeletonList } from '@/components/Skeleton';
 import { Button, ButtonLink } from '@/components/Button';
@@ -12,15 +13,15 @@ import { CatalogCard } from '@/components/CatalogCard';
 import { Dialog } from '@/components/Dialog';
 import { useDuplicate } from '@/components/DuplicateFlow';
 import { HeaderMenu, MenuAction, MenuLink, MenuSeparator } from '@/components/HeaderMenu';
-import { RadioCards } from '@/components/RadioCards';
+import { useStartNewTrip } from '@/components/NewTrip';
 import { PageShell } from '@/components/SiteHeader';
 import { buttonClasses } from '@/lib/buttonClass';
-import { useAuth } from '@/lib/auth';
+import { initAuth, useAuth } from '@/lib/auth';
 import type { CatalogEntry } from '@/lib/catalog';
+import { isUntouched } from '@/lib/newTrip';
 import { parseProblem, problemMessage } from '@/lib/problem';
 import {
   THUMB_BOX,
-  VISIBILITY_OPTIONS,
   countLabel,
   rowActions,
   starterEntries,
@@ -29,7 +30,6 @@ import {
   visibilityLabel,
   visibilityTone,
   type ChipTone,
-  type TripVisibility,
 } from '@/lib/tripList';
 
 type TripSummary = components['schemas']['TripSummary'];
@@ -37,65 +37,6 @@ type TripSummary = components['schemas']['TripSummary'];
 /** Mensaje de una respuesta de error de la API (cuotas incluidas: 409 y 429 traen su título y detalle). */
 function apiError(body: unknown, fallback: string): string {
   return problemMessage(parseProblem(body), fallback);
-}
-
-const FORM_ID = 'new-trip-form';
-
-function NewTripDialog({ open, onClose, onCreated }: { open: boolean; onClose: () => void; onCreated: (id: string) => void }) {
-  const [title, setTitle] = useState('');
-  const [visibility, setVisibility] = useState<TripVisibility>('PRIVATE');
-  const [fields, setFields] = useState<Record<string, string>>({});
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-
-  // El diálogo conserva el estado mientras la página vive: cada apertura empieza limpia.
-  useEffect(() => {
-    if (!open) return;
-    setTitle('');
-    setVisibility('PRIVATE');
-    setFields({});
-    setError(null);
-  }, [open]);
-
-  async function submit(event: FormEvent): Promise<void> {
-    event.preventDefault();
-    setBusy(true);
-    setError(null);
-    setFields({});
-    const { data, error: body } = await api.POST('/api/v1/trips', { body: { title, visibility } });
-    setBusy(false);
-    if (data !== undefined) {
-      onCreated(data.id);
-      return;
-    }
-    const problem = parseProblem(body);
-    setFields(problem.fields);
-    if (Object.keys(problem.fields).length === 0) setError(problemMessage(problem, 'No se ha podido crear el viaje.'));
-  }
-
-  return (
-    <Dialog
-      open={open}
-      onClose={onClose}
-      title="Nuevo viaje"
-      actions={
-        <>
-          <Button type="button" onClick={onClose}>
-            Cancelar
-          </Button>
-          <Button variant="primary" type="submit" form={FORM_ID} disabled={busy}>
-            Crear viaje
-          </Button>
-        </>
-      }
-    >
-      <form id={FORM_ID} onSubmit={(e) => void submit(e)} className="flex flex-col gap-4" noValidate aria-label="Nuevo viaje">
-        <Field label="Título" required maxLength={200} data-autofocus value={title} onChange={(e) => setTitle(e.target.value)} error={fields['title']} />
-        <RadioCards legend="Visibilidad" options={VISIBILITY_OPTIONS} value={visibility} onChange={setVisibility} />
-        <FormError message={error} />
-      </form>
-    </Dialog>
-  );
 }
 
 const CHIP_TONE: Record<ChipTone, string> = {
@@ -184,7 +125,7 @@ function TripRow({ trip, onDelete }: { trip: TripSummary; onDelete: (trip: TripS
   );
 }
 
-function EmptyTrips({ onCreate }: { onCreate: () => void }) {
+function EmptyTrips({ onCreate, busy }: { onCreate: () => void; busy: boolean }) {
   return (
     <section aria-labelledby="empty-title" className="flex flex-col items-center rounded-lg border border-hairline bg-plate px-6 py-10 text-center sm:px-10 sm:py-12">
       <svg width="260" height="90" viewBox="0 0 260 90" fill="none" aria-hidden="true" className="max-w-full">
@@ -199,7 +140,7 @@ function EmptyTrips({ onCreate }: { onCreate: () => void }) {
       </h2>
       <p className="mt-2.5 mb-6 max-w-[440px] text-body">Crea uno en blanco, o copia una idea de viaje y cámbiale las fechas: se copia entera y es solo tuya.</p>
       <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
-        <Button variant="primary" size="lg" onClick={onCreate}>
+        <Button variant="primary" size="lg" disabled={busy} onClick={onCreate}>
           Crear mi primer viaje
         </Button>
         <ButtonLink variant="secondary" size="lg" to="/#catalogo">
@@ -230,23 +171,16 @@ function Starters({ entries, onDuplicate }: { entries: CatalogEntry[]; onDuplica
 }
 
 function TripsList() {
-  const [trips, setTrips] = useState<TripSummary[] | null>(null);
+  const [all, setTrips] = useState<TripSummary[] | null>(null);
+  // Los viajes sin estrenar no se enseñan ni cuentan: en cuanto se toca algo, aparecen.
+  const trips = all === null ? null : all.filter((trip) => !isUntouched(trip));
   const [error, setError] = useState<string | null>(null);
-  const [creating, setCreating] = useState(false);
   const [deleting, setDeleting] = useState<TripSummary | null>(null);
   const [busy, setBusy] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
-  const navigate = useNavigate();
-  // «Nuevo viaje» de la cabecera llega con `?nuevo=1`: abre el alta y deja la URL limpia.
-  const [params, setParams] = useSearchParams();
-  useEffect(() => {
-    if (!params.has('nuevo')) return;
-    setCreating(true);
-    // Solo se quita `nuevo`: lo demás de la URL se conserva.
-    const rest = new URLSearchParams(params);
-    rest.delete('nuevo');
-    setParams(rest, { replace: true });
-  }, [params, setParams]);
+  const newTrip = useStartNewTrip('page');
+  const creating = useNewTrip((s) => s.busy);
+  const createFailure = useNewTrip((s) => (s.failure?.origin === 'page' ? s.failure.message : null));
   const [catalogTemplates, setCatalogTemplates] = useState<CatalogEntry[]>([]);
 
   const load = useCallback(async () => {
@@ -302,17 +236,11 @@ function TripsList() {
             {trips !== null && trips.length > 0 ? <p className="mt-1.5 text-sm text-body sm:text-[15px]">{countLabel(trips.length)}</p> : null}
           </div>
           {trips !== null && trips.length === 0 ? null : (
-            <Button variant="primary" size="lg" type="button" onClick={() => setCreating(true)}>
+            <Button variant="primary" size="lg" type="button" disabled={creating} onClick={() => void newTrip()}>
               Nuevo viaje
             </Button>
           )}
         </div>
-        <NewTripDialog
-          open={creating}
-          onClose={() => setCreating(false)}
-          // Un viaje recién creado está vacío: lo siguiente es siempre el editor.
-          onCreated={(id) => void navigate(`/mis-viajes/${id}/editar`)}
-        />
         <Dialog
           open={deleting !== null}
           onClose={() => setDeleting(null)}
@@ -331,11 +259,12 @@ function TripsList() {
             </>
           }
         />
+        <FormError message={createFailure} />
         <FormError message={error} />
         {trips === null ? (
           error === null ? <SkeletonList label="Cargando…" /> : null
         ) : trips.length === 0 ? (
-          <EmptyTrips onCreate={() => setCreating(true)} />
+          <EmptyTrips busy={creating} onCreate={() => void newTrip()} />
         ) : (
           <ul className="rounded-lg border border-hairline bg-plate">
             {trips.map((trip) => (
@@ -348,6 +277,22 @@ function TripsList() {
       </main>
     </PageShell>
   );
+}
+
+/**
+ * `?nuevo` es el enlace directo de «Nuevo viaje»: con sesión, crea o reutiliza
+ * el viaje y lleva a su editor. Va en el loader y no en un efecto, que con
+ * `StrictMode` crearía dos. Sin sesión, o si falla, se pinta la página.
+ */
+export function loader({ request }: LoaderFunctionArgs): Promise<null> | null {
+  if (!new URL(request.url).searchParams.has('nuevo')) return null;
+  return (async () => {
+    await initAuth();
+    if (useAuth.getState().status !== 'authenticated') return null;
+    const id = await useNewTrip.getState().open('page');
+    if (id !== null) throw replace(`/mis-viajes/${id}/editar`);
+    return null;
+  })();
 }
 
 /** Ruta protegida: sin sesión, al login con el retorno a esta página. */

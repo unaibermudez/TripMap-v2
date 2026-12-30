@@ -1,4 +1,5 @@
 import { Outlet, useLocation } from 'react-router';
+import { NewTripNotice } from '@/components/NewTrip';
 import { useAuth } from '@/lib/auth';
 import { needsProfile, requiresProfile } from '@/lib/profile';
 import { ProfileSetupPage } from '@/routes/ProfileSetupPage';
@@ -7,5 +8,10 @@ import { ProfileSetupPage } from '@/routes/ProfileSetupPage';
 export function ProfileGate() {
   const user = useAuth((s) => s.user);
   const { pathname, search } = useLocation();
-  return needsProfile(user) && requiresProfile(pathname, search) ? <ProfileSetupPage /> : <Outlet />;
+  return (
+    <>
+      {needsProfile(user) && requiresProfile(pathname, search) ? <ProfileSetupPage /> : <Outlet />}
+      <NewTripNotice />
+    </>
+  );
 }
