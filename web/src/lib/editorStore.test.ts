@@ -3,7 +3,7 @@ import type { DraftStop, IdGenerator, ItineraryDocument, ItineraryInput } from '
 import type { ItineraryApi, LoadResult, PutResult } from '@/lib/itinerarySave';
 import type { TripDetails, TripPatch } from '@/lib/tripPatch';
 import type { TripApi, TripPatchResult } from '@/lib/tripSave';
-import { createEditorStore, hasUnsaved, type EditorStore } from '@/lib/editorStore';
+import { createEditorStore, currentLegs, hasUnsaved, nextStopDay, type EditorStore } from '@/lib/editorStore';
 import { isTripDirty } from '@/lib/saveAll';
 import type { AcceptResult, BatchResult, ProposalsApi } from '@/lib/stopProposals';
 
@@ -75,37 +75,100 @@ describe('createEditorStore', () => {
   it('cubre capítulos y paradas', () => {
     const store = makeStore();
     const s = store.getState();
-    s.addChapter();
+    s.splitChapter('d');
     s.updateChapter('n1', { title: 'Este' });
-    s.moveStopToChapter('d', 'n1');
     s.moveChapter('n1', 'up');
     s.updateStop('d', { name: 'Vik' });
     expect(order(store)).toEqual([['a', 'b'], ['d'], ['c']]);
     expect(store.getState().draft.chapters[1]).toMatchObject({ id: 'n1', title: 'Este', isNew: true });
-    s.removeChapter('sur');
-    expect(order(store)).toEqual([['a', 'b'], ['d']]);
+    s.joinChapter('sur');
+    expect(order(store)).toEqual([['a', 'b'], ['d', 'c']]);
   });
 });
 
 describe('selección', () => {
-  it('añadir una parada la selecciona', () => {
+  it('añadir una parada para colocarla en el mapa la selecciona', () => {
     const store = makeStore();
-    store.getState().addStop('sur');
+    store.getState().addStopOnMap('');
     expect(store.getState().selectedStopId).toBe('n1');
     expect(order(store)).toEqual([['a', 'b'], ['c', 'd', 'n1']]);
   });
 
-  it('borrar la parada seleccionada, o su capítulo, la deselecciona', () => {
+  it('borrar la parada seleccionada la deselecciona', () => {
     const store = makeStore();
     store.getState().selectStop('c');
     store.getState().removeStop('d');
     expect(store.getState().selectedStopId).toBe('c');
     store.getState().removeStop('c');
     expect(store.getState().selectedStopId).toBeNull();
+    // Un capítulo sin paradas desaparece.
+    expect(order(store)).toEqual([['a', 'b']]);
+  });
+});
 
-    store.getState().selectStop('a');
-    store.getState().removeChapter('norte');
-    expect(store.getState().selectedStopId).toBeNull();
+describe('paradas desde un lugar y deshacer', () => {
+  const VIK = { name: 'Vik', country: 'IS', coords: [-19, 63] };
+
+  it('elegir un lugar crea la parada sin abrirla, y la siguiente sigue en el mismo día', () => {
+    const store = createEditorStore({ chapters: [] }, '"v1"', sequence('c1', 's1', 's2', 's3'));
+    store.getState().addPlace(VIK);
+    expect(store.getState()).toMatchObject({ selectedStopId: null, dirty: true });
+    expect(nextStopDay(store.getState())).toBe(1);
+    store.getState().setPendingDay(2);
+    expect(nextStopDay(store.getState())).toBe(2);
+    store.getState().addPlace({ ...VIK, name: 'Selfoss' });
+    expect(store.getState().pendingDay).toBeNull();
+    store.getState().addPlace({ ...VIK, name: 'Hella' });
+    expect(store.getState().draft.chapters.flatMap((c) => c.stops).map((s) => [s.name, s.dayStart])).toEqual([
+      ['Vik', 1],
+      ['Selfoss', 2],
+      ['Hella', 2],
+    ]);
+  });
+
+  it('quitar la única parada de un viaje sin guardar lo deja sin cambios', () => {
+    const store = createEditorStore({ chapters: [] }, '"v1"', sequence('c1', 's1'));
+    store.getState().addPlace(VIK);
+    store.getState().removeStop('s1');
+    expect(store.getState()).toMatchObject({ draft: { chapters: [] }, dirty: false });
+    store.getState().undoRemove();
+    expect(order(store)).toEqual([['s1']]);
+    expect(store.getState()).toMatchObject({ dirty: true, removed: null });
+  });
+
+  it('tras guardar se puede deshacer; el capítulo borrado en el servidor vuelve como nuevo', async () => {
+    const { api, puts } = fakeApi();
+    const store = makeStore();
+    store.getState().removeStop('c');
+    store.getState().removeStop('d');
+    const saving = store.getState().save(api);
+    const put = nextPut(puts);
+    expect(put.input.chapters.map((c) => c.id)).toEqual(['norte']);
+    put.resolve({ kind: 'saved', document: savedFrom(put.input), version: '"v2"' });
+    await saving;
+    store.getState().undoRemove();
+    expect(order(store)).toEqual([['a', 'b'], ['d']]);
+    expect(store.getState().draft.chapters[1]).toMatchObject({ title: 'Sur', isNew: true });
+  });
+
+  it('recargar la versión guardada olvida la parada quitada', () => {
+    const store = makeStore();
+    store.getState().removeStop('c');
+    store.getState().markSaved(DOC, '"v2"');
+    expect(store.getState().removed).toBeNull();
+  });
+});
+
+describe('currentLegs', () => {
+  it('una distancia vale mientras no cambie la llegada de su parada', () => {
+    const leg = { distanceM: 1000, durationS: 60 };
+    const store = createEditorStore(DOC, '"v1"', undefined, { b: leg, d: leg });
+    store.getState().updateStop('b', { body: 'Playa' });
+    expect(Object.keys(currentLegs(store.getState()))).toEqual(['b', 'd']);
+    store.getState().updateStop('a', { coords: [1, 2] });
+    expect(Object.keys(currentLegs(store.getState()))).toEqual(['d']);
+    store.getState().updateStop('d', { arrivalMode: 'bus' });
+    expect(currentLegs(store.getState())).toEqual({});
   });
 });
 
@@ -137,18 +200,18 @@ describe('errores del servidor', () => {
     expect(store.getState().serverErrors.map((e) => e.message)).toEqual(['Latitud']);
   });
 
-  it('borrar la parada o el capítulo quita sus errores', () => {
+  it('borrar la parada o quitar el capítulo quita sus errores', () => {
     const store = withErrors();
     store.getState().removeStop('c');
     expect(store.getState().serverErrors.map((e) => e.message)).toEqual(['Color']);
-    store.getState().removeChapter('norte');
+    store.getState().joinChapter('norte');
     expect(store.getState().serverErrors).toEqual([]);
   });
 
-  it('añadir una parada quita el error de capítulo vacío', () => {
+  it('añadir una parada quita el error de viaje vacío', () => {
     const store = makeStore();
-    store.getState().setServerErrors([{ pointer: '/chapters/1/stops', message: 'Vacío' }]);
-    store.getState().addStop('sur');
+    store.getState().setServerErrors([{ pointer: '/chapters', message: 'Vacío' }]);
+    store.getState().addPlace({ name: 'Vik', country: 'IS', coords: [-19, 63] });
     expect(store.getState().serverErrors).toEqual([]);
   });
 });
@@ -289,18 +352,6 @@ describe('modo «Mover en el mapa»', () => {
     store.getState().selectStop('b');
     expect(store.getState().placing).toBe(false);
   });
-
-  it('en móvil, «Mover en el mapa» pasa a la pestaña del mapa y colocar la parada vuelve a la lista', () => {
-    const store = makeStore();
-    expect(store.getState().mobileTab).toBe('list');
-    store.getState().selectStop('a');
-    store.getState().startPlacing();
-    expect(store.getState().mobileTab).toBe('map');
-    store.getState().placeSelected([1, 2]);
-    expect(store.getState().mobileTab).toBe('list');
-    store.getState().setMobileTab('map');
-    expect(store.getState().mobileTab).toBe('map');
-  });
 });
 
 /** Una API simulada: cada PUT espera a que el test lo resuelva, para poder editar con él en vuelo. */
@@ -343,9 +394,8 @@ describe('save', () => {
   it('envía el borrador con If-Match y adopta la respuesta', async () => {
     const { api, puts } = fakeApi();
     const store = makeStore();
-    store.getState().addChapter();
+    store.getState().splitChapter('d');
     store.getState().updateChapter('n1', { title: 'Este' });
-    store.getState().moveStopToChapter('d', 'n1');
     const saving = store.getState().save(api);
     expect(store.getState().saveStatus).toBe('saving');
     const put = nextPut(puts);
@@ -360,7 +410,7 @@ describe('save', () => {
   it('lo editado con el PUT en vuelo no se pierde y sigue sucio', async () => {
     const { api, puts } = fakeApi();
     const store = makeStore(sequence('e1'));
-    store.getState().addStop('sur');
+    store.getState().addStopOnMap('');
     store.getState().updateStop('e1', { name: 'Vík', title: 'Vík', country: 'IS', coords: [-19, 63.4] });
     const saving = store.getState().save(api);
     store.getState().updateStop('e1', { body: 'Playa negra' });
@@ -494,7 +544,7 @@ describe('errores visibles', () => {
 
   it('un guardado con errores del cliente los enseña todos', async () => {
     const store = makeStore();
-    store.getState().addChapter();
+    store.getState().addStopOnMap('');
     expect(store.getState().revealErrors).toBe(false);
     const api: ItineraryApi = { load: vi.fn<() => Promise<LoadResult>>(), put: vi.fn<() => Promise<PutResult>>() };
     await store.getState().save(api);

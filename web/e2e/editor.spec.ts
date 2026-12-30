@@ -142,9 +142,22 @@ const test = base.extend<{ consoleErrors: string[] }>({
   ],
 });
 
+const moreOptions = (page: Page) => page.getByRole('button', { name: 'Más opciones' });
+const tripTitle = (page: Page) => page.getByRole('textbox', { name: 'Título del viaje' });
+
+async function openMenu(page: Page): Promise<void> {
+  await page.getByRole('button', { name: 'Más acciones', exact: true }).click();
+}
+
+async function suggestOrder(page: Page): Promise<void> {
+  await openMenu(page);
+  await page.getByRole('menuitem', { name: /^Sugerir orden/ }).click();
+}
+
 async function renameStop(page: Page, from: string, to: string): Promise<void> {
   await page.getByRole('button', { name: new RegExp(from) }).click();
-  await page.getByRole('group', { name: /^Parada \d$/ }).getByLabel('Nombre').fill(to);
+  await moreOptions(page).click();
+  await page.getByRole('group', { name: /^Parada \d$/ }).getByLabel('Nombre que se ve').fill(to);
 }
 
 test.describe('guardar el itinerario', () => {
@@ -212,10 +225,10 @@ test.describe('guardar el itinerario', () => {
     await renameStop(page, 'Vík', 'Vik');
     await page.getByRole('button', { name: /Vik/ }).click();
     await page.getByRole('button', { name: 'Guardar', exact: true }).click();
-    await expect(page.getByLabel('Nombre')).toHaveAccessibleDescription('Ese nombre no se admite.');
-    await expect(page.getByLabel('Nombre')).toHaveValue('Höfn');
+    await expect(page.getByLabel('Nombre que se ve')).toHaveAccessibleDescription('Ese nombre no se admite.');
+    await expect(page.getByLabel('Nombre que se ve')).toHaveValue('Höfn');
     await page.getByRole('button', { name: '1 error' }).click();
-    await expect(page.getByLabel('Nombre')).toBeFocused();
+    await expect(page.getByLabel('Nombre que se ve')).toBeFocused();
   });
 
   test('con errores del cliente no envía y el resumen lleva a la parada', async ({ page }) => {
@@ -225,7 +238,7 @@ test.describe('guardar el itinerario', () => {
     await page.getByRole('button', { name: 'Parada sin nombre' }).click();
     await page.getByRole('button', { name: 'Guardar', exact: true }).click();
     await page.getByRole('button', { name: '1 error' }).click();
-    await expect(page.getByLabel('Nombre')).toBeFocused();
+    await expect(page.getByLabel('Nombre que se ve')).toBeFocused();
     expect(server.puts).toHaveLength(0);
   });
 
@@ -268,20 +281,26 @@ test.describe('distancias y orden sugerido', () => {
   test('la parada abierta enseña su tramo por carretera si lo hay', async ({ page }) => {
     await mockApi(page);
     await page.goto('/mis-viajes/t1/editar');
+    // El resumen va en su fila; el detalle, con la llegada.
+    await expect(page.getByRole('button', { name: /Vík/ })).toContainText('132 km');
     await page.getByRole('button', { name: /Vík/ }).click();
+    await moreOptions(page).click();
     await expect(page.getByText('132 km · 1 h 50 min por carretera')).toBeVisible();
     await page.getByRole('button', { name: /Höfn/ }).click();
+    await moreOptions(page).click();
     await expect(page.getByText('por carretera')).toHaveCount(0);
   });
 
   test('«Sugerir orden» ahorra, se aplica al borrador con los días en su sitio y se guarda', async ({ page }) => {
     const server = await mockApi(page);
     await page.goto('/mis-viajes/t1/editar');
-    await page.getByRole('button', { name: 'Sugerir orden' }).click();
+    await suggestOrder(page);
     await expect(page.getByText('Ahorras 84 km en línea recta')).toBeVisible();
     await page.getByRole('button', { name: 'Aplicar' }).click();
     await expect(page.getByRole('status').filter({ hasText: 'Cambios sin guardar' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Sugerir orden' })).toBeDisabled();
+    await openMenu(page);
+    await expect(page.getByRole('menuitem', { name: /^Sugerir orden/ })).toBeDisabled();
+    await page.keyboard.press('Escape');
     await page.getByRole('button', { name: 'Guardar', exact: true }).click();
     await expect(page.getByRole('status').filter({ hasText: /^Guardado$/ })).toBeVisible();
     const stops = server.puts[0]?.body.chapters[1]?.stops as { name: string; dayStart: number }[] | undefined;
@@ -291,7 +310,7 @@ test.describe('distancias y orden sugerido', () => {
   test('una sugerencia no reaparece tras editar y guardar', async ({ page }) => {
     await mockApi(page);
     await page.goto('/mis-viajes/t1/editar');
-    await page.getByRole('button', { name: 'Sugerir orden' }).click();
+    await suggestOrder(page);
     await expect(page.getByRole('button', { name: 'Aplicar' })).toBeVisible();
     await renameStop(page, 'Höfn', 'Hofn');
     await expect(page.getByRole('button', { name: 'Aplicar' })).toHaveCount(0);
@@ -362,39 +381,60 @@ test.describe('la cabecera del editor', () => {
   });
 });
 
-test.describe('el panel en esquema', () => {
-  test.skip(({ isMobile }) => isMobile, 'El esquema de escritorio se prueba en escritorio; las pestañas, más abajo.');
+test.describe('la lista de paradas', () => {
+  test.skip(({ isMobile }) => isMobile, 'La lista de escritorio se prueba en escritorio; la de móvil, más abajo.');
 
-  test('un capítulo se pliega y se despliega con su botón, y abrir una parada lo despliega', async ({ page }) => {
-    await mockApi(page);
+  test('agrupa por días y, con varios capítulos, los separa con su nombre y deja editarlos', async ({ page }) => {
+    const server = await mockApi(page);
     await page.goto('/mis-viajes/t1/editar');
-    const toggle = page.getByRole('button', { name: /^Sur/ });
-    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
-    await expect(toggle).toContainText('Días 2 a 3 · 2 paradas');
-    const controls = await toggle.getAttribute('aria-controls');
-    expect(controls).toBe('chapter-body-c2');
-    await expect(page.locator(`#${controls}`)).toBeVisible();
-    await toggle.click();
+    await expect(page.getByRole('heading', { level: 3 })).toHaveText(['Día 1', 'Día 2', 'Día 3']);
+    await expect(page.getByRole('region', { name: 'Capítulo 1: Llegada' })).toBeVisible();
+    const toggle = page.getByRole('region', { name: 'Capítulo 2: Sur' }).getByRole('button', { name: 'Sur' });
     await expect(toggle).toHaveAttribute('aria-expanded', 'false');
-    await expect(page.locator('#chapter-body-c2')).toHaveCount(0);
-    // Los demás siguen como estaban.
-    await expect(page.getByRole('button', { name: /^Llegada/ })).toHaveAttribute('aria-expanded', 'true');
     await toggle.click();
     await expect(toggle).toHaveAttribute('aria-expanded', 'true');
-    // Plegar no cambia el documento.
+    // Abrirlo no cambia el documento.
     await expect(page.getByRole('button', { name: 'Guardar' })).toBeDisabled();
+    const form = page.getByRole('group', { name: 'Capítulo 2' });
+    await form.getByLabel('Subtítulo (opcional)').fill('Playas negras');
+    await form.getByLabel('Color').fill('#123456');
+    await form.getByLabel('Título del capítulo').fill('Costa sur');
+    await expect(page.getByRole('region', { name: 'Capítulo 2: Costa sur' })).toBeVisible();
+    await page.getByRole('button', { name: 'Guardar' }).click();
+    await expect(page.getByRole('banner').getByRole('status')).toHaveText('Guardado');
+    expect(server.puts[0]?.body.chapters[1]).toMatchObject({ title: 'Costa sur', subtitle: 'Playas negras', color: '#123456' });
   });
 
-  test('la parada abierta marca su capítulo y lo mantiene desplegado', async ({ page }) => {
+  test('solo hay una parada abierta a la vez, y su botón la abre y la cierra', async ({ page }) => {
     await mockApi(page);
     await page.goto('/mis-viajes/t1/editar');
-    await page.getByRole('button', { name: /Vík/ }).click();
-    const toggle = page.getByRole('button', { name: /^Sur/ });
-    await expect(toggle).toHaveAttribute('aria-current', 'true');
-    await expect(page.getByRole('button', { name: /^Llegada/ })).not.toHaveAttribute('aria-current', 'true');
-    await toggle.click();
-    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    const vik = page.getByRole('button', { name: /Vík/ });
+    await vik.click();
+    await expect(vik).toHaveAttribute('aria-expanded', 'true');
     await expect(page.getByRole('group', { name: 'Parada 2' })).toBeVisible();
+    await page.getByRole('button', { name: /Höfn/ }).click();
+    await expect(vik).toHaveAttribute('aria-expanded', 'false');
+    await expect(page.getByRole('group', { name: /^Parada \d$/ })).toHaveCount(1);
+    await expect(page.getByRole('group', { name: 'Parada 3' })).toBeVisible();
+    await page.getByRole('button', { name: /Höfn/ }).click();
+    await expect(page.getByRole('group', { name: /^Parada \d$/ })).toHaveCount(0);
+  });
+
+  test('«Bajar» reordena con el teclado y no pierde el foco', async ({ page }) => {
+    const server = await mockApi(page);
+    await page.goto('/mis-viajes/t1/editar');
+    await page.getByRole('button', { name: /Vík/ }).click();
+    await moreOptions(page).click();
+    await page.getByRole('button', { name: 'Bajar la parada 2' }).focus();
+    await page.keyboard.press('Enter');
+    const last = page.getByRole('group', { name: 'Parada 3' });
+    await expect(last.getByLabel('Nombre que se ve')).toHaveValue('Vík');
+    // Es la última: «Bajar» ya no se puede, y el foco se queda en la parada.
+    expect(await last.evaluate((element) => element.contains(document.activeElement))).toBe(true);
+    await page.getByRole('button', { name: 'Guardar' }).click();
+    await expect(page.getByRole('banner').getByRole('status')).toHaveText('Guardado');
+    const stops = server.puts[0]?.body.chapters[1]?.stops as { name: string; dayStart: number }[] | undefined;
+    expect(stops?.map((stop) => [stop.name, stop.dayStart])).toEqual([['Höfn', 3], ['Vík', 3]]);
   });
 
   test('la primera parada no ofrece «Llegada en» y no envía llegada; las demás sí', async ({ page }) => {
@@ -402,10 +442,12 @@ test.describe('el panel en esquema', () => {
     await page.goto('/mis-viajes/t1/editar');
     await page.getByRole('button', { name: /Reikiavik/ }).click();
     const first = page.getByRole('group', { name: 'Parada 1' });
+    await moreOptions(page).click();
+    await expect(first.getByRole('button', { name: 'Mover en el mapa' })).toBeVisible();
     await expect(first.getByLabel('Llegada en')).toHaveCount(0);
-    await expect(first.getByText('La primera parada del viaje no tiene tramo de llegada.')).toBeVisible();
-    await first.getByLabel('Nombre').fill('Reykjavik');
+    await first.getByLabel('Nombre que se ve').fill('Reykjavik');
     await page.getByRole('button', { name: /Vík/ }).click();
+    await moreOptions(page).click();
     await expect(page.getByRole('group', { name: 'Parada 2' }).getByLabel('Llegada en')).toHaveValue('car');
     await page.getByRole('banner').getByRole('button', { name: 'Guardar' }).click();
     await expect(page.getByRole('banner').getByRole('status')).toHaveText('Guardado');
@@ -415,14 +457,19 @@ test.describe('el panel en esquema', () => {
     expect(sent?.arrivalMode ?? null).toBeNull();
   });
 
-  test('el formulario de datos va plegado y ya no tiene botón propio de guardar', async ({ page }) => {
-    await mockApi(page);
+  test('la descripción y la fecha están en «Opciones del viaje», plegadas, y se guardan con el «Guardar» de siempre', async ({ page }) => {
+    const server = await mockApi(page);
     await page.goto('/mis-viajes/t1/editar');
-    const toggle = page.getByRole('button', { name: 'Datos del viaje' });
+    const toggle = page.getByRole('button', { name: 'Opciones del viaje' });
     await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await expect(page.getByLabel('Descripción')).toBeHidden();
     await toggle.click();
-    await expect(page.getByRole('textbox', { name: 'Título', exact: true })).toBeVisible();
-    await expect(page.getByRole('button', { name: /Guardar datos del viaje/ })).toHaveCount(0);
+    await page.getByLabel('Descripción').fill('Una vuelta corta.');
+    await page.getByLabel('Fecha de inicio (opcional)').fill('2026-05-01');
+    await expect(page.getByRole('heading', { level: 3 }).first()).toHaveText(/^Día 1\s*Vie 1 may$/);
+    await page.getByRole('banner').getByRole('button', { name: 'Guardar' }).click();
+    await expect(page.getByText('Guardado', { exact: true })).toBeVisible();
+    expect(server.patches.map((patch) => patch.body)).toEqual([{ description: 'Una vuelta corta.', startDate: '2026-05-01' }]);
   });
 
   test('un solo «Guardar» envía el PATCH y luego el PUT con la versión nueva', async ({ page }) => {
@@ -430,8 +477,7 @@ test.describe('el panel en esquema', () => {
     await page.goto('/mis-viajes/t1/editar');
     const save = page.getByRole('banner').getByRole('button', { name: 'Guardar', exact: true });
     await expect(save).toBeDisabled();
-    await page.getByRole('button', { name: 'Datos del viaje' }).click();
-    await page.getByRole('textbox', { name: 'Título', exact: true }).fill('Islandia en agosto');
+    await tripTitle(page).fill('Islandia en agosto');
     await expect(page.getByText('Cambios sin guardar')).toBeVisible();
     await renameStop(page, 'Vík', 'Vik del sur');
     await save.click();
@@ -448,8 +494,7 @@ test.describe('el panel en esquema', () => {
   test('con solo datos cambiados no se envía el PUT', async ({ page }) => {
     const server = await mockApi(page);
     await page.goto('/mis-viajes/t1/editar');
-    await page.getByRole('button', { name: 'Datos del viaje' }).click();
-    await page.getByRole('textbox', { name: 'Título', exact: true }).fill('Otro título');
+    await tripTitle(page).fill('Otro título');
     await page.getByRole('banner').getByRole('button', { name: 'Guardar', exact: true }).click();
     await expect(page.getByText('Guardado', { exact: true })).toBeVisible();
     expect(server.saveCalls).toEqual(['PATCH']);
@@ -459,8 +504,7 @@ test.describe('el panel en esquema', () => {
     const server = await mockApi(page);
     await page.goto('/mis-viajes/t1/editar');
     await renameStop(page, 'Vík', 'Vik del sur');
-    await page.getByRole('button', { name: 'Datos del viaje' }).click();
-    const title = page.getByRole('form', { name: 'Datos del viaje' }).getByRole('textbox', { name: 'Título', exact: true });
+    const title = tripTitle(page);
     await title.fill('');
     await title.blur();
     await expect(page.getByText('El título es obligatorio.')).toBeVisible();
@@ -472,78 +516,60 @@ test.describe('el panel en esquema', () => {
   test('salir con solo los datos cambiados también pide confirmación', async ({ page }) => {
     await mockApi(page);
     await page.goto('/mis-viajes/t1/editar');
-    await page.getByRole('button', { name: 'Datos del viaje' }).click();
-    await page.getByRole('textbox', { name: 'Título', exact: true }).fill('Otro título');
+    await tripTitle(page).fill('Otro título');
     await page.getByRole('link', { name: 'Mis viajes' }).click();
     await expect(page.getByRole('alertdialog', { name: 'Tienes cambios sin guardar' })).toBeVisible();
   });
 
-  test('un viaje sin capítulos enseña los tres pasos y un solo primario que añade el primero', async ({ page }) => {
+  test('un viaje vacío enseña una frase y el buscador con el foco, sin nada que guardar', async ({ page }) => {
     await mockApi(page, [], true, { chapters: [] });
     await page.goto('/mis-viajes/t1/editar');
-    await expect(page.getByRole('heading', { name: 'Empieza «Islandia corta»' })).toBeVisible();
-    await expect(page.getByRole('listitem').filter({ hasText: 'Busca la primera parada' })).toBeVisible();
+    await expect(page.getByText('Escribe los sitios en el orden en que fuisteis.')).toBeVisible();
+    await expect(page.getByRole('combobox', { name: 'Primera parada' })).toBeFocused();
+    await expect(page.getByRole('listitem')).toHaveCount(0);
     await expect(page.getByRole('banner').getByRole('button', { name: 'Guardar' })).toBeDisabled();
-    await page.getByRole('button', { name: 'Añadir capítulo' }).click();
-    await expect(page.getByRole('heading', { name: /^Empieza/ })).toHaveCount(0);
-    await expect(page.getByRole('button', { name: /^Capítulo 1/ })).toHaveAttribute('aria-expanded', 'true');
-    await expect(page.getByRole('banner').getByRole('button', { name: 'Guardar' })).toBeEnabled();
+    await tripTitle(page).fill('');
+    await expect(tripTitle(page)).toHaveAttribute('placeholder', '¿Adónde fuisteis?');
   });
 });
 
-test.describe('en móvil, Lista y Mapa son pestañas', () => {
+test.describe('en móvil, el mapa encima y la lista debajo', () => {
   for (const width of [360, 390]) {
-    test(`a ${width} px: roles, flechas del teclado y sin desbordar`, async ({ page }) => {
+    test(`a ${width} px: se ven los dos, se desplazan juntos y nada desborda`, async ({ page }) => {
       await page.setViewportSize({ width, height: 800 });
       await mockApi(page);
       await page.goto('/mis-viajes/t1/editar');
-      const tabs = page.getByRole('tablist', { name: 'Vista del editor' });
-      const list = tabs.getByRole('tab', { name: 'Lista' });
-      const map = tabs.getByRole('tab', { name: 'Mapa' });
-      await expect(list).toHaveAttribute('aria-selected', 'true');
-      await expect(map).toHaveAttribute('aria-selected', 'false');
-      await expect(page.getByRole('tabpanel', { name: 'Lista' })).toBeVisible();
-      await expect(page.getByRole('button', { name: /^Llegada/ })).toBeVisible();
-      await expect(page.getByTestId('editor-map-slot')).toBeHidden();
-
-      await list.focus();
-      await page.keyboard.press('ArrowRight');
-      await expect(map).toBeFocused();
-      await expect(map).toHaveAttribute('aria-selected', 'true');
-      await expect(page.getByRole('tabpanel', { name: 'Mapa' })).toBeVisible();
-      await expect(page.getByRole('button', { name: /^Llegada/ })).toBeHidden();
-      const box = await page.getByTestId('editor-map-slot').boundingBox();
-      expect(box?.height).toBeGreaterThan(300);
-
-      await page.keyboard.press('ArrowLeft');
-      await expect(list).toBeFocused();
-      await expect(list).toHaveAttribute('aria-selected', 'true');
-      await page.keyboard.press('End');
-      await expect(map).toHaveAttribute('aria-selected', 'true');
-      await page.keyboard.press('Home');
-      await expect(list).toHaveAttribute('aria-selected', 'true');
-
+      await expect(page.getByRole('tablist')).toHaveCount(0);
+      const map = page.getByTestId('editor-map-slot');
+      await expect(map).toBeInViewport();
+      await expect(page.getByRole('button', { name: /^1 Reikiavik/ })).toBeInViewport();
+      const box = await map.boundingBox();
+      expect(box?.height).toBe(230);
+      await page.getByRole('combobox', { name: /^Siguiente parada/ }).focus();
+      await expect(map).not.toBeInViewport();
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
       expect(overflow).toBe(0);
     });
   }
 
-  test('«Mover en el mapa» pasa a la pestaña del mapa', async ({ page }) => {
+  test('«Mover en el mapa» sube hasta el mapa', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 800 });
     await mockApi(page);
     await page.goto('/mis-viajes/t1/editar');
     await page.getByRole('button', { name: /Vík/ }).click();
+    await moreOptions(page).click();
     await page.getByRole('button', { name: 'Mover en el mapa' }).click();
-    await expect(page.getByRole('tab', { name: 'Mapa' })).toHaveAttribute('aria-selected', 'true');
-    await expect(page.getByTestId('editor-map-slot')).toBeVisible();
+    await expect(page.getByText('Toca el mapa para mover la parada')).toBeInViewport();
+    await expect(page.getByTestId('editor-map-slot')).toBeInViewport({ ratio: 0.9 });
   });
 
-  test('en pantalla ancha no hay pestañas y se ven la lista y el mapa', async ({ page, isMobile }) => {
+  test('en pantalla ancha van la lista a la izquierda y el mapa a la derecha', async ({ page, isMobile }) => {
     test.skip(isMobile, 'Solo en escritorio.');
     await mockApi(page);
     await page.goto('/mis-viajes/t1/editar');
-    await expect(page.getByRole('tablist')).toHaveCount(0);
-    await expect(page.getByRole('button', { name: /^Llegada/ })).toBeVisible();
-    await expect(page.getByTestId('editor-map-slot')).toBeVisible();
+    const row = await page.getByRole('button', { name: /^1 Reikiavik/ }).boundingBox();
+    const map = await page.getByTestId('editor-map-slot').boundingBox();
+    expect((row?.x ?? 0) + (row?.width ?? 0)).toBeLessThan(map?.x ?? 0);
+    expect(map?.height).toBeGreaterThan(300);
   });
 });

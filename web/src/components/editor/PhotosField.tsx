@@ -4,7 +4,6 @@ import { uploadPhoto } from '@/api/photos';
 import { VerifyNotice } from '@/components/EmailVerification';
 import { useEditorStore, useEditorStoreApi } from '@/components/editor/EditorStoreProvider';
 import { Button } from '@/components/Button';
-import { buttonClasses } from '@/lib/buttonClass';
 import { inputClass } from '@/lib/fieldClass';
 import { addPhoto, fileProblem, MAX_PHOTOS_PER_STOP, movePhoto, PHOTO_TYPES, removePhoto, setCaption, thumbSrc } from '@/lib/photos';
 
@@ -54,9 +53,8 @@ export function PhotosField({ stopId }: { stopId: string }) {
 
   return (
     <fieldset className="flex flex-col gap-3">
-      <legend className="text-sm text-secondary-strong">Fotos</legend>
-      {photos.length === 0 ? <p className="text-sm text-body">Aún no hay fotos.</p> : null}
-      <ul className="flex flex-col gap-3">
+      <legend className="sr-only">Fotos</legend>
+      <ul className="flex flex-col gap-3 empty:hidden">
         {photos.map((photo, index) => (
           <li key={photo.src} className="flex items-start gap-3 rounded-sm border border-hairline p-2">
             <img src={thumbSrc(photo.src)} alt="" width={96} height={72} loading="lazy" className="h-[72px] w-24 shrink-0 rounded-sm bg-plate object-cover" />
@@ -72,14 +70,14 @@ export function PhotosField({ stopId }: { stopId: string }) {
                 value={photo.caption ?? ''}
                 onChange={(e) => update(setCaption(photos, index, e.target.value))}
               />
-              <div className="flex flex-wrap gap-3">
-                <Button size="sm" variant="ghost" type="button" disabled={index === 0} aria-label={`Subir la foto ${index + 1}`} onClick={() => update(movePhoto(photos, index, 'up'))}>
+              <div className="-ml-4 flex flex-wrap">
+                <Button variant="ghost" type="button" disabled={index === 0} aria-label={`Subir la foto ${index + 1}`} onClick={() => update(movePhoto(photos, index, 'up'))}>
                   Subir
                 </Button>
-                <Button size="sm" variant="ghost" type="button" disabled={index === photos.length - 1} aria-label={`Bajar la foto ${index + 1}`} onClick={() => update(movePhoto(photos, index, 'down'))}>
+                <Button variant="ghost" type="button" disabled={index === photos.length - 1} aria-label={`Bajar la foto ${index + 1}`} onClick={() => update(movePhoto(photos, index, 'down'))}>
                   Bajar
                 </Button>
-                <Button size="sm" variant="ghost" type="button" aria-label={`Quitar la foto ${index + 1}`} onClick={() => update(removePhoto(photos, index))}>
+                <Button variant="ghost" type="button" aria-label={`Quitar la foto ${index + 1}`} onClick={() => update(removePhoto(photos, index))}>
                   Quitar
                 </Button>
               </div>
@@ -87,9 +85,11 @@ export function PhotosField({ stopId }: { stopId: string }) {
           </li>
         ))}
       </ul>
-      <div className="flex flex-wrap items-center gap-3">
-        <label className={`${buttonClasses('secondary', 'sm')} has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-accent`}>
-          {uploading === null ? 'Añadir fotos' : 'Subiendo…'}
+      <div className="flex flex-col gap-2">
+        <label
+          className={`flex cursor-pointer items-center justify-center rounded-sm border border-dashed border-line font-semibold text-accent hover:bg-raised has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-accent ${photos.length === 0 ? 'min-h-16' : 'min-h-11'}`}
+        >
+          {uploading === null ? (photos.length === 0 ? 'Añadir una foto' : 'Añadir más fotos') : 'Subiendo…'}
           <input
             ref={input}
             type="file"

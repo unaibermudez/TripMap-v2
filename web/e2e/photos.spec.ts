@@ -76,7 +76,7 @@ test.describe('fotos de una parada en el editor', () => {
     await page.getByRole('button', { name: /^1 Reikiavik/ }).click();
     const group = page.getByRole('group', { name: /^Parada \d+$/ });
 
-    await group.getByLabel('Añadir fotos').setInputFiles({ name: 'costa.png', mimeType: 'image/png', buffer: PNG });
+    await group.getByLabel('Añadir una foto').setInputFiles({ name: 'costa.png', mimeType: 'image/png', buffer: PNG });
     await expect(group.getByLabel('Pie de la foto 1')).toBeVisible();
     expect(server.uploads).toBe(1);
     // Se enseña la miniatura de la foto subida, no la grande.
@@ -94,7 +94,7 @@ test.describe('fotos de una parada en el editor', () => {
     await page.getByRole('button', { name: /^1 Reikiavik/ }).click();
     const group = page.getByRole('group', { name: /^Parada \d+$/ });
 
-    await group.getByLabel('Añadir fotos').setInputFiles({ name: 'iphone.heic', mimeType: 'image/heic', buffer: Buffer.from('x') });
+    await group.getByLabel('Añadir una foto').setInputFiles({ name: 'iphone.heic', mimeType: 'image/heic', buffer: Buffer.from('x') });
 
     await expect(group.getByRole('alert')).toContainText('«iphone.heic» no es JPEG ni PNG.');
     expect(server.uploads).toBe(0);
@@ -105,12 +105,12 @@ test.describe('fotos de una parada en el editor', () => {
     await page.goto('/mis-viajes/t1/editar');
     await page.getByRole('button', { name: /^1 Reikiavik/ }).click();
     const group = page.getByRole('group', { name: /^Parada \d+$/ });
-    await group.getByLabel('Añadir fotos').setInputFiles({ name: 'costa.png', mimeType: 'image/png', buffer: PNG });
+    await group.getByLabel('Añadir una foto').setInputFiles({ name: 'costa.png', mimeType: 'image/png', buffer: PNG });
     await expect(group.getByLabel('Pie de la foto 1')).toBeVisible();
 
     await group.getByRole('button', { name: 'Quitar la foto 1' }).click();
 
     await expect(group.getByLabel('Pie de la foto 1')).toHaveCount(0);
-    await expect(group.getByText('Aún no hay fotos.')).toBeVisible();
+    await expect(group.getByText('Añadir una foto')).toBeVisible();
   });
 });

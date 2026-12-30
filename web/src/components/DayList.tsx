@@ -18,8 +18,7 @@ export function DayList({ groups, onPick, currentIndex }: DayListProps) {
         {/* Con kilómetros, van con el día y lo demás baja: seguido se leería junto. */}
         {group.driving === undefined ? ' ' : ` · ${group.driving}`}
         <span className={group.driving === undefined ? undefined : 'block'}>
-          {group.chapters}
-          {group.dates !== undefined && ` · ${group.dates}`}
+          {[group.chapters, group.dates].filter(Boolean).join(' · ')}
         </span>
       </h2>
       <ul>

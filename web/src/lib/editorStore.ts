@@ -1,23 +1,22 @@
 import { createStore, type StoreApi } from 'zustand/vanilla';
 import { firstError, locatedErrors, touchedKey } from '@/lib/chapterErrors';
 import {
-  addChapter,
   adoptSaved,
-  addStop,
   fromDocument,
+  joinChapter,
   locateError,
   markMissingChaptersNew,
   moveChapter,
   moveStop,
   moveStopToChapter,
   randomId,
+  splitChapter,
   reorderStops,
-  removeChapter,
-  removeStop,
   updateChapter,
   toInput,
   updateStop,
   validateDraft,
+  withoutEmptyChapters,
   type ChapterPatch,
   type Direction,
   type Draft,
@@ -27,11 +26,11 @@ import {
   type ItineraryDocument,
   type StopPatch,
 } from '@/lib/editor';
+import { appendStop, lastDay, legKeys, restoreStop, setStopDay, takeStop, type NewStop, type RemovedStop } from '@/lib/editorDays';
 import type { Leg } from '@/lib/distances';
 import type { SuggestedOrder } from '@/lib/suggestedOrder';
 import { NETWORK_ERROR, type ItineraryApi, type PutResult, type SaveStatus } from '@/lib/itinerarySave';
 import { placementTarget } from '@/lib/editorMap';
-import type { EditorTab } from '@/lib/tabKeys';
 import {
   proposalErrors,
   bulkNotice,
@@ -64,8 +63,11 @@ export type ServerError = EditorError & ErrorLocation;
 
 export interface EditorState {
   draft: Draft;
-  /** Distancia y duración por carretera de la versión leída (`version`), por id de la parada de llegada. */
-  legs: { version: string; byStop: Readonly<Record<string, Leg>> };
+  /**
+   * Distancia y duración por carretera del viaje leído, por id de la parada de
+   * llegada, y de qué dependía cada una (`legKeys`): ver `currentLegs`.
+   */
+  legs: { byStop: Readonly<Record<string, Leg>>; keys: Readonly<Record<string, string>> };
   /** ETag de la versión de la que parte el borrador; va en `If-Match` al guardar. */
   version: string;
   /** Hay cambios sin guardar. */
@@ -94,9 +96,14 @@ export interface EditorState {
    * se lanza el segundo; con errores de validación no se guarda nada.
    */
   saveAll: (api: ItineraryApi, trip: TripApi) => Promise<void>;
-  /** Pestaña visible en móvil (< 640 px); en pantallas mayores se ven las dos. */
-  mobileTab: EditorTab;
-  setMobileTab: (tab: EditorTab) => void;
+  /** El día elegido para las siguientes paradas con «Pasar al día N»; `null`, el último del viaje. */
+  pendingDay: number | null;
+  setPendingDay: (day: number | null) => void;
+  /** La última parada quitada, mientras se puede deshacer. */
+  removed: RemovedStop | null;
+  undoRemove: () => void;
+  /** Deja de ofrecer «Deshacer». */
+  forgetRemoved: () => void;
   proposals: ProposalsState;
   /** Abre el panel y lee el lote de propuestas. */
   openProposals: (api: ProposalsApi) => Promise<void>;
@@ -133,13 +140,20 @@ export interface EditorState {
   cancelPlacing: () => void;
   /** Coloca la parada que toque según `placementTarget` y sale del modo; sin objetivo no hace nada. */
   placeSelected: (coords: [number, number]) => void;
-  addChapter: () => void;
-  removeChapter: (chapterId: string) => void;
+  /** Empieza un capítulo en esta parada. */
+  splitChapter: (stopId: string) => void;
+  /** Quita la división; sus paradas pasan al capítulo de al lado. */
+  joinChapter: (chapterId: string) => void;
   moveChapter: (chapterId: string, direction: Direction) => void;
   updateChapter: (chapterId: string, patch: ChapterPatch) => void;
-  /** Añade una parada al final del capítulo y la selecciona. */
-  addStop: (chapterId: string) => void;
+  /** Añade una parada en un lugar, al final del viaje, sin abrirla: se sigue buscando la siguiente. */
+  addPlace: (place: NewStop) => void;
+  /** Añade una parada sin lugar y la abre: el siguiente clic en el mapa la coloca. */
+  addStopOnMap: (name: string) => void;
+  /** Quita la parada y guarda en `removed` cómo devolverla. */
   removeStop: (stopId: string) => void;
+  /** Cambia la parada de día; si hace falta, también de sitio (`setStopDay`). */
+  setStopDay: (stopId: string, day: number) => void;
   moveStop: (stopId: string, direction: Direction) => void;
   moveStopToChapter: (stopId: string, chapterId: string) => void;
   /** Reordena las paradas de cada capítulo según el orden sugerido; los días se quedan en su posición. */
@@ -219,11 +233,16 @@ export function hasUnsaved(state: Pick<EditorState, 'dirty' | 'tripBase' | 'trip
   return state.dirty || isTripDirty(state.tripBase, state.tripValues);
 }
 
-/** El tramo por carretera de una parada, solo mientras el borrador sea lo que se leyó del servidor: si no, estaría desfasado. */
-export function legOf(state: Pick<EditorState, 'dirty' | 'version' | 'legs'>, stopId: string): Leg | undefined {
-  return state.dirty || state.legs.version !== state.version ? undefined : state.legs.byStop[stopId];
+/** Los tramos por carretera que siguen valiendo: los de las paradas cuya llegada no ha cambiado desde que se leyeron. */
+export function currentLegs({ draft, legs }: Pick<EditorState, 'draft' | 'legs'>): Record<string, Leg> {
+  const keys = legKeys(draft);
+  return Object.fromEntries(Object.entries(legs.byStop).filter(([stopId]) => keys[stopId] !== undefined && keys[stopId] === legs.keys[stopId]));
 }
 
+/** El día en que caerá la siguiente parada. */
+export function nextStopDay({ draft, pendingDay }: Pick<EditorState, 'draft' | 'pendingDay'>): number {
+  return Math.max(pendingDay ?? 1, lastDay(draft));
+}
 
 /**
  * El estado del editor, aparte del del visor. Los formularios y la lista de
@@ -239,6 +258,9 @@ export function createEditorStore(
   trip: TripDetails | null = null,
 ): EditorStore {
   return createStore<EditorState>()((set, get) => {
+    /** El viaje guardado no tiene paradas: volver a dejarlo vacío no es un cambio (y no se podría guardar). */
+    let savedEmpty = doc.chapters.length === 0;
+
     /**
      * Aplica una operación al borrador. Si no cambia nada no se notifica ni se
      * marca como sucio; `keep` decide qué errores del servidor siguen valiendo.
@@ -246,7 +268,7 @@ export function createEditorStore(
     const edit = (next: Draft, keep: (error: ServerError) => boolean = () => true) => {
       const { draft, serverErrors } = get();
       if (next === draft) return;
-      set({ draft: next, dirty: true, serverErrors: serverErrors.filter(keep) });
+      set({ draft: next, dirty: next.chapters.length > 0 || !savedEmpty, serverErrors: serverErrors.filter(keep) });
     };
 
     /** Editar un campo cuenta como tocarlo: desde ahí dice si es válido. */
@@ -444,7 +466,7 @@ export function createEditorStore(
 
     return {
       draft: fromDocument(doc),
-      legs: { version, byStop: legs },
+      legs: { byStop: legs, keys: legKeys(fromDocument(doc)) },
       version,
       dirty: false,
       selectedStopId: null,
@@ -458,7 +480,8 @@ export function createEditorStore(
       tripBase: trip,
       tripValues: formValues(trip ?? EMPTY_TRIP),
       tripRevealErrors: false,
-      mobileTab: 'list',
+      pendingDay: null,
+      removed: null,
       proposals: NO_PROPOSALS,
       placing: false,
       touched: {},
@@ -470,8 +493,6 @@ export function createEditorStore(
       },
 
       openProposals: async (api) => {
-        // En móvil el panel es una pestaña más.
-        set({ mobileTab: 'proposals' });
         setProposals({ open: true, notice: null });
         if (get().proposals.batch === null) {
           setProposals({ status: 'loading' });
@@ -479,7 +500,6 @@ export function createEditorStore(
         }
       },
       closeProposals: () => {
-        if (get().mobileTab === 'proposals') set({ mobileTab: 'list' });
         setProposals({ open: false, focusedId: null, moved: {} });
       },
       focusProposal: (proposalId) => setProposals({ focusedId: proposalId }),
@@ -549,11 +569,7 @@ export function createEditorStore(
       },
 
       startPlacing: () => {
-        // En móvil el clic es en el mapa: se pasa a su pestaña.
-        if (get().selectedStopId !== null) set({ placing: true, mobileTab: 'map' });
-      },
-      setMobileTab: (tab) => {
-        set({ mobileTab: tab });
+        if (get().selectedStopId !== null) set({ placing: true });
       },
       cancelPlacing: () => set({ placing: false }),
       placeSelected: (coords) => {
@@ -561,16 +577,11 @@ export function createEditorStore(
         const target = placementTarget(draft, selectedStopId, placing);
         if (target === null) return;
         get().updateStop(target, { coords });
-        set({ placing: false, mobileTab: 'list' });
+        set({ placing: false });
       },
 
-      addChapter: () => edit(addChapter(get().draft, newId), (e) => e.field !== 'chapters'),
-      removeChapter: (chapterId) => {
-        const { draft, selectedStopId } = get();
-        const removed = draft.chapters.find((chapter) => chapter.id === chapterId);
-        edit(removeChapter(draft, chapterId), (e) => e.chapterId !== chapterId);
-        if (removed?.stops.some((stop) => stop.id === selectedStopId)) set({ selectedStopId: null });
-      },
+      splitChapter: (stopId) => edit(splitChapter(get().draft, stopId, newId)),
+      joinChapter: (chapterId) => edit(joinChapter(get().draft, chapterId), (e) => e.chapterId !== chapterId || e.stopId !== null),
       moveChapter: (chapterId, direction) => edit(moveChapter(get().draft, chapterId, direction)),
       updateChapter: (chapterId, patch) => {
         edit(
@@ -580,19 +591,37 @@ export function createEditorStore(
         markTouched(chapterId, Object.keys(patch));
       },
 
-      addStop: (chapterId) => {
-        const { draft } = get();
-        const next = addStop(draft, chapterId, newId);
-        edit(next, (e) => !(e.chapterId === chapterId && e.stopId === null && e.field === 'stops'));
-        const added = next.chapters.find((chapter) => chapter.id === chapterId)?.stops.at(-1);
-        if (next !== draft && added !== undefined) set({ selectedStopId: added.id });
+      setPendingDay: (day) => set({ pendingDay: day }),
+      addPlace: (place) => {
+        const { draft } = appendStop(get().draft, place, nextStopDay(get()), newId);
+        edit(draft, (e) => e.field !== 'chapters');
+        set({ selectedStopId: null, placing: false, pendingDay: null });
+      },
+      addStopOnMap: (name) => {
+        const { draft, stopId } = appendStop(get().draft, { name, country: null, coords: [] }, nextStopDay(get()), newId);
+        edit(draft, (e) => e.field !== 'chapters');
+        set({ selectedStopId: stopId, placing: false, pendingDay: null });
       },
       removeStop: (stopId) => {
-        edit(removeStop(get().draft, stopId), (e) => e.stopId !== stopId);
+        const taken = takeStop(get().draft, stopId);
+        if (taken === null) return;
+        edit(taken.draft, (e) => e.stopId !== stopId);
+        set({ removed: taken.removed });
         if (get().selectedStopId === stopId) set({ selectedStopId: null, placing: false });
       },
+      undoRemove: () => {
+        const { draft, removed } = get();
+        if (removed === null) return;
+        edit(restoreStop(draft, removed));
+        set({ removed: null });
+      },
+      forgetRemoved: () => set({ removed: null }),
+      setStopDay: (stopId, day) => {
+        edit(setStopDay(get().draft, stopId, day), (e) => !(e.stopId === stopId && (e.field === 'dayStart' || e.field === 'dayEnd')));
+        markTouched(stopId, ['dayStart']);
+      },
       moveStop: (stopId, direction) => edit(moveStop(get().draft, stopId, direction)),
-      moveStopToChapter: (stopId, chapterId) => edit(moveStopToChapter(get().draft, stopId, chapterId)),
+      moveStopToChapter: (stopId, chapterId) => edit(withoutEmptyChapters(moveStopToChapter(get().draft, stopId, chapterId))),
       applySuggestedOrder: (order) => edit(reorderStops(get().draft, order.chapters)),
       updateStop: (stopId, patch) => {
         edit(
@@ -667,7 +696,8 @@ export function createEditorStore(
       },
 
       markSaved: (saved, savedVersion, sent) => {
-        const { draft: current, selectedStopId } = get();
+        const { draft: current, selectedStopId, removed } = get();
+        savedEmpty = saved.chapters.length === 0;
         const unchanged = sent === undefined || current === sent;
         const draft = unchanged ? fromDocument(saved) : adoptSaved(current, sent, saved);
         const stillThere = draft.chapters.some((chapter) => chapter.stops.some((stop) => stop.id === selectedStopId));
@@ -677,6 +707,8 @@ export function createEditorStore(
           dirty: !unchanged,
           // La versión del itinerario es ya la más reciente: el PATCH parte de ella.
           tripRetryVersion: null,
+          // Al recargar se parte de otro borrador. Tras guardar aún se puede deshacer, pero su capítulo puede haberse borrado ya en el servidor.
+          removed: removed === null || sent === undefined ? null : { ...removed, chapter: { ...removed.chapter, isNew: true } },
           serverErrors: [],
           selectedStopId: stillThere ? selectedStopId : null,
           revealErrors: false,

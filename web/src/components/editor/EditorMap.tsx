@@ -1,8 +1,11 @@
 import { AttributionControl, GeoJSONSource, LngLatBounds, MapLibreMap, setWorkerUrl, type MapLayerMouseEvent, type MapLayerTouchEvent, type MapMouseEvent, type MapTouchEvent } from 'maplibre-gl';
 // Igual que en MapView: sin la URL del worker empaquetado el mapa sale en blanco.
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef, type CSSProperties } from 'react';
 import { useEditorStore, useEditorStoreApi } from '@/components/editor/EditorStoreProvider';
+import { allStops, type Draft } from '@/lib/editor';
+import { routeSummary } from '@/lib/editorDays';
+import { currentLegs } from '@/lib/editorStore';
 import { basemapById, DEFAULT_BASEMAP_ID } from '@/lib/basemap';
 import {
   EDITOR_LAYER,
@@ -18,7 +21,6 @@ import {
   stopCoordsOf,
   stopIdOf,
 } from '@/lib/editorMap';
-
 import {
   dashedRing,
   proposalBounds,
@@ -40,6 +42,25 @@ const FIT_PADDING = 60;
 const FIT_MAX_ZOOM = 10;
 const SELECT_ZOOM = 6;
 
+/** La atribución, en la esquina de abajo: en el visor estas variables las pone su diseño (`layoutCssVars`). */
+const ATTRIBUTION_POSITION = {
+  '--attrib-left': '8px',
+  '--attrib-right': 'auto',
+  '--attrib-bottom': '8px',
+  '--sheet-h': '0px',
+  '--icon-btn': '0px',
+  '--m-margin': '0px',
+  '--m-attrib-inset': '4px',
+  '--m-attrib-gap': '4px',
+} as CSSProperties;
+
+/** Dónde está la parada que hay en `draft` y no había en `previous`, si ya tiene lugar. */
+function addedCoords(draft: Draft, previous: Draft): [number, number] | null {
+  const before = new Set(allStops(previous).map((stop) => stop.id));
+  const added = allStops(draft).find((stop) => !before.has(stop.id));
+  return added === undefined ? null : stopCoordsOf(draft, added.id);
+}
+
 /** El mapa del editor: pinta el borrador y deja colocar la parada seleccionada con un clic. */
 export function EditorMap() {
   const store = useEditorStoreApi();
@@ -47,6 +68,11 @@ export function EditorMap() {
   const needsPlacing = useEditorStore((s) => placementTarget(s.draft, s.selectedStopId, s.placing) !== null);
   const moving = useEditorStore((s) => s.placing);
   const circles = useEditorStore((s) => (s.proposals.open ? pendingProposals(s.proposals.batch).length : 0));
+
+  // En el móvil el mapa puede haberse quedado arriba, fuera de la vista.
+  useEffect(() => {
+    if (needsPlacing) containerRef.current?.scrollIntoView({ block: 'nearest' });
+  }, [needsPlacing]);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -87,6 +113,13 @@ export function EditorMap() {
       if (legs instanceof GeoJSONSource) legs.setData(editorLegs(draft));
     };
 
+    const fitTrip = (animate: boolean) => {
+      const bounds = editorBounds(store.getState().draft);
+      if (bounds === null) return;
+      const [west, south, east, north] = bounds;
+      map.fitBounds(new LngLatBounds([west, south], [east, north]), { padding: FIT_PADDING, maxZoom: FIT_MAX_ZOOM, animate, duration: 800 });
+    };
+
     const pushProposals = () => {
       const source = map.getSource(PROPOSAL_SOURCE);
       if (source instanceof GeoJSONSource) source.setData(proposalData());
@@ -104,15 +137,7 @@ export function EditorMap() {
       for (const layer of proposalLayers()) map.addLayer(layer);
       isReady = true;
 
-      const bounds = editorBounds(draft);
-      if (bounds !== null) {
-        const [west, south, east, north] = bounds;
-        map.fitBounds(new LngLatBounds([west, south], [east, north]), {
-          padding: FIT_PADDING,
-          maxZoom: FIT_MAX_ZOOM,
-          animate: false,
-        });
-      }
+      fitTrip(false);
       applyCursor();
     });
 
@@ -216,7 +241,13 @@ export function EditorMap() {
       if (selectionChanged || draftChanged) applyCursor();
 
       const target = stopCoordsOf(state.draft, state.selectedStopId);
-      if (target === null) return;
+      if (target === null) {
+        // Una parada añadida desde el buscador no se abre: se encuadra el viaje si no se ve dónde ha caído.
+        const added = state.selectedStopId === null ? addedCoords(state.draft, previous.draft) : null;
+        const removed = previous.selectedStopId !== null && !allStops(state.draft).some((stop) => stop.id === previous.selectedStopId);
+        if (removed || (added !== null && (!map.getBounds().contains(added) || map.getZoom() < SELECT_ZOOM))) fitTrip(true);
+        return;
+      }
       const moved = target.join() !== (stopCoordsOf(previous.draft, previous.selectedStopId)?.join() ?? '');
       // Al cambiar de parada se centra siempre; si solo cambian sus coordenadas
       // (una búsqueda, escribirlas), cuando han quedado fuera de la vista o el
@@ -245,13 +276,25 @@ export function EditorMap() {
     <div className="relative h-full w-full" data-proposal-circles={circles}>
       {/* Envoltorio absoluto: la hoja de MapLibre fuerza `position: relative` en su contenedor y lo dejaría sin altura. */}
       <div className="absolute inset-0">
-        <div ref={containerRef} className="h-full w-full" />
+        <div ref={containerRef} className="h-full w-full" style={ATTRIBUTION_POSITION} />
       </div>
       {needsPlacing ? (
-        <p role="status" className="pointer-events-none absolute left-3 top-3 rounded-sm border border-hairline bg-black/70 px-3 py-2 text-sm text-title">
-          {moving ? 'Haz clic en el mapa para mover la parada (Esc cancela)' : 'Haz clic en el mapa para colocar la parada'}
+        <p role="status" className={`${PILL} pointer-events-none`}>
+          {moving ? 'Toca el mapa para mover la parada (Esc cancela)' : 'Toca el mapa para colocar la parada'}
         </p>
-      ) : null}
+      ) : (
+        <TripPill />
+      )}
     </div>
   );
+}
+
+const PILL = 'absolute top-3 left-3 flex min-h-11 max-w-[calc(100%-1.5rem)] items-center rounded-full border border-hairline bg-basalt/90 px-4 text-[15px] font-semibold text-title md:top-4 md:left-4 md:min-h-13';
+
+/** «4 paradas, 311 km en coche». */
+function TripPill() {
+  const draft = useEditorStore((s) => s.draft);
+  const legs = useEditorStore((s) => s.legs);
+  const summary = useMemo(() => (allStops(draft).length === 0 ? null : routeSummary(draft, currentLegs({ draft, legs }))), [draft, legs]);
+  return summary === null ? null : <p className={`${PILL} pointer-events-none`}>{summary}</p>;
 }

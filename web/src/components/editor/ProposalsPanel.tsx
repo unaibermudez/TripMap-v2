@@ -1,4 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { proposalsApi } from '@/api/stopProposals';
 import { useEditorStore, useEditorStoreApi } from '@/components/editor/EditorStoreProvider';
 import { Button } from '@/components/Button';
@@ -8,29 +9,11 @@ import { Field } from '@/components/Field';
 import { Icon } from '@/components/Icon';
 import { Notice } from '@/components/Notice';
 import { SkeletonList } from '@/components/Skeleton';
-import { useNarrowScreen } from '@/components/editor/useNarrowScreen';
 import { inputClass } from '@/lib/fieldClass';
 import type { ItineraryApi } from '@/lib/itinerarySave';
 import { acceptAllLabel, batchSummary, buildCorrection, emptyCorrection, pendingProposals, proposalCard, type CorrectionForm, type ProposalCard } from '@/lib/stopProposals';
 
 const POLL_MS = 2000;
-
-/** Abre o cierra el panel de propuestas; vive en la lista de capítulos y en el editor vacío. */
-export function ProposalsToggle({ tripId }: { tripId: string }) {
-  const store = useEditorStoreApi();
-  const api = useMemo(() => proposalsApi(tripId), [tripId]);
-  const open = useEditorStore((s) => s.proposals.open);
-  return (
-    <Button
-      size="sm"
-      variant="secondary"
-      aria-pressed={open}
-      onClick={() => (open ? store.getState().closeProposals() : void store.getState().openProposals(api))}
-    >
-      Propuestas desde fotos
-    </Button>
-  );
-}
 
 /** El panel lateral: analiza las fotos del viaje y deja revisar cada parada propuesta antes de añadirla. */
 export function ProposalsPanel({ tripId, itinerary }: { tripId: string; itinerary: ItineraryApi }) {
@@ -47,10 +30,13 @@ export function ProposalsPanel({ tripId, itinerary }: { tripId: string; itinerar
   const pending = useMemo(() => pendingProposals(batch), [batch]);
   const moved = useEditorStore((s) => s.proposals.moved);
   const actions = store.getState();
-  const narrow = useNarrowScreen();
-  const tab = useEditorStore((s) => s.mobileTab);
-  // En móvil es una pestaña: ocupa el área y, si no es la activa, se oculta sin desmontarse.
-  const mobile = narrow ? `max-sm:absolute max-sm:inset-0 max-sm:w-full ${tab === 'proposals' ? '' : 'max-sm:invisible'}` : '';
+
+  // Se abre desde un menú que en el móvil queda oculto con la lista: el foco viene aquí y, al cerrar, vuelve a él.
+  useEffect(() => heading.current?.focus(), []);
+  const close = () => {
+    flushSync(() => actions.closeProposals());
+    document.querySelector<HTMLElement>('#editor-panel [aria-haspopup="menu"]')?.focus();
+  };
 
   // Mientras se genera, se lee el lote: la siguiente espera empieza al terminar la anterior petición, así que no se
   // solapan. El sondeo acaba al cambiar el estado (listo o fallido) o al desmontar.
@@ -72,8 +58,7 @@ export function ProposalsPanel({ tripId, itinerary }: { tripId: string; itinerar
   return (
     <aside
       aria-label="Propuestas"
-      {...(narrow ? { role: 'tabpanel', 'aria-labelledby': 'editor-tab-proposals' } : {})}
-      className={`${mobile} thin-scroll flex min-h-0 flex-col overflow-y-auto border-hairline bg-basalt max-lg:absolute max-lg:inset-y-0 max-lg:right-0 max-lg:z-10 max-lg:w-[26rem] max-lg:max-w-full max-lg:border-l lg:w-[26rem] lg:shrink-0 lg:border-l`}
+      className="thin-scroll flex flex-col border-hairline bg-basalt md:order-2 md:min-h-0 md:w-[26rem] md:overflow-y-auto md:border-l md:max-lg:absolute md:max-lg:inset-y-0 md:max-lg:right-0 md:max-lg:z-10 lg:shrink-0"
     >
       <div className="flex flex-col gap-1.5 border-b border-hairline px-5 pt-4 pb-3">
         <div className="flex items-center justify-between gap-2">
@@ -82,7 +67,7 @@ export function ProposalsPanel({ tripId, itinerary }: { tripId: string; itinerar
           </h2>
           <div className="flex items-center gap-2">
             {pending.length > 0 ? <Chip tone="accent">{`${pending.length} por revisar`}</Chip> : null}
-            <Button size="sm" variant="ghost" aria-label="Cerrar propuestas" onClick={() => actions.closeProposals()}>
+            <Button size="sm" variant="ghost" aria-label="Cerrar propuestas" onClick={close}>
               <Icon name="close" />
             </Button>
           </div>
@@ -259,29 +244,31 @@ function ProposalItem({ card, api }: { card: ProposalCard; api: ReturnType<typeo
           <div className="flex flex-col gap-1">
             <Field label="Nombre" value={form.name} error={errors?.fields.name} onChange={(event) => patch({ name: event.target.value })} />
             <Field label="País" placeholder="Código de dos letras, como IS" maxLength={2} value={form.country} error={errors?.fields.country} onChange={(event) => patch({ country: event.target.value.toUpperCase() })} />
-            <div className="flex flex-col gap-1.5">
-              <label htmlFor={chapterId} className="text-sm text-secondary-strong">
-                Capítulo
-              </label>
-              <select
-                id={chapterId}
-                className={inputClass}
-                value={form.chapterId}
-                aria-invalid={chapterError === undefined ? undefined : true}
-                aria-describedby={chapterError === undefined ? undefined : `${chapterId}-error`}
-                onChange={(event) => patch({ chapterId: event.target.value })}
-              >
-                <option value="">El último capítulo</option>
-                {chapters.map((chapter) => (
-                  <option key={chapter.id} value={chapter.id}>
-                    {chapter.title}
-                  </option>
-                ))}
-              </select>
-              <p id={`${chapterId}-error`} className="text-sm text-error">
-                {chapterError}
-              </p>
-            </div>
+            {chapters.length < 2 ? null : (
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor={chapterId} className="text-sm text-secondary-strong">
+                  Capítulo
+                </label>
+                <select
+                  id={chapterId}
+                  className={inputClass}
+                  value={form.chapterId}
+                  aria-invalid={chapterError === undefined ? undefined : true}
+                  aria-describedby={chapterError === undefined ? undefined : `${chapterId}-error`}
+                  onChange={(event) => patch({ chapterId: event.target.value })}
+                >
+                  <option value="">El último capítulo</option>
+                  {chapters.map((chapter) => (
+                    <option key={chapter.id} value={chapter.id}>
+                      {chapter.title}
+                    </option>
+                  ))}
+                </select>
+                <p id={`${chapterId}-error`} className="text-sm text-error">
+                  {chapterError}
+                </p>
+              </div>
+            )}
             <div className="flex gap-3">
               <Field label="Primer día" inputMode="numeric" placeholder="Automático" value={form.dayStart} error={errors?.fields.dayStart} onChange={(event) => patch({ dayStart: event.target.value.replace(/\D/g, '') })} />
               <Field label="Último día" inputMode="numeric" placeholder="Automático" value={form.dayEnd} error={errors?.fields.dayEnd} onChange={(event) => patch({ dayEnd: event.target.value.replace(/\D/g, '') })} />

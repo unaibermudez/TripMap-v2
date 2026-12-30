@@ -4,6 +4,7 @@ import { GalleryThumbs } from '@/components/GalleryThumbs';
 import { PhotoImage } from '@/components/PhotoImage';
 import { OPEN_PHOTOS, PhotoViewer } from '@/components/PhotoViewer';
 import { useViewportHeight, useViewportWidth } from '@/components/useIsMobile';
+import { isUndivided } from '@/lib/defaultChapter';
 import { isGalleryWide } from '@/lib/layout';
 import { formatDateRange } from '@/lib/dates';
 import { galleryCounter, galleryLabel, photoAlt } from '@/lib/panelText';
@@ -144,6 +145,7 @@ function GalleryContent() {
   const tripStore = useTripStoreApi();
   const stop = useTripStore(selectCurrentStop);
   const chapter = useTripStore(selectCurrentChapter);
+  const undivided = useTripStore((state) => isUndivided(state.trip.chapters));
   const photo = useTripStore(selectCurrentPhoto);
   const photoIndex = useTripStore((state) => state.photoIndex);
   if (photo === null) return null;
@@ -160,7 +162,7 @@ function GalleryContent() {
             className="w-full font-mono text-[10px] tracking-[0.12em] uppercase gallery-wide:w-auto gallery-wide:shrink-0 gallery-wide:text-[11px] gallery-wide:whitespace-nowrap"
             style={{ color: chapter.color }}
           >
-            {chapter.title}
+            {undivided ? null : chapter.title}
           </span>
           <h1 className="min-w-0 truncate font-serif text-2xl leading-[1.05] font-medium text-title gallery-wide:text-[28px]">
             {stop.name}
