@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { shareLink, shareUrl } from '@/lib/share';
+import { copyWhenReady, shareLink, shareUrl } from '@/lib/share';
 
 describe('shareUrl', () => {
   it('lleva solo el viaje y la parada', () => {
@@ -49,5 +49,47 @@ describe('shareLink', () => {
   it('sin portapapeles, o si no deja, falla', async () => {
     await expect(shareLink({}, data)).resolves.toBe('failed');
     await expect(shareLink({ clipboard: { writeText: rejects('NotAllowedError') } }, data)).resolves.toBe('failed');
+  });
+});
+
+describe('copyWhenReady', () => {
+  class Item {
+    constructor(readonly data: Record<string, Promise<Blob>>) {}
+  }
+  const Ctor = Item as unknown as typeof ClipboardItem;
+  const url = 'https://x.dev/s/abc';
+  const refuse = () => Promise.reject(new DOMException('no', 'NotAllowedError'));
+
+  it('pide la copia antes de tener la dirección', async () => {
+    let text = '';
+    let resolve: (value: string) => void = () => undefined;
+    const write = vi.fn(async ([item]: ClipboardItem[]) => {
+      const blob = await (item as unknown as Item).data['text/plain'];
+      text = (await blob?.text()) ?? '';
+    });
+    const writeText = vi.fn(() => Promise.resolve());
+    const result = copyWhenReady({ clipboard: { write, writeText } }, new Promise<string>((done) => (resolve = done)), Ctor);
+    expect(write).toHaveBeenCalledTimes(1);
+    resolve(url);
+    await expect(result).resolves.toEqual({ kind: 'copied', url });
+    expect(text).toBe(url);
+    expect(writeText).not.toHaveBeenCalled();
+  });
+
+  it('sin ClipboardItem usa writeText', async () => {
+    const writeText = vi.fn(() => Promise.resolve());
+    await expect(copyWhenReady({ clipboard: { writeText } }, Promise.resolve(url), undefined)).resolves.toEqual({ kind: 'copied', url });
+    expect(writeText).toHaveBeenCalledWith(url);
+  });
+
+  it('si el navegador no deja, la dirección queda para copiarla a mano', async () => {
+    await expect(copyWhenReady({ clipboard: { write: refuse, writeText: refuse } }, Promise.resolve(url), Ctor)).resolves.toEqual({ kind: 'manual', url });
+    await expect(copyWhenReady({}, Promise.resolve(url), Ctor)).resolves.toEqual({ kind: 'manual', url });
+  });
+
+  it('sin dirección no hay nada que copiar', async () => {
+    const writeText = vi.fn(() => Promise.resolve());
+    await expect(copyWhenReady({ clipboard: { write: refuse, writeText } }, Promise.resolve(null), Ctor)).resolves.toEqual({ kind: 'nothing' });
+    expect(writeText).not.toHaveBeenCalled();
   });
 });

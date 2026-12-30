@@ -1,4 +1,5 @@
 import { test as base, expect, type Page, type Route } from '@playwright/test';
+import { islandiaTripGeometry, islandiaTripView } from '../src/fixtures/islandiaApi';
 
 const ITINERARY = {
   chapters: [
@@ -33,6 +34,8 @@ interface Server {
   /** Publicar responde 403 `email-not-verified` (la exigencia de 4.2 está activa y la cuenta sin verificar). */
   unverified: boolean;
   resends: number;
+  /** El viaje no tiene ninguna parada. */
+  empty: boolean;
 }
 
 function trip(server: Server) {
@@ -61,6 +64,7 @@ async function mockApi(page: Page): Promise<Server> {
     creations: [],
     unverified: false,
     resends: 0,
+    empty: false,
   };
   const json = (route: Route, status: number, body: unknown, headers: Record<string, string> = {}) =>
     route.fulfill({ status, contentType: status < 400 ? 'application/json' : 'application/problem+json', body: JSON.stringify(body), headers });
@@ -87,7 +91,7 @@ async function mockApi(page: Page): Promise<Server> {
       server.version += 1;
       return json(route, 200, trip(server), { ETag: `"${server.version}"` });
     }
-    if (path === '/trips/t1/itinerary' && method === 'GET') return json(route, 200, ITINERARY, { ETag: `"${server.version}"` });
+    if (path === '/trips/t1/itinerary' && method === 'GET') return json(route, 200, server.empty ? { chapters: [] } : ITINERARY, { ETag: `"${server.version}"` });
     if (path === '/trips/t1/share-links' && method === 'GET') return json(route, 200, server.links);
     if (path === '/trips/t1/share-links' && method === 'POST') {
       const { expiry } = request.postDataJSON() as { expiry: string };
@@ -102,6 +106,9 @@ async function mockApi(page: Page): Promise<Server> {
       if (link !== undefined) link.status = 'REVOKED';
       return route.fulfill({ status: 204 });
     }
+    // Lo que abre quien recibe el enlace.
+    if (path === `/public/shared/${TOKEN}`) return json(route, 200, { ...islandiaTripView, visibility: 'LINK' });
+    if (path === `/public/shared/${TOKEN}/geometry`) return json(route, 200, islandiaTripGeometry);
     return json(route, 404, { status: 404, title: 'Not Found' });
   });
   return server;
@@ -122,6 +129,18 @@ const test = base.extend<{ consoleErrors: string[] }>({
   ],
 });
 
+const PRIVATE_SENTENCE = 'Quien tenga el enlace podrá ver el viaje. No saldrá en el catálogo.';
+
+async function openDialog(page: Page) {
+  await page.goto('/mis-viajes/t1/editar');
+  await page.getByRole('button', { name: /^Compartir/ }).click();
+  const dialog = page.getByRole('dialog', { name: 'Compartir Islandia corta' });
+  await expect(dialog).toBeVisible();
+  return dialog;
+}
+
+const clipboardText = (page: Page) => page.evaluate(() => navigator.clipboard.readText());
+
 test.describe('compartir un viaje', () => {
   test.skip(({ isMobile }) => isMobile, 'El flujo del editor se prueba en escritorio.');
 
@@ -134,6 +153,7 @@ test.describe('compartir un viaje', () => {
     await open.click();
     const dialog = page.getByRole('dialog', { name: 'Compartir Islandia corta' });
     await expect(dialog).toBeVisible();
+    await dialog.getByRole('button', { name: 'Opciones' }).click();
     await expect(dialog.getByRole('radio', { name: /Privado/ })).toBeChecked();
     await expect(dialog.getByText('Mientras el viaje sea privado, ningún enlace abre.')).toBeVisible();
 
@@ -143,7 +163,7 @@ test.describe('compartir un viaje', () => {
     expect(server.patches).toEqual([{ ifMatch: '"1"', body: { visibility: 'LINK' } }]);
     await expect(dialog.getByText('Mientras el viaje sea privado')).toBeHidden();
 
-    await dialog.getByRole('button', { name: 'Cerrar', exact: true }).click();
+    await dialog.getByRole('button', { name: 'Cerrar el diálogo' }).click();
     await expect(dialog).toBeHidden();
     await expect(open).toContainText('Con enlace');
     // El formulario del viaje ya no tiene la visibilidad: se cambia solo aquí.
@@ -156,6 +176,7 @@ test.describe('compartir un viaje', () => {
     await page.goto('/mis-viajes/t1/editar');
     await page.getByRole('button', { name: /^Compartir/ }).click();
     const dialog = page.getByRole('dialog', { name: 'Compartir Islandia corta' });
+    await dialog.getByRole('button', { name: 'Opciones' }).click();
     await dialog.getByRole('radio', { name: /Público/ }).click();
 
     await expect(dialog.getByRole('alert')).toContainText('Verifica tu correo para publicar');
@@ -170,6 +191,7 @@ test.describe('compartir un viaje', () => {
     await page.goto('/mis-viajes/t1/editar');
     await page.getByRole('button', { name: /^Compartir/ }).click();
     const dialog = page.getByRole('dialog', { name: 'Compartir Islandia corta' });
+    await dialog.getByRole('button', { name: 'Opciones' }).click();
     await expect(dialog.getByText('Caducado')).toBeVisible();
 
     await dialog.getByLabel('Caduca').selectOption('DAYS_30');
@@ -184,8 +206,9 @@ test.describe('compartir un viaje', () => {
     await expect(dialog.getByText('Activo')).toBeVisible();
 
     // Cerrar y volver a abrir: la lista sigue, la dirección no.
-    await dialog.getByRole('button', { name: 'Cerrar', exact: true }).click();
+    await dialog.getByRole('button', { name: 'Cerrar el diálogo' }).click();
     await page.getByRole('button', { name: /^Compartir/ }).click();
+    await dialog.getByRole('button', { name: 'Opciones' }).click();
     await expect(dialog.getByText('Activo')).toBeVisible();
     await expect(dialog.getByLabel('Dirección del enlace')).toHaveCount(0);
 
@@ -212,10 +235,91 @@ test.describe('compartir un viaje', () => {
     await open.click();
     const dialog = page.getByRole('dialog', { name: 'Compartir Islandia corta' });
     await expect(dialog).toBeVisible();
-    await expect(dialog).toHaveAccessibleDescription('Quién puede verlo');
+    await expect(dialog).toHaveAccessibleDescription(PRIVATE_SENTENCE);
     expect(await dialog.evaluate((element) => element.contains(document.activeElement))).toBe(true);
     await dialog.getByRole('button', { name: 'Cerrar el diálogo' }).click();
     await expect(dialog).toBeHidden();
     await expect(open).toBeFocused();
+  });
+
+  test('copiar el enlace de un viaje privado: antes no cambia nada y lo copiado abre el viaje', async ({ page, context }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    const server = await mockApi(page);
+    const dialog = await openDialog(page);
+    await expect(dialog.getByText(PRIVATE_SENTENCE)).toBeVisible();
+    // Lo demás está plegado.
+    await expect(dialog.getByRole('radio')).toHaveCount(0);
+    await expect(dialog.getByRole('button', { name: 'Crear enlace' })).toHaveCount(0);
+    expect(server.patches).toEqual([]);
+    expect(server.creations).toEqual([]);
+
+    await dialog.getByRole('button', { name: 'Copiar enlace' }).click();
+    await expect(dialog.getByRole('button', { name: 'Enlace copiado' })).toBeVisible();
+    expect(server.patches.map((patch) => patch.body)).toEqual([{ visibility: 'LINK' }]);
+    expect(server.creations).toEqual(['NEVER']);
+    const copied = await clipboardText(page);
+    expect(copied).toBe(`${new URL(page.url()).origin}/s/${TOKEN}`);
+
+    await page.goto(copied);
+    await expect(page.getByRole('heading', { name: islandiaTripView.title })).toBeVisible({ timeout: 30_000 });
+  });
+
+  test('pulsar dos veces no crea dos enlaces; tras revocarlo, el siguiente es nuevo', async ({ page, context }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    const server = await mockApi(page);
+    const dialog = await openDialog(page);
+    await dialog.getByRole('button', { name: 'Copiar enlace' }).dblclick();
+    await expect(dialog.getByRole('button', { name: 'Enlace copiado' })).toBeVisible();
+    expect(server.creations).toEqual(['NEVER']);
+
+    await dialog.getByRole('button', { name: 'Cerrar el diálogo' }).click();
+    await page.getByRole('button', { name: /^Compartir/ }).click();
+    await page.evaluate(() => navigator.clipboard.writeText(''));
+    await dialog.getByRole('button', { name: 'Copiar enlace' }).click();
+    await expect(dialog.getByRole('button', { name: 'Enlace copiado' })).toBeVisible();
+    expect(await clipboardText(page)).toContain(`/s/${TOKEN}`);
+    expect(server.creations).toEqual(['NEVER']);
+
+    await dialog.getByRole('button', { name: 'Opciones' }).click();
+    await dialog.getByRole('button', { name: 'Revocar' }).click();
+    await expect(dialog.getByText('Revocado: ya no abre')).toBeVisible();
+    await dialog.getByRole('button', { name: 'Copiar enlace' }).click();
+    await expect(dialog.getByRole('button', { name: 'Enlace copiado' })).toBeVisible();
+    expect(server.creations).toEqual(['NEVER', 'NEVER']);
+  });
+
+  test('en un viaje público copia su dirección, sin crear enlaces', async ({ page, context }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    const server = await mockApi(page);
+    server.visibility = 'PUBLIC';
+    const dialog = await openDialog(page);
+    await expect(dialog).toHaveAccessibleDescription('Cualquiera puede verlo.');
+    await dialog.getByRole('button', { name: 'Copiar enlace' }).click();
+    await expect(dialog.getByRole('button', { name: 'Enlace copiado' })).toBeVisible();
+    expect(await clipboardText(page)).toBe(`${new URL(page.url()).origin}/t/islandia-corta`);
+    expect(server.creations).toEqual([]);
+    expect(server.patches).toEqual([]);
+  });
+
+  test('si el navegador no deja copiar, la dirección queda seleccionada', async ({ page }) => {
+    await page.addInitScript(() => {
+      const refuse = () => Promise.reject(new DOMException('no', 'NotAllowedError'));
+      Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { write: refuse, writeText: refuse } });
+    });
+    await mockApi(page);
+    const dialog = await openDialog(page);
+    await dialog.getByRole('button', { name: 'Copiar enlace' }).click();
+    const address = dialog.getByLabel('Dirección para copiar');
+    await expect(address).toHaveValue(new RegExp(`/s/${TOKEN}$`));
+    await expect(address).toBeFocused();
+    expect(await address.evaluate((input: HTMLInputElement) => (input.selectionEnd ?? 0) - (input.selectionStart ?? 0) === input.value.length)).toBe(true);
+  });
+
+  test('un viaje sin paradas no ofrece copiar el enlace', async ({ page }) => {
+    const server = await mockApi(page);
+    server.empty = true;
+    const dialog = await openDialog(page);
+    await expect(dialog).toHaveAccessibleDescription('Añade una parada y podrás compartirlo.');
+    await expect(dialog.getByRole('button', { name: 'Copiar enlace' })).toHaveCount(0);
   });
 });
