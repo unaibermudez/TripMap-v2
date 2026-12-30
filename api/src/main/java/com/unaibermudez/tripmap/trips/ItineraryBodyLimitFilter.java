@@ -67,7 +67,7 @@ class ItineraryBodyLimitFilter extends OncePerRequestFilter {
         problem.put("type", "about:blank");
         problem.put("title", "Cuerpo demasiado grande");
         problem.put("status", HttpStatus.CONTENT_TOO_LARGE.value());
-        problem.put("detail", "El itinerario no puede pasar de " + MAX_BYTES / (1024 * 1024) + " MB.");
+        problem.put("detail", "La ruta no puede pasar de " + MAX_BYTES / (1024 * 1024) + " MB.");
         problem.put("instance", request.getRequestURI());
         response.setStatus(HttpStatus.CONTENT_TOO_LARGE.value());
         response.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);

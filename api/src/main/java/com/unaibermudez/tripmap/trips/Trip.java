@@ -127,10 +127,6 @@ public class Trip {
         this.title = title;
     }
 
-    public void setKind(Kind kind) {
-        this.kind = kind;
-    }
-
     public void setVisibility(Visibility visibility) {
         this.visibility = visibility;
     }
@@ -145,6 +141,19 @@ public class Trip {
 
     public Kind getKind() {
         return kind;
+    }
+
+    public boolean isIdea() {
+        return isIdea(kind, ownerId);
+    }
+
+    /**
+     * «Idea de viaje»: una plantilla generada por la cuenta de la plataforma. Hacen falta las dos cosas: la
+     * semilla también crea viajes corrientes, y una plantilla antigua de una persona es un viaje suyo más.
+     * La regla vive solo aquí, porque de ella depende qué se puede copiar.
+     */
+    static boolean isIdea(Kind kind, UUID ownerId) {
+        return kind == Kind.TEMPLATE && TripSeeder.AUTHOR_ID.equals(ownerId);
     }
 
     public LocalDate getStartDate() {

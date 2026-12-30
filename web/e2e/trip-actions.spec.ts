@@ -9,7 +9,7 @@ const PUBLIC = '/t/islandia-2026';
 const OWN = '/mis-viajes/t1/ver';
 const TOKEN = 'k3Zp0wQ8vN1mXa5RtYb7LcD2eFgH4jUiOsWx9VnBqMo';
 
-async function mockApi(page: Page, kind = islandiaTripView.kind, gullfoss?: string): Promise<void> {
+async function mockApi(page: Page, idea = islandiaTripView.idea, gullfoss?: string): Promise<void> {
   const chapters = islandiaTripView.itinerary.chapters.map((chapter) => ({
     ...chapter,
     stops: chapter.stops.map((stop) => (stop.slug === 'gullfoss' && gullfoss !== undefined ? { ...stop, name: gullfoss } : stop)),
@@ -24,7 +24,7 @@ async function mockApi(page: Page, kind = islandiaTripView.kind, gullfoss?: stri
     }
     if (path === '/me') return route.fulfill({ json: { id: 'u1', email: 'ana@example.com', emailVerified: true, roles: ['USER'] } });
     if (path === '/auth/providers') return route.fulfill({ json: { google: false, registration: true } });
-    if (path === '/public/trips/islandia-2026') return route.fulfill({ json: { ...view, kind } });
+    if (path === '/public/trips/islandia-2026') return route.fulfill({ json: { ...view, idea } });
     if (path === `/public/shared/${TOKEN}`) return route.fulfill({ json: { ...view, visibility: 'LINK' } });
     if (path === '/trips/t1') return route.fulfill({ json: { ...islandiaTripView, visibility: 'PUBLIC' } });
     if (path === '/trips/t1/itinerary') return route.fulfill({ json: { chapters: islandiaTripView.itinerary.chapters } });
@@ -95,13 +95,13 @@ async function expectTwoRows(page: Page, main: string, others: string[]): Promis
   await page.evaluate(() => (document.activeElement as HTMLElement).blur());
 }
 
-for (const { name, url, kind, extra } of [
-  { name: 'itinerario', url: PUBLIC, kind: 'TEMPLATE' as const, extra: ['Copiar y editar', 'Compartir el viaje'] },
-  { name: 'viaje-publico', url: PUBLIC, kind: 'JOURNEY' as const, extra: ['Copiar y editar', 'Compartir el viaje'] },
-  { name: 'viaje', url: OWN, kind: islandiaTripView.kind, extra: ['Editar', 'Compartir el viaje'] },
+for (const { name, url, idea, extra } of [
+  { name: 'idea', url: PUBLIC, idea: true, extra: ['Copiar y editar', 'Compartir el viaje'] },
+  { name: 'viaje-publico', url: PUBLIC, idea: false, extra: ['Copiar y editar', 'Compartir el viaje'] },
+  { name: 'viaje', url: OWN, idea: islandiaTripView.idea, extra: ['Editar', 'Compartir el viaje'] },
 ]) {
   test(`vista general de ${name}: un botón principal y el resto en una fila`, async ({ page, isMobile }) => {
-    await mockApi(page, kind);
+    await mockApi(page, idea);
     const sizes = isMobile ? MOBILE_SIZES : [{ width: 1440, height: 900 }];
     const shoot = async (state: string) => {
       for (const size of sizes) {
@@ -121,7 +121,7 @@ for (const { name, url, kind, extra } of [
 
 test('deslizar la fila de acciones no mueve ni cierra la hoja', async ({ page, isMobile }) => {
   test.skip(!isMobile, 'Gestos táctiles.');
-  await mockApi(page, 'TEMPLATE');
+  await mockApi(page, true);
   const cdp = await page.context().newCDPSession(page);
   // Con media altura, en la compacta y con las dos filas en la cabecera (apaisado).
   for (const size of [{ width: 360, height: 640 }, { width: 320, height: 568 }, { width: 568, height: 320 }]) {
@@ -150,7 +150,7 @@ for (const [name, stop] of [
 ] as const) {
   test(`con un nombre ${name}, ningún botón queda cortado a 320 px ni en apaisado`, async ({ page, isMobile }) => {
     test.skip(!isMobile, 'La ficha compacta es del móvil.');
-    await mockApi(page, 'TEMPLATE', stop);
+    await mockApi(page, true, stop);
     await page.setViewportSize({ width: 320, height: 568 });
     await seeGullfoss(page, PUBLIC);
     for (const size of [{ width: 320, height: 568 }, { width: 568, height: 320 }, { width: 667, height: 375 }]) {
@@ -175,15 +175,15 @@ for (const [name, stop] of [
   });
 }
 
-for (const { viewer, url, kind, saves } of [
-  { viewer: 'un enlace secreto', url: `/s/${TOKEN}`, kind: islandiaTripView.kind, saves: false },
-  { viewer: 'un itinerario', url: PUBLIC, kind: 'TEMPLATE' as const, saves: true },
-  { viewer: 'el viaje propio', url: OWN, kind: islandiaTripView.kind, saves: true },
+for (const { viewer, url, idea, saves } of [
+  { viewer: 'un enlace secreto', url: `/s/${TOKEN}`, idea: islandiaTripView.idea, saves: false },
+  { viewer: 'una idea de viaje', url: PUBLIC, idea: true, saves: true },
+  { viewer: 'el viaje propio', url: OWN, idea: islandiaTripView.idea, saves: true },
 ]) {
   for (const seen of [false, true]) {
     test(`en ${viewer} ${seen ? 'con' : 'sin'} parada vista, el botón principal se lee entero`, async ({ page, isMobile }) => {
       test.skip(!isMobile, 'La ficha compacta es del móvil.');
-      await mockApi(page, kind);
+      await mockApi(page, idea);
       await page.setViewportSize({ width: 320, height: 568 });
       // El enlace secreto no guarda la parada: sigue ofreciendo empezar.
       if (seen && saves) await seeGullfoss(page, url);

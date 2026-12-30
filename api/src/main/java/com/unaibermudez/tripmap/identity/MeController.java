@@ -114,7 +114,7 @@ class MeController {
 
     @GetMapping("/api/v1/me/export")
     @Operation(operationId = "exportMe", summary = "Todos los datos de la cuenta, en JSON",
-            description = "La cuenta, sus viajes con el itinerario y los metadatos de sus fotos. Se descarga como fichero.")
+            description = "La cuenta, sus viajes con su ruta y los metadatos de sus fotos. Se descarga como fichero.")
     @ApiResponse(responseCode = "200", description = "El fichero JSON",
             content = @Content(mediaType = "application/json"))
     @ApiResponse(responseCode = "401", description = "Sin token, con un token no válido o con la cuenta ya borrada",

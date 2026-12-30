@@ -3,19 +3,19 @@ import { test as base, expect, type Page } from '@playwright/test';
 interface Trip {
   slug: string;
   title: string;
-  kind: 'JOURNEY' | 'TEMPLATE';
+  idea?: boolean;
   point: [number, number] | null;
   coverSrc?: string;
   author?: string;
 }
 
-const card = ({ slug, title, kind, point, coverSrc = null, author }: Omit<Trip, 'coverSrc'> & { coverSrc?: string | null }) => ({
+const card = ({ slug, title, idea = false, point, coverSrc = null, author }: Omit<Trip, 'coverSrc'> & { coverSrc?: string | null }) => ({
   id: slug,
   slug,
   title,
   description: null,
-  kind,
-  startDate: kind === 'JOURNEY' ? '2026-04-29' : null,
+  idea,
+  startDate: idea ? null : '2026-04-29',
   days: 11,
   stops: 30,
   coverSrc,
@@ -28,21 +28,20 @@ const card = ({ slug, title, kind, point, coverSrc = null, author }: Omit<Trip, 
 });
 
 const COVER = '/media/00000000-0000-0000-0000-000000000001/large';
-const ISLANDIA: Trip = { slug: 'islandia-2026', title: 'Islandia 2026', kind: 'JOURNEY', point: [-19, 64], coverSrc: COVER };
+const ISLANDIA: Trip = { slug: 'islandia-2026', title: 'Islandia 2026', point: [-19, 64], coverSrc: COVER };
 // Cerca uno de otro: a escala de mundo salen agrupados, y al acercarse se separan.
-const DOLOMITAS: Trip = { slug: 'dolomitas-5-dias', title: 'Dolomitas en 5 días', kind: 'TEMPLATE', point: [11.8, 46.5] };
-const VASCA: Trip = { slug: 'costa-vasca', title: 'Costa Vasca en 3 días', kind: 'TEMPLATE', point: [-1, 43.3] };
-const SIN_PUNTO: Trip = { slug: 'sin-punto', title: 'Todavía sin paradas', kind: 'TEMPLATE', point: null };
-const NAMIBIA: Trip = { slug: 'namibia', title: 'Namibia', kind: 'TEMPLATE', point: [17, -22] };
+const DOLOMITAS: Trip = { slug: 'dolomitas-5-dias', title: 'Dolomitas en 5 días', idea: true, point: [11.8, 46.5] };
+const VASCA: Trip = { slug: 'costa-vasca', title: 'Costa Vasca en 3 días', idea: true, point: [-1, 43.3] };
+const SIN_PUNTO: Trip = { slug: 'sin-punto', title: 'Todavía sin paradas', idea: true, point: null };
+const NAMIBIA: Trip = { slug: 'namibia', title: 'Namibia', idea: true, point: [17, -22] };
 const TODOS = [ISLANDIA, DOLOMITAS, VASCA, NAMIBIA, SIN_PUNTO];
 
 /** MapLibre decodifica las teselas: tienen que ser una imagen de verdad. */
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
 const TITLE = 'Viajes parada a parada, sobre el mapa';
 
-const list = (page: Page) => page.getByRole('region', { name: 'Viajes e itinerarios' });
+const list = (page: Page) => page.getByRole('region', { name: 'Catálogo de viajes' });
 const world = (page: Page) => page.getByTestId('world-map');
-const filters = (page: Page) => page.getByRole('group', { name: 'Filtrar por tipo' });
 const titles = (page: Page) => list(page).getByRole('heading', { level: 3 }).allTextContents();
 
 interface Server {
@@ -135,7 +134,7 @@ test.describe('la portada es un mapa del mundo', () => {
   });
 
   test('recorre todas las páginas de la API', async ({ page }) => {
-    const many = Array.from({ length: 101 }, (_, i): Trip => ({ slug: `v${i}`, title: `Viaje ${i}`, kind: 'TEMPLATE', point: null }));
+    const many = Array.from({ length: 101 }, (_, i): Trip => ({ slug: `v${i}`, title: `Viaje ${i}`, idea: true, point: null }));
     const server = await mockApi(page, many);
     await page.goto('/#catalogo');
     await expect(list(page).getByRole('heading', { level: 3 })).toHaveCount(101);
@@ -149,7 +148,7 @@ test.describe('la portada es un mapa del mundo', () => {
     if (isMobile) {
       const picked = page.getByRole('region', { name: 'Namibia' });
       await expect(picked).toBeFocused();
-      await expect(picked).toContainText('Itinerario, 11 días, 30 paradas');
+      await expect(picked).toContainText('Idea de viaje, 11 días, 30 paradas');
       await expect(page.getByRole('button', { name: 'Globo' })).toHaveCount(0);
       await page.keyboard.press('Escape');
       await expect(picked).toHaveCount(0);
@@ -283,7 +282,7 @@ test.describe('la portada es un mapa del mundo', () => {
     await page.goto('/');
     await expect(page.getByRole('status').filter({ hasText: 'Cargando los viajes…' })).toBeVisible();
     release();
-    await expect(page.getByText('Todavía no hay viajes ni itinerarios publicados.')).toBeVisible();
+    await expect(page.getByText('Todavía no hay viajes publicados.')).toBeVisible();
   });
 
   for (const registration of [false, true]) {
@@ -311,75 +310,39 @@ test.describe('la portada es un mapa del mundo', () => {
   });
 });
 
-test.describe('filtros del listado', () => {
-  test('cada filtro cambia la lista y la URL, sin volver a pedir los viajes', async ({ page }) => {
-    const server = await mockApi(page);
-    await page.goto('/?tipo=raro');
-    await expect(filters(page).getByRole('button', { name: 'Todos' })).toHaveAttribute('aria-pressed', 'true');
-    await expect.poll(() => titles(page)).toHaveLength(TODOS.length);
-
-    await filters(page).getByRole('button', { name: 'Viajes hechos' }).click();
-    await expect(page).toHaveURL(/\/\?tipo=hechos$/);
-    await expect.poll(() => titles(page)).toEqual(['Islandia 2026']);
-
-    await filters(page).getByRole('button', { name: 'Itinerarios' }).click();
-    await expect.poll(() => titles(page)).toHaveLength(TODOS.length - 1);
-    await page.goBack();
-    await expect.poll(() => titles(page)).toEqual(['Islandia 2026']);
-
-    // Sin filtro se sigue en el listado, aunque la vista recordada sea el mapa.
-    await filters(page).getByRole('button', { name: 'Todos' }).click();
-    await expect(page).toHaveURL(/\/$/);
-    await expect.poll(() => titles(page)).toHaveLength(TODOS.length);
-    expect(server.calls).toBe(1);
-
-    // El enlace a «/» estando ya en «/» vuelve a leerlos.
-    await page.getByRole('banner').getByRole('link', { name: /TripMap/ }).click();
-    await expect.poll(() => server.calls).toBe(2);
-  });
-
-  test('conserva #catalogo y se maneja con el teclado', async ({ page }) => {
+test.describe('enlaces antiguos con filtro', () => {
+  test('abren el listado con todos los viajes, sin filtros, y «Mapa» quita el filtro', async ({ page, isMobile }) => {
     await mockApi(page);
-    await page.goto('/#catalogo');
-    const button = filters(page).getByRole('button', { name: 'Itinerarios' });
-    await button.focus();
-    await page.keyboard.press('Enter');
-    await expect(page).toHaveURL(/\/\?tipo=itinerarios#catalogo$/);
-    await expect(button).toBeFocused();
-  });
-
-  test('si el filtro no deja nada, lo dice', async ({ page }) => {
-    await mockApi(page, [ISLANDIA]);
     await page.goto('/?tipo=itinerarios');
-    await expect(list(page).getByText('Todavía no hay itinerarios publicados.')).toBeVisible();
-    await expect(list(page).locator('article')).toHaveCount(0);
+    await expect.poll(() => titles(page)).toHaveLength(TODOS.length);
+    await expect(page.getByRole('group', { name: 'Filtrar por tipo' })).toHaveCount(0);
+    await showMap(page, isMobile);
+    await expect(page).toHaveURL(/\/$/);
+    await expect(world(page)).toBeVisible();
   });
 });
 
-test.describe('tarjetas con tipo y autor', () => {
+test.describe('tarjetas con distintivo y autor', () => {
   const LONG: Trip = {
     slug: 'largo',
     title: 'Vuelta completa por carretera a la península con todos los desvíos que fueron saliendo '.repeat(3).slice(0, 200),
-    kind: 'JOURNEY',
     point: [-3, 40],
     author: 'Maximiliana Fernández de Córdoba y Villavicencio'.padEnd(50, 'o'),
   };
 
-  test('cada tarjeta dice qué es y quién lo firma; sin autor no queda nada', async ({ page }) => {
+  test('solo las ideas llevan distintivo y cada tarjeta dice quién la firma; sin autor no queda nada', async ({ page }) => {
     await mockApi(page, [{ ...ISLANDIA, author: 'Ana Pérez' }, NAMIBIA]);
     await page.goto('/#catalogo');
     const islandia = list(page).getByRole('article', { name: 'Islandia 2026' });
-    await expect(islandia).toContainText('Viaje hecho, 11 días, 30 paradas');
+    await expect(islandia).toContainText('11 días, 30 paradas');
+    await expect(islandia).not.toContainText('Idea de viaje');
     await expect(islandia).toContainText('Autor: Ana Pérez');
     await expect(islandia.getByRole('link', { name: 'Ana Pérez' })).toHaveAttribute('href', '/u/autor');
     await expect(islandia.getByRole('button', { name: 'Copiar y editar' })).toBeVisible();
     const namibia = list(page).getByRole('article', { name: 'Namibia' });
-    await expect(namibia).toContainText('Itinerario, 11 días, 30 paradas');
+    await expect(namibia).toContainText('Idea de viaje, 11 días, 30 paradas');
     await expect(namibia).not.toContainText('Autor');
     await expect(namibia).not.toContainText('undefined');
-    await expect(list(page).getByRole('status')).toHaveText('2 resultados');
-    await filters(page).getByRole('button', { name: 'Viajes hechos' }).click();
-    await expect(list(page).getByRole('status')).toHaveText('1 resultado');
   });
 
   test('un título y un nombre larguísimos no rompen la tarjeta', async ({ page, isMobile }) => {
@@ -393,15 +356,11 @@ test.describe('tarjetas con tipo y autor', () => {
       expect((await article.boundingBox())?.width).toBeLessThanOrEqual(width - 32);
       if (width !== 360) await page.screenshot({ path: `e2e/screenshots/15.6/listado-${width}.png` });
     }
-    await filters(page).getByRole('button', { name: 'Itinerarios' }).click();
-    await expect.poll(() => titles(page)).toEqual(['Namibia']);
-    await page.screenshot({ path: `e2e/screenshots/15.6/filtro-${isMobile ? 390 : 1440}.png` });
   });
 
-  test('tras filtrar desde un enlace, abrir un viaje y volver sigue en el listado', async ({ page }) => {
+  test('desde un enlace antiguo, abrir un viaje y volver sigue en el listado', async ({ page }) => {
     await mockApi(page);
     await page.goto('/?tipo=hechos');
-    await filters(page).getByRole('button', { name: 'Todos' }).click();
     await list(page).getByRole('link', { name: 'Namibia' }).click();
     await expect(page).toHaveURL(/\/t\/namibia$/);
     await page.goBack();
@@ -410,9 +369,9 @@ test.describe('tarjetas con tipo y autor', () => {
 
   test('en el mapa, los títulos largos no quitan ningún viaje', async ({ page, isMobile }) => {
     const trips: Trip[] = [
-      { slug: 'noruega', title: 'Noruega: fiordos y Lofoten en 12 días', kind: 'JOURNEY', point: [9, 62], coverSrc: COVER },
-      { slug: 'escocia', title: 'Escocia en 9 días', kind: 'TEMPLATE', point: [-4.5, 57], coverSrc: COVER },
-      { slug: 'oeste', title: 'Oeste de Estados Unidos en 15 días', kind: 'TEMPLATE', point: [-68, 37], coverSrc: COVER },
+      { slug: 'noruega', title: 'Noruega: fiordos y Lofoten en 12 días', point: [9, 62], coverSrc: COVER },
+      { slug: 'escocia', title: 'Escocia en 9 días', idea: true, point: [-4.5, 57], coverSrc: COVER },
+      { slug: 'oeste', title: 'Oeste de Estados Unidos en 15 días', idea: true, point: [-68, 37], coverSrc: COVER },
       { ...ISLANDIA },
       { ...NAMIBIA },
     ];

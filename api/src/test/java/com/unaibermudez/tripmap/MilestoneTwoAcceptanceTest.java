@@ -71,7 +71,7 @@ class MilestoneTwoAcceptanceTest {
 
         MvcTestResult created = mvc.post().uri("/api/v1/trips").header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"title\":\"Vuelta a Islandia\",\"kind\":\"JOURNEY\",\"visibility\":\"PUBLIC\"}").exchange();
+                .content("{\"title\":\"Vuelta a Islandia\",\"visibility\":\"PUBLIC\"}").exchange();
         assertThat(created).hasStatus(HttpStatus.CREATED);
         String trip = read(created, "$.id");
         String slug = read(created, "$.slug");

@@ -6,11 +6,9 @@ import { withBase } from '@/lib/assets';
 import { authorName } from '@/lib/author';
 import { entryStats } from '@/lib/catalog';
 import { thumbSrc } from '@/lib/photos';
-import { tripKind, type PublicTrip } from '@/lib/publicTrips';
+import { type PublicTrip } from '@/lib/publicTrips';
 
-const kindLabel = { journey: 'Viaje hecho', template: 'Itinerario' };
-
-const details = (trip: PublicTrip): string => [kindLabel[tripKind(trip)], ...entryStats(trip)].join(', ');
+const details = (trip: PublicTrip): string => [...(trip.idea ? ['Idea de viaje'] : []), ...entryStats(trip)].join(', ');
 
 function Photo({ trip, className }: { trip: PublicTrip; className: string }) {
   return (

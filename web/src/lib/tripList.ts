@@ -1,14 +1,10 @@
 import type { EntryCover } from '@/lib/catalog';
 import { coverPath } from '@/lib/catalogCover';
-import type { CatalogFilter } from '@/lib/catalogFilter';
 
-const KINDS = { JOURNEY: 'Viaje', TEMPLATE: 'Itinerario' } as const;
 const VISIBILITIES = { PRIVATE: 'Privado', LINK: 'Con enlace', PUBLIC: 'Público' } as const;
 
-export type TripKind = keyof typeof KINDS;
 export type TripVisibility = keyof typeof VISIBILITIES;
 
-export const kindLabel = (kind: TripKind): string => KINDS[kind];
 export const visibilityLabel = (visibility: TripVisibility): string => VISIBILITIES[visibility];
 
 /** El visor solo sirve viajes públicos. */
@@ -51,38 +47,14 @@ export function tripMeta(trip: { startDate: string | null; stopCount: number; up
   return parts.join(' · ');
 }
 
-/** «2 viajes · 1 itinerario»; un tipo sin entradas no se nombra y, sin viajes, queda vacío. */
-export function countLabel(trips: readonly { kind: TripKind }[]): string {
-  const templates = trips.filter((trip) => trip.kind === 'TEMPLATE').length;
-  const journeys = trips.length - templates;
-  return [journeys > 0 ? plural(journeys, 'viaje', 'viajes') : '', templates > 0 ? plural(templates, 'itinerario', 'itinerarios') : ''].filter((part) => part !== '').join(' · ');
-}
+/** «2 viajes»; sin viajes queda vacío. */
+export const countLabel = (count: number): string => (count === 0 ? '' : plural(count, 'viaje', 'viajes'));
 
-/** Los filtros de la página con sus etiquetas; los valores son los de la portada (`?tipo=hechos` son los viajes). */
-export const TRIP_FILTERS: readonly { id: CatalogFilter; label: string }[] = [
-  { id: 'todos', label: 'Todos' },
-  { id: 'hechos', label: 'Viajes' },
-  { id: 'itinerarios', label: 'Itinerarios' },
-];
-
-/** Los viajes que deja pasar el filtro, en el mismo orden. */
-export function filterTrips<T extends { kind: TripKind }>(trips: readonly T[], filter: CatalogFilter): T[] {
-  if (filter === 'todos') return [...trips];
-  return trips.filter((trip) => trip.kind === (filter === 'hechos' ? 'JOURNEY' : 'TEMPLATE'));
-}
-
-/** Texto del estado vacío de un filtro sin filas (con «Todos» lo cubre la pantalla de «sin viajes»). */
-export function tripFilterEmptyText(filter: CatalogFilter): string | null {
-  if (filter === 'hechos') return 'No tienes viajes. Los itinerarios están en el otro filtro.';
-  if (filter === 'itinerarios') return 'No tienes itinerarios. Crea uno desde «Nuevo viaje» eligiendo «Itinerario».';
-  return null;
-}
-
-/** Con menos viajes que esto se ofrecen los itinerarios del catálogo para empezar. */
+/** Con menos viajes que esto se ofrecen las ideas de viaje del catálogo para empezar. */
 export const STARTERS_BELOW = 3;
 const STARTERS_MAX = 3;
 
-/** Los itinerarios del catálogo que se ofrecen para empezar, o ninguno si ya tienes viajes de sobra. */
+/** Las ideas de viaje que se ofrecen para empezar, o ninguno si ya tienes viajes de sobra. */
 export function starterEntries<T>(templates: readonly T[], tripCount: number): T[] {
   return tripCount < STARTERS_BELOW ? templates.slice(0, STARTERS_MAX) : [];
 }
@@ -125,11 +97,6 @@ export interface ChoiceOption<T extends string> {
   label: string;
   description: string;
 }
-
-export const KIND_OPTIONS: ChoiceOption<TripKind>[] = [
-  { value: 'JOURNEY', label: KINDS.JOURNEY, description: 'Lo cuentas tal como fue o va a ser' },
-  { value: 'TEMPLATE', label: KINDS.TEMPLATE, description: 'Otros lo copian con sus fechas' },
-];
 
 export const VISIBILITY_OPTIONS: ChoiceOption<TripVisibility>[] = [
   { value: 'PRIVATE', label: VISIBILITIES.PRIVATE, description: 'Solo tú lo ves. Puedes cambiarlo cuando quieras.' },

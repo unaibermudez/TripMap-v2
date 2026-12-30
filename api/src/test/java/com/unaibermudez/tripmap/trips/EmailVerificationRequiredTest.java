@@ -137,7 +137,7 @@ class EmailVerificationRequiredTest {
     private MvcTestResult createTrip(String token, String visibility) {
         return mvc.post().uri("/api/v1/trips").header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"title\":\"Viaje\",\"kind\":\"JOURNEY\",\"visibility\":\"" + visibility + "\"}")
+                .content("{\"title\":\"Viaje\",\"visibility\":\"" + visibility + "\"}")
                 .exchange();
     }
 

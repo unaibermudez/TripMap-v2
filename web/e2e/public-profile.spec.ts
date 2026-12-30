@@ -5,7 +5,7 @@ const LONG_NAME = 'Maximiliana Fernández de Córdoba y Villavicencio'.padEnd(50
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
 
 const card = (slug: string, title: string, point: number[] | null = [-19, 64]) => ({
-  id: slug, slug, title, description: null, kind: 'JOURNEY', startDate: '2026-04-29', days: 11, stops: 30,
+  id: slug, slug, title, description: null, idea: false, startDate: '2026-04-29', days: 11, stops: 30,
   coverSrc: null, coverWidth: null, coverHeight: null, coverFocus: null,
   authorUsername: 'ana', authorDisplayName: 'Ana Viajera', point,
 });

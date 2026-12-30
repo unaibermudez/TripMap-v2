@@ -44,7 +44,7 @@ class PublicTripService {
     /** El viaje con su itinerario, sea cual sea el camino por el que se ha llegado a él. */
     TripView view(Trip trip) {
         return new TripView(trip.getId(), trip.getSlug(), trip.getTitle(),
-                trip.getDescription(), trip.getKind(), trip.getStartDate(), trip.getVisibility(),
+                trip.getDescription(), trip.isIdea(), trip.getStartDate(), trip.getVisibility(),
                 trip.isFeatured(), trip.getVersion(), ItineraryDocument.of(trip));
     }
 

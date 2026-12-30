@@ -3,7 +3,7 @@ import { ExternalLink, List, Section } from '@/components/LegalText';
 import { PageShell } from '@/components/SiteHeader';
 
 const CONTACT = 'avisos@unaibermudez.dev';
-const UPDATED = '29 de diciembre de 2026';
+const UPDATED = '30 de diciembre de 2026';
 
 /** Si cambia algo importante, además de la fecha hay que avisar por correo: lo prometen las propias condiciones. */
 export function TermsPage() {
@@ -46,11 +46,10 @@ export function TermsPage() {
           </p>
         </Section>
 
-        <Section title="Viajes e itinerarios públicos">
+        <Section title="Viajes públicos">
           <p>
-            Si publicas un viaje o un itinerario, otras personas pueden copiarlo y adaptarlo en su cuenta. De un viaje hecho se llevan la ruta,
-            las paradas y los días, sin tus fotos ni tu relato. Si borras el original de un itinerario, sus copias conservan los textos y los
-            lugares, pero tus fotos se eliminan.
+            Si publicas un viaje, otras personas pueden copiarlo y adaptarlo en su cuenta. De tu viaje se copian la ruta, las paradas y los
+            días, sin tus fotos ni tu relato. Las ideas de viaje de TripMap, creadas con IA, se copian enteras.
           </p>
         </Section>
 

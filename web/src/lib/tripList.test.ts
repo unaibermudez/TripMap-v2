@@ -1,18 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
-  KIND_OPTIONS,
   STARTERS_BELOW,
-  TRIP_FILTERS,
   VISIBILITY_OPTIONS,
   countLabel,
-  filterTrips,
   formatDate,
-  kindLabel,
   rowActions,
   starterEntries,
   stopCountLabel,
   thumbOf,
-  tripFilterEmptyText,
   tripMeta,
   viewerPath,
   visibilityLabel,
@@ -20,8 +15,7 @@ import {
 } from '@/lib/tripList';
 
 describe('tripList', () => {
-  it('etiqueta tipo y visibilidad', () => {
-    expect(kindLabel('JOURNEY')).toBe('Viaje');
+  it('etiqueta la visibilidad', () => {
     expect(visibilityLabel('LINK')).toBe('Con enlace');
   });
 
@@ -62,7 +56,6 @@ describe('tripList', () => {
   });
 
   it('las opciones del alta cubren todos los valores, con su etiqueta', () => {
-    expect(KIND_OPTIONS.map((o) => o.value)).toEqual(['JOURNEY', 'TEMPLATE']);
     expect(VISIBILITY_OPTIONS.map((o) => o.label)).toEqual(['Privado', 'Con enlace', 'Público']);
   });
 
@@ -77,32 +70,13 @@ describe('tripList', () => {
     expect(tripMeta({ startDate: null, stopCount: 0, days: 0, chapters: 2, updatedAt: '2026-05-01T10:00:00Z' })).toBe('Todavía sin paradas · actualizado 1 may 2026');
   });
 
-  it('cuenta viajes e itinerarios y omite el tipo que no hay', () => {
-    expect(countLabel([])).toBe('');
-    expect(countLabel([{ kind: 'JOURNEY' }])).toBe('1 viaje');
-    expect(countLabel([{ kind: 'TEMPLATE' }, { kind: 'TEMPLATE' }])).toBe('2 itinerarios');
-    expect(countLabel([{ kind: 'JOURNEY' }, { kind: 'TEMPLATE' }, { kind: 'JOURNEY' }])).toBe('2 viajes · 1 itinerario');
+  it('cuenta los viajes, con su plural', () => {
+    expect(countLabel(0)).toBe('');
+    expect(countLabel(1)).toBe('1 viaje');
+    expect(countLabel(3)).toBe('3 viajes');
   });
 
-  it('filtra por tipo sin cambiar el orden', () => {
-    const trips = [
-      { id: 'a', kind: 'JOURNEY' as const },
-      { id: 'b', kind: 'TEMPLATE' as const },
-      { id: 'c', kind: 'JOURNEY' as const },
-    ];
-    expect(filterTrips(trips, 'todos').map((t) => t.id)).toEqual(['a', 'b', 'c']);
-    expect(filterTrips(trips, 'hechos').map((t) => t.id)).toEqual(['a', 'c']);
-    expect(filterTrips(trips, 'itinerarios').map((t) => t.id)).toEqual(['b']);
-    expect(TRIP_FILTERS.map((f) => f.label)).toEqual(['Todos', 'Viajes', 'Itinerarios']);
-  });
-
-  it('da un texto vacío por filtro, y ninguno con «Todos»', () => {
-    expect(tripFilterEmptyText('hechos')).toMatch(/No tienes viajes/);
-    expect(tripFilterEmptyText('itinerarios')).toMatch(/No tienes itinerarios/);
-    expect(tripFilterEmptyText('todos')).toBeNull();
-  });
-
-  it('ofrece itinerarios para empezar solo con menos de 3 viajes y como mucho 3', () => {
+  it('ofrece ideas para empezar solo con menos de 3 viajes y como mucho 3', () => {
     const templates = ['a', 'b', 'c', 'd'];
     expect(STARTERS_BELOW).toBe(3);
     expect(starterEntries(templates, 0)).toEqual(['a', 'b', 'c']);

@@ -11,7 +11,7 @@ import org.locationtech.jts.geom.Point;
  * El itinerario como documento: capítulos con sus paradas anidadas, con la
  * misma forma que usa el cliente. Las coordenadas van como {@code [lng, lat]}.
  */
-@Schema(description = "El itinerario de un viaje: capítulos en orden, cada uno con sus paradas.")
+@Schema(description = "La ruta de un viaje: capítulos en orden, cada uno con sus paradas.")
 public record ItineraryDocument(
         @Schema(requiredMode = RequiredMode.REQUIRED) List<ChapterDoc> chapters) {
 

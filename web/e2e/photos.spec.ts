@@ -10,7 +10,7 @@ interface Server {
 }
 
 const trip = {
-  id: 't1', slug: 'islandia-corta', title: 'Islandia corta', description: null, kind: 'JOURNEY', visibility: 'PRIVATE', startDate: null,
+  id: 't1', slug: 'islandia-corta', title: 'Islandia corta', description: null, idea: false, visibility: 'PRIVATE', startDate: null,
   featured: false, version: 1, createdAt: '2026-12-01T10:00:00Z', updatedAt: '2026-12-01T10:00:00Z', canEdit: true,
 };
 

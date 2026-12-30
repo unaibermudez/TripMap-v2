@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { cardEntry, fetchAllTrips, PAGE_SIZE, type PublicTrip, type PublicTripPage } from '@/lib/publicTrips';
 
 const trip = (slug: string, point: number[] | null = [1, 2]): PublicTrip => ({
-  id: slug, slug, title: slug, description: null, kind: 'JOURNEY', startDate: null, days: 1, stops: 1,
+  id: slug, slug, title: slug, description: null, idea: false, startDate: null, days: 1, stops: 1,
   coverSrc: null, coverWidth: null, coverHeight: null, coverFocus: null, authorUsername: null, authorDisplayName: null, point,
 });
 

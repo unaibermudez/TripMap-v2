@@ -827,7 +827,7 @@ describe('propuestas de parada', () => {
 });
 
 describe('saveAll', () => {
-  const TRIP = { id: 't', title: 'Islandia', description: null, kind: 'JOURNEY', visibility: 'PRIVATE', startDate: null } as TripDetails;
+  const TRIP = { id: 't', title: 'Islandia', description: null, idea: false, visibility: 'PRIVATE', startDate: null } as TripDetails;
 
   function setup() {
     const store = createEditorStore(DOC, '"v1"', undefined, {}, TRIP);
@@ -911,7 +911,7 @@ describe('saveAll', () => {
     (await vi.waitFor(() => nextPut(itinerary.puts))).resolve({ kind: 'failed', message: 'Sin red.' });
     await saving;
     expect(store.getState().saveStatus).toBe('failed');
-    expect(store.getState().saveMessage).toBe('Los datos del viaje se han guardado, pero el itinerario no. Sin red.');
+    expect(store.getState().saveMessage).toBe('Los datos del viaje se han guardado, pero la ruta no. Sin red.');
     expect(store.getState().dirty).toBe(true);
     expect(isTripDirty(store.getState().tripBase, store.getState().tripValues)).toBe(false);
 

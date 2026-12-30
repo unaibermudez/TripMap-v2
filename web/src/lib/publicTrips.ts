@@ -25,7 +25,6 @@ export async function fetchAllTrips(fetchPage: (page: number) => Promise<PublicT
   return [...trips.values()];
 }
 
-export const tripKind = (trip: Pick<PublicTrip, 'kind'>): 'journey' | 'template' => (trip.kind === 'JOURNEY' ? 'journey' : 'template');
 
 /** El viaje como lo pinta la tarjeta del listado. Sin foto, la tarjeta enseña la zona del punto. */
 export const cardEntry = (trip: PublicTrip): CardEntry => ({ ...trip, trace: trip.point === null ? [] : [trip.point] });

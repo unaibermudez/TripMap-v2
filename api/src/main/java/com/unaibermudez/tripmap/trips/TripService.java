@@ -61,8 +61,7 @@ class TripService {
     record CreateTripRequest(
             @Schema(requiredMode = RequiredMode.REQUIRED) @NotBlank @Size(max = MAX_TITLE) String title,
             @Size(max = MAX_DESCRIPTION) String description,
-            @Schema(requiredMode = RequiredMode.REQUIRED) @NotNull Trip.Kind kind,
-            @Schema(description = "Fecha del día 1. Un viaje de tipo itinerario no la lleva.") LocalDate startDate,
+            @Schema(description = "Fecha del día 1.") LocalDate startDate,
             @Schema(requiredMode = RequiredMode.REQUIRED) @NotNull Trip.Visibility visibility) {
     }
 
@@ -82,19 +81,19 @@ class TripService {
     record TripPatch(
             @Schema(maxLength = MAX_TITLE) String title,
             @Schema(nullable = true, maxLength = MAX_DESCRIPTION) String description,
-            Trip.Kind kind,
             @Schema(nullable = true) LocalDate startDate,
             Trip.Visibility visibility,
             Boolean featured) {
     }
 
-    @Schema(name = "TripDetails", description = "Los metadatos de un viaje, sin su itinerario.")
+    @Schema(name = "TripDetails", description = "Los metadatos de un viaje, sin su ruta.")
     record TripDetails(
             @Schema(requiredMode = RequiredMode.REQUIRED) UUID id,
             @Schema(requiredMode = RequiredMode.REQUIRED) String slug,
             @Schema(requiredMode = RequiredMode.REQUIRED) String title,
             @Schema(requiredMode = RequiredMode.REQUIRED, nullable = true) String description,
-            @Schema(requiredMode = RequiredMode.REQUIRED) Trip.Kind kind,
+            @Schema(requiredMode = RequiredMode.REQUIRED,
+                    description = "Si es una idea de viaje generada por TripMap.") boolean idea,
             @Schema(requiredMode = RequiredMode.REQUIRED, nullable = true) LocalDate startDate,
             @Schema(requiredMode = RequiredMode.REQUIRED) Trip.Visibility visibility,
             @Schema(requiredMode = RequiredMode.REQUIRED) boolean featured,
@@ -106,7 +105,7 @@ class TripService {
 
         static TripDetails of(Trip trip, boolean canEdit) {
             return new TripDetails(trip.getId(), trip.getSlug(), trip.getTitle(), trip.getDescription(),
-                    trip.getKind(), trip.getStartDate(), trip.getVisibility(), trip.isFeatured(), trip.getVersion(),
+                    trip.isIdea(), trip.getStartDate(), trip.getVisibility(), trip.isFeatured(), trip.getVersion(),
                     trip.getCreatedAt(), trip.getUpdatedAt(), canEdit);
         }
     }
@@ -149,7 +148,8 @@ class TripService {
         List<TripSummary> items = result.getContent().stream().map(row -> {
             List<TripRepository.StopPhotos> own = stops.getOrDefault(row.id(), List.of());
             CatalogService.Cover cover = CatalogService.coverOf(own);
-            return new TripSummary(row.id(), row.slug(), row.title(), row.kind(), row.visibility(), row.startDate(),
+            return new TripSummary(row.id(), row.slug(), row.title(),
+                    Trip.isIdea(row.kind(), CurrentUser.id()), row.visibility(), row.startDate(),
                     row.stopCount(), row.updatedAt(), row.version(), row.days(), (int) row.chapters(),
                     cover == null ? null : cover.src(), cover == null ? null : cover.width(),
                     cover == null ? null : cover.height(), cover == null ? null : cover.focus(),
@@ -165,10 +165,6 @@ class TripService {
      */
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     TripDetails create(CreateTripRequest request) {
-        List<ItineraryViolation> errors = new ArrayList<>();
-        checkTemplateDate(request.kind(), request.startDate(), errors);
-        rejectIfAny(errors);
-
         for (int attempt = 1; ; attempt++) {
             try {
                 return transactions.execute(status -> insert(request));
@@ -182,8 +178,8 @@ class TripService {
 
     /**
      * Copia un viaje legible como un viaje del usuario: privado, con su fecha de inicio y con
-     * {@code source_trip_id}. De un itinerario se copia todo; de un viaje hecho, solo la ruta, porque
-     * las fotos y el relato son de su autor (aunque copie el suyo). Los ids
+     * {@code source_trip_id}. De una idea de viaje se copia todo; de cualquier otro viaje, solo la ruta,
+     * porque las fotos y el relato son de su autor (aunque copie el suyo). Los ids
      * de parada y de capítulo son nuevos; los tramos calculados se copian (su hash no depende de los ids).
      * Como en el alta, cada intento va en su transacción.
      */
@@ -206,9 +202,9 @@ class TripService {
         jdbc.queryForList("SELECT id FROM app_user WHERE id = ? FOR KEY SHARE", CurrentUser.id());
         jdbc.queryForList("SELECT id FROM trip WHERE id = ? FOR SHARE", sourceId);
         Trip source = policy.requireReadable(sourceId);
-        // En un viaje hecho solo viaja lo que se copia sin mirar withTexts. Un campo nuevo no se copia
+        // De un viaje que no es una idea solo viaja lo que se copia sin mirar withTexts. Un campo nuevo no se copia
         // hasta que se añade aquí, y DuplicateTripApiTest falla hasta que se decide qué hacer con él.
-        boolean withTexts = source.getKind() == Trip.Kind.TEMPLATE;
+        boolean withTexts = source.isIdea();
         quota.reserve(CurrentUser.id(), QuotaService.Resource.TRIPS, 1);
 
         String title = request.title().strip();
@@ -230,7 +226,7 @@ class TripService {
                 UUID id = UUID.randomUUID();
                 newStopIds.put(stop.getId(), id);
                 // El título de una parada es relato («La primera noche, junto al río») y el slug lo elige el
-                // autor, pero los dos son obligatorios: en un viaje hecho se sacan del nombre.
+                // autor, pero los dos son obligatorios: sin los textos, se sacan del nombre.
                 String slug = withTexts ? stop.getSlug() : ItineraryStops.uniqueSlug(newSlugs, stop.getName());
                 newSlugs.add(slug);
                 Stop copiedStop = copied.addStop(id, stop.getPosition(), slug, stop.getName(),
@@ -265,7 +261,7 @@ class TripService {
         policy.requirePublishable(TripAccessPolicy.Viewer.current(), request.visibility());
         String title = request.title().strip();
         quota.reserve(CurrentUser.id(), QuotaService.Resource.TRIPS, 1);
-        Trip trip = new Trip(CurrentUser.id(), uniqueSlug(title), title, request.kind(), request.visibility());
+        Trip trip = new Trip(CurrentUser.id(), uniqueSlug(title), title, Trip.Kind.JOURNEY, request.visibility());
         trip.setDescription(blankToNull(request.description()));
         trip.setStartDate(request.startDate());
         return details(trips.saveAndFlush(trip));
@@ -297,8 +293,6 @@ class TripService {
         }
         List<ItineraryViolation> errors = new ArrayList<>();
         List<Consumer<Trip>> changes = new ArrayList<>();
-        Trip.Kind kind = trip.getKind();
-        LocalDate startDate = trip.getStartDate();
         Trip.Visibility visibility = trip.getVisibility();
         for (Map.Entry<String, JsonNode> field : patch.properties()) {
             String pointer = "/" + field.getKey();
@@ -330,13 +324,6 @@ class TripService {
                         changes.add(t -> t.setDescription(description));
                     }
                 }
-                case "kind" -> {
-                    Trip.Kind parsed = requiredEnum(value, pointer, Trip.Kind.class, errors);
-                    if (parsed != null) {
-                        kind = parsed;
-                        changes.add(t -> t.setKind(parsed));
-                    }
-                }
                 case "visibility" -> {
                     Trip.Visibility parsed = requiredEnum(value, pointer, Trip.Visibility.class, errors);
                     if (parsed != null) {
@@ -346,12 +333,10 @@ class TripService {
                 }
                 case "startDate" -> {
                     if (value.isNull()) {
-                        startDate = null;
                         changes.add(t -> t.setStartDate(null));
                     } else {
                         LocalDate parsed = parseDate(value, pointer, errors);
                         if (parsed != null) {
-                            startDate = parsed;
                             changes.add(t -> t.setStartDate(parsed));
                         }
                     }
@@ -368,7 +353,6 @@ class TripService {
                         "Este campo no existe o no se puede cambiar."));
             }
         }
-        checkTemplateDate(kind, startDate, errors);
         rejectIfAny(errors);
         if (visibility != trip.getVisibility()) {
             policy.requirePublishable(TripAccessPolicy.Viewer.current(), visibility);
@@ -447,13 +431,6 @@ class TripService {
             slug = slug.substring(0, MAX_SLUG_BASE).replaceAll("-$", "");
         }
         return slug.isEmpty() ? fallback : slug;
-    }
-
-    private static void checkTemplateDate(Trip.Kind kind, LocalDate startDate, List<ItineraryViolation> errors) {
-        if (kind == Trip.Kind.TEMPLATE && startDate != null) {
-            errors.add(new ItineraryViolation("/startDate", "template-start-date",
-                    "Un itinerario no lleva fecha de inicio."));
-        }
     }
 
     private static void rejectIfAny(List<ItineraryViolation> errors) {

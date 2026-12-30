@@ -12,7 +12,7 @@ export interface LoadedTrip {
   /** Metros por carretera del tramo que llega a cada parada, donde se saben. */
   distances: Record<string, number>;
   /** De un viaje hecho, la copia no se lleva ni las fotos ni el relato. */
-  kind: TripView['kind'];
+  idea: boolean;
 }
 
 interface TripHeader {
@@ -71,7 +71,7 @@ function viewerInput({ title, description, startDate }: TripHeader, itinerary: I
 /** Pasa la respuesta pública de la API al modelo del visor, que además valida el resultado. */
 export function tripFromApi(view: TripView, geometry: TripGeometry): LoadedTrip {
   const { input, slugById } = viewerInput(view, view.itinerary);
-  return { trip: loadTrip(input), geometries: geometryTable(geometry, slugById), distances: distanceTable(geometry, view.itinerary, slugById), kind: view.kind };
+  return { trip: loadTrip(input), geometries: geometryTable(geometry, slugById), distances: distanceTable(geometry, view.itinerary, slugById), idea: view.idea };
 }
 
 /** La geometría de la API, indexada por el slug de la parada de llegada. */
@@ -95,7 +95,7 @@ function geometryTable(geometry: TripGeometry, slugById: ReadonlyMap<string, str
 export function tripFromItinerary(header: TripHeader, itinerary: ItineraryDocument, geometry: TripGeometry): LoadedTrip | null {
   if (itinerary.chapters.every((chapter) => chapter.stops.length === 0)) return null;
   const { input, slugById } = viewerInput(header, itinerary);
-  return { trip: loadTrip(input), geometries: geometryTable(geometry, slugById), distances: distanceTable(geometry, itinerary, slugById), kind: 'JOURNEY' };
+  return { trip: loadTrip(input), geometries: geometryTable(geometry, slugById), distances: distanceTable(geometry, itinerary, slugById), idea: false };
 }
 
 function distanceTable(

@@ -57,7 +57,7 @@ class ItineraryStopsConflictTest {
         String token = token(userId);
         UUID trip = UUID.fromString(JsonPath.read(mvc.post().uri("/api/v1/trips")
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + token).contentType(MediaType.APPLICATION_JSON)
-                .content("{\"title\":\"Viaje\",\"kind\":\"JOURNEY\",\"visibility\":\"PRIVATE\"}").exchange()
+                .content("{\"title\":\"Viaje\",\"visibility\":\"PRIVATE\"}").exchange()
                 .getResponse().getContentAsString(), "$.id"));
         UUID photo = UUID.randomUUID();
         jdbc.update("""

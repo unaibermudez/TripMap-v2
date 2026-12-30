@@ -86,17 +86,34 @@ class PublicTripListApiTest {
     }
 
     @Test
-    void journeysWithADateGoFirstAndTheKindFilterApplies() throws Exception {
+    void tripsWithADateGoFirstAndTheOldKindParameterIsIgnored() throws Exception {
         Account owner = fixtures.account();
         Trip recent = fixtures.trip(owner, Trip.Kind.JOURNEY, Trip.Visibility.PUBLIC, LocalDate.of(3999, 5, 1));
-        Trip older = fixtures.trip(owner, Trip.Kind.JOURNEY, Trip.Visibility.PUBLIC, LocalDate.of(3998, 5, 1));
+        Trip older = fixtures.trip(owner, Trip.Kind.TEMPLATE, Trip.Visibility.PUBLIC, LocalDate.of(3998, 5, 1));
 
-        assertThat(read("/api/v1/public/trips?size=2").<List<String>>read("$.items[*].id"))
-                .containsExactly(recent.getId().toString(), older.getId().toString());
-        assertThat(read("/api/v1/public/trips?size=100&kind=TEMPLATE").<List<String>>read("$.items[*].kind"))
-                .isNotEmpty().containsOnly("TEMPLATE");
-        assertThat(read("/api/v1/public/trips?size=100&kind=JOURNEY").<List<String>>read("$.items[*].kind"))
-                .isNotEmpty().containsOnly("JOURNEY");
+        for (String query : List.of("size=2", "size=2&kind=TEMPLATE", "size=2&kind=OTRO")) {
+            DocumentContext body = read("/api/v1/public/trips?" + query);
+            assertThat(body.<List<String>>read("$.items[*].id")).as(query)
+                    .containsExactly(recent.getId().toString(), older.getId().toString());
+            // Ni siquiera la plantilla: las ideas son solo las de la cuenta de la plataforma.
+            assertThat(body.<List<Boolean>>read("$.items[*].idea")).as(query).containsExactly(false, false);
+        }
+        // La base de datos es común: no pueden quedarse delante de los viajes de los demás tests.
+        jdbc.update("DELETE FROM trip WHERE id IN (?, ?)", recent.getId(), older.getId());
+    }
+
+    @Test
+    void onlyTheTemplatesOfThePlatformAreIdeas() throws Exception {
+        Trip idea = fixtures.trip(fixtures.account(), Trip.Kind.TEMPLATE, Trip.Visibility.PUBLIC,
+                LocalDate.of(4999, 1, 1));
+        jdbc.update("UPDATE trip SET owner_id = ? WHERE id = ?", TripSeeder.AUTHOR_ID, idea.getId());
+
+        DocumentContext body = read("/api/v1/public/trips?size=1");
+        assertThat(body.<String>read("$.items[0].id")).isEqualTo(idea.getId().toString());
+        assertThat(body.<Boolean>read("$.items[0].idea")).isTrue();
+        assertThat(read("/api/v1/public/trips/" + idea.getSlug()).<Boolean>read("$.idea")).isTrue();
+        // La base de datos es común: no puede quedarse delante de los viajes de los demás tests.
+        jdbc.update("DELETE FROM trip WHERE id = ?", idea.getId());
     }
 
     @Test
@@ -154,8 +171,8 @@ class PublicTripListApiTest {
     }
 
     @Test
-    void pageSizeAndKindAreValidated() {
-        for (String query : List.of("size=0", "size=101", "page=-1", "page=2000000000", "kind=OTRO")) {
+    void pageAndSizeAreValidated() {
+        for (String query : List.of("size=0", "size=101", "page=-1", "page=2000000000")) {
             assertThat(mvc.get().uri("/api/v1/public/trips?" + query)).as(query).hasStatus(HttpStatus.BAD_REQUEST);
         }
     }

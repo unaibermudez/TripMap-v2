@@ -32,7 +32,7 @@ class ItineraryValidationExceptionHandlerTest {
         mvc.perform(get("/boom"))
                 .andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.type").value("urn:tripmap:problem:invalid-itinerary"))
-                .andExpect(jsonPath("$.title").value("Itinerario no válido"))
+                .andExpect(jsonPath("$.title").value("Viaje no válido"))
                 .andExpect(jsonPath("$.status").value(422))
                 .andExpect(jsonPath("$.errors.length()").value(2))
                 .andExpect(jsonPath("$.errors[0].pointer").value("/chapters/1/stops/0/dayEnd"))

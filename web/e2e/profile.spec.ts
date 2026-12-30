@@ -19,7 +19,7 @@ interface Options {
 }
 
 const trip = (id: string, title: string, visibility: 'PUBLIC' | 'PRIVATE') => ({
-  id, title, visibility, slug: title.toLowerCase(), kind: 'JOURNEY', startDate: null, stopCount: 3, updatedAt: '2026-05-01T10:00:00Z', version: 1,
+  id, title, visibility, slug: title.toLowerCase(), idea: false, startDate: null, stopCount: 3, updatedAt: '2026-05-01T10:00:00Z', version: 1,
   trace: [[-21.9, 64.1], [-19, 63.4], [-15.2, 64.25]],
 });
 

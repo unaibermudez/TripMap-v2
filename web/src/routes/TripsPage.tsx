@@ -17,25 +17,18 @@ import { PageShell } from '@/components/SiteHeader';
 import { buttonClasses } from '@/lib/buttonClass';
 import { useAuth } from '@/lib/auth';
 import type { CatalogEntry } from '@/lib/catalog';
-import { readFilter, writeFilter } from '@/lib/catalogFilter';
 import { parseProblem, problemMessage } from '@/lib/problem';
 import {
-  KIND_OPTIONS,
   THUMB_BOX,
-  TRIP_FILTERS,
   VISIBILITY_OPTIONS,
   countLabel,
-  filterTrips,
-  kindLabel,
   rowActions,
   starterEntries,
   thumbOf,
-  tripFilterEmptyText,
   tripMeta,
   visibilityLabel,
   visibilityTone,
   type ChipTone,
-  type TripKind,
   type TripVisibility,
 } from '@/lib/tripList';
 
@@ -50,7 +43,6 @@ const FORM_ID = 'new-trip-form';
 
 function NewTripDialog({ open, onClose, onCreated }: { open: boolean; onClose: () => void; onCreated: (id: string) => void }) {
   const [title, setTitle] = useState('');
-  const [kind, setKind] = useState<TripKind>('JOURNEY');
   const [visibility, setVisibility] = useState<TripVisibility>('PRIVATE');
   const [fields, setFields] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
@@ -60,7 +52,6 @@ function NewTripDialog({ open, onClose, onCreated }: { open: boolean; onClose: (
   useEffect(() => {
     if (!open) return;
     setTitle('');
-    setKind('JOURNEY');
     setVisibility('PRIVATE');
     setFields({});
     setError(null);
@@ -71,7 +62,7 @@ function NewTripDialog({ open, onClose, onCreated }: { open: boolean; onClose: (
     setBusy(true);
     setError(null);
     setFields({});
-    const { data, error: body } = await api.POST('/api/v1/trips', { body: { title, kind, visibility } });
+    const { data, error: body } = await api.POST('/api/v1/trips', { body: { title, visibility } });
     setBusy(false);
     if (data !== undefined) {
       onCreated(data.id);
@@ -100,7 +91,6 @@ function NewTripDialog({ open, onClose, onCreated }: { open: boolean; onClose: (
     >
       <form id={FORM_ID} onSubmit={(e) => void submit(e)} className="flex flex-col gap-4" noValidate aria-label="Nuevo viaje">
         <Field label="Título" required maxLength={200} data-autofocus value={title} onChange={(e) => setTitle(e.target.value)} error={fields['title']} />
-        <RadioCards legend="¿Qué es?" options={KIND_OPTIONS} value={kind} onChange={setKind} />
         <RadioCards legend="Visibilidad" options={VISIBILITY_OPTIONS} value={visibility} onChange={setVisibility} />
         <FormError message={error} />
       </form>
@@ -138,7 +128,6 @@ function TripRow({ trip, onDelete }: { trip: TripSummary; onDelete: (trip: TripS
           </Link>
         </h2>
         <div className="mt-2 flex flex-wrap gap-2">
-          <Chip>{kindLabel(trip.kind)}</Chip>
           <Chip tone={visibilityTone(trip.visibility)}>{visibilityLabel(trip.visibility)}</Chip>
         </div>
         <p className="mt-2 font-mono text-xs text-muted">{tripMeta(trip)}</p>
@@ -208,20 +197,20 @@ function EmptyTrips({ onCreate }: { onCreate: () => void }) {
       <h2 id="empty-title" className="mt-4 font-serif text-3xl leading-tight text-title">
         Todavía no tienes viajes
       </h2>
-      <p className="mt-2.5 mb-6 max-w-[440px] text-body">Crea uno en blanco, o parte de un itinerario y cámbiale las fechas: se copia entero y es solo tuyo.</p>
+      <p className="mt-2.5 mb-6 max-w-[440px] text-body">Crea uno en blanco, o copia una idea de viaje y cámbiale las fechas: se copia entera y es solo tuya.</p>
       <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
         <Button variant="primary" size="lg" onClick={onCreate}>
           Crear mi primer viaje
         </Button>
         <ButtonLink variant="secondary" size="lg" to="/#catalogo">
-          Ver itinerarios
+          Ver viajes
         </ButtonLink>
       </div>
     </section>
   );
 }
 
-/** «Para empezar»: itinerarios del catálogo que se copian con tu fecha. */
+/** «Para empezar»: ideas de viaje del catálogo que se copian con tu fecha. */
 function Starters({ entries, onDuplicate }: { entries: CatalogEntry[]; onDuplicate: (slug: string) => void }) {
   if (entries.length === 0) return null;
   return (
@@ -229,10 +218,11 @@ function Starters({ entries, onDuplicate }: { entries: CatalogEntry[]; onDuplica
       <h2 id="starters-title" className="font-serif text-2xl font-medium text-title">
         Para empezar
       </h2>
-      <p className="mt-1 text-sm text-body">Itinerarios públicos: se copian enteros y son solo tuyos.</p>
+      <p className="mt-3 text-[15px] font-semibold text-title">Ideas de viaje</p>
+      <p className="mt-1 text-sm text-body">Cópiala, cámbiale lo que quieras y es solo tuya.</p>
       <div className="mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {entries.map((entry) => (
-          <CatalogCard key={entry.id} entry={entry} kind="template" onDuplicate={() => onDuplicate(entry.slug)} />
+          <CatalogCard key={entry.id} entry={entry} idea onDuplicate={() => onDuplicate(entry.slug)} />
         ))}
       </div>
     </section>
@@ -252,12 +242,11 @@ function TripsList() {
   useEffect(() => {
     if (!params.has('nuevo')) return;
     setCreating(true);
-    // Solo se quita `nuevo`: un filtro `tipo` en la URL se conserva.
+    // Solo se quita `nuevo`: lo demás de la URL se conserva.
     const rest = new URLSearchParams(params);
     rest.delete('nuevo');
     setParams(rest, { replace: true });
   }, [params, setParams]);
-  const filter = readFilter(params);
   const [catalogTemplates, setCatalogTemplates] = useState<CatalogEntry[]>([]);
 
   const load = useCallback(async () => {
@@ -270,7 +259,7 @@ function TripsList() {
     void load();
   }, [load]);
 
-  // Con pocos viajes se ofrecen itinerarios del catálogo; si no se puede leer, simplemente no salen.
+  // Con pocos viajes se ofrecen ideas de viaje del catálogo; si no se puede leer, simplemente no salen.
   const wantsStarters = trips !== null && starterEntries([0], trips.length).length > 0;
   useEffect(() => {
     if (!wantsStarters) return;
@@ -287,7 +276,6 @@ function TripsList() {
   }, [wantsStarters]);
 
   const duplicate = useDuplicate();
-  const visible = trips === null ? [] : filterTrips(trips, filter);
 
   async function confirmDelete(): Promise<void> {
     if (deleting === null) return;
@@ -311,7 +299,7 @@ function TripsList() {
             <h1 ref={heading} tabIndex={-1} className="font-serif text-3xl leading-tight font-medium text-title outline-none sm:text-[44px]">
               Mis viajes
             </h1>
-            {trips !== null && trips.length > 0 ? <p className="mt-1.5 text-sm text-body sm:text-[15px]">{countLabel(trips)}</p> : null}
+            {trips !== null && trips.length > 0 ? <p className="mt-1.5 text-sm text-body sm:text-[15px]">{countLabel(trips.length)}</p> : null}
           </div>
           {trips !== null && trips.length === 0 ? null : (
             <Button variant="primary" size="lg" type="button" onClick={() => setCreating(true)}>
@@ -331,7 +319,7 @@ function TripsList() {
           alert
           size="sm"
           title="¿Borrar este viaje?"
-          description={deleting === null ? undefined : `«${deleting.title}» se borrará con todo su itinerario. No se puede deshacer.`}
+          description={deleting === null ? undefined : `«${deleting.title}» se borrará con toda su ruta. No se puede deshacer.`}
           actions={
             <>
               <Button type="button" onClick={() => setDeleting(null)} data-autofocus>
@@ -349,33 +337,11 @@ function TripsList() {
         ) : trips.length === 0 ? (
           <EmptyTrips onCreate={() => setCreating(true)} />
         ) : (
-          <>
-            <div role="group" aria-label="Filtrar por tipo" className="flex flex-wrap gap-2">
-              {TRIP_FILTERS.map(({ id, label }) => (
-                <button
-                  key={id}
-                  type="button"
-                  aria-pressed={filter === id}
-                  // Una entrada de historial por filtro, como en la portada.
-                  onClick={() => setParams(new URLSearchParams(writeFilter(params, id)))}
-                  className="h-9 cursor-pointer rounded-sm border border-line px-3.5 text-sm font-medium text-secondary hover:bg-white/5 hover:text-title aria-pressed:border-accent/45 aria-pressed:bg-white/7 aria-pressed:text-title"
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-            {visible.length === 0 ? (
-              <p role="status" className="text-sm text-muted">
-                {tripFilterEmptyText(filter)}
-              </p>
-            ) : (
-              <ul className="rounded-lg border border-hairline bg-plate">
-                {visible.map((trip) => (
-                  <TripRow key={trip.id} trip={trip} onDelete={setDeleting} />
-                ))}
-              </ul>
-            )}
-          </>
+          <ul className="rounded-lg border border-hairline bg-plate">
+            {trips.map((trip) => (
+              <TripRow key={trip.id} trip={trip} onDelete={setDeleting} />
+            ))}
+          </ul>
         )}
         {trips === null ? null : <Starters entries={starterEntries(catalogTemplates, trips.length)} onDuplicate={duplicate.request} />}
         {duplicate.dialog}

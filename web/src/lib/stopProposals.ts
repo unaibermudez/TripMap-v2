@@ -74,7 +74,7 @@ export function acceptResult({ status, data, error, etag }: HttpResult<component
   if (status === 409 || status === 404) return { kind: 'stale', message: STALE };
   const problem = parseProblem(error);
   if (status === 422) {
-    return { kind: 'invalid', errors: problemViolations(error), message: problemMessage(problem, 'La parada no cumple las reglas del itinerario.') };
+    return { kind: 'invalid', errors: problemViolations(error), message: problemMessage(problem, 'La parada no cumple las reglas del viaje.') };
   }
   return { kind: 'failed', message: status >= 500 || status === 428 ? 'No se ha podido aceptar la propuesta. Inténtalo de nuevo.' : problemMessage(problem, 'No se ha podido aceptar la propuesta.') };
 }

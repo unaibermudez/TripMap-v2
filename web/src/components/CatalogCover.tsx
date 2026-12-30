@@ -10,7 +10,7 @@ interface CatalogCoverProps {
    * catálogo de antes en la caché HTTP recién desplegado, o la API vuelta atrás.
    */
   route?: number[][] | undefined;
-  kind: 'journey' | 'template';
+  idea: boolean;
   /** La foto del viaje; sin ella (un itinerario) se pinta una imagen de satélite de la zona con la ruta encima. */
   cover: EntryCover | null;
 }
@@ -20,7 +20,7 @@ interface CatalogCoverProps {
  * proveedor que el visor) con la ruta dibujada encima y un velo oscuro para que se lea. Es decorativa: el
  * nombre del viaje ya está en el texto de al lado.
  */
-export function CatalogCover({ trace, route, kind, cover }: CatalogCoverProps) {
+export function CatalogCover({ trace, route, idea, cover }: CatalogCoverProps) {
   if (cover !== null) {
     return (
       // La miniatura (480 px) basta salvo en pantallas anchas y densas, donde la tarjeta pide el doble.
@@ -47,7 +47,7 @@ export function CatalogCover({ trace, route, kind, cover }: CatalogCoverProps) {
       viewBox={`0 0 ${width} ${height}`}
       preserveAspectRatio="xMidYMid slice"
       aria-hidden="true"
-      className={`block size-full bg-raised ${kind === 'journey' ? 'text-accent' : 'text-warn'}`}
+      className={`block size-full bg-raised ${idea ? 'text-warn' : 'text-accent'}`}
     >
       {map === null ? null : (
         <>
@@ -61,7 +61,7 @@ export function CatalogCover({ trace, route, kind, cover }: CatalogCoverProps) {
             strokeWidth={5}
             strokeLinecap="round"
             strokeLinejoin="round"
-            strokeDasharray={kind === 'template' ? '1 11' : undefined}
+            strokeDasharray={idea ? '1 11' : undefined}
           />
           <circle cx={map.start[0]} cy={map.start[1]} r={9} className="fill-title stroke-basalt" strokeOpacity={0.75} strokeWidth={3} />
         </>

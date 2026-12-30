@@ -41,7 +41,7 @@ function trip(server: Server) {
     slug: 'islandia-corta',
     title: 'Islandia corta',
     description: null,
-    kind: 'JOURNEY',
+    idea: false,
     visibility: server.visibility,
     startDate: null,
     featured: false,

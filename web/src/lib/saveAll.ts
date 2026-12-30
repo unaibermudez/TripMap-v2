@@ -75,6 +75,6 @@ export function itineraryVersionAfterPatch(current: string, patched: string, pat
 
 /** El mensaje cuando el itinerario falla tras guardar los datos: dice qué quedó guardado y qué no. */
 export function partialFailureMessage(itineraryMessage: string | null): string {
-  const base = 'Los datos del viaje se han guardado, pero el itinerario no.';
+  const base = 'Los datos del viaje se han guardado, pero la ruta no.';
   return itineraryMessage === null ? base : `${base} ${itineraryMessage}`;
 }

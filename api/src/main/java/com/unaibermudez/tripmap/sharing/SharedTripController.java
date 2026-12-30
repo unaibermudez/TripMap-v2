@@ -45,7 +45,7 @@ class SharedTripController {
     }
 
     @GetMapping
-    @Operation(operationId = "getSharedTrip", summary = "Un viaje con su itinerario, por enlace compartido")
+    @Operation(operationId = "getSharedTrip", summary = "Un viaje con su ruta, por enlace compartido")
     @ApiResponse(responseCode = "200", description = "El viaje", content = @Content(mediaType = "application/json",
             schema = @Schema(implementation = TripView.class)))
     @ApiResponse(responseCode = "404", description = "El enlace no vale o el viaje es privado", content = @Content(

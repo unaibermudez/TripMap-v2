@@ -1,23 +1,23 @@
 import { test as base, expect, type Locator, type Page } from '@playwright/test';
 import { islandiaTripGeometry, islandiaTripView } from '../src/fixtures/islandiaApi';
 
-/** El itinerario del catálogo: el itinerario de Islandia sin fecha de inicio, como un `TEMPLATE`. */
+/** La idea de viaje del catálogo: la ruta de Islandia sin fecha de inicio. */
 const template = structuredClone(islandiaTripView);
 template.id = 'tpl-1';
 template.slug = 'dolomitas-5-dias';
 template.title = 'Dolomitas en 5 días';
-template.kind = 'TEMPLATE';
+template.idea = true;
 template.startDate = null;
 
 const PUBLIC_TRIPS = {
-  items: [{ id: 'tpl-1', slug: 'dolomitas-5-dias', title: 'Dolomitas en 5 días', description: null, kind: 'TEMPLATE', startDate: null, days: 11, stops: 30, coverSrc: null, coverWidth: null, coverHeight: null, coverFocus: null, authorUsername: null, authorDisplayName: null, point: [-19, 63.4] }],
+  items: [{ id: 'tpl-1', slug: 'dolomitas-5-dias', title: 'Dolomitas en 5 días', description: null, idea: true, startDate: null, days: 11, stops: 30, coverSrc: null, coverWidth: null, coverHeight: null, coverFocus: null, authorUsername: null, authorDisplayName: null, point: [-19, 63.4] }],
   page: 0,
   size: 100,
   totalItems: 1,
 };
 
 const NEW_TRIP = {
-  id: 'new-1', slug: 'mi-viaje-a-las-dolomitas', title: 'Mi viaje a las Dolomitas', description: null, kind: 'JOURNEY', visibility: 'PRIVATE', startDate: '2027-06-12',
+  id: 'new-1', slug: 'mi-viaje-a-las-dolomitas', title: 'Mi viaje a las Dolomitas', description: null, idea: false, visibility: 'PRIVATE', startDate: '2027-06-12',
   featured: false, version: 0, createdAt: '2026-12-15T10:00:00Z', updatedAt: '2026-12-15T10:00:00Z', canEdit: true,
 };
 
@@ -92,7 +92,7 @@ async function expectUncovered(button: Locator): Promise<void> {
   expect(covered).toBe(false);
 }
 
-test.describe('copiar y editar un itinerario', () => {
+test.describe('copiar y editar una idea de viaje', () => {
   test('desde el catálogo: elige la fecha, ve las fechas de cada capítulo, crea la copia y la abre', async ({ page }) => {
     const server = await mockApi(page, true);
     await page.goto('/#catalogo');
@@ -253,7 +253,7 @@ test.describe('copiar y editar un itinerario', () => {
     expect(server.posts).toHaveLength(0);
   });
 
-  test('con el registro abierto ofrece crear cuenta, y el registro vuelve al itinerario', async ({ page }) => {
+  test('con el registro abierto ofrece crear cuenta, y el registro vuelve a la idea', async ({ page }) => {
     const server = await mockApi(page, false);
     server.registration = true;
     await page.goto('/#catalogo');
@@ -276,11 +276,12 @@ test.describe('copiar y editar un itinerario', () => {
     await expect(page).toHaveURL(/\/#catalogo$/);
   });
 
-  test('en el visor del itinerario hay un «Copiar y editar» que abre el mismo diálogo', async ({ page, isMobile }) => {
+  test('en el visor de la idea hay un «Copiar y editar» que abre el mismo diálogo', async ({ page, isMobile }) => {
     test.skip(isMobile, 'El visor se prueba en escritorio.');
     await mockApi(page, true);
     await page.goto('/t/dolomitas-5-dias');
-    await expect(page.getByText(/^Itinerario · /)).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByText(/^Idea de viaje · /)).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByText('Creada por TripMap con IA. No es el viaje de una persona.')).toBeVisible();
     await expect(page.getByText('Te quedas una copia con tus fechas, para cambiar lo que quieras.')).toBeVisible();
     await action(page).click();
     await expect(date(page)).toBeVisible();
@@ -342,17 +343,18 @@ test.describe('copiar y editar un itinerario', () => {
     });
   }
 
-  const journey = { ...template, kind: 'JOURNEY', startDate: '2026-04-29', authorUsername: 'ana', authorDisplayName: 'Ana Pérez' };
+  const ofPerson = { ...template, idea: false, startDate: '2026-04-29', authorUsername: 'ana', authorDisplayName: 'Ana Pérez' };
   const NOTE = 'Te llevas la ruta y las 30 paradas con sus días. Las fotos y el relato son de Ana Pérez y se quedan en su viaje.';
-  const asJourney = (page: Page) => page.route('**/api/v1/public/trips/dolomitas-5-dias', (route) => route.fulfill({ json: journey }));
+  const asPerson = (page: Page) => page.route('**/api/v1/public/trips/dolomitas-5-dias', (route) => route.fulfill({ json: ofPerson }));
 
-  test('un viaje hecho también se copia, y dice que las fotos y el relato se quedan en el original', async ({ page, isMobile }) => {
+  test('el viaje de una persona también se copia, y dice que las fotos y el relato se quedan en el original', async ({ page, isMobile }) => {
     const server = await mockApi(page, true);
-    await asJourney(page);
+    await asPerson(page);
     await page.goto('/t/dolomitas-5-dias');
     await expect(action(page)).toBeInViewport({ ratio: 1, timeout: 30_000 });
     await expect(page.getByText('Ana Pérez')).toBeVisible();
-    await expect(page.getByText(/^Itinerario · /)).toHaveCount(0);
+    await expect(page.getByText('Idea de viaje', { exact: false })).toHaveCount(0);
+    await expect(page.getByText('Creada por TripMap con IA', { exact: false })).toHaveCount(0);
     if (!isMobile) {
       await expect(page.getByText('Las fotos y el relato se quedan en el original.')).toBeVisible();
     }
@@ -365,9 +367,9 @@ test.describe('copiar y editar un itinerario', () => {
     expect(server.posts).toEqual([{ id: 'tpl-1', body: { title: 'Dolomitas en 5 días', startDate: '2027-06-12' } }]);
   });
 
-  test('sin sesión, la copia pendiente de un viaje hecho se reabre con su frase', async ({ page }) => {
+  test('sin sesión, la copia pendiente del viaje de una persona se reabre con su frase', async ({ page }) => {
     await mockApi(page, false);
-    await asJourney(page);
+    await asPerson(page);
     await page.goto('/?copiar=dolomitas-5-dias&desde=2027-06-12');
     await expect(guest(page).getByText(NOTE)).toBeVisible();
     await expect(date(page)).toHaveValue('2027-06-12');

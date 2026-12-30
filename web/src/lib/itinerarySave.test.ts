@@ -18,8 +18,8 @@ describe('putResult', () => {
       status: 422,
       data: undefined,
       error: {
-        title: 'Itinerario no válido',
-        detail: 'El itinerario no cumple las reglas del servidor.',
+        title: 'Viaje no válido',
+        detail: 'El viaje no cumple las reglas del servidor.',
         errors: [{ pointer: '/chapters/0/stops/1/slug', code: 'duplicate-slug', message: 'Slug repetido.' }],
       },
       etag: null,
@@ -27,7 +27,7 @@ describe('putResult', () => {
     expect(result).toEqual({
       kind: 'invalid',
       errors: [{ pointer: '/chapters/0/stops/1/slug', message: 'Slug repetido.' }],
-      message: 'El itinerario no cumple las reglas del servidor.',
+      message: 'El viaje no cumple las reglas del servidor.',
     });
   });
 

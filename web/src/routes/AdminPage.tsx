@@ -12,7 +12,7 @@ import { PageShell } from '@/components/SiteHeader';
 import { userAction } from '@/lib/admin';
 import { useAuth } from '@/lib/auth';
 import { parseProblem, problemMessage } from '@/lib/problem';
-import { formatDate, kindLabel, visibilityLabel, visibilityTone } from '@/lib/tripList';
+import { formatDate, visibilityLabel, visibilityTone } from '@/lib/tripList';
 
 type AdminUser = components['schemas']['AdminUser'];
 type PublishedTrip = components['schemas']['PublishedTrip'];
@@ -82,13 +82,13 @@ function PublishedTrips({ onError, onConfirm }: { onError: (message: string | nu
       {trips === null ? <SkeletonList label="Cargando…" rows={2} /> : null}
       {trips?.length === 0 ? <p className="text-body">No hay ninguno.</p> : null}
       {trips !== null && trips.length > 0 ? (
-        <DataTable labelledBy="published-title" columns={['Título', 'Tipo', 'Visibilidad', 'Destacado', 'Actualizado']}>
+        <DataTable labelledBy="published-title" columns={['Título', 'Visibilidad', 'Destacado', 'Actualizado']}>
           {trips.map((trip) => (
             <tr key={trip.id}>
               <th scope="row" className={`${TD} max-w-[18rem] text-left font-medium break-words text-title`}>
                 {trip.title}
+                {trip.idea && <span className="mt-1 block font-semibold text-warn">Idea de viaje</span>}
               </th>
-              <td className={`${TD} text-body`}>{kindLabel(trip.kind)}</td>
               <td className={TD}>
                 <Chip tone={visibilityTone(trip.visibility)}>{visibilityLabel(trip.visibility)}</Chip>
               </td>

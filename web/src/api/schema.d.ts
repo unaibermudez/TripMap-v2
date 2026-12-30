@@ -308,7 +308,7 @@ export interface paths {
         };
         /**
          * Todos los datos de la cuenta, en JSON
-         * @description La cuenta, sus viajes con el itinerario y los metadatos de sus fotos. Se descarga como fichero.
+         * @description La cuenta, sus viajes con su ruta y los metadatos de sus fotos. Se descarga como fichero.
          */
         get: operations["exportMe"];
         put?: never;
@@ -392,7 +392,7 @@ export interface paths {
         };
         /**
          * El catálogo de la portada
-         * @description Los viajes públicos destacados por un administrador: los viajes hechos y los itinerarios.
+         * @description Los viajes públicos destacados por un administrador: los viajes y las ideas de viaje.
          */
         get: operations["getCatalog"];
         put?: never;
@@ -410,7 +410,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Un viaje con su itinerario, por enlace compartido */
+        /** Un viaje con su ruta, por enlace compartido */
         get: operations["getSharedTrip"];
         put?: never;
         post?: never;
@@ -449,7 +449,7 @@ export interface paths {
         };
         /**
          * Todos los viajes públicos, paginados
-         * @description Viajes hechos e itinerarios de cuentas activas y verificadas. Primero los que tienen fecha, del más reciente al más antiguo; el resto, por título. Sin traza ni ruta.
+         * @description Viajes de cuentas activas y verificadas. Primero los que tienen fecha, del más reciente al más antiguo; el resto, por título. Sin traza ni ruta.
          */
         get: operations["listPublicTrips"];
         put?: never;
@@ -467,7 +467,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Un viaje público con su itinerario */
+        /** Un viaje público con su ruta */
         get: operations["getPublicTrip"];
         put?: never;
         post?: never;
@@ -506,7 +506,7 @@ export interface paths {
         };
         /**
          * El perfil público de una persona
-         * @description El usuario no distingue mayúsculas. Las cifras y los viajes salen solo de sus viajes públicos (hechos e itinerarios). `page` y `size` paginan `trips`.
+         * @description El usuario no distingue mayúsculas. Las cifras y los viajes salen solo de sus viajes públicos. `page` y `size` paginan `trips`.
          */
         get: operations["getPublicProfile"];
         put?: never;
@@ -529,7 +529,7 @@ export interface paths {
         put?: never;
         /**
          * Crea un viaje vacío
-         * @description El slug sale del título; si ya existe, lleva un sufijo numérico. El itinerario se rellena después con su propio endpoint.
+         * @description El slug sale del título; si ya existe, lleva un sufijo numérico. La ruta se rellena después con su propio endpoint.
          */
         post: operations["createTrip"];
         delete?: never;
@@ -549,7 +549,7 @@ export interface paths {
         get: operations["getTrip"];
         put?: never;
         post?: never;
-        /** Borra un viaje con su itinerario */
+        /** Borra un viaje con su ruta */
         delete: operations["deleteTrip"];
         options?: never;
         head?: never;
@@ -571,7 +571,7 @@ export interface paths {
         put?: never;
         /**
          * Copia un viaje que puedes leer como un viaje tuyo
-         * @description De un itinerario se copia todo, textos incluidos. De un viaje hecho, aunque sea tuyo, solo la ruta: los capítulos con su nombre y su color, y las paradas con su nombre, país, punto, días y forma de llegar. Las fotos, las descripciones, los subtítulos y el relato se quedan en el original; el título de cada parada pasa a ser su nombre. La fecha del original nunca se copia. El viaje nuevo es un viaje hecho, privado, con la fecha de inicio que se pide, y recuerda de qué viaje se copió. Cuenta para la cuota de viajes. El slug sale del título.
+         * @description De una idea de viaje se copia todo, textos incluidos. De cualquier otro viaje, aunque sea tuyo, solo la ruta: los capítulos con su nombre y su color, y las paradas con su nombre, país, punto, días y forma de llegar. Las fotos, las descripciones, los subtítulos y el relato se quedan en el original; el título de cada parada pasa a ser su nombre. La fecha del original nunca se copia. El viaje nuevo es privado, con la fecha de inicio que se pide, y recuerda de qué viaje se copió. Cuenta para la cuota de viajes. El slug sale del título.
          */
         post: operations["duplicateTrip"];
         delete?: never;
@@ -607,10 +607,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** El itinerario de un viaje */
+        /** La ruta de un viaje */
         get: operations["getItinerary"];
         /**
-         * Sustituye el itinerario de un viaje
+         * Sustituye la ruta de un viaje
          * @description El documento entero, aplicado por ids: una parada con un id que ya existe se actualiza, una nueva se crea y la que falta se borra. Los tramos calculados cuya llegada cambia se descartan. Exige `If-Match` con el ETag del viaje (`"<version>"`) y sube la versión.
          */
         put: operations["replaceItinerary"];
@@ -720,7 +720,7 @@ export interface paths {
         put?: never;
         /**
          * Acepta una propuesta, corrigiéndola si hace falta
-         * @description Añade una parada al itinerario con el nombre, el país, la posición y las fotos que sigan existiendo de la propuesta (hasta 50), y la deja ACCEPTED, todo a la vez. El cuerpo, opcional, corrige campos. Va al capítulo indicado o al último (si no hay, se crea uno); dentro, antes de la primera parada de otra propuesta aceptada con hora posterior, o al final. El día sale de la hora de la primera foto y la fecha de inicio del viaje; sin ellas, el de la parada anterior. Exige `If-Match` con el ETag del itinerario, como el PUT.
+         * @description Añade una parada a la ruta con el nombre, el país, la posición y las fotos que sigan existiendo de la propuesta (hasta 50), y la deja ACCEPTED, todo a la vez. El cuerpo, opcional, corrige campos. Va al capítulo indicado o al último (si no hay, se crea uno); dentro, antes de la primera parada de otra propuesta aceptada con hora posterior, o al final. El día sale de la hora de la primera foto y la fecha de inicio del viaje; sin ellas, el de la parada anterior. Exige `If-Match` con el ETag de la ruta, como el PUT.
          */
         post: operations["acceptStopProposal"];
         delete?: never;
@@ -740,7 +740,7 @@ export interface paths {
         put?: never;
         /**
          * Descarta una propuesta
-         * @description La deja DISCARDED; no toca el itinerario ni pide `If-Match`. Regenerar las propuestas no la vuelve a proponer.
+         * @description La deja DISCARDED; no toca la ruta ni pide `If-Match`. Regenerar las propuestas no la vuelve a proponer.
          */
         post: operations["discardStopProposal"];
         delete?: never;
@@ -758,7 +758,7 @@ export interface paths {
         };
         /**
          * Un orden de paradas más corto, por capítulo
-         * @description Vecino más cercano y 2-opt en línea recta dentro de cada capítulo, con la primera parada de cada capítulo fija. Los capítulos conservan su orden y cada parada se queda en el suyo. Las distancias son las del recorrido completo. No modifica el viaje: para aplicarlo hay que guardar el itinerario con PUT e If-Match. Basta con poder leer el viaje, porque no cambia nada.
+         * @description Vecino más cercano y 2-opt en línea recta dentro de cada capítulo, con la primera parada de cada capítulo fija. Los capítulos conservan su orden y cada parada se queda en el suyo. Las distancias son las del recorrido completo. No modifica el viaje: para aplicarlo hay que guardar la ruta con PUT e If-Match. Basta con poder leer el viaje, porque no cambia nada.
          */
         get: operations["getSuggestedOrder"];
         put?: never;
@@ -789,7 +789,7 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        /** @description La parada creada y el itinerario guardado, con su nueva versión en el ETag. */
+        /** @description La parada creada y la ruta guardada, con su nueva versión en el ETag. */
         AcceptedStopProposal: {
             itinerary: components["schemas"]["ItineraryDocument"];
             /** Format: uuid */
@@ -827,9 +827,9 @@ export interface components {
             registration: boolean;
         };
         Catalog: {
-            /** @description Viajes hechos, el más reciente primero. */
+            /** @description Viajes, el más reciente primero. */
             journeys: components["schemas"]["CatalogEntry"][];
-            /** @description Itinerarios, por orden alfabético. */
+            /** @description Ideas de viaje, por orden alfabético. */
             templates: components["schemas"]["CatalogEntry"][];
         };
         /** @description Un viaje destacado, con lo justo para pintar su tarjeta. */
@@ -840,7 +840,7 @@ export interface components {
             coverFocus: string | null;
             /** Format: int32 */
             coverHeight: number | null;
-            /** @description Una foto del viaje; nulo si no tiene (los itinerarios). */
+            /** @description Una foto del viaje; nulo si no tiene. */
             coverSrc: string | null;
             /** Format: int32 */
             coverWidth: number | null;
@@ -857,7 +857,7 @@ export interface components {
             slug: string;
             /**
              * Format: date
-             * @description Fecha del día 1; los itinerarios no la llevan.
+             * @description Fecha del día 1, si la tiene.
              */
             startDate: string | null;
             /** Format: int32 */
@@ -901,11 +901,9 @@ export interface components {
         };
         CreateTripRequest: {
             description?: string;
-            /** @enum {string} */
-            kind: "JOURNEY" | "TEMPLATE";
             /**
              * Format: date
-             * @description Fecha del día 1. Un viaje de tipo itinerario no la lleva.
+             * @description Fecha del día 1.
              */
             startDate?: string;
             title: string;
@@ -961,11 +959,11 @@ export interface components {
              */
             name: string;
         };
-        /** @description El itinerario de un viaje: capítulos en orden, cada uno con sus paradas. */
+        /** @description La ruta de un viaje: capítulos en orden, cada uno con sus paradas. */
         ItineraryDocument: {
             chapters: components["schemas"]["ChapterDoc"][];
         };
-        /** @description El itinerario que se guarda. Las paradas llevan su UUID, creado en el cliente; los capítulos nuevos van sin id. */
+        /** @description La ruta que se guarda. Las paradas llevan su UUID, creado en el cliente; los capítulos nuevos van sin id. */
         ItineraryInput: {
             chapters: components["schemas"]["ChapterInput"][];
         };
@@ -1055,7 +1053,7 @@ export interface components {
             displayName: string;
             username: string;
         };
-        /** @description Cifras de los viajes públicos, hechos e itinerarios. */
+        /** @description Cifras de los viajes públicos. */
         ProfileStats: {
             /**
              * Format: int32
@@ -1090,7 +1088,7 @@ export interface components {
             /** Format: int64 */
             totalItems: number;
         };
-        /** @description Un viaje público con su itinerario y su autor. */
+        /** @description Un viaje público con su ruta y su autor. */
         PublicTripView: {
             /** @description Nulo a la vez que `authorUsername`. */
             authorDisplayName: string | null;
@@ -1100,14 +1098,14 @@ export interface components {
             featured: boolean;
             /** Format: uuid */
             id: string;
+            /** @description Si es una idea de viaje generada por TripMap. */
+            idea: boolean;
             itinerary: components["schemas"]["ItineraryDocument"];
-            /** @enum {string} */
-            kind: "JOURNEY" | "TEMPLATE";
             /** @description Identificador de la URL pública. */
             slug: string;
             /**
              * Format: date
-             * @description Fecha del día 1; sin ella (un viaje de tipo itinerario) se muestra «Día N».
+             * @description Fecha del día 1; sin ella se muestra «Día N».
              */
             startDate: string | null;
             title: string;
@@ -1120,8 +1118,8 @@ export interface components {
             featured: boolean;
             /** Format: uuid */
             id: string;
-            /** @enum {string} */
-            kind: "JOURNEY" | "TEMPLATE";
+            /** @description Si es una idea de viaje generada por TripMap. */
+            idea: boolean;
             /** Format: uuid */
             ownerId: string;
             slug: string;
@@ -1288,7 +1286,7 @@ export interface components {
              */
             status: "PENDING" | "READY" | "FAILED";
         };
-        /** @description Lo que se corrige de la propuesta al aceptarla. Todo es opcional: lo que falta sale de la propuesta o del itinerario. */
+        /** @description Lo que se corrige de la propuesta al aceptarla. Todo es opcional: lo que falta sale de la propuesta o de la ruta. */
         StopProposalCorrection: {
             /**
              * Format: uuid
@@ -1357,21 +1355,21 @@ export interface components {
             description: string | null;
             /** Format: uuid */
             id: string;
-            /** @enum {string} */
-            kind: "JOURNEY" | "TEMPLATE";
+            /** @description Si es una idea de viaje generada por TripMap. */
+            idea: boolean;
             /** @description [lng, lat] de una parada del viaje: la de la portada o, sin fotos, la del medio. Nulo si no tiene paradas. */
             point: number[] | null;
             slug: string;
             /**
              * Format: date
-             * @description Fecha del día 1; los itinerarios no la llevan.
+             * @description Fecha del día 1, si la tiene.
              */
             startDate: string | null;
             /** Format: int32 */
             stops: number;
             title: string;
         };
-        /** @description Los metadatos de un viaje, sin su itinerario. */
+        /** @description Los metadatos de un viaje, sin su ruta. */
         TripDetails: {
             /** @description Si quien pregunta puede editarlo (según TripAccessPolicy). */
             canEdit: boolean;
@@ -1381,8 +1379,8 @@ export interface components {
             featured: boolean;
             /** Format: uuid */
             id: string;
-            /** @enum {string} */
-            kind: "JOURNEY" | "TEMPLATE";
+            /** @description Si es una idea de viaje generada por TripMap. */
+            idea: boolean;
             slug: string;
             /** Format: date */
             startDate: string | null;
@@ -1416,8 +1414,6 @@ export interface components {
         TripPatch: {
             description?: string | null;
             featured?: boolean;
-            /** @enum {string} */
-            kind?: "JOURNEY" | "TEMPLATE";
             /** Format: date */
             startDate?: string | null;
             title?: string;
@@ -1437,13 +1433,13 @@ export interface components {
             coverWidth?: number | null;
             /**
              * Format: int32
-             * @description El último día del itinerario; 0 sin paradas.
+             * @description El último día del viaje; 0 sin paradas.
              */
             days?: number;
             /** Format: uuid */
             id: string;
-            /** @enum {string} */
-            kind: "JOURNEY" | "TEMPLATE";
+            /** @description Si es una idea de viaje generada por TripMap. */
+            idea: boolean;
             slug: string;
             /** Format: date */
             startDate: string | null;
@@ -1459,20 +1455,20 @@ export interface components {
             /** @enum {string} */
             visibility: "PRIVATE" | "LINK" | "PUBLIC";
         };
-        /** @description Un viaje con sus metadatos y su itinerario. */
+        /** @description Un viaje con sus metadatos y su ruta. */
         TripView: {
             description: string | null;
             featured: boolean;
             /** Format: uuid */
             id: string;
+            /** @description Si es una idea de viaje generada por TripMap. */
+            idea: boolean;
             itinerary: components["schemas"]["ItineraryDocument"];
-            /** @enum {string} */
-            kind: "JOURNEY" | "TEMPLATE";
             /** @description Identificador de la URL pública. */
             slug: string;
             /**
              * Format: date
-             * @description Fecha del día 1; sin ella (un viaje de tipo itinerario) se muestra «Día N».
+             * @description Fecha del día 1; sin ella se muestra «Día N».
              */
             startDate: string | null;
             title: string;
@@ -2446,8 +2442,6 @@ export interface operations {
             query?: {
                 page?: number;
                 size?: number;
-                /** @description Solo los de este tipo; sin él, todos. */
-                kind?: "JOURNEY" | "TEMPLATE";
             };
             header?: never;
             path?: never;
@@ -2464,7 +2458,7 @@ export interface operations {
                     "application/json": components["schemas"]["PublicTripPage"];
                 };
             };
-            /** @description Página, tamaño o tipo no válidos */
+            /** @description Página o tamaño no válidos */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -2642,7 +2636,7 @@ export interface operations {
                     "application/json": components["schemas"]["TripDetails"];
                 };
             };
-            /** @description Datos no válidos (un viaje de tipo itinerario no lleva `startDate`) */
+            /** @description Datos no válidos */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -3253,7 +3247,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description El ETag del itinerario */
+                /** @description El ETag de la ruta */
                 "If-Match"?: string;
             };
             path: {
@@ -3268,7 +3262,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description La parada creada y el itinerario, con la nueva versión en el ETag */
+            /** @description La parada creada y la ruta, con la nueva versión en el ETag */
             200: {
                 headers: {
                     ETag?: string;
@@ -3314,7 +3308,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetail"];
                 };
             };
-            /** @description La parada incumple las reglas del itinerario, con un JSON Pointer por error: al campo del cuerpo (`/name`, `/lat`...) si es de la parada nueva */
+            /** @description La parada incumple las reglas de la ruta, con un JSON Pointer por error: al campo del cuerpo (`/name`, `/lat`...) si es de la parada nueva */
             422: {
                 headers: {
                     [name: string]: unknown;

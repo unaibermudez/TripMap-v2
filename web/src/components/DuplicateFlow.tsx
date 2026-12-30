@@ -147,16 +147,16 @@ function DuplicateContent({ intent: { slug, startDate: initialDate }, onClose }:
     <Field label="¿Qué día empiezas?" type="date" required value={startDate} onChange={(e) => setStartDate(e.target.value)} error={fields['startDate']} />
   );
   const schedule = <Schedule chapters={chapters} startDate={startDate} />;
-  // De un viaje hecho se copia la ruta; lo que cuenta su autor, no.
-  let journeyNote: string | undefined;
-  if (source.kind === 'JOURNEY') {
+  // Solo una idea se copia entera: de cualquier otro viaje, la ruta, y no lo que cuenta su autor.
+  let routeNote: string | undefined;
+  if (!source.idea) {
     const author = authorName(source);
     const route = stops === 1 ? 'la parada con su día' : `las ${stops} paradas con sus días`;
-    journeyNote = `Te llevas la ruta y ${route}. Las fotos y el relato ${author === undefined ? '' : `son de ${author} y `}se quedan en ${author === undefined ? 'el viaje original' : 'su viaje'}.`;
+    routeNote = `Te llevas la ruta y ${route}. Las fotos y el relato ${author === undefined ? '' : `son de ${author} y `}se quedan en ${author === undefined ? 'el viaje original' : 'su viaje'}.`;
   }
 
   if (status === 'anonymous') {
-    return <GuestContent slug={slug} title={source.title} note={journeyNote} startDate={startDate} onClose={onClose} dateField={dateField} schedule={schedule} />;
+    return <GuestContent slug={slug} title={source.title} note={routeNote} startDate={startDate} onClose={onClose} dateField={dateField} schedule={schedule} />;
   }
 
   return (
@@ -165,7 +165,7 @@ function DuplicateContent({ intent: { slug, startDate: initialDate }, onClose }:
       open
       {...(created ? {} : { onClose })}
       title={`Tu copia de ${source.title}`}
-      description={`${journeyNote ?? (stops === 1 ? 'La parada, con su texto y sus fotos.' : `Las ${stops} paradas, con sus textos y fotos.`)} Solo la ves tú.`}
+      description={`${routeNote ?? (stops === 1 ? 'La parada, con su texto y sus fotos.' : `Las ${stops} paradas, con sus textos y fotos.`)} Solo la ves tú.`}
       actions={
         <Button variant="primary" type="submit" form={formId} disabled={busy}>
           Crear mi copia

@@ -12,11 +12,10 @@ import { TripPicker } from '@/components/TripPicker';
 import { useIsMobile } from '@/components/useIsMobile';
 import type { WorldMapProps } from '@/components/WorldMap';
 import { completeSignOut, endSignOut, useAuth } from '@/lib/auth';
-import { applyFilter, emptyFilterText, FILTERS, onlyFilterChanged, readFilter, writeFilter, type CatalogFilter } from '@/lib/catalogFilter';
 import { authorOf } from '@/lib/author';
-import { asksForList, readView, saveView, type HomeView } from '@/lib/homeView';
+import { asksForList, readView, saveView, type HomeView, withoutOldFilter } from '@/lib/homeView';
 import { useProviders } from '@/lib/providers';
-import { cardEntry, fetchAllTrips, PAGE_SIZE, tripKind, type PublicTrip } from '@/lib/publicTrips';
+import { cardEntry, fetchAllTrips, PAGE_SIZE, type PublicTrip } from '@/lib/publicTrips';
 
 /** Todos los viajes públicos, o `null` si no se han podido leer. */
 export async function loader({ request }: LoaderFunctionArgs): Promise<PublicTrip[] | null> {
@@ -31,14 +30,9 @@ export async function loader({ request }: LoaderFunctionArgs): Promise<PublicTri
   }
 }
 
-/**
- * Los viajes solo se saltan la relectura cuando cambia únicamente el filtro `tipo`. Al salir de la
- * sesión (el loader la cierra), al cambiar de ruta, de hash o al pulsar el enlace a `/` estando en `/`,
- * se decide como siempre.
- */
-export function shouldRevalidate({ currentUrl, nextUrl, defaultShouldRevalidate }: ShouldRevalidateFunctionArgs): boolean {
-  if (useAuth.getState().signingOut || currentUrl.pathname !== nextUrl.pathname) return true;
-  return onlyFilterChanged(currentUrl, nextUrl) ? false : defaultShouldRevalidate;
+/** Al salir de la sesión hay que releer siempre: es el loader el que la cierra. */
+export function shouldRevalidate({ defaultShouldRevalidate }: ShouldRevalidateFunctionArgs): boolean {
+  return useAuth.getState().signingOut || defaultShouldRevalidate;
 }
 
 const pill = 'flex h-[52px] shrink-0 items-center rounded-full border border-line bg-plate shadow-[0_4px_16px_rgb(0_0_0/0.35)]';
@@ -107,24 +101,6 @@ function ViewToggle({ view, phone, onChange }: { view: HomeView; phone: boolean;
   );
 }
 
-function Filters({ filter, onFilter }: { filter: CatalogFilter; onFilter: (id: CatalogFilter) => void }) {
-  return (
-    <div role="group" aria-label="Filtrar por tipo" className="flex flex-wrap gap-2">
-      {FILTERS.map(({ id, label }) => (
-        <button
-          key={id}
-          type="button"
-          aria-pressed={filter === id}
-          onClick={() => onFilter(id)}
-          className="h-11 cursor-pointer rounded-full border border-line bg-plate px-[15px] text-sm font-medium text-ui hover:border-secondary aria-pressed:border-title aria-pressed:bg-title aria-pressed:text-basalt md:h-9"
-        >
-          {label}
-        </button>
-      ))}
-    </div>
-  );
-}
-
 function LegalLinks({ className, linkClassName }: { className: string; linkClassName: string }) {
   const link = `inline-flex items-center hover:text-title ${linkClassName}`;
   return (
@@ -182,7 +158,6 @@ export function HomePage() {
   // «Explorar» de la cabecera llega con `#catalogo`: el listado, diga lo que diga lo recordado.
   const { hash, search } = useLocation();
   const navigate = useNavigate();
-  const filter = readFilter(search);
   const [chosenView, setChosenView] = useState(readView);
   const [mapFailed, setMapFailed] = useState(false);
   const view: HomeView = mapFailed || asksForList(search, hash) ? 'list' : chosenView;
@@ -202,7 +177,7 @@ export function HomePage() {
     if (next === 'map') {
       // Si el mapa falló, se vuelve a intentar.
       setMapFailed(false);
-      if (asksForList(search, hash)) void navigate({ search: writeFilter(search, 'todos') }, { replace: true, preventScrollReset: true });
+      if (asksForList(search, hash)) void navigate({ search: withoutOldFilter(search) }, { replace: true, preventScrollReset: true });
     }
   };
   const pick = (slugs: string[]) => {
@@ -211,15 +186,6 @@ export function HomePage() {
     if (!phone && only !== undefined && others.length === 0) void navigate(`/t/${only}`);
     else setPicked(slugs);
   };
-  // Una entrada de historial por filtro (el botón atrás deshace el cambio); `#catalogo` se conserva.
-  const onFilter = (id: CatalogFilter) => {
-    // Quitar el filtro no debe devolver al mapa a quien está en el listado.
-    // Y se recuerda: al volver de un viaje, sin filtro en la URL, sigue siendo el listado.
-    setChosenView('list');
-    saveView('list');
-    void navigate({ search: writeFilter(search, id), hash }, { preventScrollReset: true });
-  };
-
   const error = (
     <Notice tone="error">
       No se han podido cargar los viajes.{' '}
@@ -228,9 +194,7 @@ export function HomePage() {
       </ButtonLink>
     </Notice>
   );
-  const emptyText = 'Todavía no hay viajes ni itinerarios publicados.';
-  const shown = applyFilter(trips ?? [], filter);
-  const filterText = shown.length === 0 ? emptyFilterText(filter) : null;
+  const emptyText = 'Todavía no hay viajes publicados.';
 
   let content: ReactNode;
   if (view === 'map') {
@@ -279,7 +243,7 @@ export function HomePage() {
               <Notice tone="error">No se ha podido cargar el mapa: aquí tienes los mismos viajes.</Notice>
             </div>
           ) : null}
-          <section id="catalogo" aria-label="Viajes e itinerarios" className="mt-5 scroll-mt-20">
+          <section id="catalogo" aria-label="Catálogo de viajes" className="mt-5 scroll-mt-20">
             {trips === null ? (
               error
             ) : trips.length === 0 ? (
@@ -288,18 +252,13 @@ export function HomePage() {
               </p>
             ) : (
               <>
-                <Filters filter={filter} onFilter={onFilter} />
-                {/* Siempre montado: una región viva que aparece ya con texto no se anuncia. */}
-                <p role="status" className={filterText === null ? 'sr-only' : 'mt-4 text-sm text-muted'}>
-                  {filterText ?? (shown.length === 1 ? '1 resultado' : `${shown.length} resultados`)}
-                </p>
                 <h2 className="sr-only">Todos los viajes</h2>
-                <div className="mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-                  {shown.map((trip) => (
+                <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                  {trips.map((trip) => (
                     <CatalogCard
                       key={trip.id}
                       entry={cardEntry(trip)}
-                      kind={tripKind(trip)}
+                      idea={trip.idea}
                       author={authorOf(trip)}
                       onDuplicate={() => duplicate.request(trip.slug)}
                     />

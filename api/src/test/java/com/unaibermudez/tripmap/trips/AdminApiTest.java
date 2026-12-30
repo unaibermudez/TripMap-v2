@@ -77,7 +77,7 @@ class AdminApiTest {
     private Trip trip(Account owner, String visibility) throws Exception {
         MvcTestResult created = mvc.post().uri("/api/v1/trips").header(HttpHeaders.AUTHORIZATION, "Bearer " + owner.token())
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"title\":\"Viaje\",\"kind\":\"JOURNEY\",\"visibility\":\"" + visibility + "\"}").exchange();
+                .content("{\"title\":\"Viaje\",\"visibility\":\"" + visibility + "\"}").exchange();
         assertThat(created).hasStatus(HttpStatus.CREATED);
         String body = created.getResponse().getContentAsString();
         return new Trip(JsonPath.read(body, "$.id"), JsonPath.read(body, "$.slug"));

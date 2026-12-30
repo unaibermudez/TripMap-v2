@@ -2,7 +2,6 @@ import { Field, FormError } from '@/components/Field';
 import { useEditorStore, useEditorStoreApi } from '@/components/editor/EditorStoreProvider';
 import { inputClass } from '@/lib/fieldClass';
 import { TRIP_TOUCH_ID, visibleTripErrors } from '@/lib/saveAll';
-import { kindLabel, type TripKind } from '@/lib/tripList';
 
 /**
  * Los datos del viaje. Lo escrito vive en el store y se guarda con el «Guardar» de la
@@ -44,19 +43,12 @@ export function TripForm() {
         </p>
       </div>
       <div className="flex flex-wrap gap-4">
-        <label className="flex flex-col gap-1.5 text-sm text-secondary-strong">
-          Tipo
-          <select className={inputClass} value={values.kind} onChange={(e) => setTripValue('kind', e.target.value as TripKind)}>
-            <option value="JOURNEY">{kindLabel('JOURNEY')}</option>
-            <option value="TEMPLATE">{kindLabel('TEMPLATE')}</option>
-          </select>
-        </label>
         <Field label="Fecha de inicio (opcional)" type="date" value={values.startDate} onChange={(e) => setTripValue('startDate', e.target.value)} onBlur={blur('startDate')} error={fields['startDate']} />
       </div>
       <FormError message={tripStatus === 'invalid' || tripStatus === 'failed' || tripStatus === 'unverified' ? message : null} />
       {tripStatus === 'conflict' ? (
         <p role="alert" className="text-sm text-error">
-          Alguien ha cambiado el viaje. Se ha leído su versión actual; revisa tus cambios y vuelve a guardar. El itinerario no se toca.
+          Alguien ha cambiado el viaje. Se ha leído su versión actual; revisa tus cambios y vuelve a guardar. La ruta no se toca.
         </p>
       ) : null}
     </form>

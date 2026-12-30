@@ -429,7 +429,7 @@ class AccountEmailApiTest {
         assertThat(mvc.post().uri("/api/v1/trips")
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken(email, PASSWORD))
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"title\":\"Viaje\",\"kind\":\"JOURNEY\",\"visibility\":\"PUBLIC\"}"))
+                .content("{\"title\":\"Viaje\",\"visibility\":\"PUBLIC\"}"))
                 .hasStatus(HttpStatus.CREATED);
     }
 

@@ -4,7 +4,7 @@ import { expect, test } from '@playwright/test';
 test('a 360 px el título del viaje tiene sitio y no salen «Editar» ni «Ver» en la fila', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 640 });
   const items = [
-    { id: '1', kind: 'JOURNEY', slug: 'islandia', startDate: null, stopCount: 3, title: 'Islandia en furgoneta', updatedAt: '2026-05-01T10:00:00Z', version: 1, visibility: 'PRIVATE' },
+    { id: '1', idea: false, slug: 'islandia', startDate: null, stopCount: 3, title: 'Islandia en furgoneta', updatedAt: '2026-05-01T10:00:00Z', version: 1, visibility: 'PRIVATE' },
   ];
   await page.route('**/api/v1/**', async (route) => {
     const path = new URL(route.request().url()).pathname.replace('/api/v1', '');

@@ -71,16 +71,16 @@ class StopProposalController {
 
     @PostMapping("/{proposalId}/accept")
     @Operation(operationId = "acceptStopProposal", summary = "Acepta una propuesta, corrigiéndola si hace falta",
-            description = "Añade una parada al itinerario con el nombre, el país, la posición y las fotos que "
+            description = "Añade una parada a la ruta con el nombre, el país, la posición y las fotos que "
                     + "sigan existiendo de la propuesta (hasta 50), y la deja ACCEPTED, todo a la vez. El cuerpo, "
                     + "opcional, corrige campos. Va al capítulo indicado o al último (si no hay, se crea uno); "
                     + "dentro, antes de la primera parada de otra propuesta aceptada con hora posterior, o al "
                     + "final. El día sale de la hora de la primera foto y la fecha de inicio del viaje; sin ellas, "
-                    + "el de la parada anterior. Exige `If-Match` con el ETag del itinerario, como el PUT.")
+                    + "el de la parada anterior. Exige `If-Match` con el ETag de la ruta, como el PUT.")
     @io.swagger.v3.oas.annotations.parameters.RequestBody(required = false, content = @Content(
             mediaType = "application/json",
             schema = @Schema(implementation = StopProposalDecision.Correction.class)))
-    @ApiResponse(responseCode = "200", description = "La parada creada y el itinerario, con la nueva versión en "
+    @ApiResponse(responseCode = "200", description = "La parada creada y la ruta, con la nueva versión en "
             + "el ETag", headers = @Header(name = HttpHeaders.ETAG, schema = @Schema(type = "string")),
             content = @Content(mediaType = "application/json",
                     schema = @Schema(implementation = StopProposalDecision.Accepted.class)))
@@ -93,14 +93,14 @@ class StopProposalController {
             mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
     @ApiResponse(responseCode = "412", description = "La versión de `If-Match` no es la actual", content = @Content(
             mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
-    @ApiResponse(responseCode = "422", description = "La parada incumple las reglas del itinerario, con un JSON "
+    @ApiResponse(responseCode = "422", description = "La parada incumple las reglas de la ruta, con un JSON "
             + "Pointer por error: al campo del cuerpo (`/name`, `/lat`...) si es de la parada nueva",
             content = @Content(mediaType = "application/problem+json",
                     schema = @Schema(implementation = ProblemDetail.class)))
     @ApiResponse(responseCode = "428", description = "Falta `If-Match`", content = @Content(
             mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
     ResponseEntity<StopProposalDecision.Accepted> accept(@PathVariable UUID id, @PathVariable UUID proposalId,
-            @Parameter(description = "El ETag del itinerario") @RequestHeader(value = HttpHeaders.IF_MATCH,
+            @Parameter(description = "El ETag de la ruta") @RequestHeader(value = HttpHeaders.IF_MATCH,
                     required = false) String ifMatch,
             @RequestBody(required = false) StopProposalDecision.Correction correction) {
         ItineraryStops.Added added = proposals.accept(id, proposalId, ifMatch, correction);
@@ -110,7 +110,7 @@ class StopProposalController {
 
     @PostMapping("/{proposalId}/discard")
     @Operation(operationId = "discardStopProposal", summary = "Descarta una propuesta",
-            description = "La deja DISCARDED; no toca el itinerario ni pide `If-Match`. Regenerar las propuestas "
+            description = "La deja DISCARDED; no toca la ruta ni pide `If-Match`. Regenerar las propuestas "
                     + "no la vuelve a proponer.")
     @ApiResponse(responseCode = "204", description = "Descartada")
     @ApiResponse(responseCode = "403", description = "Puedes leer el viaje pero no editarlo", content = @Content(

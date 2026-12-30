@@ -107,8 +107,8 @@ async function mockApi(page: Page): Promise<Server> {
       return json(route, 200, { items, page: 0, size: 100, totalItems: items.length });
     }
     if (path === '/trips' && method === 'POST') {
-      const body = request.postDataJSON() as { title: string; kind: string; visibility: string };
-      trip = { ...body, id: 't1', slug: 'mi-viaje', description: null, startDate: null, featured: false, canEdit: true, createdAt: '2026-12-01T10:00:00Z' };
+      const body = request.postDataJSON() as { title: string; visibility: string };
+      trip = { ...body, idea: false, id: 't1', slug: 'mi-viaje', description: null, startDate: null, featured: false, canEdit: true, createdAt: '2026-12-01T10:00:00Z' };
       return json(route, 201, summary(), { ETag: `"${version}"` });
     }
     if (path === '/trips/t1' && method === 'GET' && trip !== null) return json(route, 200, summary(), { ETag: `"${version}"` });

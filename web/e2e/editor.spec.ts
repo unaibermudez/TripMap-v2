@@ -30,7 +30,7 @@ const TRIP = {
   slug: 'islandia-corta',
   title: 'Islandia corta',
   description: null,
-  kind: 'JOURNEY',
+  idea: false,
   visibility: 'PRIVATE',
   startDate: null,
   featured: false,
@@ -112,8 +112,8 @@ async function mockApi(page: Page, replies: PutReply[] = [], canEdit = true, ini
       if (reply === 'invalid') {
         return json(route, 422, {
           status: 422,
-          title: 'Itinerario no válido',
-          detail: 'El itinerario no cumple las reglas del servidor.',
+          title: 'Viaje no válido',
+          detail: 'El viaje no cumple las reglas del servidor.',
           errors: [{ pointer: '/chapters/1/stops/1/name', code: 'reserved', message: 'Ese nombre no se admite.' }],
         });
       }

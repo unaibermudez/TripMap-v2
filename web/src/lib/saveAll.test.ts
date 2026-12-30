@@ -11,7 +11,7 @@ import {
 } from '@/lib/saveAll';
 import { formValues, type TripMeta } from '@/lib/tripPatch';
 
-const BASE: TripMeta = { title: 'Islandia', description: null, kind: 'JOURNEY', visibility: 'PRIVATE', startDate: null };
+const BASE: TripMeta = { title: 'Islandia', description: null, visibility: 'PRIVATE', startDate: null };
 const NO_ERRORS = {};
 
 describe('tripFormPatch', () => {
@@ -93,7 +93,7 @@ describe('itineraryVersionAfterPatch', () => {
 
 describe('partialFailureMessage', () => {
   it('dice qué se guardó y qué no', () => {
-    expect(partialFailureMessage('Sin red.')).toBe('Los datos del viaje se han guardado, pero el itinerario no. Sin red.');
-    expect(partialFailureMessage(null)).toBe('Los datos del viaje se han guardado, pero el itinerario no.');
+    expect(partialFailureMessage('Sin red.')).toBe('Los datos del viaje se han guardado, pero la ruta no. Sin red.');
+    expect(partialFailureMessage(null)).toBe('Los datos del viaje se han guardado, pero la ruta no.');
   });
 });

@@ -3,7 +3,7 @@ import { TripForm, useTripErrorsShown } from '@/components/editor/TripForm';
 import { useEditorStore } from '@/components/editor/EditorStoreProvider';
 import { Button } from '@/components/Button';
 import { Chip } from '@/components/Chip';
-import { kindLabel, visibilityLabel, visibilityTone } from '@/lib/tripList';
+import { visibilityLabel, visibilityTone } from '@/lib/tripList';
 
 /** Cabecera del panel: el viaje en resumen y, plegado, el formulario de sus datos. */
 export function TripSummary() {
@@ -19,7 +19,6 @@ export function TripSummary() {
         <div className="min-w-0">
           <p className="truncate font-serif text-2xl leading-tight text-title">{current.title}</p>
           <div className="mt-2 flex flex-wrap gap-2">
-            <Chip>{kindLabel(current.kind)}</Chip>
             <Chip tone={visibilityTone(current.visibility)}>{visibilityLabel(current.visibility)}</Chip>
           </div>
           <p className="mt-2 font-mono text-xs text-muted">

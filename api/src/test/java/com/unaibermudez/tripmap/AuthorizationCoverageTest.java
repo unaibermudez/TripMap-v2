@@ -400,7 +400,7 @@ class AuthorizationCoverageTest {
     }
 
     private static String tripBody(String visibility) {
-        return "{\"title\":\"Viaje\",\"kind\":\"JOURNEY\",\"visibility\":\"" + visibility + "\"}";
+        return "{\"title\":\"Viaje\",\"visibility\":\"" + visibility + "\"}";
     }
 
     /** Un capítulo con dos paradas, con ids nuevos para no chocar con los de otro viaje. */

@@ -56,7 +56,7 @@ function Export() {
       <h2 id="export-title" className="font-serif text-xl text-title">
         Descargar mis datos
       </h2>
-      <p className="text-body">Un fichero JSON con tu cuenta, tus viajes con su itinerario y los datos de tus fotos (incluida la posición GPS del original, que no se publica).</p>
+      <p className="text-body">Un fichero JSON con tu cuenta, tus viajes con sus rutas y los datos de tus fotos (incluida la posición GPS del original, que no se publica).</p>
       <div>
         <Button type="button" disabled={busy} onClick={() => void run()}>
           {busy ? 'Preparando…' : 'Descargar'}

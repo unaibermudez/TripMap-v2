@@ -81,7 +81,7 @@ class AccountDeletionTest {
     private String createTrip(Account who, String title) throws Exception {
         MvcTestResult created = mvc.post().uri("/api/v1/trips").header(HttpHeaders.AUTHORIZATION, "Bearer " + who.token())
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"title\":\"" + title + "\",\"kind\":\"JOURNEY\",\"visibility\":\"PRIVATE\"}").exchange();
+                .content("{\"title\":\"" + title + "\",\"visibility\":\"PRIVATE\"}").exchange();
         assertThat(created).hasStatus(HttpStatus.CREATED);
         return JsonPath.read(created.getResponse().getContentAsString(), "$.id");
     }

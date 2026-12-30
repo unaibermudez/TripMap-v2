@@ -32,7 +32,7 @@ export function CreditsPage() {
         <header className="flex flex-col gap-3">
           <h1 className="font-serif text-4xl leading-tight font-medium text-title">Créditos de las fotos</h1>
           <p>
-            Las fotos de los itinerarios de inspiración proceden de Wikimedia Commons y conservan la licencia que eligió cada autor. Cada
+            Las fotos de las ideas de viaje proceden de Wikimedia Commons y conservan la licencia que eligió cada autor. Cada
             descripción enlaza con el original.
           </p>
           <p>Se han reducido de tamaño y se les han quitado los metadatos. En pantalla pueden verse recortadas para ajustarse al hueco.</p>

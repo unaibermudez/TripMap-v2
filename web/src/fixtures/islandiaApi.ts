@@ -32,7 +32,7 @@ export const islandiaTripView: TripView = {
   slug: seed.trip.slug,
   title: seed.trip.title,
   description: seed.trip.description,
-  kind: 'JOURNEY',
+  idea: false,
   startDate: seed.trip.startDate,
   visibility: 'PUBLIC',
   featured: seed.trip.featured,

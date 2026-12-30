@@ -84,14 +84,15 @@ class AdminTripController {
             @Schema(requiredMode = RequiredMode.REQUIRED) UUID id,
             @Schema(requiredMode = RequiredMode.REQUIRED) String slug,
             @Schema(requiredMode = RequiredMode.REQUIRED) String title,
-            @Schema(requiredMode = RequiredMode.REQUIRED) Trip.Kind kind,
+            @Schema(requiredMode = RequiredMode.REQUIRED,
+                    description = "Si es una idea de viaje generada por TripMap.") boolean idea,
             @Schema(requiredMode = RequiredMode.REQUIRED) Trip.Visibility visibility,
             @Schema(requiredMode = RequiredMode.REQUIRED) boolean featured,
             @Schema(requiredMode = RequiredMode.REQUIRED) UUID ownerId,
             @Schema(requiredMode = RequiredMode.REQUIRED) Instant updatedAt) {
 
         static PublishedTrip of(Trip trip) {
-            return new PublishedTrip(trip.getId(), trip.getSlug(), trip.getTitle(), trip.getKind(),
+            return new PublishedTrip(trip.getId(), trip.getSlug(), trip.getTitle(), trip.isIdea(),
                     trip.getVisibility(), trip.isFeatured(), trip.getOwnerId(), trip.getUpdatedAt());
         }
     }

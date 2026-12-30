@@ -106,8 +106,7 @@ class TripQuotaTest {
         // Un alta que no pasa la validación no reserva nada.
         assertThat(mvc.post().uri("/api/v1/trips").header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"title\":\"Plantilla\",\"kind\":\"TEMPLATE\",\"startDate\":\"2027-01-01\","
-                        + "\"visibility\":\"PRIVATE\"}")).hasStatus(HttpStatus.BAD_REQUEST);
+                .content("{\"title\":\"  \",\"visibility\":\"PRIVATE\"}")).hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(used(user)).isEqualTo(1);
         assertThat(create(token)).hasStatus(HttpStatus.CREATED);
 
@@ -310,6 +309,6 @@ class TripQuotaTest {
     private MvcTestResult create(String token, String title) {
         return mvc.post().uri("/api/v1/trips").header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"title\":\"" + title + "\",\"kind\":\"JOURNEY\",\"visibility\":\"PRIVATE\"}").exchange();
+                .content("{\"title\":\"" + title + "\",\"visibility\":\"PRIVATE\"}").exchange();
     }
 }

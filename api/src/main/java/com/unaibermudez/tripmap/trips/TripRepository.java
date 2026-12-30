@@ -77,9 +77,8 @@ public interface TripRepository extends JpaRepository<Trip, UUID> {
     /** Primero los viajes con fecha, del más reciente al más antiguo; el resto, por título. */
     String CARD_ORDER = " order by t.startDate desc nulls last, lower(t.title), t.id";
 
-    @Query(value = CARD + LISTED + " and t.kind in :kinds" + CARD_ORDER,
-            countQuery = "select count(t) " + LISTED + " and t.kind in :kinds")
-    Page<CardRow> findListed(java.util.Collection<Trip.Kind> kinds, Pageable pageable);
+    @Query(value = CARD + LISTED + CARD_ORDER, countQuery = "select count(t) " + LISTED)
+    Page<CardRow> findListed(Pageable pageable);
 
     @Query(value = CARD + LISTED + " and t.ownerId = :ownerId" + CARD_ORDER,
             countQuery = "select count(t) " + LISTED + " and t.ownerId = :ownerId")

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { asksForList, readView, saveView } from '@/lib/homeView';
+import { asksForList, readView, saveView, withoutOldFilter } from '@/lib/homeView';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -31,5 +31,12 @@ describe('asksForList', () => {
     expect(asksForList('', '#catalogo')).toBe(true);
     expect(asksForList('?tipo=hechos', '')).toBe(true);
     expect(asksForList('?copiar=a', '')).toBe(false);
+  });
+});
+
+describe('withoutOldFilter', () => {
+  it('quita el filtro por tipo y conserva lo demás', () => {
+    expect(withoutOldFilter('?tipo=hechos')).toBe('');
+    expect(withoutOldFilter('?tipo=hechos&copiar=a')).toBe('?copiar=a');
   });
 });
