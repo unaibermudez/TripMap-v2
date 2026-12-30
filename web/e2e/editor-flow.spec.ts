@@ -326,7 +326,11 @@ test('M2: de «Mis viajes» a un viaje de 3 capítulos y 10 paradas visto en el 
     if (i < titles.length - 1) await page.keyboard.press('ArrowRight');
   }
   await expect(page).toHaveURL(/\?stop=myvatn$/);
+  // Una más abre el final del viaje; sin movimiento sale terminado y Esc vuelve.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.keyboard.press('ArrowRight');
+  await expect(page.getByRole('heading', { name: 'Aquí termina Vuelta a Islandia' })).toBeVisible();
+  await page.keyboard.press('Escape');
   await expect(panel).toContainText('Lago Myvatn');
   await expect(days.getByRole('button', { name: 'Día 8' })).toHaveAttribute('aria-pressed', 'true');
 });

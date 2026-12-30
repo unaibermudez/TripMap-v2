@@ -32,7 +32,11 @@ async function open(page: Page, query: string, { trip = islandiaTripView, geomet
   await expect(page.getByRole('link', { name: /Esri/i }).first()).toBeVisible({ timeout: 30_000 });
 }
 
-/** Abre con el reloj parado: el final solo avanza cuando el test lo dice. */
+/**
+ * Abre con el reloj parado: el final solo avanza cuando el test lo dice. Se
+ * avanza con `fastForward` y no con `runFor`, que pinta todos los fotogramas del
+ * mapa y sin gráfica tarda casi lo que el plazo del test.
+ */
 async function openPaused(page: Page, query: string, setup?: Setup) {
   await page.clock.install();
   await open(page, query, setup);
@@ -61,11 +65,11 @@ test.describe('el final del viaje', () => {
     await expect(closing(page)).toContainText(isMobile ? '30 paradas en 11 días, 6 capítulos' : '6 capítulos · 29 abr – 9 may 2026');
     await expect(closing(page).locator('figcaption')).toHaveCSS('opacity', '0');
 
-    await page.clock.runFor(1200);
+    await page.clock.fastForward(1200);
     await expect(viewer(page)).toHaveAttribute('data-ending', 'drawing');
-    await page.clock.runFor(3000);
+    await page.clock.fastForward(3000);
     await expect(viewer(page)).toHaveAttribute('data-ending', 'revealing');
-    await page.clock.runFor(500);
+    await page.clock.fastForward(500);
     await expect(viewer(page)).toHaveAttribute('data-ending', 'done');
 
     await expect(closing(page).locator('figcaption')).toHaveText('Blue Lagoon, sábado 9 de mayo');
@@ -80,7 +84,8 @@ test.describe('el final del viaje', () => {
   test('una tecla salta el dibujo y la siguiente sale del final', async ({ page, isMobile }) => {
     await openPaused(page, `?stop=${LAST}`);
     await goToEnd(page, isMobile);
-    await page.clock.runFor(2000);
+    await page.clock.fastForward(1200);
+    await expect(viewer(page)).toHaveAttribute('data-ending', 'drawing');
     await page.keyboard.press('Escape');
     await expect(viewer(page)).toHaveAttribute('data-ending', 'done');
     await expect(heading(page)).toBeVisible();
