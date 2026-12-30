@@ -51,6 +51,20 @@ async function open(page: Page, url: string): Promise<void> {
 /** Nada recortado: el texto cabe entero en su caja. */
 const fits = (locator: Locator) => expect.poll(() => locator.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
 
+test.describe('seguir donde se dejó al cargar', () => {
+  test('recargar o abrir la primera parada no pisa la guardada', async ({ page }) => {
+    await mockApi(page);
+    await open(page, '/t/islandia-2026?stop=gullfoss');
+    const first = stops[0]?.slug ?? '';
+    await open(page, `/t/islandia-2026?stop=${first}`);
+    await page.reload();
+    await expect(cards(page).or(panel(page)).first()).toBeVisible({ timeout: 30_000 });
+
+    await open(page, '/t/islandia-2026');
+    await expect(resume(page)).toHaveText(/Gullfoss/);
+  });
+});
+
 test.describe('la fecha de la parada', () => {
   for (const [name, startDate, day] of [
     ['con fecha de inicio', islandiaTripView.startDate, 'Vie 1 may'],
@@ -300,4 +314,16 @@ test.describe('sin conexión', () => {
     await expect(notice(page)).toBeVisible();
   });
 
+});
+
+test.describe('el autor en la portada del viaje', () => {
+  test('su enlace mide 44 px y no pisa el título', async ({ page }) => {
+    await mockApi(page, { ...islandiaTripView, authorUsername: 'ana', authorDisplayName: 'Ana Pérez' });
+    await open(page, '/t/islandia-2026');
+    const title = await page.getByRole('heading', { level: 1 }).boundingBox();
+    const link = await page.getByRole('link', { name: /Ana Pérez/ }).boundingBox();
+    if (title === null || link === null) throw new Error('sin título o sin autor');
+    expect(link.height).toBeGreaterThanOrEqual(44);
+    expect(link.y).toBeGreaterThanOrEqual(title.y + title.height);
+  });
 });

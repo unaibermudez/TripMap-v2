@@ -1,9 +1,10 @@
 import { useEffect, useRef } from 'react';
 import { Link } from 'react-router';
+import { AuthorName } from '@/components/AuthorName';
 import { Button, ButtonLink } from '@/components/Button';
 import { Icon } from '@/components/Icon';
 import { withBase } from '@/lib/assets';
-import { authorName } from '@/lib/author';
+import { authorOf } from '@/lib/author';
 import { entryStats } from '@/lib/catalog';
 import { thumbSrc } from '@/lib/photos';
 import { type PublicTrip } from '@/lib/publicTrips';
@@ -30,6 +31,7 @@ export function TripPicker({ trips, onClose }: { trips: readonly PublicTrip[]; o
   const [first] = trips;
   if (first === undefined) return null;
   const single = trips.length === 1;
+  const author = authorOf(first);
   return (
     <section
       ref={card}
@@ -49,7 +51,7 @@ export function TripPicker({ trips, onClose }: { trips: readonly PublicTrip[]; o
           <div className="flex min-w-0 flex-col items-start gap-1">
             <h2 className="pr-10 font-serif text-xl leading-tight font-medium text-title">{first.title}</h2>
             <p className="text-[13px] text-muted">{details(first)}</p>
-            {authorName(first) !== undefined && <p className="max-w-full truncate text-[13px] text-body">{authorName(first)}</p>}
+            {author !== undefined && <AuthorName author={author} className="max-w-full" />}
             <ButtonLink to={`/t/${first.slug}`} size="sm" className="mt-auto">
               Abrir
             </ButtonLink>

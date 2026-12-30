@@ -58,7 +58,7 @@ const OPEN: Record<Layer, (state: TripState) => void> = {
  * si hay que añadir entrada al llegar. Va por store para que sobreviva a
  * desconectar y volver a conectar mientras tanto.
  */
-const travels = new WeakMap<TripStore, { navigated: boolean }>();
+const travels = new WeakMap<TripStore, { navigated: boolean; leaving?: string | undefined }>();
 
 /**
  * Conecta el store con el historial en los dos sentidos (§3.2). La URL lleva
@@ -100,8 +100,8 @@ export function syncStoreWithUrl(store: TripStore, isMobile: () => boolean = () 
   // Un id que no existe cae a la primera parada (§3.2).
   const applyIndex = (index: number): void => apply(() => store.getState().goToStop(Math.max(index, 0)));
 
-  const travel = (delta: number, navigated: boolean): void => {
-    travels.set(store, { navigated });
+  const travel = (delta: number, navigated: boolean, leaving?: string): void => {
+    travels.set(store, { navigated, leaving });
     window.history.go(delta);
   };
 
@@ -119,8 +119,11 @@ export function syncStoreWithUrl(store: TripStore, isMobile: () => boolean = () 
 
     const url = storeUrl();
     if (have.length > kept) {
-      // Elegir otra parada desde lo único abierto gasta su entrada en ella.
-      if (navigated && have.length === 1 && want.length === 0 && url !== currentUrl()) {
+      if (navigated && store.getState().isIntro && url !== currentUrl()) {
+        // La portada no gasta la entrada de la hoja: debajo quedaría la parada de cuando se abrió.
+        travel(kept - have.length, navigated, currentUrl());
+      } else if (navigated && have.length === 1 && want.length === 0 && url !== currentUrl()) {
+        // Elegir otra parada desde lo único abierto gasta su entrada en ella.
         window.history.replaceState({ from: currentUrl() }, '', url);
       } else {
         // Cerrado desde la pantalla: se deshacen sus entradas.
@@ -138,7 +141,16 @@ export function syncStoreWithUrl(store: TripStore, isMobile: () => boolean = () 
   };
 
   /** Tras retroceder: la entrada a la que se llega se pone al día con el store. */
-  const arrive = (navigated: boolean): void => {
+  const arrive = (navigated: boolean, leaving?: string): void => {
+    // `leaving`: la parada que se deja al ir a la portada; la entrada de debajo pasa a ser la suya.
+    if (leaving !== undefined) {
+      // Si la anterior ya es esa parada, se retrocede hasta ella en vez de repetirla.
+      if (entryState().from === leaving) {
+        travel(-1, navigated);
+        return;
+      }
+      window.history.replaceState(window.history.state, '', leaving);
+    }
     write(navigated);
     // Si se ha cambiado de parada con la hoja abierta hasta la de la entrada
     // anterior, quedarían dos iguales y un «atrás» sin efecto.
@@ -149,7 +161,7 @@ export function syncStoreWithUrl(store: TripStore, isMobile: () => boolean = () 
     const pending = travels.get(store);
     if (pending !== undefined) {
       travels.delete(store);
-      arrive(pending.navigated);
+      arrive(pending.navigated, pending.leaving);
       return;
     }
     const have = entryState().layers ?? [];

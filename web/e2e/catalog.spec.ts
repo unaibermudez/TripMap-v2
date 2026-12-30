@@ -399,3 +399,24 @@ test.describe('tarjetas con distintivo y autor', () => {
     await page.screenshot({ path: `e2e/screenshots/15.6/mapa-${isMobile ? 390 : 1440}.png` });
   });
 });
+
+test('la tarjeta del mapa enlaza al perfil del autor, aparte de «Abrir»', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'En escritorio el icono del mapa no abre tarjeta.');
+  await mockApi(page, [{ ...NAMIBIA, author: 'Ana Pérez' }]);
+  await page.goto('/');
+  await tapMarker(page, 'namibia');
+  const card = page.getByRole('region', { name: 'Namibia' });
+  const author = card.getByRole('link', { name: 'Ana Pérez' });
+  await expect(author).toHaveAttribute('href', '/u/autor');
+  await expect(card.getByRole('link', { name: 'Abrir' })).toHaveAttribute('href', '/t/namibia');
+  await expect(card.locator('a a')).toHaveCount(0);
+
+  const link = await author.boundingBox();
+  const open = await card.getByRole('link', { name: 'Abrir' }).boundingBox();
+  if (link === null || open === null) throw new Error('sin enlaces');
+  expect(link.height).toBeGreaterThanOrEqual(44);
+  expect(link.y + link.height).toBeLessThanOrEqual(open.y);
+
+  await author.click();
+  await expect(page).toHaveURL(/\/u\/autor$/);
+});
