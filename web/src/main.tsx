@@ -25,7 +25,7 @@ import { TermsPage } from '@/routes/TermsPage';
 import { ResetPasswordPage } from '@/routes/ResetPasswordPage';
 import { VerifyEmailPage } from '@/routes/VerifyEmailPage';
 import { RegisterPage } from '@/routes/RegisterPage';
-import { TripsPage } from '@/routes/TripsPage';
+import { loader as tripsLoader, TripsPage } from '@/routes/TripsPage';
 
 const routes: RouteObject[] = [
   { path: '/', Component: HomePage, loader: homeLoader, shouldRevalidate: homeShouldRevalidate, HydrateFallback: HomeFallback },
@@ -46,7 +46,7 @@ const routes: RouteObject[] = [
     },
   },
   { path: '/auth/callback', element: <AuthCallbackPage />, HydrateFallback: () => null },
-  { path: '/mis-viajes', element: <TripsPage />, HydrateFallback: () => null },
+  { path: '/mis-viajes', element: <TripsPage />, loader: tripsLoader, HydrateFallback: () => null },
   { path: '/mi-cuenta', element: <AccountPage />, HydrateFallback: () => null },
   { path: '/editar-perfil', element: <EditProfilePage />, HydrateFallback: () => null },
   { path: '/u/:username', element: <ProfilePage />, HydrateFallback: () => null },

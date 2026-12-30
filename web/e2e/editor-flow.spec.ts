@@ -53,6 +53,8 @@ interface Document {
 interface Server {
   puts: { ifMatch: string | undefined; body: Document }[];
   geocodes: string[];
+  /** Cuántos viajes se han creado. */
+  created: number;
   /** Los fallos de validación del cuerpo de un PUT, vacío si es correcto. */
   rejections: string[];
 }
@@ -78,9 +80,10 @@ function bodyProblems(body: Document): string[] {
 }
 
 async function mockApi(page: Page): Promise<Server> {
-  const server: Server = { puts: [], geocodes: [], rejections: [] };
+  const server: Server = { puts: [], geocodes: [], created: 0, rejections: [] };
   let trip: Record<string, unknown> | null = null;
-  let version = 1;
+  // Un viaje recién creado tiene la versión 0.
+  let version = 0;
   let nextChapter = 1;
   let document: Document = { chapters: [] };
   const json = (route: Route, status: number, body: unknown, headers: Record<string, string> = {}) =>
@@ -106,8 +109,18 @@ async function mockApi(page: Page): Promise<Server> {
     }
     if (path === '/trips' && method === 'POST') {
       const body = request.postDataJSON() as { title: string; visibility: string };
+      server.created += 1;
       trip = { ...body, idea: false, id: 't1', slug: 'mi-viaje', description: null, startDate: null, featured: false, canEdit: true, createdAt: '2026-12-01T10:00:00Z' };
       return json(route, 201, summary(), { ETag: `"${version}"` });
+    }
+    if (path === '/trips/t1' && method === 'PATCH' && trip !== null) {
+      if (request.headers()['if-match'] !== `"${version}"`) {
+        server.rejections.push(`If-Match viejo: ${request.headers()['if-match']}`);
+        return json(route, 412, { status: 412, title: 'Versión antigua' });
+      }
+      trip = { ...trip, ...(request.postDataJSON() as Record<string, unknown>) };
+      version += 1;
+      return json(route, 200, summary(), { ETag: `"${version}"` });
     }
     if (path === '/trips/t1' && method === 'GET' && trip !== null) return json(route, 200, summary(), { ETag: `"${version}"` });
     if (path === '/trips/t1/itinerary' && method === 'GET') return json(route, 200, document, { ETag: `"${version}"` });
@@ -148,6 +161,7 @@ const test = base.extend<{ consoleErrors: string[] }>({
   ],
 });
 
+const title = (page: Page) => page.getByRole('textbox', { name: 'Título del viaje' });
 const stopGroup = (page: Page) => page.getByRole('group', { name: /^Parada \d+$/ });
 const search = (page: Page) => page.getByRole('combobox', { name: /^(Primera|Siguiente) parada/ });
 const stopRow = (page: Page, n: number) => page.getByRole('list', { name: 'Paradas' }).getByRole('button', { name: new RegExp(`^${n} `) });
@@ -215,10 +229,9 @@ test('M2: de «Mis viajes» a un viaje de 3 capítulos y 10 paradas visto en el 
   await page.goto('/mis-viajes');
   await expect(page.getByRole('heading', { name: 'Todavía no tienes viajes' })).toBeVisible();
   await page.getByRole('button', { name: 'Crear mi primer viaje' }).click();
-  await page.getByLabel('Título', { exact: true }).fill('Vuelta a Islandia');
-  await page.getByRole('button', { name: 'Crear viaje' }).click();
   await expect(page).toHaveURL(/\/mis-viajes\/t1\/editar$/);
   await expect(search(page)).toHaveAccessibleName('Primera parada');
+  await title(page).fill('Vuelta a Islandia');
 
   // 2. Tres paradas que el buscador no encuentra, colocadas con un clic en el mapa.
   const spots: [number, number][] = [[260, 200], [420, 260], [330, 380]];
@@ -319,8 +332,7 @@ test('un viaje recién creado sigue ahí al recargar, sin pulsar nada para guard
   const server = await mockApi(page);
   await page.goto('/mis-viajes');
   await page.getByRole('button', { name: 'Crear mi primer viaje' }).click();
-  await page.getByLabel('Título', { exact: true }).fill('Vuelta a Islandia');
-  await page.getByRole('button', { name: 'Crear viaje' }).click();
+  await title(page).fill('Vuelta a Islandia');
   const [first, second] = PLACES;
   if (first === undefined || second === undefined) throw new Error('faltan lugares');
   await addStopBySearch(page, 1, first);
@@ -337,4 +349,37 @@ test('un viaje recién creado sigue ahí al recargar, sin pulsar nada para guard
   await stopRow(page, 2).click();
   await expect(stopGroup(page).getByLabel('Qué pasó aquí')).toHaveValue('Llovió todo el día.');
   await expect(page.getByRole('heading', { level: 3 })).toHaveText(['Día 1', 'Día 2']);
+});
+
+test('«Nuevo viaje» abre el editor vacío, lo escrito sigue al recargar y sin tocar nada no crea otro', async ({ page }) => {
+  const server = await mockApi(page);
+  await page.goto('/mis-viajes');
+  await page.getByRole('button', { name: 'Crear mi primer viaje' }).click();
+  await expect(page).toHaveURL(/\/mis-viajes\/t1\/editar$/);
+  await expect(title(page)).toHaveValue('');
+  await expect(title(page)).toHaveAttribute('placeholder', '¿Adónde fuisteis?');
+  await expect(page.getByText('Falta algo por completar')).toHaveCount(0);
+
+  // Sin tocar nada no sale en la lista, y volver a pulsar abre el mismo.
+  await page.goto('/mis-viajes');
+  await expect(page.getByRole('listitem').filter({ hasText: 'Viaje sin título' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Todavía no tienes viajes' })).toBeVisible();
+  await page.getByRole('button', { name: 'Crear mi primer viaje' }).click();
+  await expect(page).toHaveURL(/\/mis-viajes\/t1\/editar$/);
+  expect(server.created).toBe(1);
+
+  const [place] = PLACES;
+  if (place === undefined) throw new Error('faltan lugares');
+  await title(page).fill('Vuelta a Islandia');
+  await addStopBySearch(page, 1, place);
+  await expect.poll(() => server.puts.length).toBeGreaterThan(0);
+  await expect(page.getByRole('status').filter({ hasText: /^Guardado$/ })).toHaveCount(1);
+  expect(server.rejections).toEqual([]);
+
+  await page.reload();
+  await expect(title(page)).toHaveValue('Vuelta a Islandia');
+  await expect(stopRow(page, 1)).toContainText(place.name);
+  await page.goto('/mis-viajes');
+  await expect(page.getByRole('listitem').filter({ hasText: 'Vuelta a Islandia' })).toBeVisible();
+  expect(server.created).toBe(1);
 });

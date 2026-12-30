@@ -142,32 +142,30 @@ test('sin viajes: estado vacío con CTA y salida al catálogo', async ({ page })
   await expect(page.getByRole('heading', { name: 'Todavía no tienes viajes' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Ver viajes' })).toHaveAttribute('href', '/#catalogo');
   await page.getByRole('button', { name: 'Crear mi primer viaje' }).click();
-  await expect(page.getByRole('dialog', { name: 'Nuevo viaje' })).toBeVisible();
+  await expect(page).toHaveURL(/\/mis-viajes\/new\/editar$/);
 });
 
-test('el diálogo de nuevo viaje: ?nuevo=1 lo abre, radios con grupo, Escape cierra y crea con lo elegido', async ({ page }) => {
+test('?nuevo=1 crea un viaje privado sin preguntar y abre su editor', async ({ page }) => {
   const calls = await mockApi(page, [trip('1', 'Islandia')]);
   await page.goto('/mis-viajes?nuevo=1');
-  const dialog = page.getByRole('dialog', { name: 'Nuevo viaje' });
-  await expect(dialog).toBeVisible();
-  await expect(page).toHaveURL(/\/mis-viajes$/);
-  await expect(dialog.getByRole('textbox', { name: 'Título' })).toBeFocused();
-  await expect(dialog.getByRole('group', { name: '¿Qué es?' })).toHaveCount(0);
-  await expect(dialog.getByRole('group', { name: 'Visibilidad' }).getByRole('radio', { name: 'Privado' })).toBeChecked();
-  await page.keyboard.press('Escape');
-  await expect(dialog).toBeHidden();
-
-  await page.getByRole('button', { name: 'Nuevo viaje' }).click();
-  await expect(dialog.getByRole('textbox', { name: 'Título' })).toHaveValue('');
-  await dialog.getByRole('textbox', { name: 'Título' }).fill('Ruta del Cantábrico');
-  await dialog.getByRole('radio', { name: 'Público' }).check();
-  await dialog.getByRole('button', { name: 'Crear viaje' }).click();
   await expect(page).toHaveURL(/\/mis-viajes\/new\/editar$/);
-  expect(calls.created).toEqual([{ title: 'Ruta del Cantábrico', visibility: 'PUBLIC' }]);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  expect(calls.created).toEqual([{ title: 'Viaje sin título', visibility: 'PRIVATE' }]);
+});
+
+test('un viaje sin estrenar no se enseña ni se cuenta, y «Nuevo viaje» lo abre en vez de crear otro', async ({ page }) => {
+  const untouched: Trip = { ...trip('vacio', 'Viaje sin título'), stopCount: 0, version: 0 };
+  const calls = await mockApi(page, [trip('1', 'Islandia'), untouched]);
+  await page.goto('/mis-viajes');
+  await expect(page.getByText('1 viaje', { exact: true })).toBeVisible();
+  await expect(page.getByText('Viaje sin título')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Nuevo viaje' }).click();
+  await expect(page).toHaveURL(/\/mis-viajes\/vacio\/editar$/);
+  expect(calls.created).toEqual([]);
 });
 
 for (const width of [360, 390]) {
-  test(`a ${width} px la lista y el diálogo no desbordan`, async ({ page }) => {
+  test(`a ${width} px la lista no desborda`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
     await mockApi(page, [trip('1', 'Una expedición larguísima por los fiordos del norte de Islandia con nombre interminable', 'PUBLIC'), trip('2', 'Lisboa')]);
     await page.goto('/mis-viajes');
@@ -178,11 +176,6 @@ for (const width of [360, 390]) {
     const box = await page.getByRole('menu').boundingBox();
     expect(box!.x).toBeGreaterThanOrEqual(0);
     expect(box!.x + box!.width).toBeLessThanOrEqual(width);
-    await page.keyboard.press('Escape');
-    await page.getByRole('button', { name: 'Nuevo viaje' }).click();
-    const dialog = await page.getByRole('dialog', { name: 'Nuevo viaje' }).boundingBox();
-    expect(dialog!.x).toBeGreaterThanOrEqual(0);
-    expect(dialog!.x + dialog!.width).toBeLessThanOrEqual(width);
   });
 }
 
@@ -217,10 +210,9 @@ test('el subtítulo cuenta los viajes, sin filtros ni etiquetas de tipo, tambié
   await expect(page.getByRole('group', { name: 'Filtrar por tipo' })).toHaveCount(0);
   await expect(page.getByRole('listitem').filter({ hasText: /Islandia|Cantábrico|Lisboa/ })).toHaveCount(3);
   await expect(page.getByText(/Idea de viaje|Itinerario|Viaje hecho/)).toHaveCount(0);
-  // Lo demás de la URL se conserva al abrir el alta desde un enlace.
+  // Un enlace antiguo de alta también lleva al editor.
   await page.goto('/mis-viajes?tipo=hechos&nuevo=1');
-  await expect(page.getByRole('dialog', { name: 'Nuevo viaje' })).toBeVisible();
-  await expect(page).toHaveURL(/\?tipo=hechos$/);
+  await expect(page).toHaveURL(/\/mis-viajes\/new\/editar$/);
 });
 
 test('«Para empezar» sale con la lista vacía o con menos de 3 viajes y abre «Copiar y editar»', async ({ page }) => {

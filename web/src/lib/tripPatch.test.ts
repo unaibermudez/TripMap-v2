@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { DEFAULT_TRIP_TITLE } from '@/lib/newTrip';
 import { buildPatch, formValues, patchFailure, validateTripForm, type TripMeta } from '@/lib/tripPatch';
 
 const BASE: TripMeta = {
@@ -64,5 +65,23 @@ describe('patchFailure', () => {
   it('403 y el resto dan un mensaje', () => {
     expect(patchFailure(403, null).kind).toBe('other');
     expect(patchFailure(500, null)).toEqual({ kind: 'other', message: 'No se han podido guardar los datos del viaje.' });
+  });
+});
+
+describe('el título por defecto', () => {
+  const untitled: TripMeta = { ...BASE, title: DEFAULT_TRIP_TITLE };
+
+  it('se ve como un campo vacío', () => {
+    expect(formValues(untitled).title).toBe('');
+  });
+
+  it('vacío no es un error ni se envía nada', () => {
+    expect(validateTripForm(formValues(untitled), untitled)).toEqual({});
+    expect(buildPatch(untitled, formValues(untitled))).toEqual({});
+  });
+
+  it('al escribir se envía, y con nombre ya puesto vuelve a ser obligatorio', () => {
+    expect(buildPatch(untitled, { ...formValues(untitled), title: 'Japón' })).toEqual({ title: 'Japón' });
+    expect(validateTripForm({ ...formValues(BASE), title: '' }, BASE).title).toBeDefined();
   });
 });

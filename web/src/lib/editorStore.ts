@@ -331,7 +331,7 @@ export function createEditorStore(
       const next = { ...get(), ...patch };
       // Un viaje que nunca ha tenido paradas no está a medias: está vacío.
       const empty = next.draft.chapters.length === 0 && next.saved.chapters.length === 0;
-      const tripInvalid = Object.keys({ ...validateTripForm(next.tripValues), ...next.tripFields }).length > 0;
+      const tripInvalid = Object.keys({ ...validateTripForm(next.tripValues, next.tripBase), ...next.tripFields }).length > 0;
       const routeInvalid = next.serverErrors.length > 0 || (!empty && validateDraft(next.draft).length > 0);
       const { route, trip: tripPatch } = outgoing(next);
       const pending = route !== null || tripPatch !== null;

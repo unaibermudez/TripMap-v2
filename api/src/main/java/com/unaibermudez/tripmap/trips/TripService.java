@@ -53,6 +53,10 @@ class TripService {
     static final int MAX_SLUG_BASE = 100;
     /** Intentos de alta ante un choque del slug con otra alta simultánea. */
     static final int MAX_SLUG_ATTEMPTS = 3;
+    /** El título con el que la web crea un viaje antes de que nadie escriba nada. */
+    static final String DEFAULT_TITLE = "Viaje sin título";
+    /** El slug que sale de ese título, con su sufijo si lo lleva: el único que se rehace al cambiar el título. */
+    private static final Pattern DEFAULT_SLUG = Pattern.compile(slugify(DEFAULT_TITLE) + "(-\\d+)?");
     /** Puntos del trazo de cada viaje en la lista: una miniatura no necesita más. */
     static final int MAX_TRACE_POINTS = 24;
     static final URI INVALID_REQUEST = URI.create("urn:tripmap:problem:invalid-request");
@@ -279,9 +283,23 @@ class TripService {
     /**
      * Aplica un JSON Merge Patch sobre los metadatos. El orden de las
      * comprobaciones importa: primero la autorización (404/403), después la
-     * versión (428/412) y por último el cuerpo (400).
+     * versión (428/412) y por último el cuerpo (400). Si cambiar el título
+     * rehace el slug y otro se lo queda a la vez, se repite como en {@link #create}.
      */
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
     TripDetails update(UUID id, String ifMatch, JsonNode patch) {
+        for (int attempt = 1;; attempt++) {
+            try {
+                return transactions.execute(status -> apply(id, ifMatch, patch));
+            } catch (DataIntegrityViolationException e) {
+                if (attempt == MAX_SLUG_ATTEMPTS) {
+                    throw e;
+                }
+            }
+        }
+    }
+
+    private TripDetails apply(UUID id, String ifMatch, JsonNode patch) {
         Trip trip = policy.requireEditable(id);
         requireVersion(ifMatch, trip.getVersion());
 
@@ -294,6 +312,7 @@ class TripService {
         List<ItineraryViolation> errors = new ArrayList<>();
         List<Consumer<Trip>> changes = new ArrayList<>();
         Trip.Visibility visibility = trip.getVisibility();
+        String renamed = null;
         for (Map.Entry<String, JsonNode> field : patch.properties()) {
             String pointer = "/" + field.getKey();
             JsonNode value = field.getValue();
@@ -308,6 +327,7 @@ class TripService {
                             errors.add(tooLong(pointer, MAX_TITLE));
                         } else {
                             String newTitle = title;
+                            renamed = title;
                             changes.add(t -> t.setTitle(newTitle));
                         }
                     }
@@ -358,7 +378,13 @@ class TripService {
             policy.requirePublishable(TripAccessPolicy.Viewer.current(), visibility);
         }
 
+        // Antes de aplicar nada: la consulta de los slugs haría un flush a medias, que subiría la versión dos veces.
+        String slug = renamed != null && !renamed.equals(trip.getTitle()) && DEFAULT_SLUG.matcher(trip.getSlug()).matches()
+                && !DEFAULT_SLUG.matcher(slugify(renamed)).matches() ? uniqueSlug(renamed) : null;
         changes.forEach(change -> change.accept(trip));
+        if (slug != null) {
+            trip.setSlug(slug);
+        }
         // El flush sube la versión y updated_at, que van en la respuesta y en el ETag.
         return details(trips.saveAndFlush(trip));
     }

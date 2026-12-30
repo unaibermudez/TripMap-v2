@@ -123,6 +123,10 @@ public class Trip {
         return title;
     }
 
+    void setSlug(String slug) {
+        this.slug = slug;
+    }
+
     public void setTitle(String title) {
         this.title = title;
     }

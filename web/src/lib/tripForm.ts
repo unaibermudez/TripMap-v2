@@ -19,7 +19,7 @@ export function isTripDirty(base: TripMeta | null, values: TripFormValues): bool
 
 /** Lo que se puede enviar del formulario: un campo no válido se queda con su valor guardado, así que no viaja. */
 export function sendableTripPatch(base: TripMeta, values: TripFormValues, serverFields: Readonly<Record<string, string>>): TripPatch {
-  const invalid = { ...validateTripForm(values), ...serverFields };
+  const invalid = { ...validateTripForm(values, base), ...serverFields };
   return Object.fromEntries(Object.entries(tripFormPatch(base, values)).filter(([field]) => !(field in invalid)));
 }
 
@@ -35,8 +35,9 @@ export function visibleTripErrors(
   touched: Readonly<Record<string, true>>,
   reveal: boolean,
   serverFields: Readonly<Record<string, string>>,
+  base: Pick<TripMeta, 'title'> | null = null,
 ): Record<string, string> {
-  const client = validateTripForm(values);
+  const client = validateTripForm(values, base);
   const shown = Object.fromEntries(
     Object.entries(client).filter(([field]) => reveal || touched[touchedKey(TRIP_TOUCH_ID, field)] !== undefined),
   );

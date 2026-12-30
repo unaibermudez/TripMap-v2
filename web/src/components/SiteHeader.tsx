@@ -3,11 +3,11 @@ import { Link, useLocation, useNavigate } from 'react-router';
 import { ButtonLink } from '@/components/Button';
 import { HeaderMenu, MenuAction, MenuLink, MenuSeparator } from '@/components/HeaderMenu';
 import { Icon } from '@/components/Icon';
+import { NEW_TRIP, useNewTripClick } from '@/components/NewTrip';
 import { beginSignOut, useAuth, type User } from '@/lib/auth';
 import { avatarInitial, currentSection, type HeaderSection } from '@/lib/headerNav';
 import { useProviders } from '@/lib/providers';
 
-const NEW_TRIP = '/mis-viajes?nuevo=1';
 const EXPLORE = '/#catalogo';
 const NAV_LINK =
   'relative flex h-full items-center px-3 text-sm font-medium text-secondary no-underline hover:text-title aria-[current=page]:text-title aria-[current=page]:after:absolute aria-[current=page]:after:inset-x-3 aria-[current=page]:after:-bottom-px aria-[current=page]:after:h-0.5 aria-[current=page]:after:bg-accent';
@@ -58,6 +58,7 @@ interface AccountMenuProps {
 
 function AccountMenu({ user, section, withExtras, buttonClassName = AVATAR, menuClassName = '' }: AccountMenuProps) {
   const navigate = useNavigate();
+  const newTrip = useNewTripClick();
   return (
     <HeaderMenu
       buttonLabel="Cuenta"
@@ -77,7 +78,7 @@ function AccountMenu({ user, section, withExtras, buttonClassName = AVATAR, menu
             <Icon name="compass" />
             Explorar
           </MenuLink>
-          <MenuLink to={NEW_TRIP} className="sm:hidden">
+          <MenuLink to={NEW_TRIP} onClick={newTrip} className="sm:hidden">
             <Icon name="plus" />
             Nuevo viaje
           </MenuLink>
@@ -167,6 +168,7 @@ const VIEWER_BUTTON = 'inline-flex size-11 shrink-0 cursor-pointer items-center 
 export function ViewerMenu() {
   const signedIn = useAuth((s) => s.status === 'authenticated' && s.user !== null);
   const registration = useProviders()?.registration === true;
+  const newTrip = useNewTripClick();
   return (
     <HeaderMenu
       buttonLabel="Menú de TripMap"
@@ -184,7 +186,7 @@ export function ViewerMenu() {
         Explorar
       </MenuLink>
       {signedIn ? (
-        <MenuLink to={NEW_TRIP}>
+        <MenuLink to={NEW_TRIP} onClick={newTrip}>
           <Icon name="plus" />
           Nuevo viaje
         </MenuLink>
@@ -234,6 +236,7 @@ export function SiteHeader({ center, actions }: SiteHeaderProps = {}) {
   const user = useAuth((s) => s.user);
   const { pathname } = useLocation();
   const section = currentSection(pathname);
+  const newTrip = useNewTripClick();
   const signedIn = status === 'authenticated' && user !== null;
 
   return (
@@ -249,7 +252,7 @@ export function SiteHeader({ center, actions }: SiteHeaderProps = {}) {
           <>
             {actions ?? (
               <div className="hidden sm:block">
-                <ButtonLink to={NEW_TRIP} variant="secondary" size="sm">
+                <ButtonLink to={NEW_TRIP} onClick={newTrip} variant="secondary" size="sm">
                   <Icon name="plus" />
                   Nuevo viaje
                 </ButtonLink>
