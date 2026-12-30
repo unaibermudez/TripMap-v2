@@ -31,6 +31,12 @@ function isOneOf<T extends string>(fields: readonly T[], field: string | null): 
   return field !== null && (fields as readonly string[]).includes(field);
 }
 
+/** El error se puede corregir en un campo del editor; un id o el itinerario entero, no. */
+export function isEditable({ chapterId, stopId, field }: ErrorLocation): boolean {
+  if (stopId !== null) return field === 'photos' || isOneOf(STOP_FIELDS, field);
+  return chapterId !== null && field !== 'stops' && isOneOf(CHAPTER_FIELDS, field);
+}
+
 export interface DraftErrors {
   byChapter: Record<string, ChapterErrors>;
   byStop: Record<string, StopErrors>;

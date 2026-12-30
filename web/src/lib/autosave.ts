@@ -77,16 +77,20 @@ export function createAutosave({ pending, attempt, clock }: AutosaveOptions): Au
   };
 
   const touch = () => {
-    // Con un reintento programado, lo nuevo irá en él.
-    if (!connected || cancelRetry !== null) return;
-    stopIdle();
+    if (!connected) return;
     if (!pending()) {
+      stopIdle();
+      // Ya no hay nada que reintentar: lo próximo que se escriba no tiene por qué esperar a ese reintento.
+      stopRetry();
       changedAt = null;
       return;
     }
+    // Con un reintento programado, lo nuevo irá en él.
+    if (cancelRetry !== null) return;
+    stopIdle();
     const now = clock.now();
     changedAt ??= now;
-    cancelIdle = clock.after(Math.max(0, Math.min(IDLE_MS, changedAt + MAX_WAIT_MS - now)), () => {
+    cancelIdle = clock.after(Math.max(0, notBefore - now, Math.min(IDLE_MS, changedAt + MAX_WAIT_MS - now)), () => {
       cancelIdle = null;
       void lock(save);
     });
