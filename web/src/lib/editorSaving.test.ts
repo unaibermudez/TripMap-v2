@@ -786,3 +786,84 @@ describe('distancias', () => {
     expect(saving.current.legsReads).toBe(0);
   });
 });
+
+describe('sin saber si ha entrado', () => {
+  const lost = () => new TypeError('Failed to fetch');
+  const names = (body: ReturnType<typeof savingStore>['puts'][number]['body']) => body.chapters[1]?.stops.map((s) => s.name);
+
+  /** La red se corta sin respuesta después de enviar `Vik`, y aquí se deshace. */
+  async function cutAndUndo(saving: Saving) {
+    rename(saving.store, 'c', 'Vik');
+    await pass(IDLE_MS);
+    last(saving.puts).reject(lost());
+    await pass(0);
+    rename(saving.store, 'c', 'C');
+  }
+
+  /** El servidor tiene esto desde que el envío llegó, con la versión nueva. */
+  const landed = ({ current, puts }: Saving, document = savedFrom(last(puts).body)) => {
+    current.route = { kind: 'loaded', document, version: '"v2"' };
+    current.trip = { kind: 'loaded', trip: TRIP, version: '"v2"' };
+  };
+
+  it('deshacer lo enviado no es «Guardado»: se reenvía', async () => {
+    const saving = savingStore();
+    const { store, puts } = saving;
+    await cutAndUndo(saving);
+    expect(saveState(store.getState())).toBe('failed');
+    expect(hasUnsaved(store.getState())).toBe(true);
+    await pass(2000);
+    expect(puts).toHaveLength(2);
+    expect(names(last(puts).body)).toEqual(['C', 'D']);
+    await accept(saving);
+    expect(saveState(store.getState())).toBe('saved');
+    expect(hasUnsaved(store.getState())).toBe(false);
+  });
+
+  it('el 412 de un envío que sí había entrado se adopta sin molestar', async () => {
+    const saving = savingStore();
+    const { store, puts } = saving;
+    await cutAndUndo(saving);
+    landed(saving);
+    await pass(2000);
+    last(puts).resolve({ kind: 'conflict' });
+    await pass(0);
+    expect(saveState(store.getState())).not.toBe('conflict');
+    await pass(IDLE_MS);
+    expect(puts).toHaveLength(3);
+    expect(last(puts)).toMatchObject({ version: '"v2"' });
+    expect(names(last(puts).body)).toEqual(['C', 'D']);
+    await accept(saving, '"v3"');
+    expect(saveState(store.getState())).toBe('saved');
+    expect(store.getState()).toMatchObject({ version: '"v3"', dirty: false, unconfirmed: false });
+  });
+
+  it('si en el servidor hay otra cosa, el 412 es un conflicto', async () => {
+    const saving = savingStore();
+    const { store, puts } = saving;
+    await cutAndUndo(saving);
+    landed(saving, DOC);
+    await pass(2000);
+    last(puts).resolve({ kind: 'conflict' });
+    await pass(0);
+    expect(saveState(store.getState())).toBe('conflict');
+  });
+
+  it('el título que sí entró se adopta, y el deshecho se vuelve a enviar', async () => {
+    const saving = savingStore();
+    const { store, patches, current } = saving;
+    store.getState().setTripValue('title', 'Fiordos');
+    await pass(IDLE_MS);
+    last(patches).reject(lost());
+    await pass(0);
+    store.getState().setTripValue('title', TRIP.title);
+    current.trip = { kind: 'loaded', trip: { ...TRIP, title: 'Fiordos' }, version: '"v2"' };
+    await pass(2000);
+    expect(last(patches).body).toEqual({ title: TRIP.title });
+    last(patches).resolve({ kind: 'conflict' });
+    await pass(0);
+    expect(saveState(store.getState())).not.toBe('conflict');
+    await pass(IDLE_MS);
+    expect(last(patches)).toMatchObject({ version: '"v2"', body: { title: TRIP.title } });
+  });
+});

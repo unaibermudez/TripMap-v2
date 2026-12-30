@@ -8,6 +8,7 @@ import { Dialog } from '@/components/Dialog';
 import type { ErrorLocation } from '@/lib/editor';
 import { hasUnsaved, saveState, type EditorStore } from '@/lib/editorStore';
 import { saveLabel, type SaveState } from '@/lib/itinerarySave';
+import { whenSlow } from '@/lib/whenSlow';
 
 /** Lleva la vista al primer error. Los del título y las opciones del viaje van antes que los de la ruta, como en el panel. */
 function revealFirstError(store: EditorStore): void {
@@ -116,6 +117,9 @@ export function ConflictDialog() {
   );
 }
 
+/** Cuánto puede tardar el guardado al salir sin que se diga nada. */
+const SLOW_MS = 1000;
+
 /**
  * Al salir del editor se guarda lo pendiente y se sigue; solo pregunta si queda
  * algo que se perdería. Al cerrar o recargar la pestaña, avisa el navegador.
@@ -124,6 +128,7 @@ export function LeaveGuard() {
   const store = useEditorStoreApi();
   const unsaved = useEditorStore(hasUnsaved);
   const [asking, setAsking] = useState(false);
+  const [slow, setSlow] = useState(false);
   const blocker = useBlocker(({ currentLocation, nextLocation }) => hasUnsaved(store.getState()) && currentLocation.pathname !== nextLocation.pathname);
 
   useEffect(() => {
@@ -137,26 +142,26 @@ export function LeaveGuard() {
     if (blocker.state !== 'blocked') return;
     let cancelled = false;
     const wasConflict = store.getState().saveStatus === 'conflict';
-    void store
-      .getState()
-      .flush()
-      .then(() => {
-        if (cancelled) return;
-        const state = store.getState();
-        if (!hasUnsaved(state)) blocker.proceed();
-        else if (state.saveStatus === 'conflict' && !wasConflict) {
-          // El aviso del conflicto ya pregunta qué hacer; se sale después de elegir.
-          endSignOut();
-          blocker.reset();
-        } else setAsking(true);
-      });
+    void whenSlow(store.getState().flush(), SLOW_MS, () => {
+      if (!cancelled) setSlow(true);
+    }).then(() => {
+      if (cancelled) return;
+      const state = store.getState();
+      if (!hasUnsaved(state)) blocker.proceed();
+      else if (state.saveStatus === 'conflict' && !wasConflict) {
+        // El aviso del conflicto ya pregunta qué hacer; se sale después de elegir.
+        endSignOut();
+        blocker.reset();
+      } else setAsking(true);
+    });
     return () => {
       cancelled = true;
       setAsking(false);
+      setSlow(false);
     };
   }, [blocker, store]);
 
-  if (blocker.state !== 'blocked' || !asking) return null;
+  if (blocker.state !== 'blocked' || !(asking || slow)) return null;
   const stay = () => {
     endSignOut();
     blocker.reset();
@@ -167,7 +172,7 @@ export function LeaveGuard() {
       alert
       size="sm"
       onClose={stay}
-      title="Tienes cambios sin guardar"
+      title={asking ? 'Tienes cambios sin guardar' : 'Guardando tus cambios'}
       actions={
         <>
           <Button variant="primary" type="button" data-autofocus onClick={stay}>
@@ -179,7 +184,11 @@ export function LeaveGuard() {
         </>
       }
     >
-      <p>Hay algo a medias o que no se ha podido guardar. Si sales ahora, se pierde.</p>
+      <p>
+        {asking
+          ? 'Hay algo a medias o que no se ha podido guardar. Si sales ahora, se pierde.'
+          : 'Está tardando más de lo normal. Saldrás en cuanto termine.'}
+      </p>
     </Dialog>
   );
 }

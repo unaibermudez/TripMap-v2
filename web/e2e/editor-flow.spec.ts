@@ -55,6 +55,8 @@ interface Server {
   geocodes: string[];
   /** Cuántos viajes se han creado. */
   created: number;
+  /** Mientras no se resuelva, los PUT no contestan. */
+  hold?: Promise<void>;
   /** Los fallos de validación del cuerpo de un PUT, vacío si es correcto. */
   rejections: string[];
 }
@@ -127,6 +129,7 @@ async function mockApi(page: Page): Promise<Server> {
     if (path === '/trips/t1/itinerary' && method === 'PUT') {
       const body = request.postDataJSON() as Document;
       server.puts.push({ ifMatch: request.headers()['if-match'], body });
+      await server.hold;
       const problems = bodyProblems(body);
       if (request.headers()['if-match'] !== `"${version}"`) problems.push(`If-Match viejo: ${request.headers()['if-match']}`);
       server.rejections.push(...problems);
@@ -382,4 +385,23 @@ test('«Nuevo viaje» abre el editor vacío, lo escrito sigue al recargar y sin 
   await page.goto('/mis-viajes');
   await expect(page.getByRole('listitem').filter({ hasText: 'Vuelta a Islandia' })).toBeVisible();
   expect(server.created).toBe(1);
+});
+
+test('salir con el guardado tardando lo dice, y sale en cuanto termina', async ({ page }) => {
+  test.skip(test.info().project.name !== 'escritorio', 'El flujo del editor se prueba en escritorio.');
+  const server = await mockApi(page);
+  let release = () => {};
+  server.hold = new Promise<void>((resolve) => (release = resolve));
+  await page.goto('/mis-viajes?nuevo=1');
+  const [place] = PLACES;
+  if (place === undefined) throw new Error('faltan lugares');
+  await addStopBySearch(page, 1, place);
+  await page.getByRole('banner').getByRole('link', { name: 'Mis viajes' }).click();
+  const dialog = page.getByRole('alertdialog', { name: 'Guardando tus cambios' });
+  await expect(dialog).toBeVisible();
+  await expect(page).toHaveURL(/\/mis-viajes\/t1\/editar$/);
+  release();
+  await expect(page).toHaveURL(/\/mis-viajes$/);
+  await expect(dialog).toHaveCount(0);
+  expect(server.rejections).toEqual([]);
 });

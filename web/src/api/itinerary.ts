@@ -1,7 +1,7 @@
 import { api } from '@/api/client';
 import type { SuggestedOrder } from '@/lib/suggestedOrder';
 import { legsFromGeometry, type Leg } from '@/lib/distances';
-import { loadResult, putResult, type ItineraryApi } from '@/lib/itinerarySave';
+import { loadResult, putResult, SAVE_TIMEOUT_MS, type ItineraryApi } from '@/lib/itinerarySave';
 
 /** El itinerario de un viaje sobre la API real. Los fallos de red se propagan: el store los convierte en error. */
 export function itineraryApi(tripId: string): ItineraryApi {
@@ -11,6 +11,7 @@ export function itineraryApi(tripId: string): ItineraryApi {
       const { data, error, response } = await api.PUT('/api/v1/trips/{id}/itinerary', {
         params: { path, header: { 'If-Match': version } },
         body: input,
+        signal: AbortSignal.timeout(SAVE_TIMEOUT_MS),
       });
       return putResult({ status: response.status, data, error, etag: response.headers.get('ETag'), retryAfter: response.headers.get('Retry-After') });
     },
