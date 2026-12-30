@@ -264,3 +264,29 @@ body {
   background-color: rgb(22 20 18 / 0.6);
   border-radius: 2px 0 0 0;
 }
+
+/* La llegada a una parada (`ARRIVAL_PHOTO_MS`). Con movimiento reducido el store
+   no pasa por `arriving`, así que no llega a usarse. */
+@keyframes arrival-in {
+  from {
+    opacity: 0;
+    transform: scale(1.05);
+  }
+}
+
+@keyframes card-grow {
+  from {
+    clip-path: inset(var(--grow) 0 0 0 round 18px);
+  }
+  to {
+    clip-path: inset(0 0 0 0 round 18px);
+  }
+}
+
+.arrival-in {
+  animation: arrival-in 350ms ease-out;
+}
+
+.card-grow {
+  animation: card-grow 350ms ease-out;
+}

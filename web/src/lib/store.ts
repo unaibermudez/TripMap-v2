@@ -1,4 +1,5 @@
 import { createStore, type StoreApi } from 'zustand/vanilla';
+import { ARRIVAL_FLIGHT_MS, ARRIVAL_PHOTO_MS, type Arrival } from '@/lib/arrival';
 import { DEFAULT_BASEMAP_ID, type BasemapId } from '@/lib/basemap';
 import type { TripSheetSize } from '@/lib/layout';
 import type { Chapter, Photo, Stop, Trip } from '@/lib/schema';
@@ -18,6 +19,8 @@ export interface TripState {
   loadFailures: number;
   /** Posición en `trip.stops`, que es el orden canónico del viaje (§2.7). */
   currentStopIndex: number;
+  /** En camino a la parada actual o ya en ella (`arrival.ts`). */
+  arrival: Arrival;
   /** Basemap elegido. El mapa lo lee de aquí como todo lo demás (§3.8). */
   basemapId: BasemapId;
   /**
@@ -58,6 +61,8 @@ export interface TripState {
   /** Galería a pantalla completa abierta sobre las fotos de la parada activa. */
   isGalleryOpen: boolean;
   goToStop: (index: number) => void;
+  /** Deja la llegada terminada al instante: un toque, una tecla. */
+  arrive: () => void;
   setOffline: (isOffline: boolean) => void;
   reportLoadFailure: () => void;
   setBasemap: (id: BasemapId) => void;
@@ -111,7 +116,14 @@ export function createTripStore(
     intro = false,
     distances = {},
     resumeStopId = null,
-  }: { intro?: boolean; distances?: Readonly<Record<string, number>>; resumeStopId?: string | null } = {},
+    animates = () => false,
+  }: {
+    intro?: boolean;
+    distances?: Readonly<Record<string, number>>;
+    resumeStopId?: string | null;
+    /** Si ir a otra parada se ve como un viaje; falso con movimiento reducido. */
+    animates?: () => boolean;
+  } = {},
 ): TripStore {
   const lastIndex = trip.stops.length - 1;
 
@@ -125,7 +137,28 @@ export function createTripStore(
     return Math.min(Math.max(Math.trunc(index), 0), count - 1);
   };
 
-  return createStore<TripState>()((set, get) => ({
+  // Un solo temporizador: cada paso cancela la llegada anterior y no se acumulan.
+  let arrivalTimer: ReturnType<typeof setTimeout> | undefined;
+
+  return createStore<TripState>()((set, get) => {
+    /** Lo que cualquier cosa que no sea viajar hace con una llegada en marcha. */
+    const landed = (): { arrival: Arrival } => {
+      clearTimeout(arrivalTimer);
+      return { arrival: 'there' };
+    };
+
+    /** Se sale hacia otra parada: en camino y, pasado el vuelo, llegando. */
+    const depart = (): { arrival: Arrival } => {
+      if (!animates()) return landed();
+      clearTimeout(arrivalTimer);
+      arrivalTimer = setTimeout(() => {
+        set({ arrival: 'arriving' });
+        arrivalTimer = setTimeout(() => set({ arrival: 'there' }), ARRIVAL_PHOTO_MS);
+      }, ARRIVAL_FLIGHT_MS);
+      return { arrival: 'travelling' };
+    };
+
+    return {
     trip,
     distances,
     resumeStopId,
@@ -133,6 +166,7 @@ export function createTripStore(
     isStopUnpicked: false,
     loadFailures: 0,
     currentStopIndex: 0,
+    arrival: 'there',
     basemapId: DEFAULT_BASEMAP_ID,
     // Cerrada de entrada: en un móvil el mapa es lo primero que hay que ver.
     isPanelOpen: false,
@@ -172,7 +206,11 @@ export function createTripStore(
         isOverview: false,
         isIntro: false,
         isStopUnpicked: false,
+        ...depart(),
       });
+    },
+    arrive: () => {
+      if (get().arrival !== 'there') set(landed());
     },
 
     setOffline: (isOffline) => {
@@ -221,7 +259,7 @@ export function createTripStore(
         currentStopIndex: index,
         ...(index === get().currentStopIndex
           ? {}
-          : { photoIndex: 0, photoStep: 1, stopStep: stepTo(get().currentStopIndex, index) }),
+          : { photoIndex: 0, photoStep: 1, stopStep: stepTo(get().currentStopIndex, index), ...depart() }),
         isOverview: false,
         isIntro: false,
         isStopUnpicked: false,
@@ -238,7 +276,7 @@ export function createTripStore(
         return;
       }
       // La hoja móvil se recoge para que se vea el viaje entero.
-      set({ isOverview: true, isPanelOpen: false, isSheetFull: false, tripSheet: 'half' });
+      set({ isOverview: true, isPanelOpen: false, isSheetFull: false, tripSheet: 'half', ...landed() });
     },
     setMapMoved: (isMoved) => {
       if (isMoved !== get().isMapMoved) set({ isMapMoved: isMoved });
@@ -254,12 +292,12 @@ export function createTripStore(
       // Lo que pide la ficha de la vista general: volver a la parada con su
       // relato a la vista. En móvil eso es desplegar la hoja; en escritorio la
       // hoja no se mira y basta con salir de la vista general.
-      set({ isOverview: false, isIntro: false, isPanelOpen: true });
+      set({ isOverview: false, isIntro: false, isPanelOpen: true, ...landed() });
     },
 
     startTrip: () => {
       if (!get().isIntro) return;
-      set({ isIntro: false, isOverview: false, isStopUnpicked: false });
+      set({ isIntro: false, isOverview: false, isStopUnpicked: false, ...depart() });
     },
     showIntro: () => {
       if (get().isIntro) return;
@@ -274,6 +312,7 @@ export function createTripStore(
         photoIndex: 0,
         photoStep: 1,
         isGalleryOpen: false,
+        ...landed(),
       });
     },
 
@@ -291,7 +330,7 @@ export function createTripStore(
       const target = index === undefined ? null : clampPhoto(state, index);
       const photoIndex = target ?? state.photoIndex;
       if (state.isGalleryOpen && photoIndex === state.photoIndex) return;
-      set({ isGalleryOpen: true, photoIndex, ...(state.isGalleryOpen ? {} : { photoStep: 1 }) });
+      set({ isGalleryOpen: true, photoIndex, ...(state.isGalleryOpen ? {} : { photoStep: 1 }), ...landed() });
     },
     closeGallery: () => {
       if (get().isGalleryOpen) set({ isGalleryOpen: false });
@@ -299,9 +338,10 @@ export function createTripStore(
     showNextStopPhotos: () => {
       const target = selectNextPhotoStopIndex(get());
       if (!get().isGalleryOpen || target === null) return;
-      set({ currentStopIndex: target, stopStep: 1, photoIndex: 0, photoStep: 1 });
+      set({ currentStopIndex: target, stopStep: 1, photoIndex: 0, photoStep: 1, ...landed() });
     },
-  }));
+    };
+  });
 }
 
 function invariant(message: string): never {

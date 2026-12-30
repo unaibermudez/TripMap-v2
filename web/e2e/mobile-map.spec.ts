@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { islandiaTripGeometry, islandiaTripView } from '../src/fixtures/islandiaApi';
 import { neighbourZoom } from '../src/lib/camera';
-import { cameraPadding, focusZoom } from '../src/lib/layout';
+import { cameraPadding, cardPhotoHeight, focusZoom } from '../src/lib/layout';
 import { LAYER } from '../src/lib/mapLayers';
 
 const stops = islandiaTripView.itinerary.chapters.flatMap((chapter) => chapter.stops);
@@ -44,8 +44,14 @@ test('tocar o pulsar cerca de una parada lleva a ella', async ({ page, isMobile 
 
   const box = await page.locator('.maplibregl-canvas').boundingBox();
   if (box === null) throw new Error('No hay mapa.');
-  const padding = cameraPadding(box, { isOverview: false, isPanelOpen: false });
-  const zoom = neighbourZoom(coords, current, box, padding, focusZoom(box.width));
+  const layout = { isOverview: false, isPanelOpen: false };
+  // El zoom se calcula sin contar la tarjeta crecida; el centro, con ella.
+  const zoom = neighbourZoom(coords, current, box, cameraPadding(box, layout), focusZoom(box.width));
+  const viewportHeight = page.viewportSize()?.height ?? 0;
+  const padding = cameraPadding(box, {
+    ...layout,
+    cardPhotoHeight: isMobile ? cardPhotoHeight(stops[current]?.photos[0], viewportHeight) : 0,
+  });
   const [fromX, fromY] = mercator(coords[current]!.coords);
   const [toX, toY] = mercator(coords[target]!.coords);
   const x = box.x + (padding.left + box.width - padding.right) / 2 + (toX - fromX) * 512 * 2 ** zoom;

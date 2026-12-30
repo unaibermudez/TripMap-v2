@@ -229,12 +229,13 @@ for (const stop of bigTrip.itinerary.chapters.flatMap((chapter) => chapter.stops
 const variant = (n: number, name: string) => `/media/${id(n)}/${name}`;
 const full = (media: Media, n: number) => media.requests.filter((path) => path.startsWith(`/media/${id(n)}/`) && !path.endsWith('/thumb'));
 
-for (const [density, mobileVariant] of [[2, 'w800'], [3, 'w1200']] as const) {
+// En escritorio la foto ocupa los 408 px del panel: 816 y 1224 físicos.
+for (const [density, mobileVariant, desktopVariant] of [[2, 'w800', 'w1200'], [3, 'w1200', 'large']] as const) {
   test.describe(`con densidad ${density}`, () => {
     test.use({ deviceScaleFactor: density });
 
     test('pide la variante del hueco, y la precarga es la misma que luego pinta', async ({ page, isMobile }) => {
-      const expected = mobileVariant;
+      const expected = isMobile ? mobileVariant : desktopVariant;
       // La API simulada apaga la caché HTTP y la precarga solo queda en la de memoria, que la suelta
       // si se recoge la imagen (con la CPU cargada, antes del clic). En producción la guarda la HTTP.
       await page.addInitScript(() => {
@@ -268,7 +269,7 @@ test.describe('galería de escritorio con densidad 2', () => {
     test.skip(isMobile, 'En móvil la galería usa la de la hoja.');
     await page.setViewportSize({ width: 1440, height: 900 });
     const media = await open(page, second?.slug ?? '', bigTrip);
-    await expect.poll(() => media.requests, { timeout: 30_000 }).toContain(variant(2, 'w800'));
+    await expect.poll(() => media.requests, { timeout: 30_000 }).toContain(variant(2, 'w1200'));
     await panel(page).getByRole('button', { name: 'Ver las fotos a pantalla completa' }).click();
     const gallery = page.getByRole('dialog');
     await expect

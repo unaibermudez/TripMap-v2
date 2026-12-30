@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { basemapById, LABEL_FONT_STACK } from '@/lib/basemap';
 import { contrastRatio } from '@/lib/color';
 import {
+  arrivingLayers,
   badgeFill,
   badgeImages,
   BADGE_TEXT,
@@ -10,6 +11,7 @@ import {
   tappedStop,
   minimapLayers,
   SOURCE_MINIMAP,
+  SOURCE_ARRIVING,
   SOURCE_LEGS,
   SOURCE_STOPS,
   tripLayers,
@@ -266,5 +268,29 @@ describe('tappedStop', () => {
   it('con dos en el mismo sitio gana la más próxima a la actual', () => {
     expect(tappedStop({ x: 1, y: 1 }, stops, 2)).toBe(2);
     expect(tappedStop({ x: 1, y: 1 }, stops, 0)).toBe(0);
+  });
+});
+
+describe('de camino a la parada', () => {
+  const travel = { travelling: true, drawing: true };
+
+  it('el tramo de llegada sigue en puntos y la parada aún no lleva el marcador grande', () => {
+    const { filters } = tripState(2, false, false, travel);
+    expect(matching(filters[LAYER.legs] as Filter, 4)).toEqual([0]);
+    expect(matching(filters[LAYER.pending] as Filter, 4)).toEqual([1, 2, 3]);
+    expect(matching(filters[LAYER.current] as Filter, 5)).toEqual([]);
+    expect(matching(filters[LAYER.numbers] as Filter, 5)).toEqual([0, 1, 2, 3, 4]);
+  });
+
+  it('hacia atrás no se dibuja nada: la ruta queda como al llegar', () => {
+    const { filters } = tripState(2, false, false, { travelling: true, drawing: false });
+    expect(matching(filters[LAYER.legs] as Filter, 4)).toEqual([0, 1]);
+  });
+
+  it('el tramo que se dibuja va en su source, aparte de las capas del viaje', () => {
+    for (const layer of arrivingLayers(basemapById('satellite').palette, CHAPTER_COLORS)) {
+      expect('source' in layer ? layer.source : undefined).toBe(SOURCE_ARRIVING);
+      expect(layer.id.startsWith('trip-')).toBe(false);
+    }
   });
 });

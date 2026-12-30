@@ -494,3 +494,18 @@ describe('lo abierto encima en el historial', () => {
     expect(currentUrl()).toBe('/?stop=b');
   });
 });
+
+describe('la llegada al abrir un enlace', () => {
+  it('la parada del enlace sale ya puesta; cambiar después sí es un viaje', () => {
+    window.history.replaceState(null, '', '/?stop=c');
+    const store = createTripStore(testTrip([['norte', ['a', 'b', 'c', 'd'].map((id, i) => testStop(id, [i, 0]))]]), {
+      intro: true,
+      animates: () => true,
+    });
+    disconnect = syncStoreWithUrl(store);
+    expect(store.getState()).toMatchObject({ currentStopIndex: 2, arrival: 'there' });
+    store.getState().next();
+    expect(store.getState().arrival).toBe('travelling');
+    store.getState().arrive();
+  });
+});

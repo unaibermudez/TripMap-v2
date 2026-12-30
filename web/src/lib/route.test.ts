@@ -2,7 +2,7 @@ import type { Position } from 'geojson';
 import { describe, expect, it } from 'vitest';
 import { islandia as fixture, islandiaGeometries } from '@/fixtures/islandia';
 import { loadTrip } from '@/lib/loader';
-import { legGeometries, tripBounds, type GeometryTable } from '@/lib/route';
+import { legGeometries, tripBounds, cutLine, type GeometryTable } from '@/lib/route';
 import type { Coords, Trip, TripInput } from '@/lib/schema';
 
 type Mode = NonNullable<TripInput['chapters'][number]['stops'][number]['arrivalMode']>;
@@ -265,5 +265,19 @@ describe('viajes mínimos del editor', () => {
     expect(legs).toHaveLength(2);
     expect(legs.flat().flat().every(Number.isFinite)).toBe(true);
     expect(tripBounds(trip, legs).every(Number.isFinite)).toBe(true);
+  });
+});
+
+describe('cutLine', () => {
+  const line = [[0, 0], [2, 0], [2, 2]];
+
+  it('corta por la fracción de su longitud', () => {
+    expect(cutLine(line, 0.25)).toEqual([[0, 0], [1, 0]]);
+    expect(cutLine(line, 0.75)).toEqual([[0, 0], [2, 0], [2, 1]]);
+    expect(cutLine(line, 1)).toEqual(line);
+  });
+
+  it('al empezar ya es una línea válida', () => {
+    expect(cutLine(line, 0)).toEqual([[0, 0], [0, 0]]);
   });
 });

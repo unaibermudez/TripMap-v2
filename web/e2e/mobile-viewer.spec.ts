@@ -479,7 +479,9 @@ test('tocar la tarjeta recién deslizada abre su relato sin esperar', async ({ p
   await carousel.evaluate((element) => {
     const card = element.children[1] as HTMLElement;
     element.scrollTo({ left: card.offsetLeft - (element.clientWidth - card.offsetWidth) / 2, behavior: 'instant' });
-    const { left, top, width, height } = element.getBoundingClientRect();
+    // A la altura de la propia tarjeta: sobre las que no han crecido queda el mapa.
+    const { left, width } = element.getBoundingClientRect();
+    const { top, height } = card.getBoundingClientRect();
     const target = document.elementFromPoint(left + width / 2, top + height / 2);
     target?.closest('button')?.click();
   });

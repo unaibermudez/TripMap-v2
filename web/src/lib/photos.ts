@@ -54,7 +54,7 @@ const VARIANTS = [800, 1200];
 /** El ancho en CSS del hueco, para que el navegador elija. Sigue a las clases de `StopHero` y `Gallery`. */
 function slotSizes(slot: PhotoSlot, width: number, height: number): string {
   // Panel de 408 px desde 1140 y de 360 por debajo, menos sus márgenes.
-  if (slot === 'hero') return '(min-width: 1140px) 376px, (min-width: 768px) 328px, calc(100vw - 32px)';
+  if (slot === 'hero') return '(min-width: 1140px) 408px, (min-width: 768px) 360px, calc(100vw - 32px)';
   // En escritorio, entera: ni más ancha que la foto, ni que el hueco, ni que lo que deja su alto.
   const byHeight = `calc((100vh - 300px) * ${(width / height).toFixed(3)})`;
   return `(min-width: 768px) and (min-height: 600px) min(${width}px, calc(100vw - 192px), ${byHeight}), min(100vw, calc(100vh * ${(width / height).toFixed(3)}))`;

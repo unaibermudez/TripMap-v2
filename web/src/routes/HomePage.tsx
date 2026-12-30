@@ -233,7 +233,7 @@ export function HomePage() {
         ) : null}
         {phone && pickedTrips.length > 0 ? null : (
           <LegalLinks
-            className="absolute bottom-[calc(2rem+env(safe-area-inset-bottom))] left-2 rounded-2xl bg-plate/85 px-2 md:bottom-4 md:left-20 md:rounded-full"
+            className="absolute bottom-[calc(2rem+env(safe-area-inset-bottom))] left-2 rounded-2xl bg-plate/85 px-2 max-md:right-2 md:bottom-4 md:left-20 md:rounded-full"
             linkClassName="min-h-6"
           />
         )}

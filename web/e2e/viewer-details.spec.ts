@@ -55,6 +55,8 @@ test.describe('seguir donde se dejó al cargar', () => {
   test('recargar o abrir la primera parada no pisa la guardada', async ({ page }) => {
     await mockApi(page);
     await open(page, '/t/islandia-2026?stop=gullfoss');
+    // Navegar antes de que se guarde la perdería.
+    await expect.poll(() => savedKeys(page)).toHaveLength(1);
     const first = stops[0]?.slug ?? '';
     await open(page, `/t/islandia-2026?stop=${first}`);
     await page.reload();
@@ -289,7 +291,8 @@ test.describe('sin conexión', () => {
     if (isMobile) {
       for (const size of [{ width: 390, height: 844 }, { width: 360, height: 640 }]) {
         await page.setViewportSize(size);
-        await expectClear(page, [...map, activeCard(page), page.getByRole('button', { name: /^Día / })]);
+        // Al cambiar de alto, los botones del mapa van a su sitio con la transición de `--sheet-h`.
+        await expect(() => expectClear(page, [...map, activeCard(page), page.getByRole('button', { name: /^Día / })])).toPass();
       }
       // A altura completa no cabe junto a la atribución: se anuncia, pero no se pinta.
       await activeCard(page).click();

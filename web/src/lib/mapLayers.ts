@@ -172,20 +172,53 @@ const traveledLegs = (currentIndex: number, summary: boolean): Filter =>
 const pendingLegs = (currentIndex: number, summary: boolean): Filter =>
   summary ? byIndex('<', NONE) : byIndex('>=', currentIndex);
 
+/** El tramo que se va dibujando mientras se viaja a una parada: su source y sus capas. */
+export const SOURCE_ARRIVING = 'arriving-leg';
+
+/** Las capas del tramo que se dibuja, con el mismo trazo que lo recorrido. */
+export function arrivingLayers(palette: MapPalette, chapterColors: readonly string[]): LayerSpec[] {
+  const layout = { 'line-cap': 'round', 'line-join': 'round' } as const;
+  return [
+    { id: 'arriving-casing', type: 'line', source: SOURCE_ARRIVING, layout, paint: { 'line-color': palette.casing, 'line-width': CASING_WIDTH } },
+    {
+      id: 'arriving-line',
+      type: 'line',
+      source: SOURCE_ARRIVING,
+      layout,
+      paint: { 'line-color': chapterColor(palette, chapterColors), 'line-width': LEG_WIDTH },
+    },
+  ];
+}
+
 /**
  * Lo que cambia con la parada actual o al pasar a la vista general o la portada
  * (`summary`), donde solo quedan los puntos; con `numbered` (escritorio) la
- * vista general numera además todas las paradas que caben.
+ * vista general numera además todas las paradas que caben. De camino a la actual
+ * (`travel`) todavía no lleva su marcador grande, y si se va hacia delante
+ * (`drawing`) su tramo lo dibuja `arrivingLayers` sobre los puntos.
  */
-export function tripState(currentIndex: number, summary: boolean, numbered = false) {
-  const current: Filter = byIndex('==', summary ? NONE : currentIndex);
-  const others: Filter = !summary ? byIndex('!=', currentIndex) : numbered ? byIndex('>', NONE) : byIndex('<', NONE);
+export function tripState(
+  currentIndex: number,
+  summary: boolean,
+  numbered = false,
+  travel: { travelling: boolean; drawing: boolean } = { travelling: false, drawing: false },
+) {
+  const travelling = travel.travelling && !summary;
+  const current: Filter = byIndex('==', summary || travelling ? NONE : currentIndex);
+  const others: Filter = travelling
+    ? byIndex('>', NONE)
+    : !summary
+      ? byIndex('!=', currentIndex)
+      : numbered
+        ? byIndex('>', NONE)
+        : byIndex('<', NONE);
+  const reached = travelling && travel.drawing ? currentIndex - 1 : currentIndex;
   return {
     filters: {
-      [LAYER.pendingCasing]: pendingLegs(currentIndex, summary),
-      [LAYER.pending]: pendingLegs(currentIndex, summary),
-      [LAYER.casing]: traveledLegs(currentIndex, summary),
-      [LAYER.legs]: traveledLegs(currentIndex, summary),
+      [LAYER.pendingCasing]: pendingLegs(reached, summary),
+      [LAYER.pending]: pendingLegs(reached, summary),
+      [LAYER.casing]: traveledLegs(reached, summary),
+      [LAYER.legs]: traveledLegs(reached, summary),
       [LAYER.name]: current,
       [LAYER.numbers]: others,
       [LAYER.current]: current,

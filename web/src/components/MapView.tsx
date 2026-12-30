@@ -2,6 +2,7 @@ import type { FeatureCollection, LineString, Point } from 'geojson';
 import {
   type AJAXError,
   AttributionControl,
+  type GeoJSONSource,
   LngLatBounds,
   MapLibreMap,
   setWorkerUrl,
@@ -14,11 +15,13 @@ import {
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { MapControls } from '@/components/MapControls';
+import { ARRIVAL_FLIGHT_MS, easeInOutCubic } from '@/lib/arrival';
 import { type StopHover, StopTooltip } from '@/components/StopTooltip';
 import { basemapById } from '@/lib/basemap';
 import { cameraMove, isFramed, keptAnchor, neighbourZoom, zoomEdges, type Flight, type Framing } from '@/lib/camera';
 import {
   cameraPadding,
+  cardPhotoHeight,
   focusZoom,
   isMobileWidth,
   OVERVIEW_MAX_ZOOM,
@@ -34,19 +37,20 @@ import {
   type StopProperties,
 } from '@/lib/mapData';
 import {
+  arrivingLayers,
   badgeImages,
   LAYER,
+  SOURCE_ARRIVING,
   SOURCE_LEGS,
   SOURCE_STOPS,
   tappedStop,
   tripLayers,
   tripState,
 } from '@/lib/mapLayers';
-import { legGeometries, tripBounds, type GeometryTable } from '@/lib/route';
+import { cutLine, legGeometries, tripBounds, type GeometryTable } from '@/lib/route';
 import type { TripStore } from '@/lib/store';
 import { useTripStore, useTripStoreApi } from '@/components/TripStoreProvider';
 
-const FLY_DURATION_MS = 1500;
 /** Lo que tarda la cámara en acompañar a la hoja del móvil (como su transición, en global.css). */
 const SHEET_SETTLE_MS = 200;
 
@@ -68,7 +72,7 @@ function fitTrip(
 ): void {
   map.fitBounds(bounds, {
     ...fitOptions(map, padding, size),
-    ...(animate ? { duration: FLY_DURATION_MS } : { animate: false }),
+    ...(animate ? { duration: ARRIVAL_FLIGHT_MS } : { animate: false }),
   });
 }
 
@@ -88,7 +92,7 @@ function syncTripLayers(
   store: TripStore,
   { legs, stops, chapterColors }: TripData,
 ): void {
-  const { currentStopIndex, basemapId, isIntro, isOverview } = store.getState();
+  const { currentStopIndex, basemapId, isIntro, isOverview, arrival, stopStep } = store.getState();
   const summary = isOverview || isIntro;
   // En escritorio la vista general también numera: hay sitio. Con el ancho del
   // contenedor de ahora, que el `size` de React llega un paso por detrás.
@@ -97,6 +101,7 @@ function syncTripLayers(
   if (map.getSource(SOURCE_LEGS) === undefined) {
     map.addSource(SOURCE_LEGS, { type: 'geojson', data: legs });
     map.addSource(SOURCE_STOPS, { type: 'geojson', data: stops });
+    map.addSource(SOURCE_ARRIVING, { type: 'geojson', data: EMPTY_LINE });
   }
 
   if (map.getLayer(LAYER.casing) === undefined) {
@@ -105,6 +110,8 @@ function syncTripLayers(
     }
     const { palette } = basemapById(basemapId);
     for (const layer of tripLayers(palette, chapterColors, currentStopIndex, summary, numbered)) map.addLayer(layer);
+    // Encima de los puntos del tramo pendiente y debajo de las paradas.
+    for (const layer of arrivingLayers(palette, chapterColors)) map.addLayer(layer, LAYER.dots);
     // Qué capas del viaje hay puestas: el canvas no lo deja ver desde fuera.
     map.getContainer().dataset.tripLayers = map
       .getLayersOrder()
@@ -115,11 +122,14 @@ function syncTripLayers(
   // Cambiar de parada solo mueve los filtros: los datos no se tocan. MapLibre
   // vuelve a teselar la source GeoJSON con cada filtro, de sobra rápido para
   // cientos de paradas.
-  const { filters, dotRadius, sortKey } = tripState(currentStopIndex, summary, numbered);
+  const travel = { travelling: arrival === 'travelling', drawing: stopStep === 1 };
+  const { filters, dotRadius, sortKey } = tripState(currentStopIndex, summary, numbered, travel);
   for (const [layerId, filter] of Object.entries(filters)) map.setFilter(layerId, filter);
   map.setPaintProperty(LAYER.dots, 'circle-radius', dotRadius);
   map.setLayoutProperty(LAYER.numbers, 'symbol-sort-key', sortKey);
 }
+
+const EMPTY_LINE = { type: 'FeatureCollection' as const, features: [] };
 
 setWorkerUrl(workerUrl);
 
@@ -142,6 +152,8 @@ export function MapView({ geometries: roadGeometries, hasActionRow }: MapViewPro
   // Cómo estaban el panel y la ventana en el último encuadre.
   const wasPanelFolded = useRef(false);
   const framedSize = useRef<Size | null>(null);
+  // El padding del que sale el zoom: el de la tarjeta sin crecer.
+  const zoomPadding = useRef<Padding | null>(null);
   // El vuelo a una parada que está en marcha. Cambiar el padding con `jumpTo` lo
   // cortaría a medias; en su lugar se retoma hacia el mismo sitio.
   const flight = useRef<Flight | null>(null);
@@ -161,6 +173,9 @@ export function MapView({ geometries: roadGeometries, hasActionRow }: MapViewPro
   const isPanelFolded = useTripStore((state) => state.isPanelFolded);
   const isIntro = useTripStore((state) => state.isIntro);
   const framingRequest = useTripStore((state) => state.framingRequest);
+  const arrival = useTripStore((state) => state.arrival);
+  const stopStep = useTripStore((state) => state.stopStep);
+  const isTravelling = arrival === 'travelling';
   const tripSheet = useTripStore((state) => state.tripSheet);
   // Los días van bajo el buscador solo si hay más de uno (`MobileTopBar`).
   const hasDayChips = useTripStore((state) => new Set(state.trip.stops.map((stop) => stop.dayStart)).size > 1);
@@ -235,7 +250,7 @@ export function MapView({ geometries: roadGeometries, hasActionRow }: MapViewPro
       const padding = last.isOverview ? { top: 0, right: 0, bottom: 0, left: 0, ...map.getPadding() } : last.padding;
       const target = last.isOverview
         ? map.cameraForBounds(bounds, fitOptions(map, last.padding, size))
-        : { center: stop.coords, zoom: neighbourZoom(trip.stops, last.stopIndex, size, last.padding, focusZoom(size.width)) };
+        : { center: stop.coords, zoom: neighbourZoom(trip.stops, last.stopIndex, size, zoomPadding.current ?? last.padding, focusZoom(size.width)) };
       if (target?.center === undefined || target.zoom === undefined) return true;
       return isFramed(map.project(target.center), size, padding, map.getZoom(), target.zoom);
     };
@@ -253,6 +268,8 @@ export function MapView({ geometries: roadGeometries, hasActionRow }: MapViewPro
     };
     map.on('click', (event) => {
       const index = stopAt(event.point);
+      // Un toque en el mapa deja la llegada terminada.
+      tripStore.getState().arrive();
       if (index !== null) tripStore.getState().goToStop(index);
     });
     map.on('mousemove', (event) => {
@@ -321,7 +338,31 @@ export function MapView({ geometries: roadGeometries, hasActionRow }: MapViewPro
     // efecto de arriba ya ha pedido el style nuevo y el estado aún no lo sabe.
     if (map === null || !isStyleLoaded.current) return;
     syncTripLayers(map, tripStore, { legs, stops, chapterColors });
-  }, [isStyleReady, isMobile, currentStopIndex, isIntro, isOverview, tripStore, legs, stops, chapterColors]);
+  }, [isStyleReady, isMobile, currentStopIndex, isIntro, isOverview, isTravelling, tripStore, legs, stops, chapterColors]);
+
+  // El tramo que llega a la parada se dibuja mientras se vuela hacia ella.
+  useEffect(() => {
+    const map = mapRef.current;
+    const leg = legs.features[currentStopIndex - 1];
+    if (map === null || !isStyleReady || !isTravelling || stopStep !== 1 || leg === undefined) return;
+    const source = map.getSource<GeoJSONSource>(SOURCE_ARRIVING);
+    if (source === undefined) return;
+
+    const start = performance.now();
+    let frame = 0;
+    const draw = (now: number) => {
+      const t = (now - start) / ARRIVAL_FLIGHT_MS;
+      const coordinates = cutLine(leg.geometry.coordinates, easeInOutCubic(t));
+      source.setData({ type: 'Feature', properties: leg.properties, geometry: { type: 'LineString', coordinates } });
+      if (t < 1) frame = requestAnimationFrame(draw);
+    };
+    frame = requestAnimationFrame(draw);
+    return () => {
+      cancelAnimationFrame(frame);
+      // Al desmontar, el mapa ya se ha ido.
+      if (mapRef.current === map) map.getSource<GeoJSONSource>(SOURCE_ARRIVING)?.setData(EMPTY_LINE);
+    };
+  }, [isStyleReady, isTravelling, currentStopIndex, stopStep, legs]);
 
   // La cámara sigue al store: la parada activa, la vista general y lo que tapan
   // las placas en cada momento.
@@ -330,7 +371,12 @@ export function MapView({ geometries: roadGeometries, hasActionRow }: MapViewPro
     const stop = trip.stops[currentStopIndex];
     if (map === null || !isStyleReady || size === null || stop === undefined) return;
 
-    const padding = cameraPadding(size, { isOverview, isPanelOpen, isPanelFolded, tripSheet, hasDayChips, hasActionRow });
+    const layout = { isOverview, isPanelOpen, isPanelFolded, tripSheet, hasDayChips, hasActionRow };
+    // La cámara deja sitio desde el principio a la tarjeta que crecerá al llegar, sin
+    // reencuadrar a medio vuelo; el zoom no cambia con la foto.
+    const padding = cameraPadding(size, { ...layout, cardPhotoHeight: cardPhotoHeight(stop.photos[0], size.height) });
+    const forZoom = cameraPadding(size, layout);
+    zoomPadding.current = forZoom;
     const next = { stopIndex: currentStopIndex, isOverview, padding, request: framingRequest };
     // En móvil, si ya había encuadre, la cámara acompaña a la hoja en vez de
     // saltar. Con movimiento reducido MapLibre lo deja en un salto.
@@ -343,7 +389,7 @@ export function MapView({ geometries: roadGeometries, hasActionRow }: MapViewPro
       next,
       stopCoords: stop.coords,
       focusZoom: focusZoom(size.width),
-      frameZoom: neighbourZoom(trip.stops, currentStopIndex, size, padding, focusZoom(size.width)),
+      frameZoom: neighbourZoom(trip.stops, currentStopIndex, size, forZoom, focusZoom(size.width)),
       isMoving: map.isMoving(),
       flight: flight.current,
       zoom: map.getZoom(),
@@ -362,7 +408,7 @@ export function MapView({ geometries: roadGeometries, hasActionRow }: MapViewPro
         break;
       case 'fly': {
         const target = { center: move.center, zoom: move.zoom };
-        map.flyTo({ ...target, padding, duration: FLY_DURATION_MS });
+        map.flyTo({ ...target, padding, duration: ARRIVAL_FLIGHT_MS });
         flight.current = target;
         break;
       }
@@ -382,6 +428,16 @@ export function MapView({ geometries: roadGeometries, hasActionRow }: MapViewPro
     // del usuario avisa como si fuera suya.
     tripStore.getState().setMapMoved(false);
   }, [isStyleReady, size, currentStopIndex, isOverview, isPanelOpen, isPanelFolded, isIntro, tripSheet, hasDayChips, hasActionRow, framingRequest, trip, bounds, tripStore]);
+
+  // Saltarse la llegada deja también la cámara en su sitio. Va después del efecto
+  // de la cámara: si en el mismo render ha salido otro vuelo, `arrival` es `travelling`.
+  useEffect(() => {
+    const map = mapRef.current;
+    const target = flight.current;
+    const framed = framing.current;
+    if (arrival !== 'there' || map === null || target === null || framed === null || !map.isMoving()) return;
+    map.jumpTo({ ...target, padding: framed.padding });
+  }, [arrival]);
 
   return (
     <div className="absolute inset-0">

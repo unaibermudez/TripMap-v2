@@ -26,11 +26,11 @@ export function StopDetail({ header, afterPhoto, ...hero }: StopDetailProps) {
 
   return (
     <>
-      {!hero.swipeable && <ChapterStart />}
-      {header}
-      <StopHero {...hero} />
+      {/* En el panel manda la foto: va arriba del todo, y el capítulo, bajo el nombre. */}
+      {hero.swipeable ? header : <StopHero {...hero} />}
+      {hero.swipeable ? <StopHero {...hero} /> : header}
       {afterPhoto}
-      {hero.swipeable && <ChapterStart compact />}
+      <ChapterStart compact={hero.swipeable === true} />
       <div className="px-4 pt-4 pb-6 wrap-anywhere">
         <h2 id={STOP_TITLE_ID} tabIndex={-1} className="text-[19px] leading-[25px] font-semibold text-title outline-none">
           {stop.title}

@@ -30,6 +30,7 @@ export function TripStoreProvider({ trip, distances, resumeKey, children }: Trip
     createTripStore(trip, {
       intro: true,
       distances,
+      animates: () => !window.matchMedia('(prefers-reduced-motion: reduce)').matches,
       resumeStopId: resumeKey === undefined ? null : readResumeStop(browserStorage, resumeKey),
     }),
   );
