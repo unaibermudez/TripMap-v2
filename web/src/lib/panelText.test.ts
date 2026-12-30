@@ -12,7 +12,9 @@ import {
   stepTargets,
   arrivalSummary,
   cardEyebrow,
-  sheetEyebrow,
+  fromPrevious,
+  stopPosition,
+  writtenStopDate,
   stopDayLabel,
 } from '@/lib/panelText';
 import type { Trip } from '@/lib/schema';
@@ -36,14 +38,37 @@ function makeTrip(): Trip {
   );
 }
 describe('textos de móvil', () => {
-  it('el día y el número de parada, en la tarjeta y en la hoja', () => {
+  it('el día y el número de parada, en la tarjeta', () => {
     expect(cardEyebrow(undefined, { dayStart: 2 }, 2, 14)).toBe('Día 2 · 3 de 14');
-    expect(sheetEyebrow(undefined, { dayStart: 2, dayEnd: 3 }, 2, 14)).toBe('Días 2–3 · parada 3 de 14');
   });
 
-  it('con fecha de inicio, la misma fecha en la tarjeta y en la hoja', () => {
+  it('con fecha de inicio, la fecha corta en la tarjeta', () => {
     expect(cardEyebrow('2026-04-29', { dayStart: 3 }, 8, 30)).toBe('Vie 1 may · 9 de 30');
-    expect(sheetEyebrow('2026-04-29', { dayStart: 3, dayEnd: 3 }, 8, 30)).toBe('Vie 1 may · parada 9 de 30');
+  });
+
+  it('bajo el nombre, la fecha escrita entera y sin año', () => {
+    expect(writtenStopDate('2026-04-29', { dayStart: 4 })).toBe('Sábado 2 de mayo');
+    expect(writtenStopDate('2026-04-29', { dayStart: 4, dayEnd: 4 })).toBe('Sábado 2 de mayo');
+    expect(writtenStopDate(undefined, { dayStart: 4 })).toBeUndefined();
+  });
+
+  it('una parada de varios días, con el rango escrito', () => {
+    expect(writtenStopDate('2026-04-29', { dayStart: 4, dayEnd: 6 })).toBe('Del 2 al 4 de mayo');
+    expect(writtenStopDate('2026-04-29', { dayStart: 2, dayEnd: 4 })).toBe('Del 30 de abril al 2 de mayo');
+    expect(writtenStopDate('2026-12-31', { dayStart: 1, dayEnd: 2 })).toBe('Del 31 de diciembre al 1 de enero');
+  });
+
+  it('el día y la posición, debajo de la fecha', () => {
+    expect(stopPosition({ dayStart: 4 }, 14, 30)).toBe('Día 4, parada 15 de 30');
+    expect(stopPosition({ dayStart: 2, dayEnd: 3 }, 2, 14)).toBe('Días 2–3, parada 3 de 14');
+  });
+
+  it('de dónde se viene, con los kilómetros si se saben', () => {
+    const previous = { name: 'Glaciar Svínafellsjökull' };
+    expect(fromPrevious(previous, 'car', 54_200)).toBe('54 km en coche desde Glaciar Svínafellsjökull');
+    expect(fromPrevious(previous, 'boat', undefined)).toBe('En barco desde Glaciar Svínafellsjökull');
+    expect(fromPrevious(previous, undefined, undefined)).toBe('');
+    expect(fromPrevious(undefined, 'plane', 2_000_000)).toBe('');
   });
 
   it('una parada de varios días, sin día de la semana ni año', () => {

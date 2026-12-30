@@ -187,7 +187,7 @@ export function TripDetails({ currentIndex, origin }: { currentIndex?: number | 
           {NOTES[origin]}
         </p>
       )}
-      <DayList groups={groups} currentIndex={currentIndex} onPick={(index) => tripStore.getState().pickStop(index)} />
+      <DayList groups={groups} currentIndex={currentIndex} legs={distances} onPick={(index) => tripStore.getState().pickStop(index)} />
     </>
   );
 }

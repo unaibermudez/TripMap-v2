@@ -1,10 +1,10 @@
 import { StopDetail, StopDetailFooter } from '@/components/StopDetail';
+import { StopLines } from '@/components/StopLines';
 import { STOP_PANEL_CONTENT_ID } from '@/components/StopPanel';
 import { useTripStore, useTripStoreApi } from '@/components/TripStoreProvider';
 import { useViewportHeight } from '@/components/useIsMobile';
 import { useSheetDrag } from '@/components/useSheetDrag';
 import { CARDS_HEIGHT, hasHalfSheet, type SheetSize } from '@/lib/layout';
-import { arrivalSummary, sheetEyebrow } from '@/lib/panelText';
 import { selectCurrentStop, type TripStore } from '@/lib/store';
 
 /** Las hojas de abajo en móvil: la de la parada y la del viaje. */
@@ -42,11 +42,7 @@ interface BottomSheetProps {
 export function BottomSheet({ distances, onDragHeight }: BottomSheetProps) {
   const tripStore = useTripStoreApi();
   const stop = useTripStore(selectCurrentStop);
-  const index = useTripStore((state) => state.currentStopIndex);
-  const total = useTripStore((state) => state.trip.stops.length);
   const isFull = useTripStore((state) => state.isSheetFull);
-  const startDate = useTripStore((state) => state.trip.startDate);
-  const arrival = arrivalSummary(index, stop.arrivalMode, distances[stop.id]);
 
   const viewport = useViewportHeight();
   const hasHalf = hasHalfSheet(viewport);
@@ -91,8 +87,7 @@ export function BottomSheet({ distances, onDragHeight }: BottomSheetProps) {
         <div className="flex items-start gap-3 px-4 pb-3.5">
           <div className="min-w-0 flex-1">
             <p className="truncate font-serif text-[26px] leading-[1.2] font-medium text-title">{stop.name}</p>
-            <p className="mt-0.5 text-[15px] leading-5 text-secondary">{sheetEyebrow(startDate, stop, index, total)}</p>
-            {arrival !== '' && <p className="text-[15px] leading-5 text-secondary">{arrival}</p>}
+            <StopLines distances={distances} />
           </div>
           <button
             type="button"

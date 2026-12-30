@@ -377,8 +377,9 @@ test.describe('tarjeta de la parada', () => {
       panel.getByRole('heading', { level: 2, name: 'Caminando entre dos continentes' }),
     ).toBeVisible();
     await expect(panel.getByText('Þingvellir', { exact: true })).toBeVisible();
-    await expect(panel.getByText('Jue 30 abr · parada 4 de 30', { exact: true })).toBeVisible();
-    await expect(panel.getByText(/^([\d.,]+ km en coche|En coche)$/)).toBeVisible();
+    await expect(panel.getByText('Jueves 30 de abril', { exact: true })).toBeVisible();
+    await expect(panel.getByText('Día 2, parada 4 de 30', { exact: true })).toBeVisible();
+    await expect(panel.getByText(/^([\d.,]+ km en coche|En coche) desde Cráter Kerið$/)).toBeVisible();
     await expect(panel.getByRole('button', { name: /Anterior/ })).toHaveAccessibleName(
       'Anterior: Cráter Kerið',
     );
@@ -1023,6 +1024,8 @@ test.describe('hoja inferior en móvil', () => {
     await expect(grabber).toHaveAttribute('aria-controls', 'stop-panel-content');
     const half = await sheetHeightOf(page);
     await expectNothingOverflows(page);
+    // La atribución entra con su propia transición: se mide cuando ya está quieta.
+    await page.locator('.maplibregl-ctrl-attrib').hover();
     await expectAttributionClear(page, 'hoja a media altura');
     await shoot(page, testInfo, '03-hoja-media');
 

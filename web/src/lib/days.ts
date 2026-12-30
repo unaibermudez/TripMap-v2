@@ -2,6 +2,7 @@
 import { isUndivided } from '@/lib/defaultChapter';
 import { formatDays, tripDayCount } from '@/lib/dates';
 import { formatDistance } from '@/lib/distances';
+import { writtenStopDate } from '@/lib/panelText';
 import type { Stop, Trip } from '@/lib/schema';
 import { travelModeLabel } from '@/lib/travel';
 
@@ -16,8 +17,8 @@ export interface DayGroup {
   day: number;
   /** "Día 3", o "Días 3–5" si todas sus paradas se quedan hasta después. */
   label: string;
-  /** Las fechas reales del grupo ("2–3 may"), si el viaje tiene fecha de inicio. */
-  dates: string | undefined;
+  /** La fecha escrita del grupo ("Sábado 2 de mayo"), si el viaje tiene fecha de inicio. */
+  date: string | undefined;
   /** El capítulo, o los capítulos si el día cae a caballo entre dos. */
   chapters: string;
   /** "105 km en coche": lo que se conduce para llegar a sus paradas, si se sabe. */
@@ -69,7 +70,7 @@ export function dayGroups(
     return {
       day,
       label: formatDays(undefined, day, end),
-      dates: trip.startDate === undefined ? undefined : formatDays(trip.startDate, day, end, 'short'),
+      date: writtenStopDate(trip.startDate, { dayStart: day, dayEnd: end }),
       chapters: (isUndivided(trip.chapters) ? [] : trip.chapters)
         .filter((chapter) => ids.has(chapter.id))
         .map((chapter) => chapter.title)

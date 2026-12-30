@@ -4,6 +4,7 @@ import {
   formatShortDay,
   formatShortRange,
   formatWeekDay,
+  formatWrittenDays,
   tripDateRange,
   tripDayCount,
 } from '@/lib/dates';
@@ -136,14 +137,40 @@ export function cardEyebrow(
   return `${stopDayLabel(startDate, stop)} · ${index + 1} de ${total}`;
 }
 
-/** "Vie 1 may · parada 3 de 14": bajo el nombre, en la hoja de móvil y en el panel. */
-export function sheetEyebrow(
+/**
+ * La fecha de una parada escrita entera, bajo su nombre en la hoja y en el
+ * panel. Sin fecha de inicio no hay fecha que escribir.
+ */
+export function writtenStopDate(
   startDate: string | undefined,
-  stop: Pick<Stop, 'dayStart' | 'dayEnd'>,
+  { dayStart, dayEnd }: Pick<Stop, 'dayStart' | 'dayEnd'>,
+): string | undefined {
+  if (startDate === undefined) return undefined;
+  const end = dayEnd === undefined ? undefined : dayToIso(startDate, dayEnd);
+  return formatWrittenDays(dayToIso(startDate, dayStart), end);
+}
+
+/** "Día 4, parada 15 de 30": la línea que va debajo de la fecha escrita. */
+export function stopPosition(
+  { dayStart, dayEnd }: Pick<Stop, 'dayStart' | 'dayEnd'>,
   index: number,
   total: number,
 ): string {
-  return `${stopDayLabel(startDate, stop)} · parada ${index + 1} de ${total}`;
+  return `${formatDays(undefined, dayStart, dayEnd)}, parada ${index + 1} de ${total}`;
+}
+
+/**
+ * "54 km en coche desde Glaciar Svínafellsjökull" o, sin distancia, "En barco
+ * desde …". Vacío en la primera parada y cuando no se sabe cómo se llegó.
+ */
+export function fromPrevious(
+  previous: Pick<Stop, 'name'> | undefined,
+  mode: Stop['arrivalMode'],
+  meters: number | undefined,
+): string {
+  if (previous === undefined || mode === undefined) return '';
+  const leg = meters === undefined ? travelModeHeading(mode) : `${formatDistance(meters)} ${travelModeLabel(mode)}`;
+  return `${leg} desde ${previous.name}`;
 }
 
 /**

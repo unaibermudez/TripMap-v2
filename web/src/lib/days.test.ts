@@ -51,8 +51,8 @@ describe('dayGroups', () => {
   });
 
   it('solo da fechas reales con fecha de inicio', () => {
-    expect(dayGroups(trip)[0]?.dates).toBeUndefined();
-    expect(dayGroups({ ...trip, startDate: '2026-04-29' })[2]?.dates).toBe('2–3 may');
+    expect(dayGroups(trip)[0]?.date).toBeUndefined();
+    expect(dayGroups({ ...trip, startDate: '2026-04-29' })[2]?.date).toBe('Del 2 al 3 de mayo');
   });
 });
 
