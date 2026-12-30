@@ -305,3 +305,33 @@ test('sin viajes públicos lo explica', async ({ page }, info) => {
   await expect(page.getByRole('checkbox')).toHaveCount(0);
   await shot(page, 'editar-perfil-sin-publicos', info.project.name);
 });
+
+for (const [from, start] of [
+  ['por su dirección', async (page: Page) => void (await page.goto('/mis-viajes?nuevo=1'))],
+  [
+    'desde la cabecera',
+    async (page: Page) => {
+      await page.goto('/privacidad');
+      const link = page.getByRole('link', { name: 'Nuevo viaje' }).or(page.getByRole('menuitem', { name: 'Nuevo viaje' }));
+      if (!(await link.isVisible())) await page.getByRole('button', { name: 'Cuenta' }).click();
+      await link.click();
+    },
+  ],
+] as const) {
+  test(`«Nuevo viaje» ${from} sin usuario pide antes el perfil y después crea el viaje`, async ({ page }) => {
+    await mockApi(page, { username: null });
+    let created = 0;
+    await page.route('**/api/v1/trips', async (route) => {
+      if (route.request().method() !== 'POST') return route.fallback();
+      created += 1;
+      return route.fulfill({ status: 201, json: { id: 'nuevo' } });
+    });
+    await start(page);
+    await expect(setup(page)).toBeVisible();
+    expect(created).toBe(0);
+
+    await choose(page);
+    await expect(page).toHaveURL(/\/mis-viajes\/nuevo\/editar$/);
+    expect(created).toBe(1);
+  });
+}

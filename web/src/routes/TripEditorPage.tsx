@@ -18,6 +18,7 @@ import { visibilityLabel } from '@/lib/tripList';
 import { initAuth, useAuth } from '@/lib/auth';
 import { legsFromGeometry, type Leg } from '@/lib/distances';
 import type { ItineraryDocument } from '@/lib/editor';
+import { DEFAULT_TRIP_TITLE } from '@/lib/newTrip';
 import type { TripDetails } from '@/lib/tripPatch';
 
 interface LoadedEditor {
@@ -92,7 +93,7 @@ function EditorShell({ tripId: id }: { tripId: string }) {
             <span aria-hidden="true" className="hidden text-muted md:inline">
               <Icon name="chevron" size={14} />
             </span>
-            <h1 className="truncate font-medium text-title">{current.title}</h1>
+            <h1 className="truncate font-medium text-title">{current.title === DEFAULT_TRIP_TITLE ? 'Nuevo viaje' : current.title}</h1>
             <SaveStatus />
           </nav>
         }

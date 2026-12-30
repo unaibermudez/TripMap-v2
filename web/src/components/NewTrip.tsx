@@ -2,7 +2,9 @@ import { useEffect, useRef, type MouseEvent } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { useNewTrip } from '@/api/newTrip';
 import { Button } from '@/components/Button';
+import { useAuth } from '@/lib/auth';
 import type { NewTripOrigin } from '@/lib/newTrip';
+import { needsProfile } from '@/lib/profile';
 
 /** El enlace directo de «Nuevo viaje»: vale en otra pestaña, y su loader crea y abre el viaje. */
 export const NEW_TRIP = '/mis-viajes?nuevo=1';
@@ -11,6 +13,8 @@ export const NEW_TRIP = '/mis-viajes?nuevo=1';
 export function useStartNewTrip(origin: NewTripOrigin): () => Promise<void> {
   const navigate = useNavigate();
   return async () => {
+    // Sin @usuario no se crea nada todavía: su dirección pide antes el perfil.
+    if (needsProfile(useAuth.getState().user)) return void (await navigate(NEW_TRIP));
     const id = await useNewTrip.getState().open(origin);
     if (id !== null) await navigate(`/mis-viajes/${id}/editar`);
   };
