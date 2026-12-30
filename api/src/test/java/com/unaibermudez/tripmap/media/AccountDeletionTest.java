@@ -2,11 +2,14 @@ package com.unaibermudez.tripmap.media;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 
 import com.jayway.jsonpath.JsonPath;
 import com.unaibermudez.tripmap.TestcontainersConfiguration;
+import com.unaibermudez.tripmap.platform.QuotaService;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -14,8 +17,15 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 import javax.imageio.ImageIO;
+import org.awaitility.Awaitility;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -33,8 +43,11 @@ import org.springframework.security.oauth2.jwt.JwtClaimsSet;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
+import org.springframework.test.util.AopTestUtils;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /** Exportar y borrar la cuenta: lo que se lleva, lo que se queda y lo que hay que repetir para borrar. */
 @SpringBootTest
@@ -59,6 +72,12 @@ class AccountDeletionTest {
     @MockitoSpyBean
     private PhotoStorage storage;
 
+    @MockitoSpyBean
+    private QuotaService quota;
+
+    @Autowired
+    private PlatformTransactionManager transactions;
+
     @Value("${tripmap.jwt.issuer}")
     private String issuer;
 
@@ -66,22 +85,36 @@ class AccountDeletionTest {
     }
 
     private Account account(boolean withPassword) {
+        return account(withPassword, "USER");
+    }
+
+    private Account account(boolean withPassword, String role) {
         UUID id = UUID.randomUUID();
         String email = "u-" + id + "@example.com";
-        jdbc.update("INSERT INTO app_user (id, email, role, password_hash) VALUES (?, ?, 'USER', ?)", id, email,
+        jdbc.update("INSERT INTO app_user (id, email, role, password_hash) VALUES (?, ?, ?, ?)", id, email, role,
                 withPassword ? passwords.encode(PASSWORD) : null);
         Instant now = Instant.now();
         JwtClaimsSet claims = JwtClaimsSet.builder().issuer(issuer).subject(id.toString()).issuedAt(now)
-                .expiresAt(now.plusSeconds(600)).claim("roles", List.of("USER")).build();
+                .expiresAt(now.plusSeconds(600)).claim("roles", List.of(role)).build();
         String token = encoder.encode(JwtEncoderParameters.from(JwsHeader.with(SignatureAlgorithm.RS256).build(), claims))
                 .getTokenValue();
         return new Account(id, email, token);
     }
 
-    private String createTrip(Account who, String title) throws Exception {
-        MvcTestResult created = mvc.post().uri("/api/v1/trips").header(HttpHeaders.AUTHORIZATION, "Bearer " + who.token())
+    private MvcTestResult postTrip(Account who, String title) {
+        return mvc.post().uri("/api/v1/trips").header(HttpHeaders.AUTHORIZATION, "Bearer " + who.token())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"title\":\"" + title + "\",\"visibility\":\"PRIVATE\"}").exchange();
+    }
+
+    /** Hasta que {@code work} acabe o alguna conexión esté esperando un bloqueo de Postgres. */
+    private void untilDoneOrBlocked(Future<?> work) {
+        Awaitility.await().until(() -> work.isDone() || jdbc.queryForObject(
+                "SELECT count(*) FROM pg_stat_activity WHERE wait_event_type = 'Lock'", Integer.class) > 0);
+    }
+
+    private String createTrip(Account who, String title) throws Exception {
+        MvcTestResult created = postTrip(who, title);
         assertThat(created).hasStatus(HttpStatus.CREATED);
         return JsonPath.read(created.getResponse().getContentAsString(), "$.id");
     }
@@ -241,5 +274,55 @@ class AccountDeletionTest {
         assertThat(delete(google, confirm(google, null))).hasStatus(HttpStatus.NO_CONTENT);
 
         assertThat(count("app_user", "id", google.id())).isZero();
+    }
+
+    /** El borrado llega con el alta a medias: la cuota ya reservada y el viaje sin insertar. */
+    @Test
+    void creatingATripWhileTheAccountIsDeletedDoesNotDeadlock() throws Exception {
+        Account me = account(true);
+        // Con la fila de cuota ya creada, reservar no comprueba su FK y no toca la cuenta por sí solo.
+        createTrip(me, "El primero");
+        CountDownLatch reserved = new CountDownLatch(1);
+        CountDownLatch resume = new CountDownLatch(1);
+        // Se programa sobre el espía: a través del proxy, la propagación MANDATORY rechaza la llamada.
+        QuotaService spy = AopTestUtils.getUltimateTargetObject(quota);
+        doAnswer(call -> {
+            call.callRealMethod();
+            reserved.countDown();
+            assertThat(resume.await(30, TimeUnit.SECONDS)).isTrue();
+            return null;
+        }).when(spy).reserve(eq(me.id()), any(), anyLong());
+
+        CompletableFuture<MvcTestResult> creation = CompletableFuture.supplyAsync(() -> postTrip(me, "A la vez"));
+        assertThat(reserved.await(30, TimeUnit.SECONDS)).isTrue();
+        CompletableFuture<MvcTestResult> deletion = CompletableFuture
+                .supplyAsync(() -> delete(me, confirm(me, PASSWORD)));
+        untilDoneOrBlocked(deletion);
+        resume.countDown();
+
+        assertThat(creation.get(30, TimeUnit.SECONDS)).hasStatus(HttpStatus.CREATED);
+        assertThat(deletion.get(30, TimeUnit.SECONDS)).hasStatus(HttpStatus.NO_CONTENT);
+        assertThat(count("app_user", "id", me.id())).isZero();
+        assertThat(count("trip", "owner_id", me.id())).isZero();
+        assertThat(count("user_quota", "user_id", me.id())).isZero();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = { "USER", "ADMIN" })
+    void creatingATripWhenTheDeletionWinsAnswersThatTheAccountIsGone(String role) throws Exception {
+        Account me = account(true, role);
+
+        CompletableFuture<MvcTestResult> creation = new TransactionTemplate(transactions).execute(status -> {
+            jdbc.update("DELETE FROM app_user WHERE id = ?", me.id());
+            CompletableFuture<MvcTestResult> late = CompletableFuture.supplyAsync(() -> postTrip(me, "Tarde"));
+            untilDoneOrBlocked(late);
+            return late;
+        });
+
+        MvcTestResult result = creation.get(30, TimeUnit.SECONDS);
+        assertThat(result).hasStatus(HttpStatus.UNAUTHORIZED);
+        assertThat(result.getResponse().getContentAsString()).contains("La cuenta ya no existe");
+        assertThat(count("trip", "owner_id", me.id())).isZero();
+        assertThat(count("user_quota", "user_id", me.id())).isZero();
     }
 }

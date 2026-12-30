@@ -69,11 +69,6 @@ class TripService {
             @Schema(requiredMode = RequiredMode.REQUIRED) @NotNull Trip.Visibility visibility) {
     }
 
-    /**
-     * Solo documenta el cuerpo del PATCH (JSON Merge Patch, RFC 7396): un campo
-     * ausente no cambia y {@code null} borra los que admiten vacío. El cuerpo
-     * se lee como árbol para distinguir los dos casos.
-     */
     @Schema(name = "DuplicateTripRequest", description = "Copia un viaje como un viaje tuyo, privado y con fechas.")
     record DuplicateTripRequest(
             @Schema(requiredMode = RequiredMode.REQUIRED) @NotBlank @Size(max = MAX_TITLE) String title,
@@ -81,6 +76,11 @@ class TripService {
             @NotNull LocalDate startDate) {
     }
 
+    /**
+     * Solo documenta el cuerpo del PATCH (JSON Merge Patch, RFC 7396): un campo
+     * ausente no cambia y {@code null} borra los que admiten vacío. El cuerpo
+     * se lee como árbol para distinguir los dos casos.
+     */
     @Schema(name = "TripPatch", description = "JSON Merge Patch de los metadatos. `featured`, solo administradores.")
     record TripPatch(
             @Schema(maxLength = MAX_TITLE) String title,
