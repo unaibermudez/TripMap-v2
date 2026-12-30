@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addPhoto, fileProblem, movePhoto, photoSource, removePhoto, setCaption, thumbSrc, type PhotoDoc } from '@/lib/photos';
+import { addPhoto, fileProblem, movePhoto, photoSource, removePhoto, setCaption, thumbSrc, type PhotoDoc, uploadedSentence } from '@/lib/photos';
 
 const photo = (src: string): PhotoDoc => ({ src, caption: null, date: null, focus: null, width: 10, height: 10 });
 
@@ -72,5 +72,12 @@ describe('photoSource', () => {
   it('el hueco de la galería depende de la foto', () => {
     const { sizes } = photoSource({ src: `${id}/large`, width: 1536, height: 2048 }, 'gallery');
     expect(sizes).toContain('min(1536px, calc(100vw - 192px), calc((100vh - 300px) * 0.750))');
+  });
+});
+
+describe('uploadedSentence', () => {
+  it('concuerda en singular y en plural', () => {
+    expect(uploadedSentence(1)).toBe('Has subido 1 foto. Ya puedes analizarla.');
+    expect(uploadedSentence(3)).toBe('Has subido 3 fotos. Ya puedes analizarlas.');
   });
 });

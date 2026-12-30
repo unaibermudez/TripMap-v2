@@ -82,3 +82,8 @@ export function photoSource(
     src: withBase(src),
   };
 }
+
+/** Lo que se dice tras subir fotos desde las propuestas: falta analizarlas. */
+export function uploadedSentence(count: number): string {
+  return count === 1 ? 'Has subido 1 foto. Ya puedes analizarla.' : `Has subido ${count} fotos. Ya puedes analizarlas.`;
+}

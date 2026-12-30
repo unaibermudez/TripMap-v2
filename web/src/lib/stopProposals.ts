@@ -206,7 +206,15 @@ export function withAcceptedStop(current: Draft, saved: ItineraryDocument, stopI
   const added = chapter.stops[index];
   if (added === undefined) return current;
   const next = chapter.stops[index + 1];
-  if (!current.chapters.some((candidate) => candidate.id === chapter.id)) return { chapters: [...current.chapters, chapter] };
+  if (!current.chapters.some((candidate) => candidate.id === chapter.id)) {
+    const local = current.chapters.at(-1);
+    // El servidor ha creado el primer capítulo para esta parada y en el borrador ya hay uno sin guardar
+    // (el que se crea solo con una parada a medias): son el mismo, no se duplica.
+    if (savedChapters.length === 1 && local !== undefined && current.chapters.every((candidate) => candidate.isNew)) {
+      return { chapters: [...current.chapters.slice(0, -1), intoLocalChapter(local, chapter.id, added)] };
+    }
+    return { chapters: [...current.chapters, chapter] };
+  }
   return {
     chapters: current.chapters.map((candidate) => {
       if (candidate.id !== chapter.id) return candidate;
@@ -216,6 +224,20 @@ export function withAcceptedStop(current: Draft, saved: ItineraryDocument, stopI
       stops.splice(Math.min(index, stops.length), 0, added);
       return { ...candidate, stops };
     }),
+  };
+}
+
+/** El capítulo local pasa a ser el guardado, con su título y sus paradas a medias, y la nueva en su día. */
+function intoLocalChapter(local: Draft['chapters'][number], id: string, added: Draft['chapters'][number]['stops'][number]) {
+  const later = local.stops.findIndex((stop) => stop.dayStart >= added.dayStart);
+  const stops = local.stops.slice();
+  stops.splice(later === -1 ? stops.length : later, 0, added);
+  return {
+    ...local,
+    id,
+    isNew: false,
+    // La primera del viaje no tiene llegada; las demás, sí.
+    stops: stops.map((stop, index) => (index > 0 && stop.arrivalMode === null ? { ...stop, arrivalMode: 'car' as const } : stop)),
   };
 }
 

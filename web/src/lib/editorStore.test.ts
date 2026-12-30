@@ -487,6 +487,25 @@ describe('propuestas de parada', () => {
     expect(store.getState()).toMatchObject({ version: '"v2"', dirty: true });
   });
 
+  it('en un viaje vacío con una parada a medias, aceptar varias no duplica el capítulo', async () => {
+    const server = (names: string[]) => ({
+      chapters: [{ id: 'srv', title: 'Capítulo 1', subtitle: null, color: '#c2410c', stops: names.map((id, i) => stop(id, { arrivalMode: i === 0 ? null : 'car' })) }],
+    });
+    const accept = vi.fn()
+      .mockResolvedValueOnce({ kind: 'accepted', document: server(['uno']), version: '"v2"', stopId: 'uno' })
+      .mockResolvedValueOnce({ kind: 'accepted', document: server(['uno', 'dos']), version: '"v3"', stopId: 'dos' });
+    const store = createEditorStore({ chapters: [] }, '"v1"', sequence('n1', 'n2'));
+    const api = proposalsApi({ accept });
+    await store.getState().openProposals(api);
+    store.getState().addStopOnMap('');
+    await store.getState().acceptProposal(api, 'p1');
+    await store.getState().acceptProposal(api, 'p2');
+    const { draft, saved } = store.getState();
+    expect(draft.chapters.map((chapter) => chapter.id)).toEqual(['srv']);
+    expect(draft.chapters[0]?.stops).toHaveLength(3);
+    expect(saved.chapters[0]?.stops.map((s) => s.id)).toEqual(['uno', 'dos']);
+  });
+
   it('un 412 con cambios propios usa el conflicto del guardado y no el de recargar', async () => {
     const store = makeStore();
     const gate = deferred<AcceptResult>();

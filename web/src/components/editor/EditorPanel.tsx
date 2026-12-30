@@ -50,7 +50,7 @@ export function EditorPanel({ tripId }: { tripId: string }) {
           buttonClassName="-mr-2.5 flex size-11 cursor-pointer items-center justify-center rounded-sm text-secondary hover:bg-raised hover:text-title"
         >
           <MenuAction className={MENU_ITEM} onClick={() => void store.getState().openProposals(proposals)}>
-            Propuestas desde fotos
+            Crear paradas desde fotos
           </MenuAction>
           <MenuAction className={`${MENU_ITEM} disabled:cursor-not-allowed disabled:text-muted`} disabled={draft.chapters.length === 0} onClick={suggest}>
             Sugerir orden

@@ -80,7 +80,7 @@ const canvas = (page: Page) => page.locator('canvas.maplibregl-canvas').first();
 
 async function openPanel(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Más acciones', exact: true }).click();
-  await page.getByRole('menuitem', { name: 'Propuestas desde fotos' }).click();
+  await page.getByRole('menuitem', { name: 'Crear paradas desde fotos' }).click();
 }
 
 async function open(page: Page): Promise<void> {
