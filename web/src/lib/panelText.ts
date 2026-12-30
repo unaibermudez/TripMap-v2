@@ -100,15 +100,20 @@ export function chapterDetail(startDate: string | undefined, { chapter, stopCoun
   return `${formatDays(startDate, chapter.dayStart, chapter.dayEnd, 'short')} · ${stops}`;
 }
 
-/** El cierre del viaje: "30 paradas en 11 días" y "6 capítulos · 29 abr – 9 may 2026". */
+/**
+ * El cierre del viaje: "30 paradas en 11 días", "6 capítulos" y "29 abr – 9 may
+ * 2026". Con un solo capítulo o sin fecha de inicio, lo que no hay se calla.
+ */
 export function endSummary(trip: Pick<Trip, 'stops' | 'chapters' | 'startDate'>): {
   title: string;
-  detail: string;
+  chapters: string | undefined;
+  dates: string | undefined;
 } {
   const [days, stops, chapters] = introStats(trip);
   return {
     title: `${stops?.value} ${stops?.label} en ${days?.value} ${days?.label}`,
-    detail: `${chapters === undefined ? '' : `${chapters.value} ${chapters.label} · `}${tripDateRange(trip)}`,
+    chapters: chapters === undefined ? undefined : `${chapters.value} ${chapters.label}`,
+    dates: trip.startDate === undefined ? undefined : tripDateRange(trip),
   };
 }
 

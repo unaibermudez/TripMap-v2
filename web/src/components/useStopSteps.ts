@@ -4,7 +4,7 @@ import { useTripStore, useTripStoreApi } from '@/components/TripStoreProvider';
 /**
  * «Anterior» y «Siguiente» desde la parada activa, para la tarjeta, la hoja y el
  * carrusel. Sin parada anterior, «Anterior» lleva a la portada si la hay; si
- * no, no existe (`null`). En la última, lo siguiente es ver el viaje entero.
+ * no, no existe (`null`). En la última, lo siguiente es el final, con el viaje entero.
  */
 export function useStopSteps() {
   const tripStore = useTripStoreApi();
@@ -22,6 +22,6 @@ export function useStopSteps() {
   return {
     back,
     next: next.exists ? { name: next.name, run: () => tripStore.getState().next() } : null,
-    showWholeTrip: () => tripStore.getState().showOverview(),
+    showWholeTrip: () => tripStore.getState().showEnding(),
   };
 }

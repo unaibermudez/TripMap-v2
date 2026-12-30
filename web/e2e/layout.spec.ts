@@ -484,16 +484,15 @@ test.describe('tarjeta de la parada', () => {
       'true',
     );
 
-    // El cierre va al final del relato (en móvil, con la hoja abierta).
-    if (isMobile) {
-      await page.getByRole('button', { name: /^Seguir en / }).click();
-      await openSheet(page);
-    } else {
-      await page.getByRole('button', { name: /^Seguir en Aeropuerto de Keflavík/ }).click();
-    }
-    await expect(page.getByRole('region', { name: 'Fin del viaje' })).toContainText(
-      '30 paradas en 11 días',
-    );
+    // El cierre sale con el foco en su título, y de él se puede volver a la portada
+    // y seguir en la última parada.
+    await expect(page.getByRole('heading', { name: 'Aquí termina Islandia' })).toBeFocused();
+    const closing = page.getByRole('region', { name: 'Aquí termina Islandia' });
+    await expect(closing).toContainText('30 paradas en 11 días');
+    await closing.getByRole('button', { name: 'Volver a la portada' }).click();
+    await page.getByRole('button', { name: /^Seguir en Aeropuerto de Keflavík/ }).click();
+    await expect(page).toHaveURL(/\?stop=keflavik-regreso$/);
+    await expect(closing).toHaveCount(0);
   });
 });
 

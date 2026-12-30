@@ -172,6 +172,20 @@ const traveledLegs = (currentIndex: number, summary: boolean): Filter =>
 const pendingLegs = (currentIndex: number, summary: boolean): Filter =>
   summary ? byIndex('<', NONE) : byIndex('>=', currentIndex);
 
+/**
+ * El trazado del final del viaje con `drawn` tramos ya enteros: lo que falta no
+ * se enseña, y solo salen los puntos de las paradas alcanzadas.
+ */
+export function drawnFilters(drawn: number): Record<string, Filter> {
+  return {
+    [LAYER.pendingCasing]: byIndex('<', NONE),
+    [LAYER.pending]: byIndex('<', NONE),
+    [LAYER.casing]: byIndex('<', drawn),
+    [LAYER.legs]: byIndex('<', drawn),
+    [LAYER.dots]: byIndex('<', drawn + 1),
+  };
+}
+
 /** El tramo que se va dibujando mientras se viaja a una parada: su source y sus capas. */
 export const SOURCE_ARRIVING = 'arriving-leg';
 

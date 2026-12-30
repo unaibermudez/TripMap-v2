@@ -1,6 +1,7 @@
 import { createStore, type StoreApi } from 'zustand/vanilla';
 import { ARRIVAL_FLIGHT_MS, ARRIVAL_PHOTO_MS, type Arrival } from '@/lib/arrival';
 import { DEFAULT_BASEMAP_ID, type BasemapId } from '@/lib/basemap';
+import { END_DRAW_MS, END_PHOTO_MS, END_ZOOM_MS, isEndingPlaying, type Ending } from '@/lib/ending';
 import type { TripSheetSize } from '@/lib/layout';
 import type { Chapter, Photo, Stop, Trip } from '@/lib/schema';
 
@@ -21,6 +22,11 @@ export interface TripState {
   currentStopIndex: number;
   /** En camino a la parada actual o ya en ella (`arrival.ts`). */
   arrival: Arrival;
+  /**
+   * El final del viaje, o `null` fuera de él. Siempre con `isOverview` y en la
+   * última parada: el mapa enseña el viaje entero y el panel, el cierre.
+   */
+  ending: Ending | null;
   /** Basemap elegido. El mapa lo lee de aquí como todo lo demás (§3.8). */
   basemapId: BasemapId;
   /**
@@ -61,7 +67,9 @@ export interface TripState {
   /** Galería a pantalla completa abierta sobre las fotos de la parada activa. */
   isGalleryOpen: boolean;
   goToStop: (index: number) => void;
-  /** Deja la llegada terminada al instante: un toque, una tecla. */
+  /** Desde la última parada, pasa al final del viaje. */
+  showEnding: () => void;
+  /** Deja la llegada o el final terminados al instante: un toque, una tecla. */
   arrive: () => void;
   setOffline: (isOffline: boolean) => void;
   reportLoadFailure: () => void;
@@ -141,21 +149,35 @@ export function createTripStore(
   let arrivalTimer: ReturnType<typeof setTimeout> | undefined;
 
   return createStore<TripState>()((set, get) => {
-    /** Lo que cualquier cosa que no sea viajar hace con una llegada en marcha. */
-    const landed = (): { arrival: Arrival } => {
+    /** Lo que cualquier cosa que no sea viajar hace con una llegada en marcha; también sale del final. */
+    const landed = (): { arrival: Arrival; ending: null } => {
       clearTimeout(arrivalTimer);
-      return { arrival: 'there' };
+      return { arrival: 'there', ending: null };
     };
 
     /** Se sale hacia otra parada: en camino y, pasado el vuelo, llegando. */
-    const depart = (): { arrival: Arrival } => {
+    const depart = (): { arrival: Arrival; ending: null } => {
       if (!animates()) return landed();
       clearTimeout(arrivalTimer);
       arrivalTimer = setTimeout(() => {
         set({ arrival: 'arriving' });
         arrivalTimer = setTimeout(() => set({ arrival: 'there' }), ARRIVAL_PHOTO_MS);
       }, ARRIVAL_FLIGHT_MS);
-      return { arrival: 'travelling' };
+      return { arrival: 'travelling', ending: null };
+    };
+
+    /** El final por pasos; sin tramos que dibujar o sin movimiento, ya terminado. */
+    const playEnding = (): { arrival: Arrival; ending: Ending } => {
+      const { arrival } = landed();
+      if (lastIndex === 0 || !animates()) return { arrival, ending: 'done' };
+      const step = (ms: number, ending: Ending, then?: () => void): void => {
+        arrivalTimer = setTimeout(() => {
+          set({ ending });
+          then?.();
+        }, ms);
+      };
+      step(END_ZOOM_MS, 'drawing', () => step(END_DRAW_MS, 'revealing', () => step(END_PHOTO_MS, 'done')));
+      return { arrival, ending: 'zooming' };
     };
 
     return {
@@ -167,6 +189,7 @@ export function createTripStore(
     loadFailures: 0,
     currentStopIndex: 0,
     arrival: 'there',
+    ending: null,
     basemapId: DEFAULT_BASEMAP_ID,
     // Cerrada de entrada: en un móvil el mapa es lo primero que hay que ver.
     isPanelOpen: false,
@@ -192,7 +215,9 @@ export function createTripStore(
       if (target === get().currentStopIndex) {
         // Elegir la parada que ya está activa sí saca de la vista general (y de
         // la portada).
-        if (get().isOverview || get().isStopUnpicked) set({ isOverview: false, isIntro: false, isStopUnpicked: false });
+        if (get().isOverview || get().isStopUnpicked) {
+          set({ isOverview: false, isIntro: false, isStopUnpicked: false, ...landed() });
+        }
         return;
       }
       // Todo en un solo `set` para que nadie vea la foto o la galería de una
@@ -209,8 +234,31 @@ export function createTripStore(
         ...depart(),
       });
     },
+    showEnding: () => {
+      const { ending, currentStopIndex } = get();
+      if (ending !== null || currentStopIndex !== lastIndex) return;
+      set({
+        isOverview: true,
+        isIntro: false,
+        isStopUnpicked: false,
+        isPanelOpen: false,
+        isPanelFolded: false,
+        isSheetFull: false,
+        isSearchOpen: false,
+        isGalleryOpen: false,
+        tripSheet: 'half',
+        ...playEnding(),
+      });
+    },
     arrive: () => {
-      if (get().arrival !== 'there') set(landed());
+      const { arrival, ending } = get();
+      if (isEndingPlaying(ending)) {
+        clearTimeout(arrivalTimer);
+        set({ ending: 'done' });
+      } else if (arrival !== 'there') {
+        clearTimeout(arrivalTimer);
+        set({ arrival: 'there' });
+      }
     },
 
     setOffline: (isOffline) => {
@@ -228,11 +276,13 @@ export function createTripStore(
     // Desde la portada, «siguiente» es empezar por la primera parada, no
     // saltársela; «anterior» no tiene a dónde ir.
     next: () => {
+      if (get().ending !== null) return;
       if (get().isIntro) get().startTrip();
       else get().goToStop(get().currentStopIndex + 1);
     },
     prev: () => {
-      if (!get().isIntro) get().goToStop(get().currentStopIndex - 1);
+      if (get().ending !== null) get().exitOverview();
+      else if (!get().isIntro) get().goToStop(get().currentStopIndex - 1);
     },
 
     togglePanel: () => set({ isPanelOpen: !get().isPanelOpen, isSheetFull: false }),
@@ -270,8 +320,8 @@ export function createTripStore(
     },
 
     showOverview: () => {
-      const { isOverview, isPanelOpen } = get();
-      if (isOverview && !isPanelOpen) {
+      const { isOverview, isPanelOpen, ending } = get();
+      if (isOverview && !isPanelOpen && ending === null) {
         get().recenter();
         return;
       }
@@ -284,7 +334,7 @@ export function createTripStore(
     recenter: () => set({ isMapMoved: false, framingRequest: get().framingRequest + 1 }),
     exitOverview: () => {
       const { isOverview, isIntro } = get();
-      if (isOverview) set({ isOverview: false, isIntro: false, ...(isIntro ? { isStopUnpicked: true } : {}) });
+      if (isOverview) set({ isOverview: false, isIntro: false, ...(isIntro ? { isStopUnpicked: true } : {}), ...landed() });
     },
     openStory: () => {
       const { isOverview, isPanelOpen } = get();

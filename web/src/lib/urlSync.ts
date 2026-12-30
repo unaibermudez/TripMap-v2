@@ -22,12 +22,13 @@ export function withStopId(search: string, stopId: string | null): string {
  * Lo que está abierto encima del visor, de abajo arriba. Cada cosa ocupa una
  * entrada propia del historial, con la misma URL, para que «atrás» la cierre.
  */
-export type Layer = 'sheet' | 'gallery' | 'search';
+export type Layer = 'sheet' | 'end' | 'gallery' | 'search';
 
 /** `hasSheet`: la hoja de la parada solo existe en móvil; en escritorio es el panel, que no se cierra. */
 export function openLayers(state: TripState, hasSheet: boolean): Layer[] {
   const layers: Layer[] = [];
   if (hasSheet && state.isPanelOpen && !state.isOverview) layers.push('sheet');
+  if (state.ending !== null) layers.push('end');
   if (state.isGalleryOpen) layers.push('gallery');
   if (state.isSearchOpen) layers.push('search');
   return layers;
@@ -43,12 +44,14 @@ const entryState = (): EntryState => (window.history.state ?? {}) as EntryState;
 
 const CLOSE: Record<Layer, (state: TripState) => void> = {
   sheet: (state) => state.togglePanel(),
+  end: (state) => state.exitOverview(),
   gallery: (state) => state.closeGallery(),
   search: (state) => state.closeSearch(),
 };
 
 const OPEN: Record<Layer, (state: TripState) => void> = {
   sheet: (state) => state.openStory(),
+  end: (state) => state.showEnding(),
   gallery: (state) => state.openGallery(),
   search: (state) => state.openSearch(),
 };

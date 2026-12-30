@@ -178,7 +178,17 @@ describe('textos de capítulo y cierre', () => {
   it('el cierre resume paradas, días, capítulos y fechas', () => {
     expect(endSummary(makeTrip())).toEqual({
       title: '3 paradas en 3 días',
-      detail: '2 capítulos · 29 abr – 1 may 2026',
+      chapters: '2 capítulos',
+      dates: '29 abr – 1 may 2026',
+    });
+  });
+
+  it('el cierre calla el capítulo único y las fechas que no hay, y dice bien los singulares', () => {
+    const one = testTrip([['norte', [testStop('sola', [0, 0], { name: 'Sola', country: 'IS', dayStart: 1 })]]]);
+    expect(endSummary(one)).toEqual({
+      title: '1 parada en 1 día',
+      chapters: undefined,
+      dates: undefined,
     });
   });
 });

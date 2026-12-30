@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ARRIVAL_FLIGHT_MS, ARRIVAL_PHOTO_MS } from '@/lib/arrival';
+import { END_DRAW_MS, END_PHOTO_MS, END_ZOOM_MS } from '@/lib/ending';
 import {
   createTripStore,
   selectCurrentChapter,
@@ -766,5 +767,87 @@ describe('la llegada a la parada', () => {
     store.getState().next();
     store.getState().openGallery(0);
     expect(store.getState().arrival).toBe('there');
+  });
+});
+
+describe('el final del viaje', () => {
+  const animated = (): TripStore => {
+    const store = createTripStore(
+      testTrip([['norte', [testStop('a', [0, 0]), testStop('b', [1, 0])]]]),
+      { intro: true, animates: () => true },
+    );
+    store.getState().pickStop(1);
+    store.getState().arrive();
+    return store;
+  };
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('desde la última parada se aleja, dibuja, enseña la foto y termina en 4,7 s', () => {
+    const store = animated();
+    store.getState().showEnding();
+    expect(store.getState()).toMatchObject({ ending: 'zooming', isOverview: true, currentStopIndex: 1 });
+    vi.advanceTimersByTime(END_ZOOM_MS);
+    expect(store.getState().ending).toBe('drawing');
+    vi.advanceTimersByTime(END_DRAW_MS);
+    expect(store.getState().ending).toBe('revealing');
+    vi.advanceTimersByTime(END_PHOTO_MS);
+    expect(store.getState().ending).toBe('done');
+    expect(END_ZOOM_MS + END_DRAW_MS + END_PHOTO_MS).toBe(4700);
+  });
+
+  it('solo se entra desde la última parada', () => {
+    const store = makeStore();
+    store.getState().showEnding();
+    expect(store.getState().ending).toBeNull();
+  });
+
+  it('se salta, y ya no queda ningún paso pendiente', () => {
+    const store = animated();
+    store.getState().showEnding();
+    store.getState().arrive();
+    vi.advanceTimersByTime(10_000);
+    expect(store.getState().ending).toBe('done');
+  });
+
+  it('sin movimiento, o con una sola parada, sale ya terminado', () => {
+    const still = makeStore();
+    still.getState().goToStop(3);
+    still.getState().showEnding();
+    expect(still.getState().ending).toBe('done');
+
+    const single = createTripStore(testTrip([['norte', [testStop('a', [0, 0])]]]), { animates: () => true });
+    single.getState().showEnding();
+    expect(single.getState().ending).toBe('done');
+  });
+
+  it.each([
+    ['anterior', (s: TripStore) => s.getState().prev(), { isOverview: false, currentStopIndex: 1 }],
+    ['Esc', (s: TripStore) => s.getState().exitOverview(), { isOverview: false, currentStopIndex: 1 }],
+    ['elegir otra parada', (s: TripStore) => s.getState().goToStop(0), { isOverview: false, currentStopIndex: 0 }],
+    ['elegir la última', (s: TripStore) => s.getState().goToStop(1), { isOverview: false, currentStopIndex: 1 }],
+    ['una parada de una lista', (s: TripStore) => s.getState().pickStop(0), { isOverview: false, currentStopIndex: 0 }],
+    ['la vista general', (s: TripStore) => s.getState().showOverview(), { isOverview: true, currentStopIndex: 1 }],
+    ['la portada', (s: TripStore) => s.getState().showIntro(), { isIntro: true, currentStopIndex: 0 }],
+  ])('%s sale del final a medio dibujar y no vuelve a él', (_name, leave, expected) => {
+    const store = animated();
+    store.getState().showEnding();
+    vi.advanceTimersByTime(END_ZOOM_MS + 500);
+    leave(store);
+    vi.advanceTimersByTime(10_000);
+    expect(store.getState()).toMatchObject({ ...expected, ending: null });
+  });
+
+  it('«siguiente» no hace nada en el final', () => {
+    const store = animated();
+    store.getState().showEnding();
+    store.getState().next();
+    expect(store.getState().ending).toBe('zooming');
   });
 });
