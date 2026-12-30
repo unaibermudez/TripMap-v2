@@ -1,5 +1,5 @@
 import { useRef, useState, type FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { Link, useLocation, useNavigate } from 'react-router';
 import { Button } from '@/components/Button';
 import { FormError } from '@/components/Field';
 import { FormPage } from '@/components/FormPage';
@@ -15,6 +15,7 @@ import { useFocusFirstError } from '@/lib/useFocusFirstError';
  */
 export function ProfileSetupPage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const form = useRef<HTMLFormElement>(null);
   const [displayName, setDisplayName] = useState('');
   const [username, setUsername] = useState('');
@@ -30,7 +31,11 @@ export function ProfileSetupPage() {
     setFields({});
     // Si sale bien, el usuario ya tiene nombre y esta pantalla se desmonta.
     const result = await updateProfile({ displayName, username });
-    if (result.ok) return;
+    if (result.ok) {
+      // «Nuevo viaje» esperaba al perfil: navegar a la misma dirección vuelve a pasar por su loader.
+      if (new URLSearchParams(location.search).has('nuevo')) await navigate(location, { replace: true });
+      return;
+    }
     setBusy(false);
     const invalid = profileFieldErrors(result.body);
     setFields(invalid);

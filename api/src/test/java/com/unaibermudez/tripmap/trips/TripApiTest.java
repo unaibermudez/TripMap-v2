@@ -232,33 +232,61 @@ class TripApiTest {
     }
 
     @Test
-    void theSlugOfTheDefaultTitleIsRebuiltOnTheFirstRenameOnly() throws Exception {
-        String untitled = "{\"title\":\"" + TripService.DEFAULT_TITLE + "\",\"visibility\":\"PRIVATE\"}";
-        String first = createdId(owner, "PRIVATE");
-        String taken = "Ruta " + UUID.randomUUID();
-        patch(owner, first, "\"0\"", "{\"title\":\"" + taken + "\"}");
-        // Sin ser el del título por defecto, el slug no cambia aunque cambie el título.
-        assertThat(json(get(owner, first)).<String>read("$.slug")).doesNotStartWith(TripService.slugify(taken));
-
+    void theSlugOfTheDefaultTitleIsRebuiltWhenTheTripStopsBeingPrivate() throws Exception {
         String base = "Ruta " + UUID.randomUUID();
         String holder = json(create(other, "{\"title\":\"" + base + "\",\"visibility\":\"PRIVATE\"}")).read("$.slug");
-        create(other, untitled);
-        DocumentContext created = json(create(owner, untitled));
+        create(other, untitled());
+        DocumentContext created = json(create(owner, untitled()));
         String id = created.read("$.id");
-        // El segundo viaje sin título lleva sufijo, y también se rehace.
-        assertThat(created.<String>read("$.slug")).matches("viaje-sin-titulo-\\d+");
+        String initial = created.read("$.slug");
+        assertThat(initial).matches("viaje-sin-titulo-\\d+");
 
-        DocumentContext same = json(patch(owner, id, "\"0\"", "{\"description\":\"x\"}"));
-        assertThat(same.<String>read("$.slug")).isEqualTo(created.<String>read("$.slug"));
+        // Una pausa a media palabra guarda un título a medias: en privado no toca el slug.
+        DocumentContext half = json(patch(owner, id, "\"0\"", "{\"title\":\"Rut\"}"));
+        assertThat(half.<String>read("$.slug")).isEqualTo(initial);
+        DocumentContext whole = json(patch(owner, id, "\"1\"", "{\"title\":\"" + base + "\"}"));
+        assertThat(whole.<String>read("$.slug")).isEqualTo(initial);
 
-        MvcTestResult renamed = patch(owner, id, "\"1\"", "{\"title\":\"" + base + "\"}");
-        assertThat(renamed).hasStatus(HttpStatus.OK);
-        assertThat(renamed.getResponse().getHeader(HttpHeaders.ETAG)).isEqualTo("\"2\"");
-        assertThat(json(renamed).<String>read("$.slug")).isEqualTo(holder + "-2");
+        // Al publicar sale del título de ese momento, con sufijo porque choca con el de otro viaje.
+        MvcTestResult published = patch(owner, id, "\"2\"", "{\"visibility\":\"LINK\"}");
+        assertThat(published).hasStatus(HttpStatus.OK);
+        assertThat(published.getResponse().getHeader(HttpHeaders.ETAG)).isEqualTo("\"3\"");
+        assertThat(json(published).<String>read("$.slug")).isEqualTo(holder + "-2");
         assertThat(json(get(owner, id)).<String>read("$.slug")).isEqualTo(holder + "-2");
 
-        DocumentContext again = json(patch(owner, id, "\"2\"", "{\"title\":\"Otro nombre\"}"));
+        // Ni volver a privado, ni cambiar el título, ni publicar otra vez lo mueven.
+        patch(owner, id, "\"3\"", "{\"visibility\":\"PRIVATE\"}");
+        patch(owner, id, "\"4\"", "{\"title\":\"Otro nombre\"}");
+        DocumentContext again = json(patch(owner, id, "\"5\"", "{\"visibility\":\"PUBLIC\"}"));
         assertThat(again.<String>read("$.slug")).isEqualTo(holder + "-2");
+    }
+
+    @Test
+    void publishingAndRenamingAtOnceTakesTheNewTitle() throws Exception {
+        String id = json(create(owner, untitled())).read("$.id");
+        String title = "Ruta " + UUID.randomUUID();
+
+        DocumentContext patched = json(patch(owner, id, "\"0\"",
+                "{\"visibility\":\"PUBLIC\",\"title\":\"" + title + "\"}"));
+
+        String base = TripService.slugify(title);
+        assertThat(patched.<String>read("$.slug")).isEqualTo(base);
+    }
+
+    @Test
+    void theSlugStaysWhenPublishedWithTheDefaultTitle() throws Exception {
+        DocumentContext created = json(create(owner, untitled()));
+        String id = created.read("$.id");
+
+        DocumentContext published = json(patch(owner, id, "\"0\"", "{\"visibility\":\"PUBLIC\"}"));
+        DocumentContext renamed = json(patch(owner, id, "\"1\"", "{\"title\":\"Ya con nombre\"}"));
+
+        assertThat(published.<String>read("$.slug")).isEqualTo(created.<String>read("$.slug"));
+        assertThat(renamed.<String>read("$.slug")).isEqualTo(created.<String>read("$.slug"));
+    }
+
+    private static String untitled() {
+        return "{\"title\":\"" + TripService.DEFAULT_TITLE + "\",\"visibility\":\"PRIVATE\"}";
     }
 
     @Test

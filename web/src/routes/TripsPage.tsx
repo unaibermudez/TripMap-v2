@@ -19,6 +19,7 @@ import { buttonClasses } from '@/lib/buttonClass';
 import { initAuth, useAuth } from '@/lib/auth';
 import type { CatalogEntry } from '@/lib/catalog';
 import { isUntouched } from '@/lib/newTrip';
+import { needsProfile } from '@/lib/profile';
 import { parseProblem, problemMessage } from '@/lib/problem';
 import {
   THUMB_BOX,
@@ -288,7 +289,9 @@ export function loader({ request }: LoaderFunctionArgs): Promise<null> | null {
   if (!new URL(request.url).searchParams.has('nuevo')) return null;
   return (async () => {
     await initAuth();
-    if (useAuth.getState().status !== 'authenticated') return null;
+    const { status, user } = useAuth.getState();
+    // Sin @usuario se pide antes el perfil, y al guardarlo se vuelve a pasar por aquí.
+    if (status !== 'authenticated' || needsProfile(user)) return null;
     const id = await useNewTrip.getState().open('page');
     if (id !== null) throw replace(`/mis-viajes/${id}/editar`);
     return null;

@@ -361,6 +361,7 @@ test('«Nuevo viaje» abre el editor vacío, lo escrito sigue al recargar y sin 
   await expect(page).toHaveURL(/\/mis-viajes\/t1\/editar$/);
   await expect(title(page)).toHaveValue('');
   await expect(title(page)).toHaveAttribute('placeholder', '¿Adónde fuisteis?');
+  await expect(page.getByRole('banner').getByRole('heading', { level: 1 })).toHaveText('Nuevo viaje');
   await expect(page.getByText('Falta algo por completar')).toHaveCount(0);
 
   // Sin tocar nada no sale en la lista, y volver a pulsar abre el mismo.

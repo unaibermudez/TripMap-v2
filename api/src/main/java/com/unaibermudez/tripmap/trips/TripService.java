@@ -283,8 +283,8 @@ class TripService {
     /**
      * Aplica un JSON Merge Patch sobre los metadatos. El orden de las
      * comprobaciones importa: primero la autorización (404/403), después la
-     * versión (428/412) y por último el cuerpo (400). Si cambiar el título
-     * rehace el slug y otro se lo queda a la vez, se repite como en {@link #create}.
+     * versión (428/412) y por último el cuerpo (400). Si publicar rehace el
+     * slug y otro se lo queda a la vez, se repite como en {@link #create}.
      */
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     TripDetails update(UUID id, String ifMatch, JsonNode patch) {
@@ -379,8 +379,12 @@ class TripService {
         }
 
         // Antes de aplicar nada: la consulta de los slugs haría un flush a medias, que subiría la versión dos veces.
-        String slug = renamed != null && !renamed.equals(trip.getTitle()) && DEFAULT_SLUG.matcher(trip.getSlug()).matches()
-                && !DEFAULT_SLUG.matcher(slugify(renamed)).matches() ? uniqueSlug(renamed) : null;
+        // El slug del título por defecto se rehace al dejar de ser privado, con el título que quede. Después no
+        // cambia, para no romper enlaces.
+        String title = renamed != null ? renamed : trip.getTitle();
+        boolean published = trip.getVisibility() == Trip.Visibility.PRIVATE && visibility != Trip.Visibility.PRIVATE;
+        String slug = published && DEFAULT_SLUG.matcher(trip.getSlug()).matches()
+                && !DEFAULT_SLUG.matcher(slugify(title)).matches() ? uniqueSlug(title) : null;
         changes.forEach(change -> change.accept(trip));
         if (slug != null) {
             trip.setSlug(slug);
