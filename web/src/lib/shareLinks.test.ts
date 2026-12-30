@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { EXPIRY_OPTIONS, linkDetail, linkTitle, linksNotice, shareUrl, statusLabel, type ShareLink, audienceSentence, createLinkKeeper } from '@/lib/shareLinks';
+import { EXPIRY_OPTIONS, linkDetail, linkTitle, linksNotice, shareUrl, statusLabel, type ShareLink, audienceSentence, createLinkKeeper, reopeningNotice } from '@/lib/shareLinks';
 
 const NOW = new Date('2026-12-15T10:00:00Z');
 
@@ -65,6 +65,15 @@ describe('audienceSentence', () => {
     expect(audienceSentence('PUBLIC')).toBe('Cualquiera puede verlo.');
     expect(audienceSentence('PRIVATE')).toBe('Quien tenga el enlace podrá ver el viaje. No saldrá en el catálogo.');
     expect(audienceSentence('LINK')).toBe(audienceSentence('PRIVATE'));
+  });
+});
+
+describe('reopeningNotice', () => {
+  it('avisa solo con el viaje privado y algún enlace activo', () => {
+    expect(reopeningNotice('PRIVATE', [link({ status: 'REVOKED' }), link({})])).toBe('También volverán a funcionar los enlaces que ya creaste.');
+    expect(reopeningNotice('PRIVATE', [link({ status: 'REVOKED' }), link({ status: 'EXPIRED' })])).toBeNull();
+    expect(reopeningNotice('PRIVATE', [])).toBeNull();
+    expect(reopeningNotice('LINK', [link({})])).toBeNull();
   });
 });
 
