@@ -40,13 +40,16 @@ const TRIP = {
   canEdit: true,
 };
 
-type PutReply = 'ok' | 'conflict' | 'invalid';
+/** `offline`: la petición no llega. */
+type PutReply = 'ok' | 'conflict' | 'invalid' | 'offline';
 
 interface Server {
   version: number;
   puts: { ifMatch: string | undefined; body: { chapters: { stops: { name: string; arrivalMode?: string | null }[] }[] } }[];
   /** Qué responde cada PUT, en orden; cuando se acaba, `ok`. */
   replies: PutReply[];
+  /** Sin conexión: ningún guardado llega hasta que se quita. */
+  down: boolean;
   logouts: number;
   /** Los PATCH de datos del viaje, con su `If-Match`. */
   patches: { ifMatch: string | undefined; body: Record<string, unknown> }[];
@@ -55,7 +58,7 @@ interface Server {
 }
 
 async function mockApi(page: Page, replies: PutReply[] = [], canEdit = true, initial: { chapters: unknown[] } = ITINERARY): Promise<Server> {
-  const server: Server = { version: 1, puts: [], replies, logouts: 0, patches: [], saveCalls: [] };
+  const server: Server = { version: 1, puts: [], replies, down: false, logouts: 0, patches: [], saveCalls: [] };
   let trip: Record<string, unknown> = { ...TRIP };
   let document = structuredClone(initial) as typeof ITINERARY;
   const json = (route: Route, status: number, body: unknown, headers: Record<string, string> = {}) =>
@@ -100,6 +103,7 @@ async function mockApi(page: Page, replies: PutReply[] = [], canEdit = true, ini
     }
     if (path === '/trips/t1/itinerary' && method === 'GET') return json(route, 200, document, { ETag: `"${server.version}"` });
     if (path === '/trips/t1/itinerary' && method === 'PUT') {
+      if (server.down) return route.abort('internetdisconnected');
       const body = request.postDataJSON() as typeof ITINERARY;
       server.puts.push({ ifMatch: request.headers()['if-match'], body });
       server.saveCalls.push('PUT');
@@ -109,6 +113,7 @@ async function mockApi(page: Page, replies: PutReply[] = [], canEdit = true, ini
         server.version += 1;
         return json(route, 412, { status: 412, title: 'Precondition Failed' });
       }
+      if (reply === 'offline') return route.abort('internetdisconnected');
       if (reply === 'invalid') {
         return json(route, 422, {
           status: 422,
@@ -143,6 +148,15 @@ const test = base.extend<{ consoleErrors: string[] }>({
 });
 
 const moreOptions = (page: Page) => page.getByRole('button', { name: 'Más opciones' });
+const saveStatus = (page: Page) => page.getByRole('banner').getByRole('status');
+const conflictDialog = (page: Page) => page.getByRole('alertdialog', { name: 'Alguien ha guardado otra versión' });
+
+/** Espera a que el último PUT cumpla lo pedido y a que la cabecera diga que no queda nada. */
+async function savedStops(page: Page, server: Server, names: string[]): Promise<void> {
+  await expect.poll(() => server.puts.at(-1)?.body.chapters.flatMap((chapter) => chapter.stops.map((stop) => stop.name))).toEqual(names);
+  await expect(saveStatus(page)).toHaveText('Guardado');
+}
+
 const tripTitle = (page: Page) => page.getByRole('textbox', { name: 'Título del viaje' });
 
 async function openMenu(page: Page): Promise<void> {
@@ -163,43 +177,71 @@ async function renameStop(page: Page, from: string, to: string): Promise<void> {
 test.describe('guardar el itinerario', () => {
   test.skip(({ isMobile }) => isMobile, 'El flujo del editor se prueba en escritorio.');
 
-  test('guarda con If-Match y pasa por «Cambios sin guardar», «Guardando…» y «Guardado»', async ({ page }) => {
+  test('se guarda solo, con If-Match, y pasa por «Guardando» y «Guardado»', async ({ page }) => {
     const server = await mockApi(page);
     await page.goto('/mis-viajes/t1/editar');
-    const save = page.getByRole('button', { name: 'Guardar', exact: true });
-    await expect(save).toBeDisabled();
+    await expect(saveStatus(page)).toHaveText('Guardado');
+    await expect(page.getByRole('button', { name: 'Guardar', exact: true })).toHaveCount(0);
 
     await renameStop(page, 'Höfn', 'Hofn');
-    await expect(page.getByRole('status').filter({ hasText: 'Cambios sin guardar' })).toBeVisible();
-    await save.click();
-    await expect(page.getByRole('status').filter({ hasText: /^Guardado$/ })).toBeVisible();
-    await expect(save).toBeDisabled();
+    await expect(saveStatus(page)).toHaveText('Guardando');
+    await savedStops(page, server, ['Reikiavik', 'Vík', 'Hofn']);
     expect(server.puts).toHaveLength(1);
     expect(server.puts[0]?.ifMatch).toBe('"1"');
-    expect(server.puts[0]?.body.chapters[1]?.stops[1]?.name).toBe('Hofn');
+    // La parada sigue abierta y con el foco donde estaba.
+    await expect(page.getByLabel('Nombre que se ve')).toBeFocused();
+
+    await page.reload();
+    await expect(page.getByRole('button', { name: /Hofn/ })).toBeVisible();
   });
 
-  test('un 412 ofrece sobrescribir con mis cambios', async ({ page }) => {
+  test('un corte de red no pierde nada y se recupera solo al volver la conexión', async ({ page }) => {
+    const server = await mockApi(page);
+    await page.goto('/mis-viajes/t1/editar');
+    server.down = true;
+    await renameStop(page, 'Höfn', 'Hofn');
+    await expect(saveStatus(page).getByRole('button', { name: 'Sin guardar. Reintentar' })).toBeVisible();
+    await expect(page.getByRole('alert')).toContainText('Siguen aquí');
+    await expect(page.getByLabel('Nombre que se ve')).toHaveValue('Hofn');
+    // Se puede seguir escribiendo.
+    await page.getByLabel('Nombre que se ve').fill('Hofn del este');
+    expect(server.puts).toHaveLength(0);
+
+    server.down = false;
+    // Solo se corta la API (sin el mapa, que llenaría la consola de errores), así que el aviso del navegador se simula.
+    await page.evaluate(() => window.dispatchEvent(new Event('online')));
+    await savedStops(page, server, ['Reikiavik', 'Vík', 'Hofn del este']);
+    await expect(page.getByRole('alert')).toHaveCount(0);
+  });
+
+  test('«Reintentar» guarda sin esperar al siguiente intento', async ({ page }) => {
+    const server = await mockApi(page, ['offline']);
+    await page.goto('/mis-viajes/t1/editar');
+    await renameStop(page, 'Höfn', 'Hofn');
+    await saveStatus(page).getByRole('button', { name: 'Sin guardar. Reintentar' }).click();
+    await savedStops(page, server, ['Reikiavik', 'Vík', 'Hofn']);
+    expect(server.puts).toHaveLength(2);
+  });
+
+  test('un 412 para el guardado y ofrece sobrescribir con mis cambios', async ({ page }) => {
     const server = await mockApi(page, ['conflict']);
     await page.goto('/mis-viajes/t1/editar');
     await renameStop(page, 'Höfn', 'Hofn');
-    await page.getByRole('button', { name: 'Guardar', exact: true }).click();
 
-    const dialog = page.getByRole('alertdialog', { name: 'Alguien ha guardado otra versión' });
+    const dialog = conflictDialog(page);
     await expect(dialog).toBeVisible();
+    expect(server.puts).toHaveLength(1);
     await dialog.getByRole('button', { name: 'Sobrescribir con mis cambios' }).click();
     await expect(dialog).toHaveCount(0);
-    await expect(page.getByRole('status').filter({ hasText: /^Guardado$/ })).toBeVisible();
+    await savedStops(page, server, ['Reikiavik', 'Vík', 'Hofn']);
     expect(server.puts.map((put) => put.ifMatch)).toEqual(['"1"', '"2"']);
-    expect(server.puts[1]?.body.chapters[1]?.stops[1]?.name).toBe('Hofn');
   });
 
   test('el diálogo de conflicto es obligatorio: Escape, aunque se pulse dos veces, no lo cierra', async ({ page }) => {
     await mockApi(page, ['conflict']);
     await page.goto('/mis-viajes/t1/editar');
     await renameStop(page, 'Höfn', 'Hofn');
-    await page.getByRole('button', { name: 'Guardar', exact: true }).click();
-    const dialog = page.getByRole('alertdialog', { name: 'Alguien ha guardado otra versión' });
+    const dialog = conflictDialog(page);
     await expect(dialog).toBeVisible();
     await page.keyboard.press('Escape');
     await page.keyboard.press('Escape');
@@ -209,43 +251,77 @@ test.describe('guardar el itinerario', () => {
   });
 
   test('un 412 permite recargar la versión guardada y descartar lo mío', async ({ page }) => {
-    await mockApi(page, ['conflict']);
+    const server = await mockApi(page, ['conflict']);
     await page.goto('/mis-viajes/t1/editar');
     await renameStop(page, 'Höfn', 'Hofn');
-    await page.getByRole('button', { name: 'Guardar', exact: true }).click();
     await page.getByRole('button', { name: 'Recargar la versión guardada' }).click();
     await expect(page.getByRole('alertdialog')).toHaveCount(0);
     await expect(page.getByRole('button', { name: /Höfn/ })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Guardar', exact: true })).toBeDisabled();
+    await expect(saveStatus(page)).toHaveText('Guardado');
+    expect(server.puts).toHaveLength(1);
   });
 
-  test('un 422 pinta el error en su campo y abre la parada', async ({ page }) => {
-    await mockApi(page, ['invalid']);
+  test('un conflicto al salir pregunta solo por el conflicto', async ({ page }) => {
+    await mockApi(page, ['conflict']);
+    await page.goto('/mis-viajes/t1/editar');
+    await renameStop(page, 'Höfn', 'Hofn');
+    await page.getByRole('link', { name: 'Ver en el visor' }).click();
+    await expect(conflictDialog(page)).toBeVisible();
+    await expect(page.getByRole('alertdialog')).toHaveCount(1);
+    await expect(page).toHaveURL(/\/editar$/);
+  });
+
+  test('un 422 pinta el error en su campo, el estado lleva a él y no se reenvía', async ({ page }) => {
+    const server = await mockApi(page, ['invalid']);
     await page.goto('/mis-viajes/t1/editar');
     await renameStop(page, 'Vík', 'Vik');
-    await page.getByRole('button', { name: /Vik/ }).click();
-    await page.getByRole('button', { name: 'Guardar', exact: true }).click();
-    await expect(page.getByLabel('Nombre que se ve')).toHaveAccessibleDescription('Ese nombre no se admite.');
-    await expect(page.getByLabel('Nombre que se ve')).toHaveValue('Höfn');
-    await page.getByRole('button', { name: '1 error' }).click();
-    await expect(page.getByLabel('Nombre que se ve')).toBeFocused();
+    await saveStatus(page).getByRole('button', { name: 'Falta algo por completar' }).click();
+    const name = page.getByLabel('Nombre que se ve');
+    await expect(name).toHaveValue('Höfn');
+    await expect(name).toHaveAccessibleDescription('Ese nombre no se admite.');
+    await expect(name).toBeFocused();
+    // Se desplaza el panel, no la página: la cabecera sigue entera.
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollTop)).toBe(0);
+    expect(server.puts).toHaveLength(1);
+    // Al corregirlo entra todo.
+    await name.fill('Hofn');
+    await savedStops(page, server, ['Reikiavik', 'Vik', 'Hofn']);
+    expect(server.puts).toHaveLength(2);
   });
 
-  test('con errores del cliente no envía y el resumen lleva a la parada', async ({ page }) => {
+  test('lo que está a medias no se envía y el estado lleva a su campo', async ({ page }) => {
     const server = await mockApi(page);
     await page.goto('/mis-viajes/t1/editar');
     await renameStop(page, 'Vík', '');
     await page.getByRole('button', { name: 'Parada sin nombre' }).click();
-    await page.getByRole('button', { name: 'Guardar', exact: true }).click();
-    await page.getByRole('button', { name: '1 error' }).click();
+    await saveStatus(page).getByRole('button', { name: 'Falta algo por completar' }).click();
     await expect(page.getByLabel('Nombre que se ve')).toBeFocused();
     expect(server.puts).toHaveLength(0);
   });
 
-  test('salir con cambios sin guardar pide confirmación', async ({ page }) => {
-    await mockApi(page);
+  test('salir espera a que se guarde y no pregunta', async ({ page }) => {
+    const server = await mockApi(page);
     await page.goto('/mis-viajes/t1/editar');
     await renameStop(page, 'Höfn', 'Hofn');
+    await page.getByRole('link', { name: 'Ver en el visor' }).click();
+    await expect(page).toHaveURL(/\/mis-viajes\/t1\/ver$/);
+    expect(server.puts).toHaveLength(1);
+    expect(server.puts[0]?.body.chapters[1]?.stops[1]?.name).toBe('Hofn');
+  });
+
+  test('«Compartir» espera a que se guarde', async ({ page }) => {
+    const server = await mockApi(page);
+    await page.goto('/mis-viajes/t1/editar');
+    await renameStop(page, 'Höfn', 'Hofn');
+    await page.getByRole('banner').getByRole('button', { name: /^Compartir/ }).click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+    expect(server.puts).toHaveLength(1);
+  });
+
+  test('salir con algo que no se puede guardar pide confirmación', async ({ page }) => {
+    await mockApi(page);
+    await page.goto('/mis-viajes/t1/editar');
+    await renameStop(page, 'Höfn', '');
     await page.getByRole('link', { name: 'Ver en el visor' }).click();
     const dialog = page.getByRole('alertdialog', { name: 'Tienes cambios sin guardar' });
     await dialog.getByRole('button', { name: 'Seguir editando' }).click();
@@ -255,10 +331,10 @@ test.describe('guardar el itinerario', () => {
     await expect(page).toHaveURL(/\/mis-viajes\/t1\/ver$/);
   });
 
-  test('«Salir» con cambios sin guardar no cierra la sesión hasta confirmar', async ({ page }) => {
+  test('«Salir» con algo que no se puede guardar no cierra la sesión hasta confirmar', async ({ page }) => {
     const server = await mockApi(page);
     await page.goto('/mis-viajes/t1/editar');
-    await renameStop(page, 'Höfn', 'Hofn');
+    await renameStop(page, 'Höfn', '');
     await page.getByRole('button', { name: 'Cuenta', exact: true }).click();
     await page.getByRole('menuitem', { name: 'Salir', exact: true }).click();
     const dialog = page.getByRole('alertdialog', { name: 'Tienes cambios sin guardar' });
@@ -297,25 +373,19 @@ test.describe('distancias y orden sugerido', () => {
     await suggestOrder(page);
     await expect(page.getByText('Ahorras 84 km en línea recta')).toBeVisible();
     await page.getByRole('button', { name: 'Aplicar' }).click();
-    await expect(page.getByRole('status').filter({ hasText: 'Cambios sin guardar' })).toBeVisible();
-    await openMenu(page);
-    await expect(page.getByRole('menuitem', { name: /^Sugerir orden/ })).toBeDisabled();
-    await page.keyboard.press('Escape');
-    await page.getByRole('button', { name: 'Guardar', exact: true }).click();
-    await expect(page.getByRole('status').filter({ hasText: /^Guardado$/ })).toBeVisible();
+    await savedStops(page, server, ['Reikiavik', 'Höfn', 'Vík']);
     const stops = server.puts[0]?.body.chapters[1]?.stops as { name: string; dayStart: number }[] | undefined;
     expect(stops?.map((stop) => [stop.name, stop.dayStart])).toEqual([['Höfn', 2], ['Vík', 3]]);
   });
 
   test('una sugerencia no reaparece tras editar y guardar', async ({ page }) => {
-    await mockApi(page);
+    const server = await mockApi(page);
     await page.goto('/mis-viajes/t1/editar');
     await suggestOrder(page);
     await expect(page.getByRole('button', { name: 'Aplicar' })).toBeVisible();
     await renameStop(page, 'Höfn', 'Hofn');
     await expect(page.getByRole('button', { name: 'Aplicar' })).toHaveCount(0);
-    await page.getByRole('button', { name: 'Guardar', exact: true }).click();
-    await expect(page.getByRole('status').filter({ hasText: /^Guardado$/ })).toBeVisible();
+    await savedStops(page, server, ['Reikiavik', 'Vík', 'Hofn']);
     await expect(page.getByRole('button', { name: 'Aplicar' })).toHaveCount(0);
     await expect(page.getByText('Ahorras')).toHaveCount(0);
   });
@@ -325,7 +395,7 @@ test('un viaje público ajeno se lee pero el editor dice «Sin permiso»', async
   await mockApi(page, [], false);
   await page.goto('/mis-viajes/t1/editar');
   await expect(page.getByRole('heading', { name: 'Sin permiso' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Guardar', exact: true })).toHaveCount(0);
+  await expect(saveStatus(page)).toHaveCount(0);
 });
 
 test('el dueño ve en el visor un viaje privado sin fotos y con un capítulo de una parada', async ({ page, isMobile }) => {
@@ -344,7 +414,7 @@ test('el dueño ve en el visor un viaje privado sin fotos y con un capítulo de 
 });
 
 test.describe('la cabecera del editor', () => {
-  test('una sola cabecera lleva la ruta, el estado y Ver, Compartir y Guardar', async ({ page, isMobile }) => {
+  test('una sola cabecera lleva la ruta, el estado, Ver y Compartir', async ({ page, isMobile }) => {
     test.skip(isMobile, 'En móvil se prueba a 360 px, más abajo.');
     await mockApi(page);
     await page.goto('/mis-viajes/t1/editar');
@@ -356,28 +426,38 @@ test.describe('la cabecera del editor', () => {
     await expect(header.getByRole('link', { name: 'Nuevo viaje' })).toHaveCount(0);
     await expect(header.getByRole('link', { name: 'Ver en el visor' })).toBeVisible();
     await expect(header.getByRole('button', { name: /^Compartir/ })).toBeVisible();
-    // Guardar es el único primario y espera a que haya cambios.
-    await expect(header.getByRole('button', { name: 'Guardar' })).toBeDisabled();
-    await renameStop(page, 'Höfn', 'Hofn');
-    await expect(header.getByRole('status')).toHaveText('Cambios sin guardar');
-    await expect(header.getByRole('button', { name: 'Guardar' })).toBeEnabled();
+    await expect(header.getByRole('button', { name: 'Guardar' })).toHaveCount(0);
+    await expect(header.getByRole('status')).toHaveText('Guardado');
   });
 
-  test('a 360 px cabe sin desbordar y conserva Ver, Compartir, Guardar y el estado', async ({ page }) => {
+  test('a 360 px cabe sin desbordar y conserva Ver, Compartir y el estado, también cuando pide algo', async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 800 });
-    await mockApi(page);
+    await mockApi(page, ['offline']);
     await page.goto('/mis-viajes/t1/editar');
     const header = page.getByRole('banner');
-    await expect(header.getByRole('button', { name: 'Guardar' })).toBeVisible();
-    await expect(header.getByRole('link', { name: 'Ver en el visor' })).toBeVisible();
-    await expect(header.getByRole('button', { name: /^Compartir/ })).toBeVisible();
-    await expect(header.getByRole('button', { name: 'Cuenta' })).toBeVisible();
-    await expect.poll(async () => (await header.boundingBox())?.height).toBe(56);
-    const overflow = await page.evaluate(() => {
-      const el = document.querySelector('header');
-      return { page: document.documentElement.scrollWidth - window.innerWidth, header: (el?.scrollWidth ?? 0) - (el?.clientWidth ?? 0) };
-    });
-    expect(overflow).toEqual({ page: 0, header: 0 });
+    const fits = async () => {
+      await expect(header.getByRole('link', { name: 'Ver en el visor' })).toBeVisible();
+      await expect(header.getByRole('button', { name: /^Compartir/ })).toBeVisible();
+      await expect(header.getByRole('button', { name: 'Cuenta' })).toBeVisible();
+      await expect.poll(async () => (await header.boundingBox())?.height).toBe(56);
+      const overflow = await page.evaluate(() => {
+        const el = document.querySelector('header');
+        return { page: document.documentElement.scrollWidth - window.innerWidth, header: (el?.scrollWidth ?? 0) - (el?.clientWidth ?? 0) };
+      });
+      expect(overflow).toEqual({ page: 0, header: 0 });
+      // El estado no se mete debajo de «Ver».
+      const status = await header.getByRole('status').boundingBox();
+      const view = await header.getByRole('link', { name: 'Ver en el visor' }).boundingBox();
+      expect((status?.x ?? 0) + (status?.width ?? 0)).toBeLessThanOrEqual(view?.x ?? 0);
+    };
+    await expect(header.getByRole('status')).toHaveText('Guardado');
+    await fits();
+    await renameStop(page, 'Höfn', 'Hofn');
+    await expect(header.getByRole('button', { name: 'Sin guardar. Reintentar' })).toBeInViewport({ ratio: 1 });
+    await fits();
+    await page.getByLabel('Nombre que se ve').fill('');
+    await expect(header.getByRole('button', { name: 'Falta algo por completar' })).toBeInViewport({ ratio: 1 });
+    await fits();
   });
 });
 
@@ -394,15 +474,14 @@ test.describe('la lista de paradas', () => {
     await toggle.click();
     await expect(toggle).toHaveAttribute('aria-expanded', 'true');
     // Abrirlo no cambia el documento.
-    await expect(page.getByRole('button', { name: 'Guardar' })).toBeDisabled();
+    await expect(saveStatus(page)).toHaveText('Guardado');
     const form = page.getByRole('group', { name: 'Capítulo 2' });
     await form.getByLabel('Subtítulo (opcional)').fill('Playas negras');
     await form.getByLabel('Color').fill('#123456');
     await form.getByLabel('Título del capítulo').fill('Costa sur');
     await expect(page.getByRole('region', { name: 'Capítulo 2: Costa sur' })).toBeVisible();
-    await page.getByRole('button', { name: 'Guardar' }).click();
-    await expect(page.getByRole('banner').getByRole('status')).toHaveText('Guardado');
-    expect(server.puts[0]?.body.chapters[1]).toMatchObject({ title: 'Costa sur', subtitle: 'Playas negras', color: '#123456' });
+    await expect.poll(() => server.puts.at(-1)?.body.chapters[1]).toMatchObject({ title: 'Costa sur', subtitle: 'Playas negras', color: '#123456' });
+    await expect(saveStatus(page)).toHaveText('Guardado');
   });
 
   test('solo hay una parada abierta a la vez, y su botón la abre y la cierra', async ({ page }) => {
@@ -431,8 +510,7 @@ test.describe('la lista de paradas', () => {
     await expect(last.getByLabel('Nombre que se ve')).toHaveValue('Vík');
     // Es la última: «Bajar» ya no se puede, y el foco se queda en la parada.
     expect(await last.evaluate((element) => element.contains(document.activeElement))).toBe(true);
-    await page.getByRole('button', { name: 'Guardar' }).click();
-    await expect(page.getByRole('banner').getByRole('status')).toHaveText('Guardado');
+    await savedStops(page, server, ['Reikiavik', 'Höfn', 'Vík']);
     const stops = server.puts[0]?.body.chapters[1]?.stops as { name: string; dayStart: number }[] | undefined;
     expect(stops?.map((stop) => [stop.name, stop.dayStart])).toEqual([['Höfn', 3], ['Vík', 3]]);
   });
@@ -449,15 +527,14 @@ test.describe('la lista de paradas', () => {
     await page.getByRole('button', { name: /Vík/ }).click();
     await moreOptions(page).click();
     await expect(page.getByRole('group', { name: 'Parada 2' }).getByLabel('Llegada en')).toHaveValue('car');
-    await page.getByRole('banner').getByRole('button', { name: 'Guardar' }).click();
-    await expect(page.getByRole('banner').getByRole('status')).toHaveText('Guardado');
+    await savedStops(page, server, ['Reykjavik', 'Vík', 'Höfn']);
     const sent = server.puts[0]?.body.chapters[0]?.stops[0];
     expect(sent).toMatchObject({ name: 'Reykjavik' });
     // Lo mismo que se enviaba antes: sin modo de llegada, que es lo único que la API admite en la primera parada.
     expect(sent?.arrivalMode ?? null).toBeNull();
   });
 
-  test('la descripción y la fecha están en «Opciones del viaje», plegadas, y se guardan con el «Guardar» de siempre', async ({ page }) => {
+  test('la descripción y la fecha están en «Opciones del viaje», plegadas, y se guardan solas', async ({ page }) => {
     const server = await mockApi(page);
     await page.goto('/mis-viajes/t1/editar');
     const toggle = page.getByRole('button', { name: 'Opciones del viaje' });
@@ -467,27 +544,23 @@ test.describe('la lista de paradas', () => {
     await page.getByLabel('Descripción').fill('Una vuelta corta.');
     await page.getByLabel('Fecha de inicio (opcional)').fill('2026-05-01');
     await expect(page.getByRole('heading', { level: 3 }).first()).toHaveText(/^Día 1\s*Vie 1 may$/);
-    await page.getByRole('banner').getByRole('button', { name: 'Guardar' }).click();
-    await expect(page.getByText('Guardado', { exact: true })).toBeVisible();
-    expect(server.patches.map((patch) => patch.body)).toEqual([{ description: 'Una vuelta corta.', startDate: '2026-05-01' }]);
+    await expect.poll(() => Object.assign({}, ...server.patches.map((patch) => patch.body))).toEqual({ description: 'Una vuelta corta.', startDate: '2026-05-01' });
+    await expect(saveStatus(page)).toHaveText('Guardado');
   });
 
-  test('un solo «Guardar» envía el PATCH y luego el PUT con la versión nueva', async ({ page }) => {
+  test('un guardado envía el PATCH y luego el PUT con la versión nueva', async ({ page }) => {
     const server = await mockApi(page);
     await page.goto('/mis-viajes/t1/editar');
-    const save = page.getByRole('banner').getByRole('button', { name: 'Guardar', exact: true });
-    await expect(save).toBeDisabled();
+    // Primero se abre todo: los dos cambios van seguidos, dentro del mismo guardado.
+    await page.getByRole('button', { name: /Vík/ }).click();
+    await moreOptions(page).click();
     await tripTitle(page).fill('Islandia en agosto');
-    await expect(page.getByText('Cambios sin guardar')).toBeVisible();
-    await renameStop(page, 'Vík', 'Vik del sur');
-    await save.click();
-    await expect(page.getByText('Guardado', { exact: true })).toBeVisible();
-    await expect(save).toBeDisabled();
+    await page.getByLabel('Nombre que se ve').fill('Vik del sur');
+    await savedStops(page, server, ['Reikiavik', 'Vik del sur', 'Höfn']);
     expect(server.saveCalls).toEqual(['PATCH', 'PUT']);
     expect(server.patches).toEqual([{ ifMatch: '"1"', body: { title: 'Islandia en agosto' } }]);
     // El PUT lleva la versión que devolvió el PATCH: sin 412 falso.
     expect(server.puts.map((put) => put.ifMatch)).toEqual(['"2"']);
-    expect(server.puts[0]?.body.chapters[1]?.stops[0]?.name).toBe('Vik del sur');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Islandia en agosto');
   });
 
@@ -495,30 +568,38 @@ test.describe('la lista de paradas', () => {
     const server = await mockApi(page);
     await page.goto('/mis-viajes/t1/editar');
     await tripTitle(page).fill('Otro título');
-    await page.getByRole('banner').getByRole('button', { name: 'Guardar', exact: true }).click();
-    await expect(page.getByText('Guardado', { exact: true })).toBeVisible();
+    await expect.poll(() => server.patches.length).toBe(1);
+    await expect(saveStatus(page)).toHaveText('Guardado');
     expect(server.saveCalls).toEqual(['PATCH']);
   });
 
-  test('un título vacío no guarda nada, ni el itinerario, y enseña el error', async ({ page }) => {
+  test('un título vacío conserva el guardado y enseña el error; la ruta se guarda igual', async ({ page }) => {
     const server = await mockApi(page);
     await page.goto('/mis-viajes/t1/editar');
-    await renameStop(page, 'Vík', 'Vik del sur');
     const title = tripTitle(page);
     await title.fill('');
     await title.blur();
     await expect(page.getByText('El título es obligatorio.')).toBeVisible();
-    await page.getByRole('banner').getByRole('button', { name: 'Guardar', exact: true }).click();
-    await expect(page.getByText('Revisa los datos del viaje')).toBeVisible();
-    expect(server.saveCalls).toEqual([]);
+    await renameStop(page, 'Vík', 'Vik del sur');
+    await expect.poll(() => server.puts.at(-1)?.body.chapters[1]?.stops[0]?.name).toBe('Vik del sur');
+    await saveStatus(page).getByRole('button', { name: 'Falta algo por completar' }).click();
+    await expect(title).toBeFocused();
+    await expect(title).toHaveValue('');
+    expect(server.saveCalls).toEqual(['PUT']);
   });
 
-  test('salir con solo los datos cambiados también pide confirmación', async ({ page }) => {
-    await mockApi(page);
+  test('salir con solo los datos cambiados los guarda; con el título vacío pregunta', async ({ page }) => {
+    const server = await mockApi(page);
     await page.goto('/mis-viajes/t1/editar');
+    await tripTitle(page).fill('');
+    await page.getByRole('link', { name: 'Mis viajes' }).click();
+    const dialog = page.getByRole('alertdialog', { name: 'Tienes cambios sin guardar' });
+    await dialog.getByRole('button', { name: 'Seguir editando' }).click();
+    await expect(dialog).toHaveCount(0);
     await tripTitle(page).fill('Otro título');
     await page.getByRole('link', { name: 'Mis viajes' }).click();
-    await expect(page.getByRole('alertdialog', { name: 'Tienes cambios sin guardar' })).toBeVisible();
+    await expect(page).toHaveURL(/\/mis-viajes$/);
+    expect(server.patches.map((patch) => patch.body)).toEqual([{ title: 'Otro título' }]);
   });
 
   test('un viaje vacío enseña una frase y el buscador con el foco, sin nada que guardar', async ({ page }) => {
@@ -527,7 +608,7 @@ test.describe('la lista de paradas', () => {
     await expect(page.getByText('Escribe los sitios en el orden en que fuisteis.')).toBeVisible();
     await expect(page.getByRole('combobox', { name: 'Primera parada' })).toBeFocused();
     await expect(page.getByRole('listitem')).toHaveCount(0);
-    await expect(page.getByRole('banner').getByRole('button', { name: 'Guardar' })).toBeDisabled();
+    await expect(saveStatus(page)).toHaveText('Guardado');
     await tripTitle(page).fill('');
     await expect(tripTitle(page)).toHaveAttribute('placeholder', '¿Adónde fuisteis?');
   });

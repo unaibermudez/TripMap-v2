@@ -1,4 +1,5 @@
 import { parseProblem, problemMessage } from '@/lib/problem';
+import { retryHint, type RetryHint } from '@/lib/retryHint';
 import { patchFailure, type TripDetails, type TripPatch } from '@/lib/tripPatch';
 
 export type TripPatchResult =
@@ -7,38 +8,33 @@ export type TripPatchResult =
   | { kind: 'conflict' }
   | { kind: 'invalid'; fields: Record<string, string>; message: string | null }
   | { kind: 'unverified' }
-  | { kind: 'failed'; message: string };
+  | { kind: 'failed'; message: string; retry?: RetryHint | undefined };
 
 export type TripLoadResult = { kind: 'loaded'; trip: TripDetails; version: string } | { kind: 'failed'; message: string };
 
-/** El acceso a los datos del viaje; el store lo recibe en cada acción para probarlo sin red. */
+/** El acceso a los datos del viaje; el store lo recibe al crearse para probarlo sin red. */
 export interface TripApi {
   patch: (patch: TripPatch, version: string) => Promise<TripPatchResult>;
   load: () => Promise<TripLoadResult>;
 }
 
-export type TripSaveStatus = 'idle' | 'saving' | 'saved' | 'conflict' | 'invalid' | 'unverified' | 'failed';
-
-/** El resultado que la vista usa para rehacer su formulario: el viaje guardado o el que había en el servidor. */
-export interface TripSaveOutcome {
-  kind: 'saved' | 'conflict';
-  trip: TripDetails;
-}
+export type TripSaveStatus = 'idle' | 'saving' | 'unverified' | 'failed';
 
 export interface TripResponse {
   status: number;
   data: TripDetails | undefined;
   error: unknown;
   etag: string | null;
+  retryAfter?: string | null;
 }
 
 /** Interpreta la respuesta del PATCH. */
-export function tripPatchResult({ status, data, error, etag }: TripResponse): TripPatchResult {
+export function tripPatchResult({ status, data, error, etag, retryAfter = null }: TripResponse): TripPatchResult {
   if (data !== undefined) return { kind: 'saved', trip: data, version: etag ?? `"${data.version}"` };
   const failure = patchFailure(status, error);
   if (failure.kind === 'conflict') return { kind: 'conflict' };
   if (failure.kind === 'invalid' || failure.kind === 'unverified') return failure;
-  return { kind: 'failed', message: failure.message };
+  return { kind: 'failed', message: failure.message, retry: retryHint(status, retryAfter) };
 }
 
 /** Interpreta la respuesta del GET del viaje. */

@@ -60,8 +60,6 @@ interface Server {
 function bodyProblems(body: Document): string[] {
   const problems: string[] = [];
   const stops = body.chapters.flatMap((chapter) => chapter.stops);
-  if (body.chapters.length !== 3) problems.push(`capítulos: ${body.chapters.length}`);
-  if (stops.length !== 10) problems.push(`paradas: ${stops.length}`);
   const slugs = new Set(stops.map((stop) => stop.slug));
   if (slugs.size !== stops.length || stops.some((stop) => !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(stop.slug))) {
     problems.push('slugs repetidos o con formato no válido');
@@ -117,6 +115,7 @@ async function mockApi(page: Page): Promise<Server> {
       const body = request.postDataJSON() as Document;
       server.puts.push({ ifMatch: request.headers()['if-match'], body });
       const problems = bodyProblems(body);
+      if (request.headers()['if-match'] !== `"${version}"`) problems.push(`If-Match viejo: ${request.headers()['if-match']}`);
       server.rejections.push(...problems);
       if (problems.length > 0) return json(route, 400, { status: 400, title: 'Petición no válida', detail: problems.join('; ') });
       version += 1;
@@ -279,13 +278,11 @@ test('M2: de «Mis viajes» a un viaje de 3 capítulos y 10 paradas visto en el 
   await chapterOne.getByRole('button', { name: 'Capítulo 1', exact: true }).click();
   await chapterOne.getByLabel('Título del capítulo').fill('Llegada');
 
-  // 5. Guardar: el PUT lleva If-Match de la versión cargada y el documento completo.
-  await page.getByRole('button', { name: 'Guardar', exact: true }).click();
-  await expect(page.getByRole('status').filter({ hasText: /^Guardado$/ })).toBeVisible();
+  // 5. Se ha ido guardando solo: cada PUT era coherente y con su versión, y el último lleva el documento completo.
+  await expect(page.getByRole('banner').getByRole('status')).toHaveText('Guardado');
   expect(server.rejections).toEqual([]);
-  expect(server.puts).toHaveLength(1);
   expect(server.puts[0]?.ifMatch).toBe('"1"');
-  const saved = server.puts[0]?.body;
+  const saved = server.puts.at(-1)?.body;
   expect(saved?.chapters.map((c) => c.title)).toEqual(['Llegada', 'Costa sur', 'Este y norte']);
   expect(saved?.chapters.map((c) => c.stops.length)).toEqual([3, 4, 3]);
   expect(saved?.chapters[0]?.stops.map((s) => s.coords)).toEqual(placed.map(([lng, lat]) => [Number(lng), Number(lat)]));
@@ -315,4 +312,29 @@ test('M2: de «Mis viajes» a un viaje de 3 capítulos y 10 paradas visto en el 
   await page.keyboard.press('ArrowRight');
   await expect(panel).toContainText('Lago Myvatn');
   await expect(days.getByRole('button', { name: 'Día 8' })).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('un viaje recién creado sigue ahí al recargar, sin pulsar nada para guardarlo', async ({ page }) => {
+  test.skip(test.info().project.name !== 'escritorio', 'El flujo del editor se prueba en escritorio.');
+  const server = await mockApi(page);
+  await page.goto('/mis-viajes');
+  await page.getByRole('button', { name: 'Crear mi primer viaje' }).click();
+  await page.getByLabel('Título', { exact: true }).fill('Vuelta a Islandia');
+  await page.getByRole('button', { name: 'Crear viaje' }).click();
+  const [first, second] = PLACES;
+  if (first === undefined || second === undefined) throw new Error('faltan lugares');
+  await addStopBySearch(page, 1, first);
+  await nextDay(page, 2);
+  await addStopBySearch(page, 2, second);
+  await stopRow(page, 2).click();
+  await page.getByLabel('Qué pasó aquí').fill('Llovió todo el día.');
+  await expect(page.getByRole('banner').getByRole('status')).toHaveText('Guardado');
+  expect(server.rejections).toEqual([]);
+
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Vuelta a Islandia', level: 1 })).toBeVisible();
+  await expect(stopRow(page, 1)).toContainText(first.name);
+  await stopRow(page, 2).click();
+  await expect(stopGroup(page).getByLabel('Qué pasó aquí')).toHaveValue('Llovió todo el día.');
+  await expect(page.getByRole('heading', { level: 3 })).toHaveText(['Día 1', 'Día 2']);
 });

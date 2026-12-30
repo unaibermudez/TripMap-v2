@@ -22,6 +22,8 @@ type Reply = 'ok' | 'conflict' | 'stale' | 'invalid' | 'badcountry';
 
 interface Server {
   version: number;
+  /** Los nombres de las paradas de cada PUT. */
+  puts: string[][];
   requests: number;
   /** Cuántos GET devuelven PENDING antes de pasar a READY. */
   pendingGets: number;
@@ -37,10 +39,10 @@ const PROPOSALS = [proposal('pa', 'Lago di Misurina', 14), proposal('pb', 'Passo
 
 async function mockApi(page: Page, options: { analysed?: boolean; acceptReplies?: Reply[]; pendingGets?: number; itinerary?: typeof ITINERARY } = {}): Promise<Server> {
   const server: Server = {
-    version: 1, requests: 0, pendingGets: options.pendingGets ?? 1, statuses: {}, accepts: [], discards: [],
+    version: 1, puts: [], requests: 0, pendingGets: options.pendingGets ?? 1, statuses: {}, accepts: [], discards: [],
     acceptReplies: options.acceptReplies ?? [], analysed: options.analysed ?? false,
   };
-  let document = structuredClone(options.itinerary ?? ITINERARY) as { chapters: { stops: unknown[] }[] };
+  let document = structuredClone(options.itinerary ?? ITINERARY) as { chapters: { stops: { name: string }[] }[] };
   const json = (route: Route, status: number, body: unknown, headers: Record<string, string> = {}) =>
     route.fulfill({ status, contentType: status < 400 ? 'application/json' : 'application/problem+json', body: JSON.stringify(body), headers });
   const batch = (status: string) => ({
@@ -62,6 +64,7 @@ async function mockApi(page: Page, options: { analysed?: boolean; acceptReplies?
     if (path === '/trips/t1/itinerary' && method === 'GET') return json(route, 200, document, { ETag: `"${server.version}"` });
     if (path === '/trips/t1/itinerary' && method === 'PUT') {
       document = request.postDataJSON() as typeof document;
+      server.puts.push(document.chapters.flatMap((chapter) => chapter.stops.map((s) => s.name)));
       server.version += 1;
       return json(route, 200, document, { ETag: `"${server.version}"` });
     }
@@ -177,7 +180,8 @@ test.describe('propuestas de paradas', () => {
     await expect(panel(page).getByRole('article')).toHaveCount(2);
     expect(server.accepts).toHaveLength(1);
     expect(server.accepts[0]?.ifMatch).toBe('"1"');
-    await expect(page.getByRole('banner').getByRole('button', { name: 'Guardar' })).toBeDisabled();
+    await expect(page.getByRole('banner').getByRole('status')).toHaveText('Guardado');
+    expect(server.puts).toEqual([]);
 
     // El ETag nuevo vale para el siguiente.
     await panel(page).getByRole('button', { name: 'Aceptar Passo Giau' }).click();
@@ -185,15 +189,15 @@ test.describe('propuestas de paradas', () => {
     expect(server.accepts[1]?.ifMatch).toBe('"2"');
   });
 
-  test('con cambios sin guardar «Aceptar» se bloquea y «Guardar ahora» los guarda', async ({ page }) => {
-    await mockApi(page, { analysed: true, pendingGets: 0 });
+  test('«Aceptar» guarda antes lo pendiente y usa la versión que deja', async ({ page }) => {
+    const server = await mockApi(page, { analysed: true, pendingGets: 0 });
     await open(page);
     await renameReikiavik(page);
-    await expect(panel(page).getByText('Hay cambios sin guardar')).toBeVisible();
-    await expect(panel(page).getByRole('button', { name: 'Aceptar Passo Giau' })).toBeDisabled();
-    await panel(page).getByRole('button', { name: 'Guardar ahora' }).click();
-    await expect(panel(page).getByText('Hay cambios sin guardar')).toHaveCount(0);
-    await expect(panel(page).getByRole('button', { name: 'Aceptar Passo Giau' })).toBeEnabled();
+    await panel(page).getByRole('button', { name: 'Aceptar Passo Giau' }).click();
+    await expect(panel(page).getByRole('article', { name: 'Passo Giau' })).toHaveCount(0);
+    expect(server.puts).toEqual([['Reykjavik']]);
+    expect(server.accepts.map((a) => a.ifMatch)).toEqual(['"2"']);
+    await expect(page.getByRole('button', { name: /^1 Reykjavik/ })).toBeVisible();
   });
 
   test('descartar la quita de la lista', async ({ page }) => {
@@ -273,7 +277,8 @@ test.describe('acciones en bloque', () => {
     await expect(panel(page).getByRole('article')).toHaveCount(0);
     expect(server.accepts.map((a) => [a.id, a.ifMatch])).toEqual([['pa', '"1"'], ['pb', '"2"'], ['pc', '"3"']]);
     await expect(page.getByRole('button', { name: /^4 / })).toBeVisible();
-    await expect(page.getByRole('banner').getByRole('button', { name: 'Guardar' })).toBeDisabled();
+    await expect(page.getByRole('banner').getByRole('status')).toHaveText('Guardado');
+    expect(server.puts).toEqual([]);
     await expect(panel(page).getByRole('button', { name: /Aceptar las/ })).toHaveCount(0);
   });
 
@@ -288,14 +293,14 @@ test.describe('acciones en bloque', () => {
     await expect(panel(page).getByRole('button', { name: 'Aceptar las 2' })).toBeEnabled();
   });
 
-  test('con cambios sin guardar «Aceptar las N» se bloquea', async ({ page }) => {
+  test('«Aceptar las N» guarda antes lo pendiente y encadena las versiones', async ({ page }) => {
     const server = await mockApi(page, { analysed: true, pendingGets: 0 });
     await open(page);
     await renameReikiavik(page);
-    await expect(panel(page).getByRole('button', { name: 'Aceptar las 3' })).toBeDisabled();
-    await panel(page).getByRole('button', { name: 'Guardar ahora' }).click();
-    await expect(panel(page).getByRole('button', { name: 'Aceptar las 3' })).toBeEnabled();
-    expect(server.accepts).toHaveLength(0);
+    await panel(page).getByRole('button', { name: 'Aceptar las 3' }).click();
+    await expect(panel(page).getByRole('article')).toHaveCount(0);
+    expect(server.puts).toEqual([['Reykjavik']]);
+    expect(server.accepts.map((a) => a.ifMatch)).toEqual(['"2"', '"3"', '"4"']);
   });
 
   test('«Descartar todas» pide confirmación: Cancelar y Escape no descartan, confirmar sí', async ({ page }) => {
