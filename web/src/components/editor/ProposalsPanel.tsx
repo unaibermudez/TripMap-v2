@@ -10,20 +10,16 @@ import { Icon } from '@/components/Icon';
 import { Notice } from '@/components/Notice';
 import { SkeletonList } from '@/components/Skeleton';
 import { inputClass } from '@/lib/fieldClass';
-import type { ItineraryApi } from '@/lib/itinerarySave';
 import { acceptAllLabel, batchSummary, buildCorrection, emptyCorrection, pendingProposals, proposalCard, type CorrectionForm, type ProposalCard } from '@/lib/stopProposals';
 
 const POLL_MS = 2000;
 
 /** El panel lateral: analiza las fotos del viaje y deja revisar cada parada propuesta antes de añadirla. */
-export function ProposalsPanel({ tripId, itinerary }: { tripId: string; itinerary: ItineraryApi }) {
+export function ProposalsPanel({ tripId }: { tripId: string }) {
   const store = useEditorStoreApi();
   const api = useMemo(() => proposalsApi(tripId), [tripId]);
   const { status, batch, message, notice, conflict } = useEditorStore((s) => s.proposals);
-  const dirty = useEditorStore((s) => s.dirty);
-  const saving = useEditorStore((s) => s.saveStatus === 'saving' || s.proposals.busyId !== null);
   const bulk = useEditorStore((s) => s.proposals.bulk);
-  const blocked = useEditorStore((s) => s.dirty || s.saveStatus === 'saving' || s.saveStatus === 'reloading' || s.tripStatus === 'saving');
   const busy = useEditorStore((s) => s.proposals.busyId !== null || s.proposals.bulk !== null);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -76,14 +72,6 @@ export function ProposalsPanel({ tripId, itinerary }: { tripId: string; itinerar
       </div>
 
       <div className="flex flex-col gap-3 px-4 py-3">
-        {dirty ? (
-          <div className="flex items-center gap-3 rounded-sm border border-warn/45 bg-warn/[0.06] px-3 py-2 text-[13px] text-title">
-            <span className="flex-1">Hay cambios sin guardar. Guarda para poder aceptar.</span>
-            <Button size="sm" variant="secondary" disabled={saving} onClick={() => void actions.save(itinerary)}>
-              Guardar ahora
-            </Button>
-          </div>
-        ) : null}
         {notice === null ? null : <Notice tone="warn">{notice}</Notice>}
 
         {status === 'loading' ? <SkeletonList label="Cargando las propuestas…" /> : null}
@@ -125,7 +113,7 @@ export function ProposalsPanel({ tripId, itinerary }: { tripId: string; itinerar
 
         {pending.length > 0 ? (
           <div className="flex flex-wrap items-center gap-2">
-            <Button variant="secondary" disabled={busy || blocked} onClick={() => void actions.acceptAllProposals(api)}>
+            <Button variant="secondary" disabled={busy} onClick={() => void actions.acceptAllProposals(api)}>
               {bulk === 'accept' ? 'Añadiendo…' : acceptAllLabel(pending.length)}
             </Button>
             <Button variant="ghost" disabled={busy} onClick={() => setConfirmDiscard(true)}>
@@ -177,7 +165,7 @@ export function ProposalsPanel({ tripId, itinerary }: { tripId: string; itinerar
         size="sm"
         title="La ruta ha cambiado"
         actions={
-          <Button data-autofocus onClick={() => void actions.reloadAfterProposalConflict(itinerary)}>
+          <Button data-autofocus onClick={() => void actions.reloadAfterProposalConflict()}>
             Recargar la ruta
           </Button>
         }
@@ -203,7 +191,6 @@ function ProposalItem({ card, api }: { card: ProposalCard; api: ReturnType<typeo
   const busyId = useEditorStore((s) => s.proposals.busyId);
   const bulkRunning = useEditorStore((s) => s.proposals.bulk !== null);
   const errors = useEditorStore((s) => s.proposals.errors[card.id]);
-  const blocked = useEditorStore((s) => s.dirty || s.saveStatus === 'saving' || s.saveStatus === 'reloading' || s.tripStatus === 'saving');
   const busy = busyId === card.id;
   const disabled = busyId !== null || bulkRunning;
   const chapters = useEditorStore((s) => s.draft.chapters);
@@ -287,7 +274,7 @@ function ProposalItem({ card, api }: { card: ProposalCard; api: ReturnType<typeo
           <Button
             variant="secondary"
             className="flex-1"
-            disabled={disabled || blocked}
+            disabled={disabled}
             aria-label={`Aceptar ${card.name}`}
             onClick={() => void store.getState().acceptProposal(api, card.id, form === null ? undefined : buildCorrection(form, card.nameValue, card.countryValue))}
           >

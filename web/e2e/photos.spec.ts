@@ -83,9 +83,8 @@ test.describe('fotos de una parada en el editor', () => {
     await expect(group.locator(`img[src="/media/${PHOTO_ID}/thumb"]`)).toBeVisible();
 
     await group.getByLabel('Pie de la foto 1').fill('La costa');
-    await page.getByRole('button', { name: 'Guardar', exact: true }).click();
-    await expect(page.getByRole('status').filter({ hasText: /^Guardado$/ })).toBeVisible();
-    expect(server.puts).toEqual([{ photos: [expect.objectContaining({ src: `/media/${PHOTO_ID}/large`, caption: 'La costa' })] }]);
+    await expect(page.getByRole('banner').getByRole('status')).toHaveText('Guardado');
+    expect(server.puts.at(-1)).toEqual({ photos: [expect.objectContaining({ src: `/media/${PHOTO_ID}/large`, caption: 'La costa' })] });
   });
 
   test('un fichero que no es JPEG ni PNG no se sube y se dice por qué', async ({ page }) => {

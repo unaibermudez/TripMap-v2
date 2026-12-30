@@ -6,11 +6,10 @@ import { StopList } from '@/components/editor/StopList';
 import { TripOptions } from '@/components/editor/TripOptions';
 import { TripTitle } from '@/components/editor/TripTitle';
 import { useSuggestOrder } from '@/components/editor/useSuggestOrder';
-import { FormError } from '@/components/Field';
 import { HeaderMenu, MenuAction } from '@/components/HeaderMenu';
 import { Icon } from '@/components/Icon';
 import { chapterErrors } from '@/lib/chapterErrors';
-import { visibleTripErrors } from '@/lib/saveAll';
+import { visibleTripErrors } from '@/lib/tripForm';
 
 const MENU_ITEM = 'h-auto! min-h-11 flex-col items-start! justify-center gap-0! py-1.5';
 
@@ -21,9 +20,6 @@ export function EditorPanel({ tripId }: { tripId: string }) {
   const serverErrors = useEditorStore((s) => s.serverErrors);
   const touched = useEditorStore((s) => s.touched);
   const reveal = useEditorStore((s) => s.revealErrors);
-  const dirty = useEditorStore((s) => s.dirty);
-  const tripStatus = useEditorStore((s) => s.tripStatus);
-  const tripMessage = useEditorStore((s) => s.tripMessage);
   const optionsInvalid = useEditorStore((s) => {
     const fields = visibleTripErrors(s.tripValues, s.touched, s.tripRevealErrors, s.tripFields);
     return fields['description'] !== undefined || fields['startDate'] !== undefined;
@@ -56,9 +52,8 @@ export function EditorPanel({ tripId }: { tripId: string }) {
           <MenuAction className={MENU_ITEM} onClick={() => void store.getState().openProposals(proposals)}>
             Propuestas desde fotos
           </MenuAction>
-          <MenuAction className={`${MENU_ITEM} disabled:cursor-not-allowed disabled:text-muted`} disabled={dirty || draft.chapters.length === 0} onClick={suggest}>
+          <MenuAction className={`${MENU_ITEM} disabled:cursor-not-allowed disabled:text-muted`} disabled={draft.chapters.length === 0} onClick={suggest}>
             Sugerir orden
-            {dirty ? <span className="text-[13px]">Guarda los cambios para sugerir un orden.</span> : null}
           </MenuAction>
         </HeaderMenu>
       </div>
@@ -67,12 +62,6 @@ export function EditorPanel({ tripId }: { tripId: string }) {
       </div>
       {suggestion}
       <TripTitle />
-      <FormError message={tripStatus === 'invalid' || tripStatus === 'failed' || tripStatus === 'unverified' ? tripMessage : null} />
-      {tripStatus === 'conflict' ? (
-        <p role="alert" className="text-sm text-error">
-          Alguien ha cambiado el viaje. Se ha leído su versión actual; revisa tus cambios y vuelve a guardar. La ruta no se toca.
-        </p>
-      ) : null}
       {errors.trip.map((message) => (
         <p key={message} role="alert" className="mt-3 text-sm text-error">
           {message}

@@ -7,6 +7,7 @@ import type { ChapterErrors, DraftErrors, StopErrors } from '@/lib/chapterErrors
 import { readableTextOn } from '@/lib/color';
 import { formatDistance } from '@/lib/distances';
 import { dayDate, stopRows, type StopRow } from '@/lib/editorDays';
+import { chapterKey } from '@/lib/editor';
 import { currentLegs } from '@/lib/editorStore';
 import { thumbSrc } from '@/lib/photos';
 import { withBase } from '@/lib/assets';
@@ -62,7 +63,7 @@ function ChapterHeading({ row: { chapter, chapterIndex }, count, errors }: { row
   return (
     <section aria-label={`Capítulo ${chapterIndex + 1}: ${title}`} className="mt-8 border-l-4 pl-3" style={{ borderColor: chapter.color }}>
       {/* La `key` la abre al partir un capítulo: el nuevo está sin nombre. */}
-      <Disclosure key={chapter.id} label={title} initiallyOpen={chapter.isNew && chapterIndex > 0} hasError={hasErrors(errors)} className="font-serif text-xl leading-tight text-title">
+      <Disclosure key={chapterKey(chapter)} label={title} initiallyOpen={chapter.isNew && chapterIndex > 0} hasError={hasErrors(errors)} className="font-serif text-xl leading-tight text-title">
         <ChapterForm chapterId={chapter.id} index={chapterIndex} count={count} errors={errors} />
       </Disclosure>
     </section>

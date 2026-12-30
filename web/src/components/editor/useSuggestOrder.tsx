@@ -4,10 +4,11 @@ import { Button } from '@/components/Button';
 import { useEditorStore, useEditorStoreApi } from '@/components/editor/EditorStoreProvider';
 import { savedMeters, suggestionMessage, type SuggestedOrder } from '@/lib/suggestedOrder';
 
-type Result = ({ kind: 'loading' } | { kind: 'failed' } | { kind: 'done'; order: SuggestedOrder }) & {
-  /** Versión del viaje sobre la que se calculó. */
-  version: string;
-};
+type Result =
+  | { kind: 'loading' }
+  /** `version`, la del viaje sobre la que se calculó. */
+  | { kind: 'failed'; version: string }
+  | { kind: 'done'; order: SuggestedOrder; version: string };
 
 /**
  * «Sugerir orden»: pide el orden más corto del viaje guardado y, si mejora,
@@ -15,14 +16,17 @@ type Result = ({ kind: 'loading' } | { kind: 'failed' } | { kind: 'done'; order:
  */
 export function useSuggestOrder(tripId: string): { suggest: () => void; result: ReactNode } {
   const store = useEditorStoreApi();
-  const dirty = useEditorStore((s) => s.dirty);
+  const pending = useEditorStore((s) => s.pending);
   const version = useEditorStore((s) => s.version);
   const [result, setResult] = useState<Result | null>(null);
 
   const suggest = async () => {
-    setResult({ kind: 'loading', version });
-    const order = await fetchSuggestedOrder(tripId);
-    setResult(order === null ? { kind: 'failed', version } : { kind: 'done', order, version });
+    setResult({ kind: 'loading' });
+    // El servidor lo calcula sobre lo guardado.
+    await store.getState().flush();
+    const { pending, version: asked } = store.getState();
+    const order = pending ? null : await fetchSuggestedOrder(tripId);
+    setResult(order === null ? { kind: 'failed', version: asked } : { kind: 'done', order, version: asked });
   };
 
   const apply = (order: SuggestedOrder) => {
@@ -30,8 +34,9 @@ export function useSuggestOrder(tripId: string): { suggest: () => void; result: 
     setResult(null);
   };
 
-  // Una sugerencia vale para la versión sobre la que se calculó y sin cambios sin guardar.
-  const shown = dirty || result?.version !== version ? null : result;
+  // Una sugerencia vale para la versión sobre la que se calculó y mientras no se cambie nada.
+  const stale = result !== null && result.kind !== 'loading' && (pending || result.version !== version);
+  const shown = stale ? null : result;
 
   return {
     suggest: () => void suggest(),

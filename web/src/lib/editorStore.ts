@@ -1,7 +1,9 @@
 import { createStore, type StoreApi } from 'zustand/vanilla';
+import { createAutosave, systemClock, type Attempt, type Clock } from '@/lib/autosave';
 import { firstError, locatedErrors, touchedKey } from '@/lib/chapterErrors';
 import {
   adoptSaved,
+  allStops,
   fromDocument,
   joinChapter,
   locateError,
@@ -29,7 +31,9 @@ import {
 import { appendStop, backInPlace, lastDay, legKeys, lostChapter, restoreStop, setStopDay, takeStop, type NewStop, type RemovedStop } from '@/lib/editorDays';
 import type { Leg } from '@/lib/distances';
 import type { SuggestedOrder } from '@/lib/suggestedOrder';
-import { NETWORK_ERROR, type ItineraryApi, type PutResult, type SaveStatus } from '@/lib/itinerarySave';
+import { NETWORK_ERROR, type ItineraryApi, type PutResult, type SaveState, type SaveStatus } from '@/lib/itinerarySave';
+import { createLegsPoll } from '@/lib/legsPoll';
+import { sameContent, sendable } from '@/lib/sendable';
 import { placementTarget } from '@/lib/editorMap';
 import {
   proposalErrors,
@@ -45,15 +49,8 @@ import {
   type StopProposalBatch,
 } from '@/lib/stopProposals';
 import { formValues, validateTripForm, type TripDetails, type TripFormValues, type TripPatch } from '@/lib/tripPatch';
-import {
-  isTripDirty,
-  itineraryVersionAfterPatch,
-  partialFailureMessage,
-  planSave,
-  tripFormPatch,
-  TRIP_TOUCH_ID,
-} from '@/lib/saveAll';
-import type { TripApi, TripLoadResult, TripPatchResult, TripSaveOutcome, TripSaveStatus } from '@/lib/tripSave';
+import { isTripDirty, rebaseTripValues, sendableTripPatch, TRIP_TOUCH_ID } from '@/lib/tripForm';
+import type { TripApi, TripPatchResult, TripSaveStatus } from '@/lib/tripSave';
 
 /**
  * Un error del servidor ya resuelto contra el borrador. Se guarda por ids, no
@@ -61,8 +58,19 @@ import type { TripApi, TripLoadResult, TripPatchResult, TripSaveOutcome, TripSav
  */
 export type ServerError = EditorError & ErrorLocation;
 
+/** El acceso al servidor de un viaje, y el reloj con el que se espera. */
+export interface EditorServices {
+  itinerary: ItineraryApi;
+  trip: TripApi;
+  /** Las distancias por carretera de lo guardado; `null` si no se han podido leer. */
+  legs: () => Promise<Record<string, Leg> | null>;
+  clock?: Clock;
+}
+
 export interface EditorState {
   draft: Draft;
+  /** La ruta tal como está en el servidor. */
+  saved: Draft;
   /**
    * Distancia y duración por carretera del viaje leído, por id de la parada de
    * llegada, y de qué dependía cada una (`legKeys`): ver `currentLegs`.
@@ -70,32 +78,34 @@ export interface EditorState {
   legs: { byStop: Readonly<Record<string, Leg>>; keys: Readonly<Record<string, string>> };
   /** ETag de la versión de la que parte el borrador; va en `If-Match` al guardar. */
   version: string;
-  /** Hay cambios sin guardar. */
+  /** La ruta escrita no es la guardada, aunque lo que falte esté a medias y no se pueda enviar. */
   dirty: boolean;
+  /** Hay algo que se puede enviar y todavía no está en el servidor. */
+  pending: boolean;
+  /** Algo de lo escrito no es válido: lo demás se guarda igual. */
+  incomplete: boolean;
   selectedStopId: string | null;
   serverErrors: ServerError[];
   saveStatus: SaveStatus;
-  /** El mensaje del último guardado o recarga fallidos. */
+  /** Por qué no ha entrado el último guardado o recarga; sigue a la vista mientras se reintenta. */
   saveMessage: string | null;
-  /** Guardado de los datos del viaje (PATCH), que comparte versión con el itinerario. */
+  /** El cambio de visibilidad, que se hace al compartir y no con el guardado automático. */
   tripStatus: TripSaveStatus;
   tripFields: Record<string, string>;
   tripMessage: string | null;
-  /** Versión leída tras un 412 del PATCH: solo vale para reintentarlo, el itinerario sigue con la suya. */
-  tripRetryVersion: string | null;
   /** Los datos del viaje tal como están en el servidor; `null` si el editor se abre sin ellos (pruebas). */
   tripBase: TripDetails | null;
-  /** Lo escrito en el formulario de datos del viaje; se guarda con el mismo «Guardar» que el itinerario. */
+  /** Lo escrito en el formulario de datos del viaje; se guarda solo, como la ruta. */
   tripValues: TripFormValues;
-  /** Tras un intento de guardar fallido por validación se enseñan todos los errores del formulario. */
+  /** Se ha pedido ver lo que falta: se enseñan todos los errores del formulario. */
   tripRevealErrors: boolean;
   setTripValue: <K extends keyof TripFormValues>(key: K, value: TripFormValues[K]) => void;
-  /**
-   * Guarda lo que haya cambiado: los datos del viaje (PATCH) y el itinerario (PUT), en ese
-   * orden y con la versión que devuelve el primero para el segundo. Si el primero falla no
-   * se lanza el segundo; con errores de validación no se guarda nada.
-   */
-  saveAll: (api: ItineraryApi, trip: TripApi) => Promise<void>;
+  /** Empieza el guardado automático; devuelve cómo pararlo, sin temporizadores vivos. */
+  connect: () => () => void;
+  /** Guarda ya lo pendiente. Termina cuando no queda nada que enviar o no se ha podido. */
+  flush: () => Promise<void>;
+  /** «Reintentar»: no espera al siguiente intento y repite también lo que el servidor rechazó. */
+  retrySave: () => void;
   /** El día elegido para las siguientes paradas con «Pasar al día N»; `null`, el último del viaje. */
   pendingDay: number | null;
   setPendingDay: (day: number | null) => void;
@@ -119,10 +129,7 @@ export interface EditorState {
   refreshProposals: (api: ProposalsApi) => Promise<void>;
   /** Pide el análisis de las fotos del viaje. */
   requestProposals: (api: ProposalsApi) => Promise<void>;
-  /**
-   * Acepta una propuesta con el ETag del itinerario guardado. No corre con cambios
-   * sin guardar: la respuesta sustituye al borrador y se perderían.
-   */
+  /** Acepta una propuesta. Antes se guarda lo pendiente; lo que siga a medias se conserva. */
   acceptProposal: (api: ProposalsApi, proposalId: string, correction?: Correction) => Promise<void>;
   discardProposal: (api: ProposalsApi, proposalId: string) => Promise<void>;
   /** Acepta en secuencia todas las pendientes, cada una con el ETag que devolvió la anterior; se para en la primera que no entra. */
@@ -130,12 +137,12 @@ export interface EditorState {
   /** Descarta en secuencia todas las pendientes; se para en el primer fallo. */
   discardAllProposals: (api: ProposalsApi) => Promise<void>;
   /** Tras un 412 al aceptar: relee el itinerario guardado. */
-  reloadAfterProposalConflict: (api: ItineraryApi) => Promise<void>;
+  reloadAfterProposalConflict: () => Promise<void>;
   /** Modo «Mover en el mapa»: el siguiente clic recoloca la parada seleccionada. */
   placing: boolean;
   /** Campos de capítulos y paradas nuevos que ya se han tocado, por `touchedKey`: solo ellos enseñan sus errores. */
   touched: Readonly<Record<string, true>>;
-  /** Tras un intento de guardar fallido se enseñan todos los errores, tocados o no. */
+  /** Se ha pedido ver lo que falta: se enseñan todos los errores, tocados o no. */
   revealErrors: boolean;
   /** Marca un campo como tocado (al salir de él). */
   touch: (id: string, field: string) => void;
@@ -163,32 +170,17 @@ export interface EditorState {
   applySuggestedOrder: (order: SuggestedOrder) => void;
   updateStop: (stopId: string, patch: StopPatch) => void;
   selectStop: (stopId: string | null) => void;
-  /** Los errores de validación de un PUT rechazado, con punteros sobre el borrador actual. */
-  setServerErrors: (errors: readonly EditorError[]) => void;
+  /** Tras un 412: descarta lo escrito y parte de lo guardado. */
+  reloadSaved: () => Promise<void>;
+  /** Tras un 412: guarda lo que se ha cambiado aquí encima de la versión actual. */
+  overwrite: () => Promise<void>;
+  /** Enseña todos los errores, selecciona la parada del primero y dice dónde está, para llevar allí la vista. */
+  revealFirstError: () => ErrorLocation | null;
   /**
-   * El servidor ha aceptado el PUT de `sent`. Si el borrador no ha cambiado
-   * desde el envío, pasa a ser la respuesta; si se ha seguido editando, se
-   * conserva lo editado (sigue sucio) con lo que asignó el servidor.
+   * Cambia los datos del viaje fuera del formulario (la visibilidad), con lo
+   * pendiente ya guardado. Devuelve el viaje, o `null` si no ha podido ser.
    */
-  markSaved: (doc: ItineraryDocument, version: string, sent?: Draft) => void;
-  /**
-   * Guarda el borrador con `If-Match`. No hace nada sin cambios o con otro
-   * guardado en curso; con errores del cliente no envía y pasa a `invalid`.
-   */
-  save: (api: ItineraryApi) => Promise<void>;
-  /** Tras un 412: descarta el borrador y parte de la versión guardada. */
-  reloadSaved: (api: ItineraryApi) => Promise<void>;
-  /** Tras un 412: lee la versión actual solo por su ETag y guarda encima el borrador. */
-  overwrite: (api: ItineraryApi) => Promise<void>;
-  /** Selecciona la parada del primer error y dice dónde está, para llevar allí la vista. */
-  selectFirstError: () => ErrorLocation | null;
-  /**
-   * Guarda los datos del viaje con `If-Match`. Comparte versión con el
-   * itinerario, así que no corre a la vez que un guardado de este (daría un
-   * 412 falso). Ante un 412 relee el viaje y devuelve su versión del servidor
-   * para reintentar sin tocar el itinerario.
-   */
-  saveTripDetails: (api: TripApi, patch: TripPatch) => Promise<TripSaveOutcome | null>;
+  saveTripDetails: (patch: TripPatch) => Promise<TripDetails | null>;
 }
 
 /** El panel de propuestas de parada: visible, qué se sabe del lote y qué está en curso. */
@@ -231,10 +223,23 @@ const EMPTY_TRIP = { title: '', description: null, idea: false, visibility: 'PRI
 
 export type EditorStore = StoreApi<EditorState>;
 
-/** Hay cambios sin guardar, del itinerario o de los datos del viaje. */
+/** Al salir se perdería algo, de la ruta o de los datos del viaje. */
 export function hasUnsaved(state: Pick<EditorState, 'dirty' | 'tripBase' | 'tripValues'>): boolean {
   return state.dirty || isTripDirty(state.tripBase, state.tripValues);
 }
+
+/** Lo que dice la cabecera. Lo pendiente ya cuenta como «Guardando»: así no cambia con cada tecla. */
+export function saveState(state: EditorState): SaveState {
+  const { saveStatus } = state;
+  if (saveStatus === 'conflict' || saveStatus === 'reloading') return saveStatus;
+  if (saveStatus === 'failed' && hasUnsaved(state)) return 'failed';
+  if (saveStatus === 'saving' || state.pending) return 'saving';
+  return state.incomplete ? 'incomplete' : 'saved';
+}
+
+const NOT_SAVED = 'No se han podido guardar los últimos cambios. Siguen aquí y lo volveremos a intentar solos.';
+const UNVERIFIED = 'Verifica tu correo para publicar.';
+const SAVE_FIRST = 'Antes hay que guardar tus cambios y no se ha podido. Inténtalo de nuevo.';
 
 /** Los tramos por carretera que siguen valiendo: los de las paradas cuya llegada no ha cambiado desde que se leyeron. */
 export function currentLegs({ draft, legs }: Pick<EditorState, 'draft' | 'legs'>): Record<string, Leg> {
@@ -247,17 +252,33 @@ export function nextStopDay({ draft, pendingDay }: Pick<EditorState, 'draft' | '
   return Math.max(pendingDay ?? 1, lastDay(draft));
 }
 
-/** El capítulo al que volver tras guardar: el del servidor si se ha enviado; si no, allí ya se ha borrado y vuelve como nuevo. */
+/** El capítulo al que volver tras guardar: el del servidor si se ha enviado; si no, allí ya no existe y vuelve como nuevo. */
 function savedChapter(chapter: RemovedStop['chapter'], sent: Draft, saved: ItineraryDocument): RemovedStop['chapter'] {
   const kept = saved.chapters[sent.chapters.findIndex((other) => other.id === chapter.id)];
   return kept === undefined ? { ...chapter, isNew: true } : { ...chapter, id: kept.id, isNew: false };
+}
+
+/** Las paradas a las que se llega por carretera y aún no tienen distancia. Sin modo cuenta como coche, igual que en el servidor. */
+function missingLegs(saved: Draft, legs: EditorState['legs']): boolean {
+  const known = currentLegs({ draft: saved, legs });
+  return allStops(saved)
+    .slice(1)
+    .some(({ id, arrivalMode }) => (arrivalMode === null || arrivalMode === 'car' || arrivalMode === 'bus') && known[id] === undefined);
+}
+
+/** Tras guardar, un error puede seguir en una parada que ha cambiado de capítulo o ya no está. */
+function stillLocated(draft: Draft, errors: readonly ServerError[]): ServerError[] {
+  return errors.flatMap((error) => {
+    const chapter = draft.chapters.find(({ id, stops }) => (error.stopId === null ? id === error.chapterId : stops.some((stop) => stop.id === error.stopId)));
+    return chapter === undefined ? [] : [{ ...error, chapterId: chapter.id }];
+  });
 }
 
 /**
  * El estado del editor, aparte del del visor. Los formularios y la lista de
  * paradas leen de aquí y escriben con sus acciones, que envuelven las
  * funciones puras de `editor.ts`. Un store por viaje, creado en
- * `EditorStoreProvider`.
+ * `EditorStoreProvider`. Sin `services` no guarda (pruebas de las operaciones).
  */
 export function createEditorStore(
   doc: ItineraryDocument,
@@ -265,10 +286,53 @@ export function createEditorStore(
   newId: IdGenerator = randomId,
   legs: Readonly<Record<string, Leg>> = {},
   trip: TripDetails | null = null,
+  services: EditorServices | null = null,
 ): EditorStore {
   return createStore<EditorState>()((set, get) => {
-    /** El viaje guardado no tiene paradas: volver a dejarlo vacío no es un cambio (y no se podría guardar). */
-    let savedEmpty = doc.chapters.length === 0;
+    const clock = services?.clock ?? systemClock;
+    /**
+     * Lo último que el servidor ha rechazado de cada parte. Enviarlo otra vez
+     * daría lo mismo: hasta que cambie algo no cuenta como pendiente.
+     */
+    let rejectedRoute: string | null = null;
+    let rejectedTrip: string | null = null;
+    /** Por qué no ha entrado algo en el guardado en curso. */
+    let problem: string | null = null;
+
+    /** La ruta que toca enviar, o `null` si no hay nada que enviar. */
+    const outgoingRoute = ({ draft, saved, serverErrors }: Pick<EditorState, 'draft' | 'saved' | 'serverErrors'>): Draft | null => {
+      if (draft === saved) return null;
+      const next = sendable(draft, saved, serverErrors);
+      return next === null || sameContent(next, saved) || JSON.stringify(toInput(next)) === rejectedRoute ? null : next;
+    };
+
+    /** Los datos del viaje que toca enviar, o `null`. */
+    const outgoingTrip = ({ tripBase, tripValues, tripFields }: Pick<EditorState, 'tripBase' | 'tripValues' | 'tripFields'>): TripPatch | null => {
+      const patch = tripBase === null ? {} : sendableTripPatch(tripBase, tripValues, tripFields);
+      return Object.keys(patch).length === 0 || JSON.stringify(patch) === rejectedTrip ? null : patch;
+    };
+
+    /** Aplica un cambio y recalcula lo que depende de él: si queda algo sin guardar, por enviar o a medias. */
+    const commit = (patch: Partial<EditorState>) => {
+      const next = { ...get(), ...patch };
+      // Un viaje que nunca ha tenido paradas no está a medias: está vacío.
+      const empty = next.draft.chapters.length === 0 && next.saved.chapters.length === 0;
+      const tripInvalid = Object.keys({ ...validateTripForm(next.tripValues), ...next.tripFields }).length > 0;
+      const routeInvalid = next.serverErrors.length > 0 || (!empty && validateDraft(next.draft).length > 0);
+      const pending = outgoingRoute(next) !== null || outgoingTrip(next) !== null;
+      // Lo que no había llegado al servidor se ha deshecho o está ahora a medias: ya no hay nada que reintentar.
+      const settled = next.saveStatus === 'failed' && next.saveMessage === NOT_SAVED && !pending;
+      set({
+        ...patch,
+        ...(settled ? { saveStatus: 'idle' as const, saveMessage: null } : {}),
+        dirty: !sameContent(next.draft, next.saved),
+        pending,
+        incomplete: routeInvalid || (next.tripBase !== null && tripInvalid),
+        revealErrors: next.revealErrors && routeInvalid,
+        tripRevealErrors: next.tripRevealErrors && tripInvalid,
+      });
+      autosave.touch();
+    };
 
     /**
      * Aplica una operación al borrador. Si no cambia nada no se notifica ni se
@@ -277,7 +341,7 @@ export function createEditorStore(
     const edit = (next: Draft, keep: (error: ServerError) => boolean = () => true) => {
       const { draft, serverErrors } = get();
       if (next === draft) return;
-      set({ draft: next, dirty: next.chapters.length > 0 || !savedEmpty, serverErrors: serverErrors.filter(keep) });
+      commit({ draft: next, serverErrors: serverErrors.filter(keep) });
     };
 
     /**
@@ -301,94 +365,154 @@ export function createEditorStore(
       set({ touched: { ...touched, ...Object.fromEntries(missing.map((field) => [touchedKey(id, field), true as const])) } });
     };
 
-    const load = async (api: ItineraryApi) => {
-      try {
-        return await api.load();
-      } catch {
-        return { kind: 'failed', message: NETWORK_ERROR } as const;
-      }
+    /** El editor sigue abierto. */
+    let live = true;
+    const legsPoll = createLegsPoll({
+      clock,
+      read: async (isCurrent) => {
+        const keys = legKeys(get().saved);
+        const byStop = (await services?.legs()) ?? null;
+        if (byStop === null || !isCurrent()) return false;
+        set({ legs: { byStop, keys } });
+        return !missingLegs(get().saved, get().legs);
+      },
+    });
+
+    /** Lo que hay ahora en el servidor. Si la ruta cambia, sus distancias se vuelven a pedir. */
+    const adopt = (patch: Pick<EditorState, 'saved' | 'version'> & Partial<EditorState>) => {
+      const before = JSON.stringify(legKeys(get().saved));
+      commit(patch);
+      if (JSON.stringify(legKeys(patch.saved)) !== before && live && missingLegs(patch.saved, get().legs)) legsPoll.start();
     };
 
-    /** Envía el borrador actual con `version`; lo que se edite mientras tanto se conserva (`markSaved`). */
-    const put = async (api: ItineraryApi, ifMatch: string) => {
-      const sent = get().draft;
-      set({ saveStatus: 'saving', saveMessage: null });
+    /** El PUT de lo que se puede enviar. La respuesta solo aporta la versión, los slugs y los ids de capítulo. */
+    const putRoute = async (api: ItineraryApi, sent: Draft): Promise<Attempt> => {
+      const input = toInput(sent);
       let result: PutResult;
       try {
-        result = await api.put(toInput(sent), ifMatch);
+        result = await api.put(input, get().version);
       } catch {
-        result = { kind: 'failed', message: NETWORK_ERROR };
+        result = { kind: 'failed', message: NETWORK_ERROR, retry: { afterMs: null } };
       }
       switch (result.kind) {
-        case 'saved':
-          get().markSaved(result.document, result.version, sent);
-          set({ saveStatus: 'saved' });
-          return;
-        case 'conflict':
-          set({ saveStatus: 'conflict' });
-          return;
-        case 'invalid':
-          // Los punteros son sobre lo enviado; resueltos contra `sent` dan los ids, que siguen valiendo.
-          set({
-            saveStatus: 'invalid',
-            revealErrors: true,
-            saveMessage: result.message,
-            serverErrors: result.errors.map((error) => ({ ...error, ...locateError(sent, error.pointer) })),
+        case 'saved': {
+          const { draft: current, removed, serverErrors } = get();
+          const draft = adoptSaved(current, sent, result.document);
+          rejectedRoute = null;
+          adopt({
+            draft,
+            // Lo enviado y no la respuesta: si el servidor lo normaliza, no parecerá que falta por guardar.
+            saved: adoptSaved(sent, sent, result.document),
+            version: result.version,
+            removed: removed === null ? null : { ...removed, chapter: savedChapter(removed.chapter, sent, result.document) },
+            serverErrors: stillLocated(draft, serverErrors),
           });
-          get().selectFirstError();
-          return;
+          return { kind: 'done' };
+        }
+        case 'conflict':
+          commit({ saveStatus: 'conflict', saveMessage: null });
+          return { kind: 'done' };
+        case 'invalid': {
+          rejectedRoute = JSON.stringify(input);
+          // Los punteros son sobre lo enviado; resueltos contra `sent` dan los ids, que siguen valiendo.
+          const found = result.errors.map((error) => ({ ...error, ...locateError(sent, error.pointer) }));
+          commit({ serverErrors: [...get().serverErrors, ...found] });
+          if (found.length === 0) problem = result.message;
+          return { kind: 'done' };
+        }
         case 'failed':
-          set({ saveStatus: 'failed', saveMessage: result.message });
+          if (result.retry !== undefined) {
+            problem = NOT_SAVED;
+            return { kind: 'retry', ...result.retry };
+          }
+          rejectedRoute = JSON.stringify(input);
+          problem = result.message;
+          commit({});
+          return { kind: 'done' };
       }
     };
 
-    /** El PATCH de los datos del viaje, sin comprobar si hay otro guardado en curso (lo hace quien lo llama). */
-    const patchTrip = async (api: TripApi, patch: TripPatch): Promise<TripSaveOutcome | null> => {
-      const { version, tripRetryVersion } = get();
-      const retry = tripRetryVersion !== null;
-      set({ tripStatus: 'saving', tripFields: {}, tripMessage: null });
-      let result: TripPatchResult;
+    const patchTrip = async (api: TripApi, patch: TripPatch): Promise<TripPatchResult> => {
       try {
-        result = await api.patch(patch, tripRetryVersion ?? version);
+        return await api.patch(patch, get().version);
       } catch {
-        result = { kind: 'failed', message: NETWORK_ERROR };
-      }
-      switch (result.kind) {
-        case 'saved':
-          // Tras un 412 previo, la versión del itinerario no avanza (ver `itineraryVersionAfterPatch`); el PATCH sigue con la última conocida.
-          set({
-            version: itineraryVersionAfterPatch(version, result.version, retry),
-            tripRetryVersion: retry ? result.version : null,
-            tripBase: result.trip,
-            tripStatus: 'saved',
-            tripRevealErrors: false,
-          });
-          return { kind: 'saved', trip: result.trip };
-        case 'conflict': {
-          let loaded: TripLoadResult;
-          try {
-            loaded = await api.load();
-          } catch {
-            loaded = { kind: 'failed', message: NETWORK_ERROR };
-          }
-          if (loaded.kind === 'failed') {
-            set({ tripStatus: 'failed', tripMessage: loaded.message });
-            return null;
-          }
-          set({ tripStatus: 'conflict', tripRetryVersion: loaded.version, tripBase: loaded.trip });
-          return { kind: 'conflict', trip: loaded.trip };
-        }
-        case 'invalid':
-          set({ tripStatus: 'invalid', tripFields: result.fields, tripMessage: result.message });
-          return null;
-        case 'unverified':
-          set({ tripStatus: 'unverified', tripMessage: 'Verifica tu correo para publicar.' });
-          return null;
-        case 'failed':
-          set({ tripStatus: 'failed', tripMessage: result.message });
-          return null;
+        return { kind: 'failed', message: NETWORK_ERROR, retry: { afterMs: null } };
       }
     };
+
+    /** El PATCH del formulario; `null` si se puede seguir con la ruta. */
+    const saveTripForm = async (api: TripApi, patch: TripPatch): Promise<Attempt | null> => {
+      const result = await patchTrip(api, patch);
+      switch (result.kind) {
+        case 'saved':
+          rejectedTrip = null;
+          commit({ version: result.version, tripBase: result.trip });
+          return null;
+        case 'conflict':
+          commit({ saveStatus: 'conflict', saveMessage: null });
+          return { kind: 'done' };
+        case 'invalid':
+          rejectedTrip = JSON.stringify(patch);
+          commit({ tripFields: { ...get().tripFields, ...result.fields } });
+          problem = result.message;
+          return null;
+        case 'unverified':
+        case 'failed': {
+          if (result.kind === 'failed' && result.retry !== undefined) {
+            problem = NOT_SAVED;
+            return { kind: 'retry', ...result.retry };
+          }
+          rejectedTrip = JSON.stringify(patch);
+          problem = result.kind === 'failed' ? result.message : UNVERIFIED;
+          commit({});
+          return null;
+        }
+      }
+    };
+
+    /** Un guardado: los datos del viaje (PATCH) y luego la ruta (PUT), con la versión que deja el primero. */
+    const attempt = async (): Promise<Attempt> => {
+      if (services === null) return { kind: 'done' };
+      // Un reintento solo no cambia lo que se ve hasta que entra: se anunciaría cada vez.
+      if (get().saveStatus !== 'failed') set({ saveStatus: 'saving' });
+      problem = null;
+      const patch = outgoingTrip(get());
+      let result: Attempt | null = patch === null ? null : await saveTripForm(services.trip, patch);
+      if (result === null) {
+        const route = outgoingRoute(get());
+        result = route === null ? { kind: 'done' } : await putRoute(services.itinerary, route);
+      }
+      const after = get();
+      if (after.saveStatus === 'conflict') return result;
+      // Queda algo que el servidor ya rechazó y que no está en ningún campo: que entre el resto no lo arregla.
+      const stuck = hasUnsaved(after) && !after.pending && !after.incomplete;
+      if (problem !== null) set({ saveStatus: 'failed', saveMessage: problem });
+      else set(stuck ? { saveStatus: 'failed' } : { saveStatus: 'idle', saveMessage: null });
+      return result;
+    };
+
+    /** El viaje como está ahora en el servidor, para salir de un conflicto. Si no se puede leer, el conflicto sigue. */
+    const readCurrent = async () => {
+      if (services === null) return null;
+      set({ saveStatus: 'reloading', saveMessage: null });
+      const failed = () => ({ kind: 'failed', message: NETWORK_ERROR }) as const;
+      // Los datos primero: si alguien guarda entre las dos lecturas, su versión ya no vale y el siguiente guardado avisa.
+      const trip = await services.trip.load().catch(failed);
+      const route = trip.kind === 'failed' ? trip : await services.itinerary.load().catch(failed);
+      if (trip.kind === 'failed' || route.kind === 'failed') {
+        set({ saveStatus: 'conflict', saveMessage: route.kind === 'failed' ? route.message : null });
+        return null;
+      }
+      rejectedRoute = null;
+      rejectedTrip = null;
+      return { trip: trip.trip, route, version: trip.version };
+    };
+
+    const autosave = createAutosave({
+      clock,
+      attempt,
+      pending: () => services !== null && get().pending && get().saveStatus !== 'conflict',
+    });
 
     const setProposals = (patch: Partial<ProposalsState>) => set({ proposals: { ...get().proposals, ...patch } });
 
@@ -416,12 +540,23 @@ export function createEditorStore(
 
     type Outcome = AcceptResult['kind'] | 'skipped';
 
-    /** Acepta una propuesta y deja el store con el resultado; devuelve cómo ha ido para que lo encadene la acción en bloque. */
+    /** Acepta una propuesta, con lo pendiente ya guardado, y deja el store con el resultado; devuelve cómo ha ido para que lo encadene la acción en bloque. */
     const acceptOne = async (api: ProposalsApi, proposalId: string, correction: Correction | undefined): Promise<Outcome> => {
-      const { dirty, saveStatus, tripStatus, version, proposals } = get();
-      if (proposals.busyId !== null || dirty || saveStatus === 'saving' || saveStatus === 'reloading' || tripStatus === 'saving') return 'skipped';
-      // Lo que se envía; si se edita mientras tanto, la respuesta no puede pisarlo.
-      const sent = get().draft;
+      if (get().proposals.busyId !== null) return 'skipped';
+      setProposals({ busyId: proposalId, notice: null });
+      return autosave.exclusive(() => sendAccept(api, proposalId, correction));
+    };
+
+    const sendAccept = async (api: ProposalsApi, proposalId: string, correction: Correction | undefined): Promise<Outcome> => {
+      const { version, proposals } = get();
+      if (get().saveStatus === 'conflict') {
+        setProposals({ busyId: null });
+        return 'skipped';
+      }
+      if (get().pending) {
+        failProposal(proposalId, { fields: {}, general: [SAVE_FIRST] });
+        return 'failed';
+      }
       const { [proposalId]: _cleared, ...errors } = proposals.errors;
       setProposals({ busyId: proposalId, notice: null, errors });
       // El punto movido en el mapa es una corrección más, también en «Aceptar las N».
@@ -435,9 +570,12 @@ export function createEditorStore(
       }
       switch (result.kind) {
         case 'accepted': {
-          // Misma vía que un guardado: el documento y el ETag nuevos, sin recargar.
-          get().markSaved(result.document, result.version, sent);
-          if (get().dirty) set({ draft: withAcceptedStop(get().draft, result.document, result.stopId) });
+          // El documento y el ETag nuevos, sin recargar; lo que siga sin guardar no se pisa.
+          const { dirty, draft } = get();
+          const next = fromDocument(result.document);
+          const saved = { chapters: next.chapters.map((chapter) => ({ ...draft.chapters.find(({ id }) => id === chapter.id), ...chapter })) };
+          rejectedRoute = null;
+          adopt({ saved, version: result.version, draft: dirty ? withAcceptedStop(draft, result.document, result.stopId) : saved });
           get().selectStop(result.stopId);
           batchSeq += 1;
           const { batch } = get().proposals;
@@ -446,8 +584,8 @@ export function createEditorStore(
         }
         case 'conflict':
           // Con cambios propios se usa el conflicto del guardado, que deja elegir; sin ellos, solo recargar.
-          if (get().dirty) set({ saveStatus: 'conflict' });
-          setProposals({ busyId: null, conflict: !get().dirty });
+          if (hasUnsaved(get())) set({ saveStatus: 'conflict' });
+          setProposals({ busyId: null, conflict: !hasUnsaved(get()) });
           return 'conflict';
         case 'stale':
           setProposals({ busyId: null, notice: result.message });
@@ -486,11 +624,16 @@ export function createEditorStore(
       return 'failed';
     };
 
+    const initial = fromDocument(doc);
+
     return {
-      draft: fromDocument(doc),
-      legs: { byStop: legs, keys: legKeys(fromDocument(doc)) },
+      draft: initial,
+      saved: initial,
+      legs: { byStop: legs, keys: legKeys(initial) },
       version,
       dirty: false,
+      pending: false,
+      incomplete: false,
       selectedStopId: null,
       serverErrors: [],
       saveStatus: 'idle',
@@ -498,7 +641,6 @@ export function createEditorStore(
       tripStatus: 'idle',
       tripFields: {},
       tripMessage: null,
-      tripRetryVersion: null,
       tripBase: trip,
       tripValues: formValues(trip ?? EMPTY_TRIP),
       tripRevealErrors: false,
@@ -580,14 +722,11 @@ export function createEditorStore(
       discardProposal: async (api, proposalId) => {
         if (get().proposals.busyId === null && get().proposals.bulk === null) await discardOne(api, proposalId);
       },
-      reloadAfterProposalConflict: async (api) => {
+      reloadAfterProposalConflict: async () => {
         setProposals({ conflict: false });
         // Si entretanto hay cambios propios, no se descartan sin avisar: conflicto del guardado, con sus dos salidas.
-        if (get().dirty) {
-          set({ saveStatus: 'conflict' });
-          return;
-        }
-        await get().reloadSaved(api);
+        if (hasUnsaved(get())) set({ saveStatus: 'conflict' });
+        else await get().reloadSaved();
       },
 
       startPlacing: () => {
@@ -658,126 +797,108 @@ export function createEditorStore(
 
       selectStop: (stopId) => set({ selectedStopId: stopId, placing: false }),
 
-      setServerErrors: (errors) => {
-        const { draft } = get();
-        set({ serverErrors: errors.map((error) => ({ ...error, ...locateError(draft, error.pointer) })) });
+      saveTripDetails: async (patch) => {
+        if (services === null || get().tripStatus === 'saving') return null;
+        set({ tripStatus: 'saving', tripMessage: null });
+        return autosave.exclusive(async () => {
+          if (get().saveStatus === 'conflict') {
+            set({ tripStatus: 'idle' });
+            return null;
+          }
+          if (get().pending) {
+            set({ tripStatus: 'failed', tripMessage: SAVE_FIRST });
+            return null;
+          }
+          const result = await patchTrip(services.trip, patch);
+          switch (result.kind) {
+            case 'saved':
+              commit({ version: result.version, tripBase: result.trip, tripStatus: 'idle' });
+              return result.trip;
+            case 'conflict':
+              commit({ saveStatus: 'conflict', saveMessage: null, tripStatus: 'idle' });
+              return null;
+            case 'unverified':
+              set({ tripStatus: 'unverified', tripMessage: UNVERIFIED });
+              return null;
+            case 'invalid':
+              set({ tripStatus: 'failed', tripMessage: result.message ?? Object.values(result.fields)[0] ?? 'No se ha podido cambiar.' });
+              return null;
+            case 'failed':
+              set({ tripStatus: 'failed', tripMessage: result.message });
+              return null;
+          }
+        });
       },
 
-      saveTripDetails: async (api, patch) => {
-        const { saveStatus, tripStatus, proposals } = get();
-        if (tripStatus === 'saving' || saveStatus === 'saving' || saveStatus === 'reloading' || proposals.busyId !== null || proposals.bulk !== null) return null;
-        return patchTrip(api, patch);
+      connect: () => {
+        live = true;
+        const disconnect = autosave.connect();
+        return () => {
+          live = false;
+          disconnect();
+          legsPoll.stop();
+        };
+      },
+      flush: () => autosave.flush(),
+      retrySave: () => {
+        rejectedRoute = null;
+        rejectedTrip = null;
+        commit(autosave.retry() ? { saveStatus: 'idle' } : {});
       },
 
       setTripValue: (key, value) => {
         const { tripValues, tripFields } = get();
         const { [key]: _cleared, ...fields } = tripFields;
-        set({ tripValues: { ...tripValues, [key]: value }, tripFields: fields });
+        commit({ tripValues: { ...tripValues, [key]: value }, tripFields: fields });
         get().touch(TRIP_TOUCH_ID, key);
       },
 
-      saveAll: async (api, tripApi) => {
-        const { saveStatus, tripStatus, proposals, tripBase, tripValues, dirty, draft } = get();
-        if (tripStatus === 'saving' || saveStatus === 'saving' || saveStatus === 'reloading' || proposals.busyId !== null || proposals.bulk !== null) return;
-        const tripPatch = tripBase === null ? {} : tripFormPatch(tripBase, tripValues);
-        const plan = planSave({
-          tripPatch,
-          tripErrors: validateTripForm(tripValues),
-          itineraryDirty: dirty,
-          itineraryErrorCount: validateDraft(draft).length,
+      reloadSaved: () =>
+        autosave.lock(async () => {
+          const current = await readCurrent();
+          if (current === null) return;
+          const draft = fromDocument(current.route.document);
+          const { selectedStopId } = get();
+          adopt({
+            draft,
+            saved: draft,
+            version: current.version,
+            tripBase: current.trip,
+            tripValues: formValues(current.trip),
+            tripFields: {},
+            serverErrors: [],
+            // Se parte de otro borrador.
+            removed: null,
+            selectedStopId: allStops(draft).some((stop) => stop.id === selectedStopId) ? selectedStopId : null,
+            saveStatus: 'idle',
+            saveMessage: null,
+          });
+        }),
+
+      overwrite: async () => {
+        await autosave.lock(async () => {
+          const current = await readCurrent();
+          if (current === null) return;
+          const { draft, dirty, tripBase, tripValues } = get();
+          const saved = fromDocument(current.route.document);
+          adopt({
+            // Un capítulo borrado en el servidor ya no se puede enviar con su id: se crea de nuevo.
+            // Si aquí no se ha tocado la ruta, se queda la de allí.
+            draft: dirty ? markMissingChaptersNew(draft, current.route.document) : saved,
+            saved,
+            version: current.version,
+            tripBase: current.trip,
+            tripValues: tripBase === null ? formValues(current.trip) : rebaseTripValues(tripBase, tripValues, current.trip),
+            saveStatus: 'idle',
+            saveMessage: null,
+          });
         });
-        if (plan.kind === 'nothing') return;
-        if (plan.kind === 'invalid') {
-          set({ saveStatus: 'invalid', saveMessage: null, revealErrors: true, tripRevealErrors: true });
-          return;
-        }
-        set({ saveStatus: 'saving', saveMessage: null });
-        let tripSaved = false;
-        for (const step of plan.steps) {
-          if (step === 'trip') {
-            const outcome = await patchTrip(tripApi, tripPatch);
-            if (outcome?.kind !== 'saved') {
-              // Lo que falló: el mensaje del PATCH; el itinerario ni se intenta.
-              const { tripStatus: failed, tripMessage } = get();
-              const message =
-                failed === 'conflict'
-                  ? 'Alguien ha cambiado el viaje. Se ha leído su versión actual; revisa los datos y vuelve a guardar. La ruta no se ha guardado.'
-                  : `No se han guardado los datos del viaje. ${tripMessage ?? 'Revisa los campos marcados.'} La ruta no se ha guardado.`;
-              set({ saveStatus: 'failed', saveMessage: message });
-              return;
-            }
-            tripSaved = true;
-            // Si no se ha seguido escribiendo, el formulario pasa a lo guardado (sin espacios sobrantes).
-            const { tripBase: saved, tripValues: written } = get();
-            if (saved !== null && Object.keys(tripFormPatch(saved, written)).length === 0) set({ tripValues: formValues(saved) });
-          } else {
-            await put(api, get().version);
-            const { saveStatus: after, saveMessage } = get();
-            if (tripSaved && after === 'failed') set({ saveMessage: partialFailureMessage(saveMessage) });
-            return;
-          }
-        }
-        set({ saveStatus: 'saved', tripRevealErrors: false });
+        await autosave.flush();
       },
 
-      markSaved: (saved, savedVersion, sent) => {
-        const { draft: current, selectedStopId, removed } = get();
-        savedEmpty = saved.chapters.length === 0;
-        const unchanged = sent === undefined || current === sent;
-        const draft = unchanged ? fromDocument(saved) : adoptSaved(current, sent, saved);
-        const stillThere = draft.chapters.some((chapter) => chapter.stops.some((stop) => stop.id === selectedStopId));
-        set({
-          draft,
-          version: savedVersion,
-          dirty: !unchanged,
-          // La versión del itinerario es ya la más reciente: el PATCH parte de ella.
-          tripRetryVersion: null,
-          // Al recargar se parte de otro borrador.
-          removed: removed === null || sent === undefined ? null : { ...removed, chapter: savedChapter(removed.chapter, sent, saved) },
-          serverErrors: [],
-          selectedStopId: stillThere ? selectedStopId : null,
-          revealErrors: false,
-        });
-      },
-
-      save: async (api) => {
-        const { dirty, saveStatus, draft, version } = get();
-        // Aceptar una propuesta cambia la versión: no corren a la vez.
-        if (!dirty || saveStatus === 'saving' || saveStatus === 'reloading' || get().tripStatus === 'saving' || get().proposals.busyId !== null || get().proposals.bulk !== null) return;
-        if (validateDraft(draft).length > 0) {
-          set({ saveStatus: 'invalid', saveMessage: null, revealErrors: true });
-          return;
-        }
-        await put(api, version);
-      },
-
-      reloadSaved: async (api) => {
-        set({ saveStatus: 'reloading', saveMessage: null });
-        const loaded = await load(api);
-        if (loaded.kind === 'failed') {
-          set({ saveStatus: 'conflict', saveMessage: loaded.message });
-          return;
-        }
-        get().markSaved(loaded.document, loaded.version);
-        set({ saveStatus: 'idle' });
-      },
-
-      overwrite: async (api) => {
-        if (get().proposals.busyId !== null || get().proposals.bulk !== null) return;
-        set({ saveStatus: 'saving', saveMessage: null });
-        const loaded = await load(api);
-        if (loaded.kind === 'failed') {
-          set({ saveStatus: 'conflict', saveMessage: loaded.message });
-          return;
-        }
-        // Un capítulo borrado en el servidor ya no se puede enviar con su id: se crea de nuevo.
-        const draft = markMissingChaptersNew(get().draft, loaded.document);
-        if (draft !== get().draft) set({ draft });
-        await put(api, loaded.version);
-      },
-
-      selectFirstError: () => {
+      revealFirstError: () => {
         const { draft, serverErrors } = get();
+        set({ revealErrors: true, tripRevealErrors: true });
         const first = firstError(draft, locatedErrors(draft, serverErrors));
         if (first !== null && first.stopId !== null) set({ selectedStopId: first.stopId });
         return first;

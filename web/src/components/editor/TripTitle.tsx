@@ -1,5 +1,5 @@
 import { useEditorStore, useEditorStoreApi } from '@/components/editor/EditorStoreProvider';
-import { TRIP_TOUCH_ID, visibleTripErrors } from '@/lib/saveAll';
+import { TRIP_TOUCH_ID, visibleTripErrors } from '@/lib/tripForm';
 
 /** El título del viaje, que se escribe donde se lee. */
 export function TripTitle() {

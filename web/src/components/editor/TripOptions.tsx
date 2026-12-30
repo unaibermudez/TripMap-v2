@@ -7,12 +7,13 @@ import { Field } from '@/components/Field';
 import type { DraftErrors } from '@/lib/chapterErrors';
 import { isUndivided } from '@/lib/defaultChapter';
 import { stopRows } from '@/lib/editorDays';
+import { chapterKey } from '@/lib/editor';
 import { inputClass, textareaClass } from '@/lib/fieldClass';
-import { TRIP_TOUCH_ID, visibleTripErrors } from '@/lib/saveAll';
+import { TRIP_TOUCH_ID, visibleTripErrors } from '@/lib/tripForm';
 
 /**
  * Lo del viaje que casi nunca se toca: la descripción, la fecha y los capítulos.
- * Lo escrito vive en el store y se guarda con el «Guardar» de la cabecera.
+ * Lo escrito vive en el store y se guarda solo, como la ruta.
  */
 export function TripOptions({ errors }: { errors: DraftErrors }) {
   const store = useEditorStoreApi();
@@ -77,7 +78,7 @@ function ChapterOptions({ errors }: { errors: DraftErrors }) {
 
   return (
     <>
-      {showOnly ? <ChapterForm key={only.id} chapterId={only.id} index={0} count={1} errors={onlyErrors ?? {}} /> : null}
+      {showOnly ? <ChapterForm key={chapterKey(only)} chapterId={only.id} index={0} count={1} errors={onlyErrors ?? {}} /> : null}
       {selected === undefined ? null : (
         <div className="flex flex-col gap-1.5">
           <label htmlFor={id} className="text-sm text-secondary-strong">

@@ -19,11 +19,18 @@ export type DraftStop = StopDoc;
  */
 export interface DraftChapter extends Omit<ChapterDoc, 'stops'> {
   isNew: boolean;
+  /** El id con el que nació aquí, si el servidor le ha dado otro: ver `chapterKey`. */
+  localId?: string;
   stops: DraftStop[];
 }
 
 export interface Draft {
   chapters: DraftChapter[];
+}
+
+/** La `key` de React de un capítulo: no cambia al guardarlo, o su formulario se remontaría y perdería el foco. */
+export function chapterKey(chapter: DraftChapter): string {
+  return chapter.localId ?? chapter.id;
 }
 
 export type IdGenerator = () => string;
@@ -62,7 +69,7 @@ export function markMissingChaptersNew(draft: Draft, current: ItineraryDocument)
 export function toInput(draft: Draft): ItineraryInput {
   const taken = new Set(allStops(draft).map((stop) => stop.slug).filter((slug) => slug !== ''));
   return {
-    chapters: draft.chapters.map(({ isNew, id, ...chapter }) => ({
+    chapters: draft.chapters.map(({ isNew, id, localId: _local, ...chapter }) => ({
       ...(isNew ? {} : { id }),
       ...chapter,
       stops: chapter.stops.map((stop) => {
@@ -419,7 +426,7 @@ export function adoptSaved(current: Draft, sent: Draft, saved: ItineraryDocument
       const id = chapterIds.get(chapter.id);
       return {
         ...chapter,
-        ...(id === undefined ? {} : { id, isNew: false }),
+        ...(id === undefined ? {} : { id, isNew: false, localId: chapterKey(chapter) }),
         stops: chapter.stops.map((stop) => (stop.slug === '' ? { ...stop, slug: slugs.get(stop.id) ?? '' } : stop)),
       };
     }),

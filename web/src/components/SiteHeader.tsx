@@ -224,7 +224,7 @@ export function ViewerAccount({ guestClassName = '' }: { guestClassName?: string
 interface SiteHeaderProps {
   /** Sustituye a la navegación principal (el editor pone aquí la ruta y el estado). */
   center?: ReactNode;
-  /** Sustituye a «Nuevo viaje» (el editor pone aquí Ver, Compartir y Guardar). */
+  /** Sustituye a «Nuevo viaje» (el editor pone aquí Ver y Compartir). */
   actions?: ReactNode;
 }
 

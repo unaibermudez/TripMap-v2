@@ -136,9 +136,10 @@ const search = (page: Page) => page.getByRole('combobox', { name: /^(Primera|Sig
 const row = (page: Page, name: string) => page.getByRole('list', { name: 'Paradas' }).getByRole('button', { name: new RegExp(`^\\d+ ${name}`) });
 const rowNames = (page: Page) => page.locator('[id^="stop-row-"]');
 
-async function save(page: Page): Promise<void> {
-  await page.getByRole('banner').getByRole('button', { name: 'Guardar' }).click();
+/** Se guarda solo: espera a que no quede nada pendiente y devuelve lo último que se ha enviado. */
+async function saved(page: Page, server: Server): Promise<Document | undefined> {
   await expect(page.getByRole('banner').getByRole('status')).toHaveText('Guardado');
+  return server.puts.at(-1);
 }
 
 test('un viaje de cuatro paradas en dos días, solo con el teclado', async ({ page, isMobile }) => {
@@ -171,9 +172,7 @@ test('un viaje de cuatro paradas en dos días, solo con el teclado', async ({ pa
   await expect(page.getByRole('heading', { level: 3 })).toHaveText(['Día 1', 'Día 2']);
   // Con un solo capítulo no se nombra.
   await expect(page.getByText('Capítulo 1')).toHaveCount(0);
-  await save(page);
-  expect(server.puts).toHaveLength(1);
-  const [chapter, ...others] = server.puts[0]?.chapters ?? [];
+  const [chapter, ...others] = (await saved(page, server))?.chapters ?? [];
   expect(others).toEqual([]);
   expect(chapter?.title).toBe('Capítulo 1');
   expect(chapter?.stops.map((s) => [s.name, s.title, s.country, s.coords, s.dayStart, s.arrivalMode])).toEqual([
@@ -200,9 +199,9 @@ test('quitar una parada no pregunta y «Deshacer» la devuelve entera a su sitio
   // Un cambio en otra parada, para poder guardar: lo demás tiene que salir como llegó.
   await row(page, 'Dinan').click();
   await page.getByLabel('Qué pasó aquí').fill('Murallas.');
-  await save(page);
+  const sent = await saved(page, server);
   const before = BRETANA.chapters[0]?.stops ?? [];
-  const after = server.puts[0]?.chapters[0]?.stops ?? [];
+  const after = sent?.chapters[0]?.stops ?? [];
   expect(after.map((s) => s.name)).toEqual(before.map((s) => s.name));
   expect(after[1]).toEqual(before[1]);
   expect(after[2]).toEqual(before[2]);
@@ -220,8 +219,8 @@ test('quitar la primera parada: la siguiente se queda sin llegada, y deshacer se
   await expect(page.getByLabel('Llegada en')).toHaveValue('bus');
   await expect(page.getByText('1 punto intermedio en el tramo de llegada')).toBeVisible();
   await page.getByLabel('Qué pasó aquí').fill('Otra cosa.');
-  await save(page);
-  expect(server.puts[0]?.chapters[0]?.stops[1]).toMatchObject({ arrivalMode: 'bus', arrivalVia: [[-1.8, 48.6]] });
+  const sent = await saved(page, server);
+  expect(sent?.chapters[0]?.stops[1]).toMatchObject({ arrivalMode: 'bus', arrivalVia: [[-1.8, 48.6]] });
 });
 
 test('cambiar el día de una parada la lleva a su grupo sin que los días retrocedan', async ({ page }) => {
@@ -230,8 +229,8 @@ test('cambiar el día de una parada la lleva a su grupo sin que los días retroc
   await row(page, 'Saint-Malo').click();
   await page.getByRole('group', { name: 'Parada 1' }).getByLabel('Día', { exact: true }).selectOption('2');
   await expect(rowNames(page)).toHaveText([/Monte Saint-Michel/, /Cabo Fréhel/, /Dinan/, /Saint-Malo/]);
-  await save(page);
-  const stops = server.puts[0]?.chapters[0]?.stops ?? [];
+  const sent = await saved(page, server);
+  const stops = sent?.chapters[0]?.stops ?? [];
   expect(stops.map((s) => s.dayStart)).toEqual([1, 2, 2, 2]);
   expect(stops[0]?.arrivalMode).toBeNull();
   expect(stops[3]?.arrivalMode).toBe('bus');
@@ -249,12 +248,12 @@ test('un viaje con capítulos, como Islandia, no pierde nada al guardar', async 
   if (first === undefined) throw new Error('Islandia no tiene paradas');
   await page.getByRole('button', { name: `1 ${first.name}`, exact: true }).click();
   await page.getByLabel('Qué pasó aquí').fill('Aterrizamos.');
-  await save(page);
+  const sent = await saved(page, server);
 
   const expected = structuredClone(initial);
   const changed = expected.chapters[0]?.stops[0];
   if (changed !== undefined) changed.body = 'Aterrizamos.';
-  expect(server.puts[0]).toEqual(expected);
+  expect(sent).toEqual(expected);
 });
 
 test('agrupar en capítulos desde las opciones, y uno que se queda sin paradas desaparece', async ({ page, isMobile }) => {
@@ -275,8 +274,8 @@ test('agrupar en capítulos desde las opciones, y uno que se queda sin paradas d
   await expect(page.getByRole('region', { name: /^Capítulo/ })).toHaveCount(0);
   await page.getByRole('button', { name: 'Deshacer' }).click();
   await expect(page.getByRole('region', { name: 'Capítulo 2: Tierra adentro' })).toBeVisible();
-  await save(page);
-  expect(server.puts[0]?.chapters.map((c) => [c.title, c.stops.map((s) => s.name)])).toEqual([
+  const sent = await saved(page, server);
+  expect(sent?.chapters.map((c) => [c.title, c.stops.map((s) => s.name)])).toEqual([
     ['Capítulo 1', ['Saint-Malo', 'Monte Saint-Michel', 'Cabo Fréhel']],
     ['Tierra adentro', ['Dinan']],
   ]);
@@ -305,11 +304,14 @@ test('recorrer «Capítulo» con las flechas no pierde el capítulo de la parada
   await expect(page.getByRole('region', { name: 'Capítulo 3: Tierra adentro' })).toBeVisible();
   await expect(row(page, 'Dinan')).toBeFocused();
   await page.getByLabel('Qué pasó aquí').fill('Murallas.');
-  await save(page);
+  const sent = await saved(page, server);
   const expected = structuredClone(document);
   const dinan = expected.chapters[2]?.stops[0];
   if (dinan !== undefined) dinan.body = 'Murallas.';
-  expect(server.puts[0]).toEqual(expected);
+  // Si entre medias se guardó sin él, el capítulo vuelve como nuevo: el servidor le da otro id.
+  const restored = sent?.chapters[2];
+  if (restored !== undefined) restored.id = 'c3';
+  expect(sent).toEqual(expected);
 });
 
 test('a 390 px el mapa va encima, la lista debajo y nada se corta', async ({ page }) => {
@@ -341,8 +343,8 @@ test('a 390 px el mapa va encima, la lista debajo y nada se corta', async ({ pag
   await row(page, 'Monte Saint-Michel').click();
   await page.getByRole('button', { name: 'Más opciones' }).click();
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBe(0);
-  await save(page);
-  expect(server.puts[0]?.chapters[0]?.stops).toHaveLength(5);
+  const sent = await saved(page, server);
+  expect(sent?.chapters[0]?.stops).toHaveLength(5);
 
   // Al quitar una parada el foco va a la que ocupa su hueco, no al buscador: sacaría el teclado.
   await page.getByRole('button', { name: 'Quitar parada' }).click();

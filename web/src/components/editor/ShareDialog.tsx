@@ -1,12 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import { shareLinksApi } from '@/api/shareLinks';
-import { tripApi } from '@/api/trip';
 import { VerifyNotice } from '@/components/EmailVerification';
 import { FormError } from '@/components/Field';
 import { useEditorStore, useEditorStoreApi } from '@/components/editor/EditorStoreProvider';
 import { Button } from '@/components/Button';
 import { Dialog } from '@/components/Dialog';
-import { Notice } from '@/components/Notice';
 import { inputClass } from '@/lib/fieldClass';
 import {
   EXPIRY_OPTIONS,
@@ -56,8 +54,7 @@ function ShareContent({ trip }: Pick<ShareDialogProps, 'trip'>) {
   const links = useMemo(() => shareLinksApi(trip.id), [trip.id]);
   const tripStatus = useEditorStore((s) => s.tripStatus);
   const tripMessage = useEditorStore((s) => s.tripMessage);
-  // El PATCH de la visibilidad y el PUT del itinerario comparten versión: mientras uno guarda, el otro espera.
-  const savingTrip = useEditorStore((s) => s.tripStatus === 'saving' || s.saveStatus === 'saving' || s.saveStatus === 'reloading');
+  const savingTrip = useEditorStore((s) => s.tripStatus === 'saving');
   const [list, setList] = useState<ShareLink[] | null>(null);
   const [expiry, setExpiry] = useState<ShareExpiry>('DAYS_7');
   const [revealed, setRevealed] = useState<string | null>(null);
@@ -79,7 +76,7 @@ function ShareContent({ trip }: Pick<ShareDialogProps, 'trip'>) {
 
   async function chooseVisibility(visibility: TripVisibility): Promise<void> {
     if (visibility === trip.visibility) return;
-    await store.getState().saveTripDetails(tripApi(trip.id), { visibility });
+    await store.getState().saveTripDetails({ visibility });
   }
 
   async function createLink(): Promise<void> {
@@ -88,8 +85,8 @@ function ShareContent({ trip }: Pick<ShareDialogProps, 'trip'>) {
     setCopied(false);
     // El enlace de un viaje privado no abre: antes de crearlo, el viaje pasa a «Por enlace».
     if (trip.visibility === 'PRIVATE') {
-      const outcome = await store.getState().saveTripDetails(tripApi(trip.id), { visibility: 'LINK' });
-      if (outcome === null || outcome.trip.visibility === 'PRIVATE') {
+      const saved = await store.getState().saveTripDetails({ visibility: 'LINK' });
+      if (saved === null || saved.visibility === 'PRIVATE') {
         setWorking(false);
         return;
       }
@@ -154,11 +151,8 @@ function ShareContent({ trip }: Pick<ShareDialogProps, 'trip'>) {
           </label>
         ))}
       </fieldset>
-      <FormError message={tripStatus === 'invalid' || tripStatus === 'failed' ? tripMessage : null} />
+      <FormError message={tripStatus === 'failed' ? tripMessage : null} />
       {tripStatus === 'unverified' ? <VerifyNotice title="Verifica tu correo para publicar" /> : null}
-      {tripStatus === 'conflict' ? (
-        <Notice tone="error">Alguien ha cambiado el viaje. Se ha leído su versión actual; vuelve a elegir.</Notice>
-      ) : null}
 
       <section className="flex flex-col gap-3" aria-label="Enlaces">
         <h3 className="font-mono text-xs tracking-[0.12em] text-secondary uppercase">Enlaces</h3>

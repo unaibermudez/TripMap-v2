@@ -1,5 +1,6 @@
 import type { EditorError, ItineraryDocument, ItineraryInput } from '@/lib/editor';
 import { parseProblem, problemMessage, problemViolations } from '@/lib/problem';
+import { retryHint, type RetryHint } from '@/lib/retryHint';
 
 /** Un itinerario leído del servidor con su ETag. */
 export interface VersionedDocument {
@@ -13,11 +14,12 @@ export type PutResult =
   | { kind: 'conflict' }
   /** 422: errores con su JSON Pointer sobre el cuerpo enviado. */
   | { kind: 'invalid'; errors: EditorError[]; message: string }
-  | { kind: 'failed'; message: string };
+  /** Con `retry` es un fallo pasajero y se puede repetir; sin él, enviar lo mismo volvería a fallar. */
+  | { kind: 'failed'; message: string; retry?: RetryHint | undefined };
 
 export type LoadResult = ({ kind: 'loaded' } & VersionedDocument) | { kind: 'failed'; message: string };
 
-/** El acceso al itinerario de un viaje. El store lo recibe en cada acción para poder probarlo sin red. */
+/** El acceso al itinerario de un viaje. El store lo recibe al crearse para poder probarlo sin red. */
 export interface ItineraryApi {
   put: (input: ItineraryInput, version: string) => Promise<PutResult>;
   load: () => Promise<LoadResult>;
@@ -33,13 +35,14 @@ export interface ApiResponse {
   data: ItineraryDocument | undefined;
   error: unknown;
   etag: string | null;
+  retryAfter?: string | null;
 }
 
 /**
  * Interpreta la respuesta del PUT. Un 428 (falta `If-Match`) no debería pasar
  * nunca, porque el editor siempre lo envía: se trata como un error más.
  */
-export function putResult({ status, data, error, etag }: ApiResponse): PutResult {
+export function putResult({ status, data, error, etag, retryAfter = null }: ApiResponse): PutResult {
   if (data !== undefined && etag !== null) return { kind: 'saved', document: data, version: etag };
   if (status === 412) return { kind: 'conflict' };
   const problem = parseProblem(error);
@@ -48,7 +51,7 @@ export function putResult({ status, data, error, etag }: ApiResponse): PutResult
   }
   if (status === 403) return { kind: 'failed', message: 'No tienes permiso para editar este viaje.' };
   if (status === 413) return { kind: 'failed', message: 'La ruta es demasiado grande para guardarla.' };
-  return { kind: 'failed', message: status >= 500 ? SAVE_ERROR : problemMessage(problem, SAVE_ERROR) };
+  return { kind: 'failed', message: status >= 500 ? SAVE_ERROR : problemMessage(problem, SAVE_ERROR), retry: retryHint(status, retryAfter) };
 }
 
 /** Interpreta la respuesta del GET del itinerario. */
@@ -57,17 +60,21 @@ export function loadResult({ data, etag }: ApiResponse): LoadResult {
   return { kind: 'failed', message: LOAD_ERROR };
 }
 
-export type SaveStatus = 'idle' | 'saving' | 'reloading' | 'saved' | 'invalid' | 'conflict' | 'failed';
+/** Qué hace el guardado ahora mismo; `failed`, el último no ha entrado. */
+export type SaveStatus = 'idle' | 'saving' | 'reloading' | 'conflict' | 'failed';
 
-/** El estado de guardado que se ve en la cabecera; `null` si no hay nada que decir. */
-export function saveLabel(status: SaveStatus, dirty: boolean): string | null {
-  if (status === 'saving') return 'Guardando…';
-  if (status === 'reloading') return 'Recargando…';
-  if (dirty) return 'Cambios sin guardar';
-  return status === 'saved' ? 'Guardado' : null;
-}
+/** Lo que dice la cabecera del guardado. */
+export type SaveState = 'saving' | 'reloading' | 'saved' | 'incomplete' | 'failed' | 'conflict';
 
-/** «1 error», «3 errores». */
-export function errorCountLabel(count: number): string {
-  return count === 1 ? '1 error' : `${count} errores`;
+const SAVE_LABELS: Record<SaveState, string> = {
+  saving: 'Guardando',
+  reloading: 'Recargando',
+  saved: 'Guardado',
+  incomplete: 'Falta algo por completar',
+  failed: 'Sin guardar. Reintentar',
+  conflict: 'Sin guardar',
+};
+
+export function saveLabel(state: SaveState): string {
+  return SAVE_LABELS[state];
 }

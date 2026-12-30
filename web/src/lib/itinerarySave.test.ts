@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ItineraryDocument } from '@/lib/editor';
-import { errorCountLabel, loadResult, putResult, saveLabel } from '@/lib/itinerarySave';
+import { loadResult, putResult, saveLabel } from '@/lib/itinerarySave';
 
 const DOC: ItineraryDocument = { chapters: [] };
 
@@ -51,19 +51,12 @@ describe('loadResult', () => {
 });
 
 describe('saveLabel', () => {
-  it('lo que está pasando manda sobre los cambios pendientes', () => {
-    expect(saveLabel('saving', true)).toBe('Guardando…');
-    expect(saveLabel('reloading', true)).toBe('Recargando…');
-    expect(saveLabel('failed', true)).toBe('Cambios sin guardar');
-    expect(saveLabel('saved', true)).toBe('Cambios sin guardar');
-    expect(saveLabel('saved', false)).toBe('Guardado');
-    expect(saveLabel('idle', false)).toBeNull();
-  });
-});
-
-describe('errorCountLabel', () => {
-  it('singular y plural', () => {
-    expect(errorCountLabel(1)).toBe('1 error');
-    expect(errorCountLabel(3)).toBe('3 errores');
+  it('dice cada estado con sus palabras', () => {
+    expect((['saving', 'saved', 'incomplete', 'failed'] as const).map(saveLabel)).toEqual([
+      'Guardando',
+      'Guardado',
+      'Falta algo por completar',
+      'Sin guardar. Reintentar',
+    ]);
   });
 });

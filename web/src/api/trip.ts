@@ -12,7 +12,7 @@ export function tripApi(tripId: string): TripApi {
         // El valor por defecto sería application/json; el servidor solo acepta merge patch.
         headers: { 'Content-Type': 'application/merge-patch+json' },
       });
-      return tripPatchResult({ status: response.status, data, error, etag: response.headers.get('ETag') });
+      return tripPatchResult({ status: response.status, data, error, etag: response.headers.get('ETag'), retryAfter: response.headers.get('Retry-After') });
     },
     load: async () => {
       const { data, error, response } = await api.GET('/api/v1/trips/{id}', { params: { path } });
