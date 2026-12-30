@@ -17,7 +17,7 @@ export function readResumeStop(storage: StorageSource, key: string): string | nu
   }
 }
 
-/** Guarda cada parada que se ve; la portada no cuenta, ni salir de ella sin elegir. Devuelve cómo dejar de hacerlo. */
+/** Guarda cada parada que se ve; la portada no cuenta, ni salir de ella sin elegir, ni cargar en la primera. Devuelve cómo dejar de hacerlo. */
 export function rememberStop(store: TripStore, storage: StorageSource, key: string): () => void {
   const save = ({ isIntro, isStopUnpicked, trip, currentStopIndex, resumeStopId }: TripState) => {
     const id = trip.stops[currentStopIndex]?.id;
@@ -29,6 +29,13 @@ export function rememberStop(store: TripStore, storage: StorageSource, key: stri
       // Bloqueado o sin sitio: se sigue ofreciendo en esta visita.
     }
   };
-  save(store.getState());
-  return store.subscribe(save);
+  // Cargar en la primera parada (recarga o enlace) no es avanzar: la guardada se queda.
+  if (store.getState().currentStopIndex > 0) save(store.getState());
+  return store.subscribe((state, previous) => {
+    const moved =
+      state.currentStopIndex !== previous.currentStopIndex ||
+      state.isIntro !== previous.isIntro ||
+      state.isStopUnpicked !== previous.isStopUnpicked;
+    if (moved) save(state);
+  });
 }

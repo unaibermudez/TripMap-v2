@@ -57,6 +57,31 @@ describe('seguir donde se dejó', () => {
     expect(readResumeStop(storage, 't:uno')).toBe('a');
   });
 
+  it('abrir o recargar en la primera parada no pisa la guardada; avanzar, sí', () => {
+    const storage = memory();
+    storage().setItem('tripmap_stop:t:uno', 'c');
+    const store = createTripStore(trip, { intro: true, resumeStopId: 'c' });
+    // Lo que hace un `?stop=a` al cargar, antes de empezar a recordar.
+    store.getState().goToStop(0);
+    rememberStop(store, storage, 't:uno');
+    store.getState().showOverview();
+    store.getState().exitOverview();
+    expect(readResumeStop(storage, 't:uno')).toBe('c');
+
+    store.getState().next();
+    expect(readResumeStop(storage, 't:uno')).toBe('b');
+    store.getState().prev();
+    expect(readResumeStop(storage, 't:uno')).toBe('a');
+  });
+
+  it('abrir un enlace a otra parada la guarda', () => {
+    const storage = memory();
+    const store = createTripStore(trip, { intro: true });
+    store.getState().goToStop(1);
+    rememberStop(store, storage, 't:uno');
+    expect(readResumeStop(storage, 't:uno')).toBe('b');
+  });
+
   it('solo se ofrece en la portada, y ni la primera ni una que ya no existe', () => {
     const saved = (resumeStopId: string, intro = true) =>
       selectSavedStopIndex(createTripStore(trip, { intro, resumeStopId }).getState());

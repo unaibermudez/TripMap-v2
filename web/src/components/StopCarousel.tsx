@@ -28,7 +28,7 @@ export function StopCarousel({ distances }: StopCarouselProps) {
   const current = useTripStore((state) => state.currentStopIndex);
   const { back, next, showWholeTrip } = useStopSteps();
   const goTo = useCallback((index: number) => tripStore.getState().goToStop(index), [tripStore]);
-  const { scroller, seen, centered, handlers } = useSnapCarousel(current, goTo);
+  const { scroller, seen, centered, recenter, handlers } = useSnapCarousel(current, goTo);
 
   const openStory = () => {
     tripStore.getState().openStory();
@@ -37,8 +37,10 @@ export function StopCarousel({ distances }: StopCarouselProps) {
   };
 
   const press = (index: number) => {
-    const open = index === current || index === centered();
+    // Solo se abre la que se ve en el centro: la activa que asoma, primero se centra.
+    const open = index === centered();
     if (index !== current) goTo(index);
+    else if (!open) recenter();
     if (open) openStory();
   };
 

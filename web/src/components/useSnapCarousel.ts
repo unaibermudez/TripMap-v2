@@ -19,7 +19,8 @@ const boxesOf = (scroller: HTMLElement): CardBox[] =>
  * (`onSettle`); si `current` cambia por otra vía, la fila se coloca. Solo elige lo que ha movido la
  * persona (arrastre horizontal, rueda o flechas): cualquier otro desplazamiento vuelve a la activa.
  * `seen` es la tarjeta del centro mientras pasa. `centered` la mide al momento: quien toca justo
- * después de deslizar toca la que ve en el centro, aunque aún no sea la activa.
+ * después de deslizar toca la que ve en el centro, aunque aún no sea la activa. `recenter` devuelve
+ * al centro la activa que solo asoma.
  */
 export function useSnapCarousel(current: number, onSettle: (index: number) => void) {
   const scroller = useRef<HTMLDivElement>(null);
@@ -78,6 +79,11 @@ export function useSnapCarousel(current: number, onSettle: (index: number) => vo
     return element === null ? current : centeredCard(boxesOf(element), element.scrollLeft, element.clientWidth);
   };
 
+  const recenter = () => {
+    byHand.current = false;
+    place(latest.current, true);
+  };
+
   const settle = () => {
     window.clearTimeout(timer.current);
     timer.current = undefined;
@@ -108,6 +114,7 @@ export function useSnapCarousel(current: number, onSettle: (index: number) => vo
     scroller,
     seen,
     centered,
+    recenter,
     handlers: {
       onScroll: () => {
         setSeen(centered());

@@ -49,6 +49,42 @@ test.describe('atrás en móvil', () => {
     await atStop(page, 'gullfoss');
   });
 
+  test('volver a la portada desde la hoja deja atrás la última parada vista, no la de cuando se abrió', async ({ page }) => {
+    await open(page);
+    await openSheet(page);
+    const back = sheet(page).getByRole('button', { name: 'Volver a la portada' });
+    while (!(await back.isVisible())) await sheet(page).getByRole('button', { name: /^Anterior: / }).click();
+    await atStop(page, 'keflavik');
+    await back.click();
+    await expect(page).toHaveURL(/islandia-2026$/);
+
+    await page.goBack();
+    await atStop(page, 'keflavik');
+    await expect(sheet(page)).toHaveCount(0);
+    await page.goBack();
+    await atStop(page, 'gullfoss');
+  });
+
+  test('volver a la portada tras deshacer camino con la hoja abierta no deja dos entradas iguales', async ({ page }) => {
+    await open(page);
+    await page.goto('/t/islandia-2026?stop=keflavik');
+    await expect(page.getByRole('button', { name: /^Abrir el relato de / })).toBeVisible({ timeout: 30_000 });
+    await page.keyboard.press('ArrowRight');
+    await openSheet(page);
+    await page.keyboard.press('ArrowLeft');
+    await atStop(page, 'keflavik');
+    const before = await page.evaluate(() => window.history.length);
+    await sheet(page).getByRole('button', { name: 'Volver a la portada' }).click();
+    await expect(page).toHaveURL(/islandia-2026$/);
+    expect(await page.evaluate(() => window.history.length)).toBeLessThanOrEqual(before);
+
+    await page.goBack();
+    await atStop(page, 'keflavik');
+    // Antes de la recarga del visor: la misma parada no se repite.
+    await page.goBack();
+    await atStop(page, 'thingvellir');
+  });
+
   test('cerrar con la X, con Esc o arrastrando no deja entradas huérfanas', async ({ page }) => {
     await open(page);
     await openSheet(page);

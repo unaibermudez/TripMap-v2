@@ -863,6 +863,63 @@ test.describe('tarjetas en móvil', () => {
     await expect(carouselOf(page).getByRole('button', { name: 'Abrir el relato de Gullfoss' })).toBeFocused();
   });
 
+  test('tocar la activa cuando solo asoma la centra, y el siguiente toque la abre', async ({ page }) => {
+    await openTrip(page, '?stop=thingvellir');
+    const active = carouselOf(page).getByRole('button', { name: 'Abrir el relato de Þingvellir' });
+    await expect(active).toBeInViewport({ ratio: 1 });
+    // Todo en la misma tarea: se toca antes de que el carrusel dé el desliz por terminado.
+    await page.getByTestId('stop-carousel').evaluate((scroller) => {
+      const card = scroller.querySelector<HTMLElement>('[aria-current="true"]');
+      if (card === null) throw new Error('sin tarjeta activa');
+      scroller.dispatchEvent(new WheelEvent('wheel', { deltaX: 100, bubbles: true }));
+      scroller.style.scrollSnapType = 'none';
+      scroller.scrollBy({ left: card.offsetWidth * 0.9, behavior: 'instant' });
+      card.click();
+      scroller.style.scrollSnapType = '';
+    });
+    await expect(active).toBeInViewport({ ratio: 1 });
+    await expect(page).toHaveURL(/\?stop=thingvellir$/);
+    await expect(page.locator('#stop-panel-content')).toHaveCount(0);
+
+    await active.click();
+    await expect(page.locator('#stop-panel-content')).toHaveCount(1);
+  });
+
+  test('con la letra del navegador al 200 % el nombre de la parada se lee entero', async ({ page }) => {
+    const session = await page.context().newCDPSession(page);
+    // El ajuste del navegador, no un `font-size` en la página: también mueve las media queries en `em`.
+    await session.send('Page.enable');
+    for (const [size, height] of [
+      [16, 25],
+      [32, 50],
+    ] as const) {
+      await session.send('Page.setFontSizes', { fontSizes: { standard: size } });
+      await openTrip(page, '?stop=keflavik');
+      const card = carouselOf(page).getByRole('button', { name: /^Abrir el relato de / });
+      const name = card.locator('.font-serif');
+      await expect(name).toBeVisible();
+      expect((await card.boundingBox())?.height).toBe(136);
+      // Ni recortado a lo ancho ni aplastado, y lo de debajo sigue dentro de la tarjeta.
+      const measured = await card.evaluate((element) => {
+        const title = element.querySelector<HTMLElement>('.font-serif');
+        const column = title?.parentElement;
+        if (title === null || column === null || column === undefined) throw new Error('sin nombre');
+        const last = column.lastElementChild?.getBoundingClientRect();
+        return {
+          cut: title.scrollWidth > title.clientWidth || title.scrollHeight > title.clientHeight + 1,
+          height: title.getBoundingClientRect().height,
+          below: (last?.bottom ?? 0) - element.getBoundingClientRect().bottom,
+        };
+      });
+      expect(measured.below).toBeLessThanOrEqual(0);
+      if (size === 32) expect(measured.cut).toBe(false);
+      expect(measured.height).toBeGreaterThanOrEqual(25);
+      expect(measured.height).toBeLessThanOrEqual(height);
+      // La página no se ensancha con el carrusel.
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+    }
+  });
+
   test('si la parada cambia por otra vía, el carrusel se coloca sin añadir historial de más', async ({ page }) => {
     await openTrip(page, '?stop=keflavik');
     const before = await historyLength(page);
