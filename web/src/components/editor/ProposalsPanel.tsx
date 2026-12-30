@@ -9,6 +9,7 @@ import { Field } from '@/components/Field';
 import { Icon } from '@/components/Icon';
 import { Notice } from '@/components/Notice';
 import { SkeletonList } from '@/components/Skeleton';
+import { TripPhotos } from '@/components/editor/TripPhotos';
 import { inputClass } from '@/lib/fieldClass';
 import { acceptAllLabel, batchSummary, buildCorrection, emptyCorrection, pendingProposals, proposalCard, type CorrectionForm, type ProposalCard } from '@/lib/stopProposals';
 
@@ -76,10 +77,8 @@ export function ProposalsPanel({ tripId }: { tripId: string }) {
 
         {status === 'loading' ? <SkeletonList label="Cargando las propuestas…" /> : null}
         {status === 'none' ? (
-          <Empty text="Todavía no has analizado las fotos de este viaje. Súbelas antes y busca las paradas en ellas.">
-            <Button variant="secondary" onClick={() => void actions.requestProposals(api)}>
-              Analizar las fotos
-            </Button>
+          <Empty text="Sube las fotos del viaje y buscaremos las paradas en ellas.">
+            <TripPhotos tripId={tripId} analyzeLabel="Analizar las fotos" onAnalyze={() => void actions.requestProposals(api)} />
           </Empty>
         ) : null}
         {status === 'error' ? (
@@ -105,9 +104,7 @@ export function ProposalsPanel({ tripId }: { tripId: string }) {
         {status === 'pending' ? <Notice tone="ok">Analizando las fotos… Puede tardar un minuto.</Notice> : null}
         {status === 'ready' && pending.length === 0 ? (
           <Empty text={`No hay propuestas por revisar. ${batch === null ? '' : batchSummary(batch)}`.trim()}>
-            <Button variant="secondary" onClick={() => void actions.requestProposals(api)}>
-              Volver a analizar
-            </Button>
+            <TripPhotos tripId={tripId} analyzeLabel="Volver a analizar" onAnalyze={() => void actions.requestProposals(api)} />
           </Empty>
         ) : null}
 

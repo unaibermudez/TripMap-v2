@@ -30,6 +30,7 @@ interface Server {
   statuses: Record<string, string>;
   accepts: { ifMatch: string | undefined; id: string; body: unknown }[];
   discards: string[];
+  uploads: number;
   acceptReplies: Reply[];
   /** Se ha pedido el análisis alguna vez: antes, el GET es 404. */
   analysed: boolean;
@@ -39,7 +40,7 @@ const PROPOSALS = [proposal('pa', 'Lago di Misurina', 14), proposal('pb', 'Passo
 
 async function mockApi(page: Page, options: { analysed?: boolean; acceptReplies?: Reply[]; pendingGets?: number; itinerary?: typeof ITINERARY } = {}): Promise<Server> {
   const server: Server = {
-    version: 1, puts: [], requests: 0, pendingGets: options.pendingGets ?? 1, statuses: {}, accepts: [], discards: [],
+    version: 1, puts: [], requests: 0, pendingGets: options.pendingGets ?? 1, statuses: {}, accepts: [], discards: [], uploads: 0,
     acceptReplies: options.acceptReplies ?? [], analysed: options.analysed ?? false,
   };
   let document = structuredClone(options.itinerary ?? ITINERARY) as { chapters: { stops: { name: string }[] }[] };
@@ -67,6 +68,10 @@ async function mockApi(page: Page, options: { analysed?: boolean; acceptReplies?
       server.puts.push(document.chapters.flatMap((chapter) => chapter.stops.map((s) => s.name)));
       server.version += 1;
       return json(route, 200, document, { ETag: `"${server.version}"` });
+    }
+    if (path === '/trips/t1/photos' && method === 'POST') {
+      server.uploads += 1;
+      return json(route, 201, { src: `/media/${ids('f', server.uploads).at(-1)}/large`, width: 1600, height: 1200 });
     }
     if (path === '/trips/t1/stop-proposals' && method === 'POST') {
       server.analysed = true;
@@ -107,7 +112,10 @@ async function mockApi(page: Page, options: { analysed?: boolean; acceptReplies?
         return json(route, 422, { status: 422, title: 'No válido', errors: [{ pointer: '/name', message: 'Ese nombre no se admite.' }, { pointer: '/country', message: 'Falta el país.' }] });
       }
       const name = PROPOSALS.find((p) => p.id === id)?.name ?? 'Parada sin nombre';
-      document.chapters[0]?.stops.push(stop('nueva-' + id, name, { arrivalMode: 'car', coords: [12.255, 46.589] }));
+      // Como la API: sin capítulos, crea «Capítulo 1», y la primera parada no tiene llegada.
+      if (document.chapters.length === 0) document.chapters.push({ id: 'c-nuevo', title: 'Capítulo 1', subtitle: null, color: '#c2410c', stops: [] } as never);
+      const first = document.chapters.every((chapter) => chapter.stops.length === 0);
+      document.chapters.at(-1)?.stops.push(stop('nueva-' + id, name, { arrivalMode: first ? null : 'car', coords: [12.255, 46.589] }));
       server.version += 1;
       server.statuses[id] = 'ACCEPTED';
       return json(route, 200, { stopId: 'nueva-' + id, itinerary: document }, { ETag: `"${server.version}"` });
@@ -136,7 +144,7 @@ const panel = (page: Page) => page.getByRole('complementary', { name: 'Propuesta
 
 async function openPanel(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Más acciones', exact: true }).click();
-  await page.getByRole('menuitem', { name: 'Propuestas desde fotos' }).click();
+  await page.getByRole('menuitem', { name: 'Crear paradas desde fotos' }).click();
 }
 
 async function renameReikiavik(page: Page): Promise<void> {
@@ -237,6 +245,44 @@ test.describe('propuestas de paradas', () => {
     await panel(page).getByRole('button', { name: 'Aceptar Passo Giau' }).click();
     const card = panel(page).getByRole('article', { name: 'Passo Giau' });
     await expect(card.getByRole('alert').filter({ hasText: 'Falta el país.' })).toBeVisible();
+  });
+});
+
+test.describe('viaje vacío y cambios a medias', () => {
+  test.skip(({ isMobile }) => isMobile, 'Solo en escritorio.');
+
+  test('en un viaje vacío se suben las fotos, se analizan y se aceptan sin duplicar el capítulo', async ({ page }) => {
+    const server = await mockApi(page, { pendingGets: 0, itinerary: { chapters: [] } });
+    await open(page);
+    await panel(page).getByLabel('Subir fotos').setInputFiles(
+      ['uno.jpg', 'dos.jpg'].map((name) => ({ name, mimeType: 'image/jpeg', buffer: Buffer.from('foto') })),
+    );
+    await expect(panel(page).getByRole('status').filter({ hasText: 'Has subido 2 fotos. Ya puedes analizarlas.' })).toBeVisible();
+    expect(server.uploads).toBe(2);
+    await panel(page).getByRole('button', { name: 'Analizar las fotos' }).click();
+    await panel(page).getByRole('button', { name: 'Aceptar las 3' }).click();
+    await expect(panel(page).getByRole('article')).toHaveCount(0);
+    expect(server.accepts.map((a) => a.ifMatch)).toEqual(['"1"', '"2"', '"3"']);
+    await expect(page.getByRole('button', { name: /^3 / })).toBeVisible();
+    await expect(page.getByRole('button', { name: /^4 / })).toHaveCount(0);
+    // Un solo capítulo, el que se crea solo: el viaje sigue sin dividir.
+    await expect(page.getByRole('region', { name: /^Capítulo/ })).toHaveCount(0);
+    await expect(page.getByRole('banner').getByRole('status')).toHaveText('Guardado');
+  });
+
+  test('con un campo a medias, aceptar añade la parada y lo escrito sigue ahí', async ({ page }) => {
+    const server = await mockApi(page, { analysed: true, pendingGets: 0 });
+    await open(page);
+    await page.getByRole('button', { name: /Reikiavik/ }).click();
+    await page.getByRole('button', { name: 'Más opciones' }).click();
+    const fields = page.getByRole('group', { name: /^Parada \d$/ });
+    await fields.getByLabel('Título del relato').fill('');
+    await panel(page).getByRole('button', { name: 'Aceptar Passo Giau' }).click();
+    await expect(panel(page).getByRole('article', { name: 'Passo Giau' })).toHaveCount(0);
+    expect(server.accepts).toHaveLength(1);
+    await expect(page.getByRole('button', { name: /^2 Passo Giau/ })).toBeVisible();
+    await page.getByRole('button', { name: /^1 Reikiavik/ }).click();
+    await expect(fields.getByLabel('Título del relato')).toHaveValue('');
   });
 });
 

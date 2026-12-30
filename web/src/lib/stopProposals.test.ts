@@ -169,6 +169,24 @@ describe('withAcceptedStop', () => {
     const next = withAcceptedStop({ chapters: [] }, saved, 'n');
     expect(next.chapters.map((c) => c.id)).toEqual(['c1']);
   });
+  describe('en un viaje vacío con un capítulo local sin guardar', () => {
+    const fresh: ItineraryDocument = { chapters: [{ id: 'srv', title: 'Capítulo 1', subtitle: null, color: '#c2410c', stops: [stop('n', { arrivalMode: null, dayStart: 2 })] }] };
+    const localDraft = (...stops: DraftStop[]) => ({
+      chapters: [{ id: 'local', isNew: true, title: 'Capítulo 1', subtitle: null, color: '#c2410c', stops }],
+    });
+
+    it('son el mismo capítulo: no se duplica y la parada a medias se conserva', () => {
+      const next = withAcceptedStop(localDraft(stop('medias', { dayStart: 3, arrivalMode: null, name: '' })), fresh, 'n');
+      expect(next.chapters).toHaveLength(1);
+      expect(next.chapters[0]).toMatchObject({ id: 'srv', isNew: false });
+      expect(next.chapters[0]?.stops.map((s) => [s.id, s.arrivalMode])).toEqual([['n', null], ['medias', 'car']]);
+    });
+
+    it('la nueva va detrás de las de días anteriores, con llegada', () => {
+      const next = withAcceptedStop(localDraft(stop('antes', { dayStart: 1, arrivalMode: null })), fresh, 'n');
+      expect(next.chapters[0]?.stops.map((s) => [s.id, s.arrivalMode])).toEqual([['antes', null], ['n', 'car']]);
+    });
+  });
   it('si la parada ya está, no hace nada', () => {
     const draft = fromDocument(saved);
     expect(withAcceptedStop(draft, saved, 'n')).toBe(draft);
