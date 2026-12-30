@@ -3,7 +3,10 @@ import { useTripStore } from '@/components/TripStoreProvider';
 import { withBase } from '@/lib/assets';
 import { arrivalSummary, cardEyebrow, photoAlt } from '@/lib/panelText';
 import { thumbSrc } from '@/lib/photos';
+import { savesData, type Connection } from '@/lib/preload';
 import type { Stop } from '@/lib/schema';
+
+const connection = () => (navigator as Navigator & { connection?: Connection }).connection;
 
 interface StopCardBodyProps {
   stop: Stop;
@@ -32,7 +35,18 @@ export function StopCardBody({ stop, index, total, distance, showPhoto = true, g
     return (
       <>
         <span className="relative block w-full shrink-0 overflow-hidden bg-raised-2" style={{ height: grown }}>
-          <PhotoImage key={photo.src} photo={photo} alt={photoAlt(photo, stop.name)} fit="object-cover" canRetry={false} />
+          {savesData(connection()) ? (
+            <img
+              src={withBase(thumbSrc(photo.src))}
+              alt={photoAlt(photo, stop.name)}
+              decoding="async"
+              draggable={false}
+              className="block size-full object-cover"
+              style={{ objectPosition: photo.focus }}
+            />
+          ) : (
+            <PhotoImage key={photo.src} photo={photo} alt={photoAlt(photo, stop.name)} fit="object-cover" canRetry={false} />
+          )}
         </span>
         <span id={`card-${stop.id}`} className="flex min-h-0 w-full flex-1 flex-col px-[14px] pt-3">
           <span className="flex text-[13px] leading-[18px] text-secondary">

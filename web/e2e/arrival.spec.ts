@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { islandiaTripGeometry, islandiaTripView } from '../src/fixtures/islandiaApi';
+import { cameraPadding, cardPhotoHeight } from '../src/lib/layout';
 
 /** Islandia, con Kerið sin fotos. */
 const trip = {
@@ -60,6 +61,8 @@ async function expectTravelling(page: Page, isMobile: boolean): Promise<void> {
     await expect(activeCard(page).locator('img')).toHaveCount(0);
   } else {
     await expect(panel(page).locator('[data-photo-box] > div').first()).toHaveCSS('opacity', '0');
+    // Las miniaturas que no se ven tampoco se pulsan ni se enfocan.
+    await expect(panel(page).getByRole('button', { name: /^Ver foto \d+/ })).toHaveCount(0);
   }
 }
 
@@ -117,6 +120,28 @@ test.describe('la llegada a una parada', () => {
     await expectThere(page, isMobile);
     await page.reload();
     await expectThere(page, isMobile);
+  });
+
+  test('con la tarjeta crecida, el nombre de la parada queda sobre la atribución', async ({ page, isMobile }) => {
+    test.skip(!isMobile, 'La tarjeta solo crece en móvil.');
+    // Apaisada y vertical. El nombre se pinta en el lienzo: su sitio sale de las cuentas de la cámara.
+    for (const slug of ['jokulsarlon', 'seljalandsfoss']) {
+      for (const height of [667, 740, 844]) {
+        await page.setViewportSize({ width: 390, height });
+        await open(page, `?stop=${slug}`);
+        await expectThere(page, true);
+        const photo = trip.itinerary.chapters.flatMap((chapter) => chapter.stops).find((stop) => stop.slug === slug)?.photos[0];
+        const padding = cameraPadding(
+          { width: 390, height },
+          { isOverview: false, isPanelOpen: false, cardPhotoHeight: cardPhotoHeight(photo, height) },
+        );
+        const centre = (padding.top + height - padding.bottom) / 2;
+        await expect(async () => {
+          const attribution = await page.locator('.maplibregl-ctrl-bottom-left').boundingBox();
+          expect(centre + 42).toBeLessThanOrEqual(attribution?.y ?? 0);
+        }).toPass();
+      }
+    }
   });
 
   test('una parada sin fotos empieza por el nombre y su tarjeta no crece', async ({ page, isMobile }) => {

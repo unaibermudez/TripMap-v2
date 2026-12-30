@@ -16,7 +16,7 @@ export function PhotoStrip() {
   const arrival = useTripStore((state) => state.arrival);
   if (stop.photos.length < 2) return null;
   // De camino guardan su sitio, para que al llegar no se mueva nada.
-  const shown = arrival === 'travelling' ? 'opacity-0' : arrival === 'arriving' ? 'arrival-in' : '';
+  const shown = arrival === 'travelling' ? 'pointer-events-none opacity-0 not-focus-within:invisible' : arrival === 'arriving' ? 'arrival-in' : '';
 
   return (
     <div className={`thin-scroll flex shrink-0 gap-2 overflow-x-auto px-4 pt-2.5 pb-1 keyboard:gap-1.5 ${shown}`}>
