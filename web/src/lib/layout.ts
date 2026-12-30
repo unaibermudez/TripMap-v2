@@ -75,8 +75,11 @@ const FOCUS_ZOOM_MOBILE = 6.2;
  * tope solo frena a un viaje de una parada o de un solo pueblo (unos 20 km de ancho).
  */
 export const OVERVIEW_MAX_ZOOM = 11;
-/** Aire bajo el viaje en móvil: la atribución y medio marcador. */
-const MOBILE_OVERVIEW_BOTTOM = 40;
+/**
+ * Aire bajo el viaje en móvil: la franja de la atribución, que ocupa dos líneas
+ * (6 px de hueco y 32 de alto, global.css), y medio marcador.
+ */
+const MOBILE_OVERVIEW_BOTTOM = 52;
 
 export interface Size {
   width: number;

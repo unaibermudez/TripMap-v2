@@ -228,8 +228,14 @@ describe('encuadre de la vista general', () => {
 
   it('en móvil deja libre el botón de capas, también en una ventana baja', () => {
     const padding = cameraPadding(PHONE, { isOverview: true, isPanelOpen: false });
-    expect(overviewFitPadding(PHONE, padding)).toEqual({ top: 128, right: 72, bottom: 524, left: 24 });
+    expect(overviewFitPadding(PHONE, padding)).toEqual({ top: 128, right: 72, bottom: 536, left: 24 });
     expect(overviewFitPadding({ width: 667, height: 375 }, padding).right).toBe(72);
+  });
+
+  it('en móvil deja bajo el viaje la franja de la atribución y medio marcador', () => {
+    const padding = cameraPadding(PHONE, { isOverview: true, isPanelOpen: false });
+    // 6 px de hueco y dos líneas de atribución (32), más el radio de un marcador.
+    expect(overviewFitPadding(PHONE, padding).bottom - padding.bottom).toBeGreaterThanOrEqual(6 + 32 + 12);
   });
 
   it('en los móviles de referencia queda sitio para el viaje', () => {

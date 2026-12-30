@@ -35,6 +35,15 @@ const smallTrip = {
 } as unknown as TripView;
 const noRoads: TripGeometry = { type: 'FeatureCollection', features: [] };
 
+/** Un viaje de norte a sur, con la forma contraria a la de la pantalla libre. */
+const tallTrip = structuredClone(islandiaTripView);
+tallTrip.slug = 'alto';
+tallTrip.itinerary.chapters
+  .flatMap((chapter) => chapter.stops)
+  .forEach((stop, i) => {
+    stop.coords = [-19 - (i % 3) * 0.4, 66 - i * 0.15];
+  });
+
 async function mockApi(page: Page, signedIn = false): Promise<void> {
   await page.route('**/api/v1/**', async (route) => {
     const path = new URL(route.request().url()).pathname.replace('/api/v1', '');
@@ -47,6 +56,8 @@ async function mockApi(page: Page, signedIn = false): Promise<void> {
     if (path === '/me') return route.fulfill({ json: { id: 'u1', email: 'ana@example.com', emailVerified: true, roles: ['USER'] } });
     if (path === '/public/trips/dolomitas') return route.fulfill({ json: smallTrip });
     if (path === '/public/trips/dolomitas/geometry') return route.fulfill({ json: noRoads });
+    if (path === '/public/trips/alto/geometry') return route.fulfill({ json: noRoads });
+    if (path === '/public/trips/alto') return route.fulfill({ json: tallTrip });
     if (path.endsWith('/geometry')) return route.fulfill({ json: islandiaTripGeometry });
     if (path === '/public/trips/islandia-2026') return route.fulfill({ json: islandiaTripView });
     if (path === '/public/trips/un-dia') return route.fulfill({ json: oneDay });
@@ -128,6 +139,62 @@ test('con sesión, el avatar abre el menú de cuenta', async ({ page }) => {
   await expect(page.getByRole('link', { name: 'Entrar' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Cuenta', exact: true }).click();
   await expect(page.getByRole('menuitem')).toHaveText(['Mis viajes', 'Editar perfil', 'Mi cuenta', 'Salir']);
+});
+
+test('con la letra del navegador al 200 % el botón de cuenta cabe en la barra', async ({ page }) => {
+  const session = await page.context().newCDPSession(page);
+  await session.send('Page.enable');
+  // La barra mide 52 px desde los 12: el botón tiene que quedar dentro, y a 100 % seguir en 44.
+  for (const [size, side] of [
+    [16, 44],
+    [32, 50],
+  ] as const) {
+    await session.send('Page.setFontSizes', { fontSizes: { standard: size } });
+    for (const signedIn of [true, false]) {
+      await page.unrouteAll();
+      await open(page, '?stop=thingvellir', signedIn);
+      const account = signedIn ? page.getByRole('button', { name: 'Cuenta', exact: true }) : page.getByRole('link', { name: 'Entrar' });
+      const box = await account.boundingBox();
+      expect(box?.height).toBe(side);
+      expect(box?.y).toBeGreaterThanOrEqual(12);
+      expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(12 + 52);
+    }
+  }
+});
+
+test('en la vista general la parada más al sur queda por encima de la atribución', async ({ page }) => {
+  const size = { width: 390, height: 844 };
+  await page.setViewportSize(size);
+  await mockApi(page);
+  await page.goto('/t/alto');
+  await expect(page.locator('[data-trip-layers]')).toBeAttached({ timeout: 30_000 });
+
+  // Con un viaje de norte a sur manda el alto: la última parada cae en el borde de abajo del encuadre.
+  const { trip } = tripFromApi(tallTrip, noRoads);
+  const [west, south, east, north] = tripBounds(trip, legGeometries(trip, {}));
+  const padding = overviewFitPadding(size, cameraPadding(size, { isOverview: true, isPanelOpen: false, isIntro: true, tripSheet: 'half' }));
+  const free = { width: size.width - padding.left - padding.right, height: size.height - padding.top - padding.bottom };
+  const [left, bottom] = mercator([west, south]);
+  const [right, top] = mercator([east, north]);
+  const scale = Math.min(free.width / (right - left), free.height / (bottom - top), 512 * 2 ** OVERVIEW_MAX_ZOOM);
+  const target = trip.stops.reduce((a, b) => (b.coords[1] < a.coords[1] ? b : a));
+  const [x, y] = mercator(target.coords);
+  const point = {
+    x: padding.left + free.width / 2 + (x - (left + right) / 2) * scale,
+    y: padding.top + free.height / 2 + (y - (top + bottom) / 2) * scale,
+  };
+
+  const attribution = page.locator('.maplibregl-ctrl-attrib');
+  await expect(attribution.getByRole('link', { name: 'Esri' })).toBeVisible();
+  const box = await attribution.boundingBox();
+  if (box === null) throw new Error('sin atribución');
+  // Bajo el marcador, 10 px de radio.
+  expect(point.y + 10).toBeLessThanOrEqual(box.y);
+  // Y ahí está de verdad: tocarla lleva a ella.
+  await expect(async () => {
+    await page.mouse.click(point.x, point.y);
+    await expect(page).toHaveURL(new RegExp(`stop=${target.id}$`), { timeout: 1_000 });
+  }).toPass({ timeout: 30_000 });
 });
 
 test('un día lleva a su primera parada y queda marcado y a la vista', async ({ page }) => {
