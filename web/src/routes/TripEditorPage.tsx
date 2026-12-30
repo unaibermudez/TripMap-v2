@@ -114,6 +114,7 @@ function EditorShell({ tripId: id }: { tripId: string }) {
       <LeaveGuard />
       <ShareDialog trip={current} open={sharing} onClose={() => setSharing(false)} />
       <EditorBody tripId={id} itinerary={itinerary} />
+      <UndoRemove />
     </div>
   );
 }
@@ -131,7 +132,6 @@ function EditorBody({ tripId, itinerary }: { tripId: string; itinerary: Itinerar
         <EditorPanel tripId={tripId} />
       </div>
       {proposalsOpen ? <ProposalsPanel tripId={tripId} itinerary={itinerary} /> : null}
-      <UndoRemove />
     </div>
   );
 }

@@ -62,7 +62,7 @@ describe('tripList', () => {
   it('añade días y capítulos a la línea de datos, con su plural', () => {
     const base = { startDate: '2026-04-12', updatedAt: '2026-05-01T10:00:00Z' };
     expect(tripMeta({ ...base, stopCount: 30, days: 11, chapters: 6 })).toBe('12 abr 2026 · 11 días · 30 paradas · 6 capítulos · actualizado 1 may 2026');
-    expect(tripMeta({ ...base, startDate: null, stopCount: 1, days: 1, chapters: 1 })).toBe('1 día · 1 parada · 1 capítulo · actualizado 1 may 2026');
+    expect(tripMeta({ ...base, startDate: null, stopCount: 1, days: 1, chapters: 1 })).toBe('1 día · 1 parada · actualizado 1 may 2026');
     expect(tripMeta({ ...base, startDate: null, stopCount: 2, days: 0, chapters: 0 })).toBe('2 paradas · actualizado 1 may 2026');
   });
 

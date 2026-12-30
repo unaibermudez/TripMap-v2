@@ -282,6 +282,36 @@ test('agrupar en capítulos desde las opciones, y uno que se queda sin paradas d
   ]);
 });
 
+test('recorrer «Capítulo» con las flechas no pierde el capítulo de la parada: «Deshacer» lo devuelve entero', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'El flujo del editor se prueba en escritorio.');
+  const [first, second, third, fourth] = BRETANA.chapters[0]?.stops ?? [];
+  if (first === undefined || second === undefined || third === undefined || fourth === undefined) throw new Error('faltan paradas');
+  const chapter = (id: string, title: string, stops: (typeof first)[]) => ({ id, title, subtitle: `Sub ${title}`, color: '#123456', stops });
+  const document = { chapters: [chapter('c1', 'Costa', [first, second]), chapter('c2', 'Cabo', [third]), chapter('c3', 'Tierra adentro', [fourth])] };
+  const server = await mockApi(page, document);
+  await page.goto(EDITOR);
+  await row(page, 'Dinan').click();
+  await page.getByRole('button', { name: 'Más opciones' }).click();
+  const select = page.getByRole('group', { name: 'Parada 4' }).getByLabel('Capítulo');
+  await select.focus();
+  await page.keyboard.press('ArrowUp');
+  await expect(page.getByRole('region', { name: /^Capítulo/ })).toHaveCount(2);
+  await expect(page.getByText('Capítulo «Tierra adentro», sin paradas')).toBeVisible();
+  const moved = page.getByRole('group', { name: /^Parada \d$/ }).getByLabel('Capítulo');
+  await expect(moved).toBeFocused();
+  await page.keyboard.press('ArrowUp');
+  await expect(moved).toHaveValue('c1');
+  await page.getByRole('button', { name: 'Deshacer' }).click();
+  await expect(page.getByRole('region', { name: 'Capítulo 3: Tierra adentro' })).toBeVisible();
+  await expect(row(page, 'Dinan')).toBeFocused();
+  await page.getByLabel('Qué pasó aquí').fill('Murallas.');
+  await save(page);
+  const expected = structuredClone(document);
+  const dinan = expected.chapters[2]?.stops[0];
+  if (dinan !== undefined) dinan.body = 'Murallas.';
+  expect(server.puts[0]).toEqual(expected);
+});
+
 test('a 390 px el mapa va encima, la lista debajo y nada se corta', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const server = await mockApi(page, BRETANA);
@@ -319,6 +349,11 @@ test('a 390 px el mapa va encima, la lista debajo y nada se corta', async ({ pag
   await expect(rowNames(page)).toHaveCount(4);
   await expect(row(page, 'Cabo Fréhel')).toBeFocused();
   await expect(page.getByRole('button', { name: 'Deshacer' })).toBeInViewport();
+  // El aviso va debajo de la lista: al buscador no lo tapa.
+  await search(page).scrollIntoViewIfNeeded();
+  const searchBox = await search(page).boundingBox();
+  const offerBox = await page.getByRole('status').filter({ hasText: 'quitada' }).boundingBox();
+  expect((searchBox?.y ?? 844) + (searchBox?.height ?? 0)).toBeLessThanOrEqual(offerBox?.y ?? 0);
 });
 
 test('al colocar en el mapa se cancela la búsqueda a medias: sus resultados no se abren después', async ({ page, isMobile }) => {

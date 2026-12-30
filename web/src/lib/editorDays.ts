@@ -96,7 +96,7 @@ export function setStopDay(draft: Draft, stopId: string, day: number): Draft {
   return keepArrival(draft, withoutEmptyChapters(moved));
 }
 
-/** Lo que hace falta para devolver una parada quitada a su sitio. */
+/** Lo que hace falta para devolver a su sitio una parada quitada, o movida si con ello desapareció su capítulo. */
 export interface RemovedStop {
   stop: DraftStop;
   /** Su posición en el capítulo. */
@@ -130,23 +130,102 @@ export function takeStop(draft: Draft, stopId: string): { draft: Draft; removed:
   };
 }
 
-/** Devuelve la parada a su sitio, con su capítulo si había desaparecido. Lo que se haya editado entretanto se queda. */
-export function restoreStop(draft: Draft, { stop, index, chapter, chapterIndex, next }: RemovedStop): Draft {
-  if (allStops(draft).some((other) => other.id === stop.id)) return draft;
+/**
+ * Si llevar una parada de `before` a `after` ha dejado sin paradas su capítulo, y
+ * por eso ya no está, lo que hace falta para recuperarlo.
+ */
+export function lostChapter(before: Draft, after: Draft, stopId: string): RemovedStop | null {
+  const taken = takeStop(before, stopId);
+  if (taken === null || after.chapters.some((chapter) => chapter.id === taken.removed.chapter.id)) return null;
+  return taken.removed;
+}
+
+/** La parada como está ahora, con el día y la llegada que tenía. */
+export function backInPlace(current: DraftStop, original: DraftStop): DraftStop {
+  const arrival = current.arrivalMode === null ? { arrivalMode: original.arrivalMode, arrivalVia: original.arrivalVia } : {};
+  return { ...onDay(current, original.dayStart), ...arrival };
+}
+
+/** Dónde cabe el día de una parada: el sitio más cercano a `wanted` en el que ni la anterior ni la siguiente lo desordenan. */
+function placeForDay(stops: readonly DraftStop[], day: number, wanted: number, from = 0, to = stops.length): number | undefined {
+  const fits = (at: number) => !((stops[at - 1]?.dayStart ?? day) > day) && !((stops[at]?.dayStart ?? day) < day);
+  return Array.from({ length: to - from + 1 }, (_, i) => from + i)
+    .filter(fits)
+    .sort((a, b) => Math.abs(a - wanted) - Math.abs(b - wanted))[0];
+}
+
+/** El capítulo que vuelve, en el hueco donde sus días cuadran; si no hay ninguno, parte el que abarca su día. */
+function withChapter(draft: Draft, chapter: DraftChapter, chapterIndex: number, day: number): DraftChapter[] {
+  const wanted = Math.min(chapterIndex, draft.chapters.length);
+  const starts = [0];
+  for (const { stops } of draft.chapters) starts.push((starts.at(-1) ?? 0) + stops.length);
+  const all = allStops(draft);
+  const gap = starts
+    .map((start, i) => ({ start, i }))
+    .filter(({ start }) => placeForDay(all, day, start, start, start) !== undefined)
+    .sort((a, b) => Math.abs(a.i - wanted) - Math.abs(b.i - wanted))[0]?.i;
+  if (gap !== undefined) return draft.chapters.toSpliced(gap, 0, chapter);
+
+  const at = all.findLastIndex((stop) => stop.dayStart <= day) + 1;
+  const split = starts.findLastIndex((start) => start < at);
+  const cut = at - (starts[split] ?? 0);
+  return draft.chapters.flatMap((other, i) =>
+    i === split ? [{ ...other, stops: other.stops.slice(0, cut) }, { ...chapter, stops: [...chapter.stops, ...other.stops.slice(cut)] }] : [other],
+  );
+}
+
+/**
+ * Devuelve a su sitio una parada quitada o, si sigue en el viaje, la que dejó sin
+ * paradas su capítulo; y con ella el capítulo. Lo que se haya editado entretanto
+ * se queda y su día no cambia: si su hueco ya no respeta el orden de los días, va
+ * al más cercano que sí.
+ */
+export function restoreStop(draft: Draft, removed: RemovedStop): Draft {
+  const { index, chapter, chapterIndex, next } = removed;
+  const moved = takeStop(draft, removed.stop.id);
+  if (moved !== null) return restoreStop(moved.draft, { ...removed, stop: backInPlace(moved.removed.stop, removed.stop) });
+
+  const all = allStops(draft);
+  // Con el slug ya cogido por otra, el servidor le pone uno nuevo.
+  const stop = all.some((other) => other.slug !== '' && other.slug === removed.stop.slug) ? { ...removed.stop, slug: '' } : removed.stop;
   // Si mientras tanto se ha empezado otro viaje desde cero, su capítulo por defecto es el mismo.
   const only = draft.chapters.length === 1 && chapter.title === DEFAULT_CHAPTER_TITLE ? draft.chapters[0] : undefined;
   const home = draft.chapters.find((other) => other.id === chapter.id) ?? (only?.title === DEFAULT_CHAPTER_TITLE ? only : undefined);
-  const chapters =
-    home === undefined
-      ? draft.chapters.toSpliced(chapterIndex, 0, { ...chapter, stops: [stop] })
-      : draft.chapters.map((other) => (other === home ? { ...other, stops: other.stops.toSpliced(index, 0, stop) } : other));
-  const follower = next === null ? undefined : allStops(draft).find((other) => other.id === next.id);
+  let restored: Draft;
+  if (home === undefined) {
+    restored = { chapters: withChapter(draft, { ...chapter, stops: [stop] }, chapterIndex, stop.dayStart) };
+  } else {
+    const start = all.findIndex((other) => other.id === home.stops[0]?.id);
+    const wanted = start + Math.min(index, home.stops.length);
+    const at = placeForDay(all, stop.dayStart, wanted, start, start + home.stops.length);
+    restored =
+      at === undefined
+        ? // Ya no cabe en su capítulo: al hueco más cercano que respeta su día.
+          insertAt(draft, stop, placeForDay(all, stop.dayStart, wanted) ?? wanted)
+        : { chapters: draft.chapters.map((other) => (other === home ? { ...other, stops: other.stops.toSpliced(at - start, 0, stop) } : other)) };
+  }
+  const follower = next === null ? undefined : all.find((other) => other.id === next.id);
   const lostArrival = follower !== undefined && follower.arrivalMode === null && follower.arrivalVia.length === 0;
-  const restored = normalized({ chapters });
+  restored = normalized(restored);
   return keepArrival(
     draft,
     next !== null && lostArrival ? updateStop(restored, next.id, { arrivalMode: next.arrivalMode, arrivalVia: next.arrivalVia }) : restored,
   );
+}
+
+/** Mete la parada en la posición `at` de todo el viaje, en el capítulo de la que tiene delante. */
+function insertAt(draft: Draft, stop: DraftStop, at: number): Draft {
+  let start = 0;
+  let done = false;
+  return {
+    chapters: draft.chapters.map((chapter) => {
+      const position = at - start;
+      start += chapter.stops.length;
+      if (done || position > chapter.stops.length) return chapter;
+      done = true;
+      return { ...chapter, stops: chapter.stops.toSpliced(position, 0, stop) };
+    }),
+  };
 }
 
 /** Una fila de la lista del editor. */

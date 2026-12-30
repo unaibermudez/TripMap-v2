@@ -1,5 +1,4 @@
 import { useMemo } from 'react';
-import { isUndivided } from '@/lib/defaultChapter';
 import type { Author } from '@/lib/author';
 import { Link } from 'react-router';
 import { AuthorName } from '@/components/AuthorName';
@@ -182,7 +181,7 @@ export function TripDetails({ currentIndex, origin }: { currentIndex?: number | 
       {trip.summary !== undefined && <p className="px-4 pt-4 text-base leading-[1.5] wrap-anywhere text-ui">{trip.summary}</p>}
       <p className="px-4 pt-3 text-[13px] leading-[18px] text-secondary">
         {tripDateRange(trip)}
-        {isUndivided(trip.chapters) ? null : ` · ${chapters === 1 ? '1 capítulo' : `${chapters} capítulos`}`}
+        {chapters < 2 ? null : ` · ${chapters} capítulos`}
       </p>
       {origin !== undefined && (
         <p id={NOTE_ID} className="px-4 pt-2 text-[13px] leading-[18px] text-secondary">

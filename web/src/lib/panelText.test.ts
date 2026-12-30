@@ -129,13 +129,12 @@ describe('introStats', () => {
     ]);
   });
 
-  it('en singular cuando hay uno', () => {
+  it('en singular cuando hay uno, y sin contar un solo capítulo', () => {
     const trip = makeTrip();
     const one = { ...trip, stops: trip.stops.slice(0, 1), chapters: trip.chapters.slice(0, 1) };
     expect(introStats(one)).toEqual([
       { value: 1, label: 'día' },
       { value: 1, label: 'parada' },
-      { value: 1, label: 'capítulo' },
     ]);
   });
 });

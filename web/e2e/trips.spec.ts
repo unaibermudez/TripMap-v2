@@ -203,7 +203,7 @@ test('la miniatura es la portada, el trazo o el marcador, y la línea de datos c
 
   await expect(row(page, 'Dolomitas').locator('img')).toHaveCount(0);
   await expect(row(page, 'Dolomitas').locator('svg path[stroke-linecap="round"]')).toHaveCount(1);
-  await expect(row(page, 'Dolomitas').getByText('5 días · 9 paradas · 1 capítulo')).toBeVisible();
+  await expect(row(page, 'Dolomitas').getByText(/5 días · 9 paradas(?! · 1 cap)/)).toBeVisible();
 
   await expect(row(page, 'Lisboa').locator('img')).toHaveCount(0);
   await expect(row(page, 'Lisboa').locator('svg path[stroke-dasharray]')).toHaveCount(1);

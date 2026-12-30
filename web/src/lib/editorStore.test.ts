@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { DraftStop, IdGenerator, ItineraryDocument, ItineraryInput } from '@/lib/editor';
+import { updateStop, type DraftStop, type IdGenerator, type ItineraryDocument, type ItineraryInput } from '@/lib/editor';
 import type { ItineraryApi, LoadResult, PutResult } from '@/lib/itinerarySave';
 import type { TripDetails, TripPatch } from '@/lib/tripPatch';
 import type { TripApi, TripPatchResult } from '@/lib/tripSave';
@@ -149,6 +149,62 @@ describe('paradas desde un lugar y deshacer', () => {
     store.getState().undoRemove();
     expect(order(store)).toEqual([['a', 'b'], ['d']]);
     expect(store.getState().draft.chapters[1]).toMatchObject({ title: 'Sur', isNew: true });
+  });
+
+  it('si al cambiar de capítulo o de día desaparece el suyo, deshacer lo devuelve entero aunque se siga cambiando', () => {
+    const doc: ItineraryDocument = {
+      chapters: ['x', 'y', 'z'].map((id, i) => ({
+        id: `c${id}`, title: `Capítulo ${id}`, subtitle: `Sub ${id}`, color: '#123456',
+        stops: [stop(id, { dayStart: i + 1, arrivalMode: i === 0 ? null : 'bus' })],
+      })),
+    };
+    // El primer día ya saca a la parada de su capítulo; los demás lo recorren con ella fuera.
+    for (const [id, days] of [['x', [3, 2, 4]], ['y', [4, 1, 2, 3]], ['z', [1, 2, 3, 4]]] as const) {
+      const change: ((store: ReturnType<typeof createEditorStore>) => void)[] = [
+        (store) => ['cx', 'cz', 'cy'].filter((c) => c !== `c${id}`).forEach((c) => store.getState().moveStopToChapter(id, c)),
+        (store) => days.forEach((day) => store.getState().setStopDay(id, day)),
+      ];
+      for (const apply of change) {
+        const store = createEditorStore(doc, '"v1"');
+        const before = store.getState().draft;
+        apply(store);
+        store.getState().updateStop(id, { body: 'Escrito después' });
+        expect(store.getState().draft.chapters).toHaveLength(2);
+        store.getState().undoRemove();
+        expect(store.getState().draft).toEqual(updateStop(before, id, { body: 'Escrito después' }));
+
+        // Y si además se quita, también.
+        const other = createEditorStore(doc, '"v1"');
+        apply(other);
+        other.getState().removeStop(id);
+        other.getState().undoRemove();
+        expect(other.getState().draft).toEqual(before);
+      }
+    }
+  });
+
+  it('cambiar de sitio sin que desaparezca ningún capítulo no ofrece deshacer', () => {
+    const store = makeStore();
+    store.getState().moveStopToChapter('b', 'sur');
+    expect(store.getState().removed).toBeNull();
+  });
+
+  it('quitar una parada de un capítulo nuevo y guardar: deshacer la devuelve al capítulo ya guardado', async () => {
+    const { api, puts } = fakeApi();
+    const store = makeStore();
+    store.getState().splitChapter('b');
+    store.getState().moveStopToChapter('c', store.getState().draft.chapters[1]?.id ?? '');
+    const created = store.getState().draft.chapters[1];
+    store.getState().updateChapter(created?.id ?? '', { title: 'Nuevo' });
+    store.getState().removeStop('b');
+    const saving = store.getState().save(api);
+    const put = nextPut(puts);
+    put.resolve({ kind: 'saved', document: savedFrom(put.input), version: '"v2"' });
+    await saving;
+    const count = store.getState().draft.chapters.length;
+    store.getState().undoRemove();
+    expect(store.getState().draft.chapters).toHaveLength(count);
+    expect(store.getState().draft.chapters[1]?.stops.map((s) => s.id)).toEqual(['b', 'c']);
   });
 
   it('recargar la versión guardada olvida la parada quitada', () => {
