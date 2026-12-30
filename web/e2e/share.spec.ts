@@ -36,6 +36,10 @@ interface Server {
   resends: number;
   /** El viaje no tiene ninguna parada. */
   empty: boolean;
+  /** Las peticiones que responden 500. */
+  fails: { create?: boolean; patch?: boolean; revoke?: boolean };
+  /** Mientras no se resuelva, crear un enlace no responde. */
+  hold: Promise<void> | null;
 }
 
 function trip(server: Server) {
@@ -65,6 +69,8 @@ async function mockApi(page: Page): Promise<Server> {
     unverified: false,
     resends: 0,
     empty: false,
+    fails: {},
+    hold: null,
   };
   const json = (route: Route, status: number, body: unknown, headers: Record<string, string> = {}) =>
     route.fulfill({ status, contentType: status < 400 ? 'application/json' : 'application/problem+json', body: JSON.stringify(body), headers });
@@ -84,6 +90,7 @@ async function mockApi(page: Page): Promise<Server> {
     if (path === '/trips/t1' && method === 'PATCH' && server.unverified) {
       return json(route, 403, { type: 'urn:tripmap:problem:email-not-verified', status: 403, title: 'Correo sin verificar' });
     }
+    if (path === '/trips/t1' && method === 'PATCH' && server.fails.patch === true) return json(route, 500, { status: 500, title: 'Error' });
     if (path === '/trips/t1' && method === 'PATCH') {
       const body = request.postDataJSON() as { visibility?: string };
       server.patches.push({ ifMatch: request.headers()['if-match'], body });
@@ -96,12 +103,15 @@ async function mockApi(page: Page): Promise<Server> {
     if (path === '/trips/t1/share-links' && method === 'POST') {
       const { expiry } = request.postDataJSON() as { expiry: string };
       server.creations.push(expiry);
+      await server.hold;
+      if (server.fails.create === true) return json(route, 500, { status: 500, title: 'Error' });
       const link: Link = { id: `l${server.links.length}`, status: 'ACTIVE', createdAt: '2026-12-15T10:00:00Z', expiresAt: expiry === 'NEVER' ? null : '2099-01-01T00:00:00Z', revokedAt: null };
       server.links.unshift(link);
       return json(route, 201, { link, token: TOKEN });
     }
     const revoke = /^\/trips\/t1\/share-links\/(.+)$/.exec(path);
     if (revoke !== null && method === 'DELETE') {
+      if (server.fails.revoke === true) return json(route, 500, { status: 500, title: 'Error' });
       const link = server.links.find((item) => item.id === revoke[1]);
       if (link !== undefined) link.status = 'REVOKED';
       return route.fulfill({ status: 204 });
@@ -262,6 +272,69 @@ test.describe('compartir un viaje', () => {
 
     await page.goto(copied);
     await expect(page.getByRole('heading', { name: islandiaTripView.title })).toBeVisible({ timeout: 30_000 });
+  });
+
+  test('si no se puede crear el enlace, el viaje sigue privado y no se copia nada', async ({ page, context }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    const server = await mockApi(page);
+    server.fails.create = true;
+    const dialog = await openDialog(page);
+    await page.evaluate(() => navigator.clipboard.writeText('antes'));
+    await dialog.getByRole('button', { name: 'Copiar enlace' }).click();
+    await expect(dialog.getByRole('alert')).toBeVisible();
+    await expect(dialog.getByRole('button', { name: 'Copiar enlace' })).toBeEnabled();
+    expect(server.patches).toEqual([]);
+    expect(server.visibility).toBe('PRIVATE');
+    expect(await clipboardText(page)).toBe('antes');
+  });
+
+  test('si no se puede pasar a «Por enlace», se revoca el enlace recién creado y no se copia nada', async ({ page, context }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    const server = await mockApi(page);
+    server.fails.patch = true;
+    const dialog = await openDialog(page);
+    await page.evaluate(() => navigator.clipboard.writeText('antes'));
+    await dialog.getByRole('button', { name: 'Copiar enlace' }).click();
+    await expect(dialog.getByText('No se ha podido compartir el viaje.')).toBeVisible();
+    await expect(dialog.getByRole('button', { name: 'Copiar enlace' })).toBeEnabled();
+    expect(server.visibility).toBe('PRIVATE');
+    expect(server.links.map((link) => link.status)).toEqual(['REVOKED', 'EXPIRED']);
+    expect(await clipboardText(page)).toBe('antes');
+
+    // Lo mismo desde «Crear enlace»; si tampoco se puede revocar, queda en la lista.
+    server.fails.revoke = true;
+    await dialog.getByRole('button', { name: 'Opciones' }).click();
+    await dialog.getByRole('button', { name: 'Crear enlace' }).click();
+    await expect(dialog.getByRole('button', { name: 'Revocar' })).toBeVisible();
+    await expect(dialog.getByText('No se ha podido compartir el viaje.')).toHaveCount(2);
+    await expect(dialog.getByLabel('Dirección del enlace')).toHaveCount(0);
+    await expect(dialog.getByRole('radio', { name: /Privado/ })).toBeChecked();
+  });
+
+  test('con enlaces activos de antes, avisa de que volverán a funcionar', async ({ page }) => {
+    const server = await mockApi(page);
+    server.links.push({ id: 'vivo', status: 'ACTIVE', createdAt: '2026-12-02T10:00:00Z', expiresAt: null, revokedAt: null });
+    const dialog = await openDialog(page);
+    await expect(dialog.getByText('También volverán a funcionar los enlaces que ya creaste.')).toBeVisible();
+    expect(server.patches).toEqual([]);
+  });
+
+  test('a medias de copiar, ni se copia otra vez ni se cambia la visibilidad', async ({ page, context }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    const server = await mockApi(page);
+    let release = () => {};
+    server.hold = new Promise((resolve) => (release = resolve));
+    const dialog = await openDialog(page);
+    await dialog.getByRole('button', { name: 'Opciones' }).click();
+    await dialog.getByRole('button', { name: 'Copiar enlace' }).click();
+    await dialog.getByRole('button', { name: 'Copiando…' }).click();
+    await expect(dialog.getByRole('radio', { name: /Público/ })).toBeDisabled();
+    await expect(dialog.getByRole('button', { name: 'Crear enlace' })).toBeDisabled();
+    release();
+    await expect(dialog.getByRole('button', { name: 'Enlace copiado' })).toBeVisible();
+    await expect(dialog.getByRole('radio', { name: /Por enlace/ })).toBeEnabled();
+    expect(server.creations).toEqual(['NEVER']);
+    expect(server.patches).toHaveLength(1);
   });
 
   test('pulsar dos veces no crea dos enlaces; tras revocarlo, el siguiente es nuevo', async ({ page, context }) => {

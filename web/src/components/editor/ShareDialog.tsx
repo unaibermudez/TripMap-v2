@@ -16,8 +16,10 @@ import {
   linkDetail,
   linksNotice,
   linkTitle,
+  reopeningNotice,
   shareUrl,
   statusLabel,
+  type KeptLink,
   type LinkKeeper,
   type ShareExpiry,
   type ShareLink,
@@ -38,6 +40,7 @@ function selectOnShow(input: HTMLInputElement | null): void {
 }
 
 const NO_STOPS = 'Añade una parada y podrás compartirlo.';
+const NOT_SHARED = 'No se ha podido compartir el viaje.';
 
 /**
  * «Compartir»: copiar el enlace y, plegado en «Opciones», quién puede verlo y sus
@@ -85,7 +88,7 @@ function ShareContent({ trip, keeper, hasStops }: Pick<ShareDialogProps, 'trip'>
     };
   }, [links, keeper]);
 
-  // El enlace de un viaje privado no abre: antes de crearlo, el viaje pasa a «Por enlace».
+  // El enlace de un viaje privado no abre: se crea primero y, con él hecho, el viaje pasa a «Por enlace».
   async function openByLink(): Promise<boolean> {
     if (trip.visibility !== 'PRIVATE') return true;
     const saved = await store.getState().saveTripDetails({ visibility: 'LINK' });
@@ -102,15 +105,32 @@ function ShareContent({ trip, keeper, hasStops }: Pick<ShareDialogProps, 'trip'>
     return { id: result.data.link.id, token: result.data.token };
   }
 
+  /** Si el viaje no pasa a «Por enlace», el recién creado se revoca; si tampoco se puede, queda en la lista sin abrir. */
+  async function openOrDiscard(fresh: KeptLink | null, fail: (message: string) => void): Promise<boolean> {
+    if (await openByLink()) return true;
+    fail(NOT_SHARED);
+    if (fresh !== null && (await links.revoke(fresh.id)).ok) {
+      keeper.forget(fresh.id);
+      setList((current) => current?.map((link) => (link.id === fresh.id ? { ...link, status: 'REVOKED', revokedAt: new Date().toISOString() } : link)) ?? null);
+    }
+    return false;
+  }
+
   async function addressToCopy(): Promise<string | null> {
     const { origin } = window.location;
     if (trip.visibility === 'PUBLIC') return publicUrl(origin, trip.slug);
-    if (!(await openByLink())) return null;
-    const link = await keeper.get(() => create('NEVER', setMainError));
-    return link === null ? null : shareUrl(origin, link.token);
+    const fresh: KeptLink[] = [];
+    const link = await keeper.get(async () => {
+      const made = await create('NEVER', setMainError);
+      if (made !== null) fresh.push(made);
+      return made;
+    });
+    if (link === null || !(await openOrDiscard(fresh[0] ?? null, setMainError))) return null;
+    return shareUrl(origin, link.token);
   }
 
   function copyMain(): void {
+    if (main.state === 'working') return;
     setMain({ state: 'working' });
     setMainError(null);
     // Sin ningún `await` antes: la copia se pide dentro del clic.
@@ -129,10 +149,8 @@ function ShareContent({ trip, keeper, hasStops }: Pick<ShareDialogProps, 'trip'>
     setWorking(true);
     setError(null);
     setCopied(false);
-    if (await openByLink()) {
-      const link = await create(expiry, setError);
-      if (link !== null) setRevealed(link.token);
-    }
+    const link = await create(expiry, setError);
+    if (link !== null && (await openOrDiscard(link, setError))) setRevealed(link.token);
     setWorking(false);
   }
 
@@ -162,12 +180,16 @@ function ShareContent({ trip, keeper, hasStops }: Pick<ShareDialogProps, 'trip'>
 
   const url = revealed === null ? null : shareUrl(window.location.origin, revealed);
   const notice = linksNotice(trip.visibility);
+  const reopening = hasStops ? reopeningNotice(trip.visibility, list ?? []) : null;
+  // A medias de compartir no se toca nada más: acabaría en «Enlace copiado» con un enlace que no abre.
+  const busy = working || main.state === 'working';
   const now = new Date();
 
   return (
     <>
+      {reopening === null ? null : <p className="text-sm text-warn">{reopening}</p>}
       {hasStops ? (
-        <Button variant="primary" type="button" data-autofocus className="min-h-11 shrink-0" disabled={savingTrip && main.state !== 'working'} onClick={copyMain}>
+        <Button variant="primary" type="button" data-autofocus className="min-h-11 shrink-0" disabled={working || (savingTrip && main.state !== 'working')} onClick={copyMain}>
           {main.state === 'working' ? 'Copiando…' : main.state === 'copied' ? 'Enlace copiado' : 'Copiar enlace'}
         </Button>
       ) : null}
@@ -200,7 +222,7 @@ function ShareContent({ trip, keeper, hasStops }: Pick<ShareDialogProps, 'trip'>
         </span>
       </Button>
       <div id={optionsId} hidden={!expanded} className="flex flex-col gap-4 [&[hidden]]:hidden">
-        <fieldset className="flex flex-col gap-2" disabled={savingTrip}>
+        <fieldset className="flex flex-col gap-2" disabled={savingTrip || busy}>
           <legend className="sr-only">Visibilidad</legend>
           {VISIBILITY_OPTIONS.map((option) => (
             <label
@@ -261,7 +283,7 @@ function ShareContent({ trip, keeper, hasStops }: Pick<ShareDialogProps, 'trip'>
                     <p className="text-xs text-secondary">{linkDetail(link, now)}</p>
                   </div>
                   {link.status === 'ACTIVE' ? (
-                    <Button size="sm" variant="danger" type="button" disabled={working} onClick={() => void revokeLink(link.id)}>
+                    <Button size="sm" variant="danger" type="button" disabled={busy} onClick={() => void revokeLink(link.id)}>
                       Revocar
                     </Button>
                   ) : null}
@@ -281,7 +303,7 @@ function ShareContent({ trip, keeper, hasStops }: Pick<ShareDialogProps, 'trip'>
                 </option>
               ))}
             </select>
-            <Button type="button" disabled={working || savingTrip} onClick={() => void createLink()}>
+            <Button type="button" disabled={busy || savingTrip} onClick={() => void createLink()}>
               Crear enlace
             </Button>
           </div>

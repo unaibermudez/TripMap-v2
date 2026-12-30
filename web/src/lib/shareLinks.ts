@@ -48,6 +48,11 @@ export function linksNotice(visibility: TripVisibility): string | null {
 export const audienceSentence = (visibility: TripVisibility): string =>
   visibility === 'PUBLIC' ? 'Cualquiera puede verlo.' : 'Quien tenga el enlace podrá ver el viaje. No saldrá en el catálogo.';
 
+/** Aviso si al pasar un viaje privado a «Por enlace» van a volver a abrir enlaces de antes, o `null`. */
+export function reopeningNotice(visibility: TripVisibility, links: readonly Pick<ShareLink, 'status'>[]): string | null {
+  return visibility === 'PRIVATE' && links.some((link) => link.status === 'ACTIVE') ? 'También volverán a funcionar los enlaces que ya creaste.' : null;
+}
+
 export interface KeptLink {
   id: string;
   token: string;
