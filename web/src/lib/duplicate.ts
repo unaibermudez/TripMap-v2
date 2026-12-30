@@ -61,3 +61,22 @@ export const toRequest = (values: { title: string; startDate: string }): Duplica
   title: values.title.trim(),
   startDate: values.startDate,
 });
+
+/**
+ * Lo que se lleva la copia. `route` solo existe cuando no se copia entero (no es
+ * una idea) o cuando no hay nada que copiar; `all` es la frase para quien ya
+ * tiene sesión.
+ */
+export function copyNotes(stops: number, idea: boolean, author: string | undefined): { route: string | undefined; all: string } {
+  const only = 'Solo la ves tú.';
+  if (stops === 0) {
+    const empty = 'Este viaje todavía no tiene paradas, así que tu copia empieza vacía.';
+    return { route: empty, all: `${empty} ${only}` };
+  }
+  // Solo una idea se copia entera: de cualquier otro viaje, la ruta, y no lo que cuenta su autor.
+  if (idea) return { route: undefined, all: `${stops === 1 ? 'La parada, con su texto y sus fotos.' : `Las ${stops} paradas, con sus textos y fotos.`} ${only}` };
+  const what = stops === 1 ? 'la parada con su día' : `las ${stops} paradas con sus días`;
+  const rest = author === undefined ? 'se quedan en el viaje original' : `son de ${author} y se quedan en su viaje`;
+  const route = `Te llevas la ruta y ${what}. Las fotos y el relato ${rest}.`;
+  return { route, all: `${route} ${only}` };
+}

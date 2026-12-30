@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ItineraryDocument } from '@/lib/editor';
-import { loadResult, putResult, saveLabel } from '@/lib/itinerarySave';
+import { loadResult, putResult, saveLabel, splitSaveAction } from '@/lib/itinerarySave';
 
 const DOC: ItineraryDocument = { chapters: [] };
 
@@ -58,5 +58,12 @@ describe('saveLabel', () => {
       'Falta algo por completar',
       'Sin guardar. Reintentar',
     ]);
+  });
+});
+
+describe('splitSaveAction', () => {
+  it('deja en el verbo lo que se ve en el móvil, sin perder la frase', () => {
+    expect(splitSaveAction(saveLabel('failed'))).toEqual(['Sin guardar. ', 'Reintentar']);
+    expect(splitSaveAction(saveLabel('incomplete'))).toEqual(['Falta algo por ', 'completar']);
   });
 });

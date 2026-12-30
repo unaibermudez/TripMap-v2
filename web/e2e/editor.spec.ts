@@ -430,35 +430,48 @@ test.describe('la cabecera del editor', () => {
     await expect(header.getByRole('status')).toHaveText('Guardado');
   });
 
-  test('a 360 px cabe sin desbordar y conserva Ver, Compartir y el estado, también cuando pide algo', async ({ page }) => {
-    await page.setViewportSize({ width: 360, height: 800 });
-    await mockApi(page, ['offline']);
-    await page.goto('/mis-viajes/t1/editar');
-    const header = page.getByRole('banner');
-    const fits = async () => {
-      await expect(header.getByRole('link', { name: 'Ver en el visor' })).toBeVisible();
-      await expect(header.getByRole('button', { name: /^Compartir/ })).toBeVisible();
-      await expect(header.getByRole('button', { name: 'Cuenta' })).toBeVisible();
-      await expect.poll(async () => (await header.boundingBox())?.height).toBe(56);
-      const overflow = await page.evaluate(() => {
-        const el = document.querySelector('header');
-        return { page: document.documentElement.scrollWidth - window.innerWidth, header: (el?.scrollWidth ?? 0) - (el?.clientWidth ?? 0) };
-      });
-      expect(overflow).toEqual({ page: 0, header: 0 });
-      // El estado no se mete debajo de «Ver».
-      const status = await header.getByRole('status').boundingBox();
-      const view = await header.getByRole('link', { name: 'Ver en el visor' }).boundingBox();
-      expect((status?.x ?? 0) + (status?.width ?? 0)).toBeLessThanOrEqual(view?.x ?? 0);
-    };
-    await expect(header.getByRole('status')).toHaveText('Guardado');
-    await fits();
-    await renameStop(page, 'Höfn', 'Hofn');
-    await expect(header.getByRole('button', { name: 'Sin guardar. Reintentar' })).toBeInViewport({ ratio: 1 });
-    await fits();
-    await page.getByLabel('Nombre que se ve').fill('');
-    await expect(header.getByRole('button', { name: 'Falta algo por completar' })).toBeInViewport({ ratio: 1 });
-    await fits();
+  for (const width of [360, 390]) {
+    test(`a ${width} px cabe sin desbordar y conserva Ver, Compartir y el estado, también cuando pide algo`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 });
+      await mockApi(page, ['offline']);
+      await page.goto('/mis-viajes/t1/editar');
+      const header = page.getByRole('banner');
+      const fits = async () => {
+        await expect(header.getByRole('link', { name: 'Ver en el visor' })).toBeVisible();
+        await expect(header.getByRole('button', { name: /^Compartir/ })).toBeVisible();
+        await expect(header.getByRole('button', { name: 'Cuenta' })).toBeVisible();
+        await expect.poll(async () => (await header.boundingBox())?.height).toBe(56);
+        const overflow = await page.evaluate(() => {
+          const el = document.querySelector('header');
+          return { page: document.documentElement.scrollWidth - window.innerWidth, header: (el?.scrollWidth ?? 0) - (el?.clientWidth ?? 0) };
+        });
+        expect(overflow).toEqual({ page: 0, header: 0 });
+        // El estado no se mete debajo de «Ver».
+        const status = await header.getByRole('status').boundingBox();
+        const view = await header.getByRole('link', { name: 'Ver en el visor' }).boundingBox();
+        expect((status?.x ?? 0) + (status?.width ?? 0)).toBeLessThanOrEqual(view?.x ?? 0);
+      };
+      await expect(header.getByRole('status')).toHaveText('Guardado');
+      await fits();
+      await renameStop(page, 'Höfn', 'Hofn');
+      // En el móvil solo se ve el verbo, así que el título se lee entero; el nombre sigue siendo la frase.
+      const asksFor = async (name: string, verb: string) => {
+        const button = header.getByRole('button', { name });
+        await expect(button).toBeInViewport({ ratio: 1 });
+        await expect(button.getByText(verb, { exact: true })).toBeVisible();
+        const box = await button.boundingBox();
+        expect(Math.min(box?.width ?? 0, box?.height ?? 0)).toBeGreaterThanOrEqual(44);
+        // Sin contar el texto para lectores de pantalla, que mide 1 px.
+        expect(box?.width ?? 0).toBeLessThan(120);
+        const title = header.getByRole('heading', { level: 1 });
+        expect(await title.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
+        await fits();
+      };
+      await asksFor('Sin guardar. Reintentar', 'Reintentar');
+      await page.getByLabel('Nombre que se ve').fill('');
+      await asksFor('Falta algo por completar', 'completar');
   });
+  }
 });
 
 test.describe('la lista de paradas', () => {

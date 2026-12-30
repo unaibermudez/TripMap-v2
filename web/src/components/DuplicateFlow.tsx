@@ -9,7 +9,7 @@ import type { components } from '@/api/schema';
 import { isUndivided } from '@/lib/defaultChapter';
 import { initAuth, useAuth } from '@/lib/auth';
 import { authorName } from '@/lib/author';
-import { chapterSchedule, isIsoDate, toRequest, validateDuplicate } from '@/lib/duplicate';
+import { chapterSchedule, isIsoDate, toRequest, validateDuplicate, copyNotes } from '@/lib/duplicate';
 import { readCopyIntent, withCopyIntent, type CopyIntent } from '@/lib/intent';
 import { parseProblem, problemMessage } from '@/lib/problem';
 import { needsProfile } from '@/lib/profile';
@@ -148,16 +148,10 @@ function DuplicateContent({ intent: { slug, startDate: initialDate }, onClose }:
     <Field label="¿Qué día empiezas?" type="date" required value={startDate} onChange={(e) => setStartDate(e.target.value)} error={fields['startDate']} />
   );
   const schedule = <Schedule chapters={chapters} startDate={startDate} />;
-  // Solo una idea se copia entera: de cualquier otro viaje, la ruta, y no lo que cuenta su autor.
-  let routeNote: string | undefined;
-  if (!source.idea) {
-    const author = authorName(source);
-    const route = stops === 1 ? 'la parada con su día' : `las ${stops} paradas con sus días`;
-    routeNote = `Te llevas la ruta y ${route}. Las fotos y el relato ${author === undefined ? '' : `son de ${author} y `}se quedan en ${author === undefined ? 'el viaje original' : 'su viaje'}.`;
-  }
+  const notes = copyNotes(stops, source.idea, authorName(source));
 
   if (status === 'anonymous') {
-    return <GuestContent slug={slug} title={source.title} note={routeNote} startDate={startDate} onClose={onClose} dateField={dateField} schedule={schedule} />;
+    return <GuestContent slug={slug} title={source.title} note={notes.route} startDate={startDate} onClose={onClose} dateField={dateField} schedule={schedule} />;
   }
 
   return (
@@ -166,7 +160,7 @@ function DuplicateContent({ intent: { slug, startDate: initialDate }, onClose }:
       open
       {...(created ? {} : { onClose })}
       title={`Tu copia de ${source.title}`}
-      description={`${routeNote ?? (stops === 1 ? 'La parada, con su texto y sus fotos.' : `Las ${stops} paradas, con sus textos y fotos.`)} Solo la ves tú.`}
+      description={notes.all}
       actions={
         <Button variant="primary" type="submit" form={formId} disabled={busy}>
           Crear mi copia

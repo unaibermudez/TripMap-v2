@@ -7,7 +7,7 @@ export const coordsSchema = z.tuple([
 ]);
 
 /** Texto que no puede ser solo espacios: la misma regla que isBlank en el servidor. */
-const nonBlank = z.string().refine((value) => value.trim().length > 0, 'no puede estar vacío');
+const nonBlank = z.string().refine((value) => value.trim().length > 0, 'No puede estar vacío.');
 
 export const photoSchema = z.object({
   src: z.string().min(1),
@@ -20,7 +20,7 @@ export const photoSchema = z.object({
   // porcentaje horizontal y vertical: "50% 62%". Sin él, centrada.
   focus: z
     .string()
-    .regex(/^(\d{1,2}|100)% (\d{1,2}|100)%$/, 'debe ser "x% y%", de 0 a 100')
+    .regex(/^(\d{1,2}|100)% (\d{1,2}|100)%$/, 'Debe ser "x% y%", de 0 a 100.')
     .optional(),
 });
 
@@ -35,7 +35,7 @@ export const stopSchema = z
   .object({
     id: z.string().min(1),
     name: nonBlank,
-    country: z.string().regex(/^[A-Z]{2}$/, 'debe ser un código ISO2 en mayúsculas'),
+    country: z.string().regex(/^[A-Z]{2}$/, 'Debe ser un código ISO2 en mayúsculas.'),
     coords: coordsSchema,
     // Día del viaje, desde el 1. La fecha real es `startDate + día - 1`.
     dayStart: z.number().int().min(1),
@@ -48,7 +48,7 @@ export const stopSchema = z
     arrivalVia: z.array(coordsSchema).default([]),
   })
   .refine((stop) => stop.dayEnd === undefined || stop.dayStart <= stop.dayEnd, {
-    message: 'dayStart debe ser anterior o igual a dayEnd',
+    message: 'El primer día no puede ser posterior al último.',
     path: ['dayEnd'],
   });
 
@@ -56,7 +56,7 @@ export const chapterSchema = z.object({
   id: z.string().min(1),
   title: nonBlank,
   subtitle: nonBlank.optional(),
-  color: z.string().regex(/^#[0-9a-fA-F]{6}$/, 'debe ser un color hex de 6 dígitos'),
+  color: z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Debe ser un color hex de 6 dígitos.'),
   stops: z.array(stopSchema).min(1),
 });
 

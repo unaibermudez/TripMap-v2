@@ -7,7 +7,7 @@ import { Button } from '@/components/Button';
 import { Dialog } from '@/components/Dialog';
 import type { ErrorLocation } from '@/lib/editor';
 import { hasUnsaved, saveState, type EditorStore } from '@/lib/editorStore';
-import { saveLabel, type SaveState } from '@/lib/itinerarySave';
+import { saveLabel, splitSaveAction, type SaveState } from '@/lib/itinerarySave';
 import { whenSlow } from '@/lib/whenSlow';
 
 /** Lleva la vista al primer error. Los del título y las opciones del viaje van antes que los de la ruta, como en el panel. */
@@ -39,18 +39,19 @@ const TONES: Record<SaveState, string> = {
 };
 
 const CHIP = 'ml-3 inline-flex shrink-0 items-center gap-1.5 rounded-sm sm:h-6 sm:border sm:border-current/40 sm:px-2 sm:font-mono sm:text-[11px] sm:tracking-[0.06em] sm:uppercase';
-/** En el móvil el texto se parte en dos líneas para no comerse el título. */
-const CHIP_BUTTON = 'h-11 max-w-28 cursor-pointer text-left text-xs leading-tight hover:border-current sm:max-w-none';
+/** En el móvil va sin punto ni margen propio: el color ya dice el estado y el título necesita el sitio. */
+const CHIP_BUTTON = 'relative h-11 min-w-11 cursor-pointer justify-center text-xs hover:border-current max-sm:ml-0';
 
 /**
  * El guardado como chip de la cabecera; en móvil, un punto con el texto solo
- * para lectores de pantalla. Si hay algo que hacer es un botón, y entonces su
- * texto se ve también en el móvil.
+ * para lectores de pantalla. Si hay algo que hacer es un botón, y en el móvil
+ * se ve solo el verbo, para no comerse el título; el nombre es la frase entera.
  */
 export function SaveStatus() {
   const store = useEditorStoreApi();
   const state = useEditorStore(saveState);
   const label = saveLabel(state);
+  const [lead, verb] = splitSaveAction(label);
   const action = state === 'incomplete' ? () => revealFirstError(store) : state === 'failed' ? () => store.getState().retrySave() : null;
 
   return (
@@ -62,8 +63,11 @@ export function SaveStatus() {
         </span>
       ) : (
         <button type="button" className={`${CHIP} ${CHIP_BUTTON} ${TONES[state]}`} onClick={action}>
-          <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-current sm:size-1.5" />
-          {label}
+          <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-current max-sm:hidden" />
+          <span>
+            <span className="max-sm:sr-only">{lead}</span>
+            <span className="max-sm:inline-block max-sm:first-letter:uppercase">{verb}</span>
+          </span>
         </button>
       )}
     </span>

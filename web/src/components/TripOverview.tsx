@@ -68,7 +68,6 @@ export function TripHeading({
         {trip.title}
       </h1>
       {author !== undefined && !brief && <AuthorName author={author} className="-my-1" />}
-      {origin === 'idea' && !brief && <p className="text-[13px] leading-[18px] text-secondary">Creada por TripMap con IA. No es el viaje de una persona.</p>}
       {author !== undefined && brief ? (
         <div className="flex min-w-0 text-[15px] leading-5 text-secondary">
           {/* 44 px de zona táctil hacia abajo, para no pisar el título: la línea ocupa 32 y los otros 12 caen en el hueco. */}
@@ -84,6 +83,7 @@ export function TripHeading({
       ) : (
         <p className={`text-[15px] leading-5 text-secondary ${brief ? 'truncate' : 'line-clamp-2'}`}>{summary}</p>
       )}
+      {origin === 'idea' && !brief && <p className="text-[13px] leading-[18px] text-secondary">Creada por TripMap con IA. No es el viaje de una persona.</p>}
     </>
   );
 }
