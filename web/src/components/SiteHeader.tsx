@@ -162,7 +162,9 @@ function GuestControls() {
 
 /** En el visor, todo se toca en 44 px y el menú no se sale de una ventana baja. */
 const VIEWER_MENU = 'max-h-[calc(100dvh-5rem)] overflow-y-auto [&_[role=menuitem]]:h-11';
-const VIEWER_BUTTON = 'inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full';
+// El tope es el hueco de la barra, de 52 px: con la letra agrandada, `size-11` se saldría. Y
+// `flex`, no `inline-flex`: en línea, el interlineado agrandado lo empujaría hacia abajo.
+const VIEWER_BUTTON = 'flex size-11 max-h-[50px] max-w-[50px] shrink-0 cursor-pointer items-center justify-center rounded-full';
 
 /** El logo del buscador del visor: el menú con la navegación de la cabecera. */
 export function ViewerMenu() {
@@ -217,7 +219,7 @@ export function ViewerAccount({ guestClassName = '' }: { guestClassName?: string
     );
   }
   return (
-    <Link to="/login" className={`flex h-11 shrink-0 items-center rounded-full px-3 text-[15px] font-semibold text-title no-underline ${guestClassName}`}>
+    <Link to="/login" className={`flex h-11 max-h-[50px] shrink-0 items-center rounded-full px-3 text-[15px] font-semibold text-title no-underline ${guestClassName}`}>
       Entrar
     </Link>
   );
