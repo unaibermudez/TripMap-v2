@@ -1,9 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ComponentType } from 'react';
 import { useLocation, useNavigationType, useParams } from 'react-router';
 import { api } from '@/api/client';
-import { ButtonLink } from '@/components/Button';
+import { Button, ButtonLink } from '@/components/Button';
 import { CatalogCard } from '@/components/CatalogCard';
 import { useDuplicate } from '@/components/DuplicateFlow';
+import { Field } from '@/components/Field';
 import { LoadingPage, MessagePage } from '@/components/MessagePage';
 import type { ProfileMapProps } from '@/components/ProfileMap';
 import { PageShell } from '@/components/SiteHeader';
@@ -11,6 +12,7 @@ import { useAuth } from '@/lib/auth';
 import { initials } from '@/lib/author';
 import { fetchProfile, isPossibleUsername, profilePoints, profileStats, type PublicProfile } from '@/lib/publicProfile';
 import { cardEntry, PAGE_SIZE, type PublicTrip } from '@/lib/publicTrips';
+import { profileUrl, shareLink } from '@/lib/share';
 
 /** Lo que se veía en cada entrada del historial, para que «atrás» vuelva al mismo sitio de la lista. */
 const visited = new Map<string, { profile: PublicProfile; scroll: number }>();
@@ -105,10 +107,58 @@ function useRememberedScroll(entry: string, profile: PublicProfile) {
   return main;
 }
 
+const COPIED_MS = 4000;
+
+/** «Compartir perfil» con sus avisos: la copia hecha o, si no se puede, el enlace a mano. */
+function useShareProfile({ username, displayName }: PublicProfile) {
+  const [outcome, setOutcome] = useState<{ kind: 'copied' } | { kind: 'failed'; url: string } | null>(null);
+
+  useEffect(() => {
+    if (outcome?.kind !== 'copied') return;
+    const timer = window.setTimeout(() => setOutcome(null), COPIED_MS);
+    return () => window.clearTimeout(timer);
+  }, [outcome]);
+
+  const share = () => {
+    setOutcome(null);
+    const url = profileUrl(window.location.origin, username);
+    void shareLink(navigator, { title: displayName, url }).then((result) => {
+      if (result === 'copied') setOutcome({ kind: 'copied' });
+      if (result === 'failed') setOutcome({ kind: 'failed', url });
+    });
+  };
+
+  const button = (
+    <Button variant="secondary" className="min-h-11 rounded-full!" onClick={share}>
+      Compartir perfil
+    </Button>
+  );
+
+  const notice = (
+    <>
+      {/* Siempre montado: un lector solo anuncia lo que cambia dentro. */}
+      <div role="status" className="pointer-events-none fixed inset-x-3 bottom-[calc(var(--safe-b,0px)+16px)] z-10 mx-auto max-w-[360px]">
+        {outcome?.kind === 'copied' && (
+          <p className="rounded-xl bg-title px-3.5 py-3 text-sm font-medium text-basalt shadow-[0_4px_16px_rgb(0_0_0/0.35)]">Enlace copiado</p>
+        )}
+        {outcome?.kind === 'failed' && <span className="sr-only">No se ha podido copiar. Copia el enlace a mano.</span>}
+      </div>
+      {outcome?.kind === 'failed' && (
+        <div className="mt-4 max-w-[420px]">
+          <Field label="Copia este enlace" readOnly autoFocus value={outcome.url} onFocus={(event) => event.target.select()} />
+        </div>
+      )}
+    </>
+  );
+
+  return { button, notice };
+}
+
 function ProfileView({ profile, entry }: { profile: PublicProfile; entry: string }) {
   // Sin sesión resuelta no hay usuario: «Editar perfil» no asoma a quien no es.
   const own = useAuth((s) => s.status === 'authenticated' && s.user?.username === profile.username);
   const duplicate = useDuplicate();
+  const sharing = useShareProfile(profile);
   const { highlights, trips } = profile;
   const main = useRememberedScroll(entry, profile);
   const [mapFailed, setMapFailed] = useState(false);
@@ -144,14 +194,16 @@ function ProfileView({ profile, entry }: { profile: PublicProfile; entry: string
               <h1 className="font-serif text-[29px] leading-tight font-medium wrap-anywhere text-title md:text-[38px]">{profile.displayName}</h1>
               <p className="mt-0.5 text-sm wrap-anywhere text-muted">@{profile.username}</p>
             </div>
-            {own ? (
-              <div className="w-full sm:w-auto">
+            <div className="flex w-full flex-wrap gap-2.5 sm:w-auto">
+              {own ? (
                 <ButtonLink to="/editar-perfil" variant="secondary" className="min-h-11 rounded-full!">
                   Editar perfil
                 </ButtonLink>
-              </div>
-            ) : null}
+              ) : null}
+              {sharing.button}
+            </div>
           </div>
+          {sharing.notice}
 
           <dl className="mt-6 flex flex-wrap gap-x-7 gap-y-3 md:gap-x-11">
             {profileStats(profile.stats).map(({ label, value }) => (

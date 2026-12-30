@@ -4,6 +4,11 @@ export function shareUrl(origin: string, slug: string, stopId?: string): string 
   return stopId === undefined ? url : `${url}?stop=${encodeURIComponent(stopId)}`;
 }
 
+/** El enlace limpio de un perfil público. */
+export function profileUrl(origin: string, username: string): string {
+  return `${origin}/u/${encodeURIComponent(username)}`;
+}
+
 /** Lo que se usa de `navigator`, para poder testearlo sin él. */
 export interface ShareTarget {
   share?: (data: ShareData) => Promise<void>;
