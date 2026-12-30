@@ -21,6 +21,7 @@ import {
   sheetHalfHeight,
   sheetFullHeight,
   snapSheet,
+  closedSheetHeight,
   TRIP_PEEK_HEIGHT,
   tripCompactHeight,
 } from '@/lib/layout';
@@ -74,7 +75,7 @@ describe('la tarjeta al llegar', () => {
 
   it('la cámara y la atribución dejan sitio a la tarjeta crecida', () => {
     const state = { isOverview: false, isPanelOpen: false, cardPhotoHeight: 250 };
-    expect(cameraPadding({ width: 390, height: 844 }, state).bottom).toBe(416);
+    expect(cameraPadding({ width: 390, height: 844 }, state).bottom).toBe(416 + 45);
     expect(layoutCssVars(state)['--sheet-h']).toBe('416px');
   });
 });
@@ -98,6 +99,31 @@ describe('alturas de la hoja', () => {
       expect(sheetHalfHeight(height)).toBe(sheetFullHeight(height));
     }
     expect(hasHalfSheet(640)).toBe(true);
+  });
+});
+
+describe('el nombre de la parada con la tarjeta crecida', () => {
+  // Cuánto baja el nombre desde el centro del hueco, y lo que ocupa la atribución sobre la tarjeta.
+  const LABEL_BELOW = 42;
+  const ATTRIBUTION_TOP = 38;
+  it.each([667, 740, 844])('queda por encima de la atribución a 390×%i', (height) => {
+    for (const photo of [{ width: 1600, height: 900 }, { width: 900, height: 1600 }]) {
+      const cardPhoto = cardPhotoHeight(photo, height);
+      const padding = cameraPadding({ width: 390, height }, { isOverview: false, isPanelOpen: false, cardPhotoHeight: cardPhoto });
+      const centre = (padding.top + height - padding.bottom) / 2;
+      expect(cardPhoto).toBeGreaterThan(0);
+      expect(centre + LABEL_BELOW).toBeLessThanOrEqual(height - cardsHeight(cardPhoto) - ATTRIBUTION_TOP);
+    }
+  });
+});
+
+describe('closedSheetHeight', () => {
+  it('es la de las tarjetas, sin acercarse a la media altura', () => {
+    expect(closedSheetHeight(0, 844)).toBe(160);
+    expect(closedSheetHeight(150, 844)).toBe(316);
+    expect(closedSheetHeight(420, 844)).toBe(364);
+    expect(snapSheet(424, 844, closedSheetHeight(420, 844))).toBe('half');
+    expect(snapSheet(423, 844, closedSheetHeight(420, 844))).toBe('closed');
   });
 });
 

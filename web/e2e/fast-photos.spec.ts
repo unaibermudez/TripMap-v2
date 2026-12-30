@@ -277,3 +277,17 @@ test.describe('galería de escritorio con densidad 2', () => {
       .toMatch(/\/large$/);
   });
 });
+
+test('con ahorro de datos, la tarjeta crecida no pide más que la miniatura', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'La tarjeta solo crece en móvil.');
+  await page.addInitScript(() => Object.defineProperty(navigator, 'connection', { value: { saveData: true } }));
+  const media = await open(page, first?.slug ?? '');
+  const card = page.getByRole('navigation', { name: 'Paradas del viaje' }).locator('[aria-current="true"]');
+  await expect(card).not.toHaveCSS('height', '136px', { timeout: 30_000 });
+  await expect(card.locator('img')).toHaveAttribute('src', thumb(1));
+  await page.keyboard.press('ArrowRight');
+  await expect(card.locator(`img[src="${thumb(2)}"]`)).toBeVisible();
+  await expect(card).not.toHaveCSS('height', '136px');
+  await page.waitForLoadState('networkidle');
+  expect(media.requests.filter((path) => !path.endsWith('/thumb'))).toEqual([]);
+});

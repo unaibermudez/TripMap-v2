@@ -48,6 +48,8 @@ const SEARCH_HEIGHT = 52;
 const MOBILE_TOP = MOBILE_MARGIN + SEARCH_HEIGHT + MOBILE_MARGIN;
 const MOBILE_TOP_WITH_DAYS = MOBILE_MARGIN + SEARCH_HEIGHT + 8 + 44;
 const MOBILE_ATTRIBUTION_GAP = 6;
+/** La atribución en dos líneas con su separación, y algo de aire. */
+const MOBILE_ATTRIBUTION_ROOM = 45;
 const MOBILE_ATTRIBUTION_INSET = 8;
 /** El carrusel de tarjetas: 4 px arriba, la tarjeta (136) y 20 px abajo. */
 export const CARDS_HEIGHT = 160;
@@ -57,7 +59,10 @@ const CARD_PHOTO_PORTRAIT = 420;
 const CARD_PHOTO_TEXT = 142;
 /** Por debajo de esto no merece la pena crecer: la tarjeta se queda como está. */
 const CARD_PHOTO_MIN = 140;
-/** El mapa que la tarjeta crecida deja ver: los días, el aviso sin conexión y el botón de capas. */
+/**
+ * El mapa que la tarjeta crecida deja ver: los días, el aviso sin conexión, el botón de capas
+ * y, entre ellos y la atribución, el marcador con el nombre de la parada.
+ */
 const CARD_PHOTO_MAP_ROOM = 264;
 const SHEET_HALF_MAX_HEIGHT = 484;
 /** Por debajo de esto la hoja a media altura no deja sitio a su contenido. */
@@ -227,6 +232,18 @@ export function sheetHalfHeight(viewportHeight: number): number {
 /** Recogida (las tarjetas o la cabecera de la ficha del viaje), a media altura o completa. */
 export type SheetSize = 'closed' | 'half' | 'full';
 
+/** Lo que hay que bajar como poco la hoja a media altura para que se recoja. */
+const SHEET_CLOSE_DRAG = 60;
+
+/**
+ * La altura recogida con la que encaja la hoja de la parada: la de las tarjetas. Con la
+ * tarjeta crecida puede igualar o pasar la media altura, y entonces cualquier roce la cerraría.
+ */
+export function closedSheetHeight(photoHeight: number, viewportHeight: number): number {
+  const highest = sheetHalfHeight(viewportHeight) - 2 * SHEET_CLOSE_DRAG;
+  return Math.max(CARDS_HEIGHT, Math.min(cardsHeight(photoHeight), highest));
+}
+
 /** A partir de esta velocidad (px/ms) al soltar manda el sentido del gesto. */
 const FLING_SPEED = 0.35;
 
@@ -264,7 +281,10 @@ function mobileBottom(size: Size, state: LayoutState): number {
   if (state.isOverview) {
     return tripCompactHeight(size, state.hasActionRow) ?? (state.tripSheet === 'peek' ? TRIP_PEEK_HEIGHT : sheetHalfHeight(size.height));
   }
-  return state.isPanelOpen && hasHalfSheet(size.height) ? sheetHalfHeight(size.height) : cardsHeight(state.cardPhotoHeight);
+  if (state.isPanelOpen && hasHalfSheet(size.height)) return sheetHalfHeight(size.height);
+  // Con la tarjeta crecida queda poco mapa y el nombre de la parada caería bajo la atribución.
+  const attribution = (state.cardPhotoHeight ?? 0) > 0 ? MOBILE_ATTRIBUTION_ROOM : 0;
+  return cardsHeight(state.cardPhotoHeight) + attribution;
 }
 
 /**

@@ -3,8 +3,9 @@ import { StopLines } from '@/components/StopLines';
 import { STOP_PANEL_CONTENT_ID } from '@/components/StopPanel';
 import { useTripStore, useTripStoreApi } from '@/components/TripStoreProvider';
 import { useViewportHeight } from '@/components/useIsMobile';
+import { useCardGrowth } from '@/components/useCardGrowth';
 import { useSheetDrag } from '@/components/useSheetDrag';
-import { CARDS_HEIGHT, hasHalfSheet, type SheetSize } from '@/lib/layout';
+import { closedSheetHeight, hasHalfSheet, type SheetSize } from '@/lib/layout';
 import { selectCurrentStop, type TripStore } from '@/lib/store';
 
 /** Las hojas de abajo en móvil: la de la parada y la del viaje. */
@@ -46,9 +47,10 @@ export function BottomSheet({ distances, onDragHeight }: BottomSheetProps) {
 
   const viewport = useViewportHeight();
   const hasHalf = hasHalfSheet(viewport);
+  const cardGrowth = useCardGrowth(viewport);
   const { handlers, contentRef } = useSheetDrag({
     canExpand: hasHalf && !isFull,
-    closedHeight: CARDS_HEIGHT,
+    closedHeight: closedSheetHeight(cardGrowth, viewport),
     onDragHeight,
     onSnap: (size) => setSize(tripStore, size),
   });
