@@ -227,7 +227,8 @@ test('«Para empezar» sale con la lista vacía o con menos de 3 viajes y abre �
   await expect(section.getByRole('heading', { name: 'Dolomitas en 5 días' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Crear mi primer viaje' })).toBeVisible();
 
-  await section.getByRole('article').first().getByRole('button', { name: 'Copiar y editar' }).click();
+  await section.getByRole('article').first().getByRole('button', { name: 'Más opciones' }).click();
+  await page.getByRole('menuitem', { name: 'Copiar y editar' }).click();
   const dialog = page.getByRole('dialog', { name: /^Tu copia/ });
   await expect(dialog.getByLabel('Nombre')).toHaveValue('Dolomitas en 5 días');
   await dialog.getByLabel('¿Qué día empiezas?').fill('2027-06-12');
@@ -269,7 +270,7 @@ for (const { nombre, route, dibujo } of [
     await page.route('**/arcgisonline.com/**', (r) => r.fulfill({ status: 200, contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="8" height="6"/>' }));
     await page.goto('/mis-viajes');
     const card = page.getByRole('region', { name: 'Para empezar' }).getByRole('article');
-    await expect(card.locator('svg path').last()).toHaveAttribute('d', dibujo);
+    await expect(card.locator('a svg path').last()).toHaveAttribute('d', dibujo);
   });
 }
 

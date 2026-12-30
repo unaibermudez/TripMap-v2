@@ -42,7 +42,7 @@ test.describe('un viaje abierto con un enlace compartido', () => {
     await expect(page.getByRole('heading', { level: 2 }).first()).toBeVisible();
     // Es de solo lectura: ni «Editar» ni «Copiar y editar».
     await expect(page.getByRole('link', { name: 'Editar' })).toHaveCount(0);
-    await expect(page.getByRole('button', { name: 'Copiar y editar', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Más opciones', exact: true })).toHaveCount(0);
   });
 
   test('en móvil se ve sin cabecera, con la hoja del viaje de solo lectura', async ({ page, isMobile }) => {
@@ -55,7 +55,7 @@ test.describe('un viaje abierto con un enlace compartido', () => {
     await expect(page.getByText('Ana Pérez')).toHaveCount(0);
     await expect(page.getByRole('link', { name: 'Entrar' })).toHaveAttribute('href', '/login');
     await expect(page.getByRole('link', { name: 'Editar' })).toHaveCount(0);
-    await expect(page.getByRole('button', { name: 'Copiar y editar', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Más opciones', exact: true })).toHaveCount(0);
     await page.getByRole('button', { name: 'Empezar el viaje' }).click();
     await expect(page.getByRole('navigation', { name: 'Paradas del viaje' })).toBeVisible();
     await expect(page).toHaveURL(/\?stop=/);

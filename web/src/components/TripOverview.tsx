@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import type { Author } from '@/lib/author';
 import { Link } from 'react-router';
 import { AuthorName } from '@/components/AuthorName';
+import { CopyMenu } from '@/components/CopyMenu';
 import { DayList } from '@/components/DayList';
 import { ShareTripButton, useCanShare } from '@/components/Share';
 import { useTripStore, useTripStoreApi } from '@/components/TripStoreProvider';
@@ -151,17 +152,15 @@ export function TripActions({ editHref, onDuplicate, inline = false }: TripActio
               Empezar el viaje
             </button>
           )}
-          {onDuplicate !== undefined && (
-            <button type="button" onClick={onDuplicate} aria-describedby={NOTE_ID} className={SECONDARY_ACTION}>
-              Copiar y editar
-            </button>
-          )}
           {editHref !== undefined && (
             <Link to={editHref} aria-describedby={NOTE_ID} className={SECONDARY_ACTION}>
               Editar
             </Link>
           )}
           <ShareTripButton className={SECONDARY_ACTION} />
+          {onDuplicate !== undefined && (
+            <CopyMenu onDuplicate={onDuplicate} describedBy={NOTE_ID} buttonClassName="size-12 border border-line -outline-offset-2 hover:bg-white/5" />
+          )}
         </div>
       )}
     </div>

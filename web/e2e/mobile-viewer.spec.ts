@@ -187,7 +187,7 @@ test('a 320 px no se corta «Empezar el viaje» ni un enlace largo se sale de la
   await page.goto('/t/dolomitas');
   const start = page.getByRole('button', { name: 'Empezar el viaje' });
   await expect(start).toBeVisible({ timeout: 30_000 });
-  await expect(page.getByRole('button', { name: 'Copiar y editar' })).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole('button', { name: 'Más opciones' })).toBeInViewport({ ratio: 1 });
   expect(await start.locator('span').evaluate((span) => span.scrollWidth - span.clientWidth)).toBe(0);
 
   await start.click();

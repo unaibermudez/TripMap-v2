@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { Author } from '@/lib/author';
+import { CopyMenu } from '@/components/CopyMenu';
 import { leavesSearch, PanelSearch, searchKeyDown } from '@/components/PanelSearch';
 import { PhotoStrip } from '@/components/PhotoStrip';
 import { SearchResults } from '@/components/SearchResults';
@@ -26,7 +27,7 @@ const PANEL_BODY_ID = 'stop-panel-body';
 const viewOf = (state: TripState): string => (state.isOverview ? 'trip' : `stop ${state.currentStopIndex}`);
 const focusTargetOf = (state: TripState): string => (state.isOverview ? TRIP_TITLE_ID : STOP_TITLE_ID);
 
-/** «Copiar y editar» y «Editar», en pequeño, en la cabecera de la parada. */
+/** «Editar», en pequeño, en la cabecera de la parada. */
 const HEADER_ACTION =
   'flex h-9 shrink-0 cursor-pointer items-center rounded-full bg-raised-2 px-4 text-sm font-semibold text-title no-underline';
 
@@ -183,16 +184,14 @@ export function StopPanel({ distances, editHref, onDuplicate, origin, author }: 
                   {isNameGone ? <><span className="sr-only">Paradas: </span>{stop.name}</> : 'Paradas'}
                 </span>
               </button>
-              {onDuplicate !== undefined && (
-                <button type="button" onClick={onDuplicate} className={HEADER_ACTION}>
-                  Copiar y editar
-                </button>
-              )}
-              {editHref !== undefined && (
-                <Link to={editHref} className={HEADER_ACTION}>
-                  Editar
-                </Link>
-              )}
+              <div className="ml-auto flex shrink-0 items-center gap-2">
+                {onDuplicate !== undefined && <CopyMenu onDuplicate={onDuplicate} buttonClassName="size-11 bg-raised-2" />}
+                {editHref !== undefined && (
+                  <Link to={editHref} className={HEADER_ACTION}>
+                    Editar
+                  </Link>
+                )}
+              </div>
             </div>
           )}
 
