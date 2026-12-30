@@ -291,7 +291,7 @@ export function WorldMap(props: WorldMapProps) {
             aria-pressed={globe}
             title={globe ? 'Ver en plano' : 'Ver en globo'}
             onClick={toggleGlobe}
-            className={`${BUTTON} absolute right-3 bottom-[calc(4rem+env(safe-area-inset-bottom))] md:right-auto md:bottom-4 md:left-4`}
+            className={`${BUTTON} absolute right-3 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] md:right-auto md:bottom-4 md:left-4`}
           >
             <Icon name={globe ? 'map' : 'globe'} size={22} />
           </button>
