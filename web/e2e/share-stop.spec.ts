@@ -148,7 +148,7 @@ test('en una plantilla pública también se comparte', async ({ page, isMobile }
   await fakeSharing(page, 'none');
   await page.goto('/t/islandia-2026');
   await expect(start(page)).toBeVisible({ timeout: 30_000 });
-  await expect(page.getByRole('button', { name: 'Copiar y editar' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Más opciones' })).toBeVisible();
   await shareTrip(page).click();
   await expect(copied(page)).toBeVisible();
   expect((await sharing(page)).copied).toEqual([linkFor(page)]);

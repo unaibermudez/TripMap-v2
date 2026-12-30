@@ -338,11 +338,27 @@ test.describe('tarjetas con distintivo y autor', () => {
     await expect(islandia).not.toContainText('Idea de viaje');
     await expect(islandia).toContainText('Autor: Ana Pérez');
     await expect(islandia.getByRole('link', { name: 'Ana Pérez' })).toHaveAttribute('href', '/u/autor');
-    await expect(islandia.getByRole('button', { name: 'Copiar y editar' })).toBeVisible();
+    await expect(islandia.getByRole('button', { name: 'Más opciones' })).toBeVisible();
     const namibia = list(page).getByRole('article', { name: 'Namibia' });
     await expect(namibia).toContainText('Idea de viaje, 11 días, 30 paradas');
     await expect(namibia).not.toContainText('Autor');
     await expect(namibia).not.toContainText('undefined');
+  });
+
+  test('el menú de la tarjeta se abre sin navegar, cabe en la pantalla y Escape devuelve el foco', async ({ page }) => {
+    await mockApi(page, [ISLANDIA, NAMIBIA]);
+    await page.goto('/#catalogo');
+    const options = list(page).getByRole('article', { name: 'Islandia 2026' }).getByRole('button', { name: 'Más opciones' });
+    const size = await options.boundingBox();
+    expect(Math.min(size?.width ?? 0, size?.height ?? 0)).toBeGreaterThanOrEqual(44);
+    await options.click();
+    const item = page.getByRole('menuitem', { name: 'Copiar y editar' });
+    await expect(item).toBeFocused();
+    await expect(item).toBeInViewport({ ratio: 1 });
+    await expect(page).toHaveURL(/\/#catalogo$/);
+    await page.keyboard.press('Escape');
+    await expect(item).toBeHidden();
+    await expect(options).toBeFocused();
   });
 
   test('un título y un nombre larguísimos no rompen la tarjeta', async ({ page, isMobile }) => {

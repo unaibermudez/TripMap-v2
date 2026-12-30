@@ -96,8 +96,8 @@ async function expectTwoRows(page: Page, main: string, others: string[]): Promis
 }
 
 for (const { name, url, idea, extra } of [
-  { name: 'idea', url: PUBLIC, idea: true, extra: ['Copiar y editar', 'Compartir el viaje'] },
-  { name: 'viaje-publico', url: PUBLIC, idea: false, extra: ['Copiar y editar', 'Compartir el viaje'] },
+  { name: 'idea', url: PUBLIC, idea: true, extra: ['Compartir el viaje', 'Más opciones'] },
+  { name: 'viaje-publico', url: PUBLIC, idea: false, extra: ['Compartir el viaje', 'Más opciones'] },
   { name: 'viaje', url: OWN, idea: islandiaTripView.idea, extra: ['Editar', 'Compartir el viaje'] },
 ]) {
   test(`vista general de ${name}: un botón principal y el resto en una fila`, async ({ page, isMobile }) => {
