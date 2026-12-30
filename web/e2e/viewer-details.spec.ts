@@ -66,9 +66,9 @@ test.describe('seguir donde se dejó al cargar', () => {
 });
 
 test.describe('la fecha de la parada', () => {
-  for (const [name, startDate, day] of [
-    ['con fecha de inicio', islandiaTripView.startDate, 'Vie 1 may'],
-    ['sin fecha de inicio', null, 'Día 3'],
+  for (const [name, startDate, day, written] of [
+    ['con fecha de inicio', islandiaTripView.startDate, 'Vie 1 may', 'Viernes 1 de mayo'],
+    ['sin fecha de inicio', null, 'Día 3', undefined],
   ] as const) {
     test(`${name}, dice «${day}» donde se lee la parada`, async ({ page, isMobile }) => {
       await mockApi(page, { ...islandiaTripView, startDate });
@@ -84,9 +84,47 @@ test.describe('la fecha de la parada', () => {
         await fits(line);
         await activeCard(page).click();
       }
-      await expect(panel(page).getByText(`${day} · parada ${position} de ${stops.length}`, { exact: true })).toBeVisible();
+      await expect(panel(page).getByText(`Día 3, parada ${position} de ${stops.length}`, { exact: true })).toBeVisible();
+      // La fecha escrita, una sola vez; sin fecha de inicio, solo la línea del día.
+      const dates = panel(page).getByText(/^\S+ \d+ de (abril|mayo)$/);
+      if (written === undefined) await expect(dates).toHaveCount(0);
+      else await expect(dates).toHaveText([written]);
     });
   }
+
+  test('la parada dice de dónde se viene, entero aunque ocupe dos líneas', async ({ page, isMobile }) => {
+    await mockApi(page);
+    const index = stops.findIndex((stop) => stop.slug === 'jokulsarlon');
+    const previous = stops[index - 1];
+    if (previous === undefined) throw new Error('La semilla no tiene Jökulsárlón con parada anterior.');
+    await open(page, '/t/islandia-2026?stop=jokulsarlon');
+    if (isMobile) {
+      await page.setViewportSize({ width: 360, height: 640 });
+      await activeCard(page).click();
+    }
+    const line = panel(page).getByText(`10 km en coche desde ${previous.name}`, { exact: true });
+    await expect(line).toBeVisible();
+    await fits(line);
+  });
+
+  test('la primera parada no viene de ningún sitio', async ({ page, isMobile }) => {
+    await mockApi(page);
+    await open(page, `/t/islandia-2026?stop=${stops[0]?.slug}`);
+    if (isMobile) await activeCard(page).click();
+
+    await expect(panel(page).getByText(`Día 1, parada 1 de ${stops.length}`, { exact: true })).toBeVisible();
+    await expect(panel(page).getByText(/ desde /)).toHaveCount(0);
+  });
+
+  test('la lista encabeza cada día con su fecha y dice los kilómetros entre paradas', async ({ page }) => {
+    await mockApi(page);
+    await open(page, '/t/islandia-2026');
+
+    const day = page.getByRole('region', { name: 'Día 2', exact: true });
+    await expect(day.getByRole('heading', { level: 2 })).toHaveAccessibleName(new RegExp(`^Jueves 30 de abril Día 2 · ${carKm(2)} km en coche`));
+    const byCar = stops.filter((stop) => stop.dayStart === 2 && stop.arrivalMode === 'car' && hasLeg.has(stop.id));
+    await expect(day.getByText('10 km en coche', { exact: true })).toHaveCount(byCar.length);
+  });
 });
 
 test.describe('kilómetros por día', () => {

@@ -85,12 +85,54 @@ describe('tripLayers', () => {
     expect(name.layout?.['text-font']).toEqual([...LABEL_FONT_STACK]);
   });
 
-  it('pinta la ruta entera en el color del capítulo, sin filtro ni punteado', () => {
-    const legs = layerById(layersFor(2), LAYER.legs);
-    if (legs.type !== 'line') throw new Error('La ruta tiene que ser line.');
+  it('lo recorrido hasta la parada actual va seguido y lo que falta, en puntos', () => {
+    const layers = layersFor(2);
+    const line = (id: string) => {
+      const layer = layerById(layers, id);
+      if (layer.type !== 'line') throw new Error('La ruta tiene que ser line.');
+      return layer;
+    };
 
-    expect(legs.filter).toBeUndefined();
-    expect(legs.paint?.['line-dasharray']).toBeUndefined();
+    for (const id of [LAYER.casing, LAYER.legs]) {
+      expect(matching(line(id).filter as Filter, 4), id).toEqual([0, 1]);
+      expect(line(id).paint?.['line-dasharray'], id).toBeUndefined();
+    }
+    for (const id of [LAYER.pendingCasing, LAYER.pending]) {
+      expect(matching(line(id).filter as Filter, 4), id).toEqual([2, 3]);
+      expect((line(id).paint?.['line-dasharray'] as number[])[0], id).toBe(0);
+    }
+    expect(line(LAYER.pending).paint?.['line-color']).toEqual(line(LAYER.legs).paint?.['line-color']);
+  });
+
+  it('los puntos de la línea y los de su borde van al mismo paso, en píxeles', () => {
+    const step = (id: string) => {
+      const layer = layerById(layersFor(1), id);
+      if (layer.type !== 'line') throw new Error('La ruta tiene que ser line.');
+      const [, gap] = layer.paint?.['line-dasharray'] as number[];
+      return (gap ?? 0) * (layer.paint?.['line-width'] as number);
+    };
+
+    expect(step(LAYER.pending)).toBeCloseTo(step(LAYER.pendingCasing));
+  });
+
+  it('en la primera parada todo queda por recorrer, y en la última nada', () => {
+    const { filters: first } = tripState(0, false);
+    const { filters: last } = tripState(3, false);
+
+    expect(matching(first[LAYER.legs], 3)).toEqual([]);
+    expect(matching(first[LAYER.pending], 3)).toEqual([0, 1, 2]);
+    expect(matching(last[LAYER.legs], 3)).toEqual([0, 1, 2]);
+    expect(matching(last[LAYER.pending], 3)).toEqual([]);
+  });
+
+  it('en la vista general y la portada la ruta va entera seguida', () => {
+    for (const numbered of [false, true]) {
+      const { filters } = tripState(2, true, numbered);
+      expect(matching(filters[LAYER.casing], 4)).toEqual([0, 1, 2, 3]);
+      expect(matching(filters[LAYER.legs], 4)).toEqual([0, 1, 2, 3]);
+      expect(matching(filters[LAYER.pendingCasing], 4)).toEqual([]);
+      expect(matching(filters[LAYER.pending], 4)).toEqual([]);
+    }
   });
 
   it('en Positron traduce el color del capítulo a uno que contrasta con el blanco', () => {
@@ -162,7 +204,7 @@ describe('paradas numeradas', () => {
   it('en la vista general y la portada solo deja puntos', () => {
     const { filters, dotRadius } = tripState(2, true);
 
-    for (const filter of Object.values(filters)) expect(matching(filter, 4)).toEqual([]);
+    for (const id of [LAYER.name, LAYER.numbers, LAYER.current]) expect(matching(filters[id], 4), id).toEqual([]);
     expect(dotRadius).toBeGreaterThan(tripState(2, false).dotRadius);
   });
 

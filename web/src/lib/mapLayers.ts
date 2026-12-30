@@ -78,11 +78,13 @@ export function minimapLayers(palette: MapPalette, chapterHex: string): LayerSpe
 }
 
 /**
- * El viaje: la ruta entera en el color de cada capítulo y las paradas
- * numeradas. Ninguna capa tiene listeners: el toque y el ratón los resuelve
+ * El viaje: la ruta en el color de cada capítulo (seguida hasta la parada actual
+ * y en puntos después) y las paradas numeradas. Ninguna capa tiene listeners: el toque y el ratón los resuelve
  * `tappedStop`.
  */
 export const LAYER = {
+  pendingCasing: 'trip-pending-casing',
+  pending: 'trip-pending',
   casing: 'trip-casing',
   legs: 'trip-legs',
   dots: 'trip-dots',
@@ -90,6 +92,17 @@ export const LAYER = {
   numbers: 'trip-numbers',
   current: 'trip-current',
 } as const;
+
+/**
+ * La ruta que queda por recorrer, en puntos: un trazo de longitud cero con los
+ * cabos redondos. `line-dasharray` va en anchos de línea, así que el paso se
+ * divide entre el ancho: así los puntos de la línea y los de su borde coinciden.
+ */
+const CASING_WIDTH = 7.5;
+const LEG_WIDTH = 4;
+const PENDING_CASING_WIDTH = 7;
+const PENDING_WIDTH = 4.5;
+const DOT_STEP = 10;
 
 /** Los números van en blanco: el relleno se oscurece hasta que pasen AA. */
 export const BADGE_TEXT = '#FFFFFF';
@@ -151,6 +164,15 @@ export function badgeImages(chapterColors: readonly string[]): { id: string; ima
 }
 
 /**
+ * El tramo `index` llega a la parada `index + 1`: con la actual en `currentIndex`,
+ * se han recorrido los anteriores a ella. En la vista general y la portada, todos.
+ */
+const traveledLegs = (currentIndex: number, summary: boolean): Filter =>
+  summary ? byIndex('>', NONE) : byIndex('<', currentIndex);
+const pendingLegs = (currentIndex: number, summary: boolean): Filter =>
+  summary ? byIndex('<', NONE) : byIndex('>=', currentIndex);
+
+/**
  * Lo que cambia con la parada actual o al pasar a la vista general o la portada
  * (`summary`), donde solo quedan los puntos; con `numbered` (escritorio) la
  * vista general numera además todas las paradas que caben.
@@ -160,6 +182,10 @@ export function tripState(currentIndex: number, summary: boolean, numbered = fal
   const others: Filter = !summary ? byIndex('!=', currentIndex) : numbered ? byIndex('>', NONE) : byIndex('<', NONE);
   return {
     filters: {
+      [LAYER.pendingCasing]: pendingLegs(currentIndex, summary),
+      [LAYER.pending]: pendingLegs(currentIndex, summary),
+      [LAYER.casing]: traveledLegs(currentIndex, summary),
+      [LAYER.legs]: traveledLegs(currentIndex, summary),
       [LAYER.name]: current,
       [LAYER.numbers]: others,
       [LAYER.current]: current,
@@ -200,19 +226,42 @@ export function tripLayers(
   };
 
   return [
+    // Lo pendiente va debajo: donde la carretera se repite, gana lo ya recorrido.
+    {
+      id: LAYER.pendingCasing,
+      type: 'line',
+      source: SOURCE_LEGS,
+      filter: filters[LAYER.pendingCasing],
+      layout: lineLayout,
+      paint: {
+        'line-color': palette.casing,
+        'line-width': PENDING_CASING_WIDTH,
+        'line-dasharray': [0, DOT_STEP / PENDING_CASING_WIDTH],
+      },
+    },
+    {
+      id: LAYER.pending,
+      type: 'line',
+      source: SOURCE_LEGS,
+      filter: filters[LAYER.pending],
+      layout: lineLayout,
+      paint: { 'line-color': color, 'line-width': PENDING_WIDTH, 'line-dasharray': [0, DOT_STEP / PENDING_WIDTH] },
+    },
     {
       id: LAYER.casing,
       type: 'line',
       source: SOURCE_LEGS,
+      filter: filters[LAYER.casing],
       layout: lineLayout,
-      paint: { 'line-color': palette.casing, 'line-width': 7.5 },
+      paint: { 'line-color': palette.casing, 'line-width': CASING_WIDTH },
     },
     {
       id: LAYER.legs,
       type: 'line',
       source: SOURCE_LEGS,
+      filter: filters[LAYER.legs],
       layout: lineLayout,
-      paint: { 'line-color': color, 'line-width': 4 },
+      paint: { 'line-color': color, 'line-width': LEG_WIDTH },
     },
     {
       id: LAYER.dots,

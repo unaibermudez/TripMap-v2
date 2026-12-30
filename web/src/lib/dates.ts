@@ -13,6 +13,23 @@ const MONTHS = [
   'dic',
 ] as const;
 
+const LONG_MONTHS = [
+  'enero',
+  'febrero',
+  'marzo',
+  'abril',
+  'mayo',
+  'junio',
+  'julio',
+  'agosto',
+  'septiembre',
+  'octubre',
+  'noviembre',
+  'diciembre',
+] as const;
+
+const LONG_WEEKDAYS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'] as const;
+
 /** Desde el domingo, como `getUTCDay`. */
 const WEEKDAYS = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'] as const;
 
@@ -60,8 +77,25 @@ export function formatShortDay(iso: string): string {
 /** "Vie 1 may". El día de la semana sale en UTC puro, como `dayToIso`: sin husos. */
 export function formatWeekDay(iso: string): string {
   const parts = parseIsoDate(iso);
-  const weekday = WEEKDAYS[new Date(Date.UTC(parts.year, parts.month - 1, parts.day)).getUTCDay()];
-  return `${weekday} ${dayAndMonth(parts)}`;
+  return `${WEEKDAYS[weekdayIndex(parts)]} ${dayAndMonth(parts)}`;
+}
+
+function weekdayIndex({ year, month, day }: DateParts): number {
+  return new Date(Date.UTC(year, month - 1, day)).getUTCDay();
+}
+
+/**
+ * La fecha escrita entera, sin año: "Sábado 2 de mayo" o, con `end`, "Del 2 al
+ * 4 de mayo" y "Del 30 de abril al 2 de mayo".
+ */
+export function formatWrittenDays(start: string, end?: string): string {
+  const from = parseIsoDate(start);
+  const written = ({ day, month }: DateParts) => `${day} de ${LONG_MONTHS[month - 1]}`;
+  if (end === undefined || end === start) return `${LONG_WEEKDAYS[weekdayIndex(from)]} ${written(from)}`;
+
+  const to = parseIsoDate(end);
+  const first = from.month === to.month && from.year === to.year ? String(from.day) : written(from);
+  return `Del ${first} al ${written(to)}`;
 }
 
 /**

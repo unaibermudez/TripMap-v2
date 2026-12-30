@@ -5,6 +5,7 @@ import { leavesSearch, PanelSearch, searchKeyDown } from '@/components/PanelSear
 import { PhotoStrip } from '@/components/PhotoStrip';
 import { SearchResults } from '@/components/SearchResults';
 import { StopDetail, StopDetailFooter } from '@/components/StopDetail';
+import { StopLines } from '@/components/StopLines';
 import { STOP_TITLE_ID } from '@/components/StopDetail';
 import { Arrow } from '@/components/Arrow';
 import { FoldedStopCard } from '@/components/FoldedStopCard';
@@ -15,7 +16,6 @@ import { useKeepFocus } from '@/components/useKeepFocus';
 import { dayGroups, filterDayGroups } from '@/lib/days';
 import { panelScroll } from '@/lib/keyboard';
 import { panelPhotoHeight } from '@/lib/layout';
-import { arrivalSummary, sheetEyebrow } from '@/lib/panelText';
 import { selectCurrentStop, type TripState } from '@/lib/store';
 import { Link } from 'react-router';
 
@@ -51,14 +51,11 @@ export function StopPanel({ distances, editHref, onDuplicate, origin, author }: 
   const stop = useTripStore(selectCurrentStop);
   const index = useTripStore((state) => state.currentStopIndex);
   const trip = useTripStore((state) => state.trip);
-  const total = trip.stops.length;
-  const { startDate } = trip;
   const isOverview = useTripStore((state) => state.isOverview);
   const isIntro = useTripStore((state) => state.isIntro);
   const isFolded = useTripStore((state) => state.isPanelFolded);
   const width = useViewportWidth();
   const height = useViewportHeight();
-  const arrival = arrivalSummary(index, stop.arrivalMode, distances[stop.id]);
 
   const scroller = useRef<HTMLDivElement>(null);
   const name = useRef<HTMLParagraphElement>(null);
@@ -236,8 +233,7 @@ export function StopPanel({ distances, editHref, onDuplicate, origin, author }: 
                     <p ref={name} className="font-serif text-[26px] leading-[1.2] font-medium text-title">
                       {stop.name}
                     </p>
-                    <p className="mt-0.5 text-[15px] leading-5 text-secondary">{sheetEyebrow(startDate, stop, index, total)}</p>
-                    {arrival !== '' && <p className="text-[15px] leading-5 text-secondary">{arrival}</p>}
+                    <StopLines distances={distances} />
                   </div>
                 }
                 afterPhoto={<PhotoStrip />}
