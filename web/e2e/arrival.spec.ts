@@ -32,7 +32,12 @@ async function open(page: Page, query: string): Promise<void> {
   await expect(page.getByRole('link', { name: /Esri/i }).first()).toBeVisible({ timeout: 30_000 });
 }
 
-/** Abre con el reloj parado: la llegada solo avanza cuando el test lo dice. */
+/**
+ * Abre con el reloj parado: la llegada solo avanza cuando el test lo dice. Se
+ * avanza con `fastForward` y no con `runFor`, que pinta todos los fotogramas del
+ * mapa y sin gráfica agota el plazo del test. `fastForward` no dispara los
+ * temporizadores que nacen durante el salto: cada paso de la llegada lleva el suyo.
+ */
 async function openPaused(page: Page, query: string): Promise<void> {
   await page.clock.install();
   await open(page, query);
@@ -71,11 +76,11 @@ test.describe('la llegada a una parada', () => {
     await openPaused(page, '?stop=hveragerdi');
     await page.keyboard.press('ArrowLeft');
     await expectTravelling(page, isMobile);
-    await page.clock.runFor(1499);
+    await page.clock.fastForward(1499);
     await expect(viewer(page)).toHaveAttribute('data-arrival', 'travelling');
-    await page.clock.runFor(1);
+    await page.clock.fastForward(1);
     await expect(viewer(page)).toHaveAttribute('data-arrival', 'arriving');
-    await page.clock.runFor(350);
+    await page.clock.fastForward(350);
     await expectThere(page, isMobile);
 
     await page.keyboard.press('ArrowRight');
@@ -100,9 +105,11 @@ test.describe('la llegada a una parada', () => {
       await page.keyboard.press('ArrowRight');
       await expect(page).toHaveURL(new RegExp(`stop=${slug}$`));
       await expectTravelling(page, isMobile);
-      await page.clock.runFor(300);
+      await page.clock.fastForward(300);
     }
-    await page.clock.runFor(1550);
+    // Lo que le queda de vuelo a la última salida y, aparte, la entrada de la foto.
+    await page.clock.fastForward(1200);
+    await page.clock.fastForward(350);
     await expectThere(page, isMobile);
     await expect(mainPhoto(page, isMobile)).toHaveCount(1);
     await expect(mainPhoto(page, isMobile)).toHaveAttribute('src', /seljalandsfoss-1/);
