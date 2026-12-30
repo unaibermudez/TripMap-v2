@@ -270,15 +270,22 @@ export function createTripStore(
       // Repetir el basemap activo haría que el mapa recargara el style entero,
       // que es lo único que escucha este trozo de estado.
       if (id === get().basemapId) return;
+      // El style nuevo empezaría el dibujo del final otra vez y el temporizador
+      // lo cortaría a medias: sale ya terminado.
+      if (isEndingPlaying(get().ending)) get().arrive();
       set({ basemapId: id });
     },
 
     // Desde la portada, «siguiente» es empezar por la primera parada, no
     // saltársela; «anterior» no tiene a dónde ir.
     next: () => {
-      if (get().ending !== null) return;
-      if (get().isIntro) get().startTrip();
-      else get().goToStop(get().currentStopIndex + 1);
+      const { ending, isIntro, isOverview, isStopUnpicked, currentStopIndex } = get();
+      if (ending !== null) return;
+      if (isIntro) get().startTrip();
+      // Desde la última parada, lo que viene es el final; desde la vista general,
+      // antes se vuelve a ella.
+      else if (!isOverview && !isStopUnpicked && currentStopIndex === lastIndex) get().showEnding();
+      else get().goToStop(currentStopIndex + 1);
     },
     prev: () => {
       if (get().ending !== null) get().exitOverview();
@@ -308,7 +315,7 @@ export function createTripStore(
       set({
         currentStopIndex: index,
         ...(index === get().currentStopIndex
-          ? {}
+          ? landed()
           : { photoIndex: 0, photoStep: 1, stopStep: stepTo(get().currentStopIndex, index), ...depart() }),
         isOverview: false,
         isIntro: false,

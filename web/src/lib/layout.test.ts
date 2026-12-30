@@ -406,4 +406,12 @@ describe('el botón de la última parada', () => {
     expect(layoutCssVars(state, null)['--sheet-h']).toBe('160px');
     expect(layoutCssVars({ ...state, finishButton: true }, null)['--sheet-h']).toBe('220px');
   });
+
+  it('la cámara reserva además el de la atribución, aunque la parada no tenga foto', () => {
+    const state = { isOverview: false, isPanelOpen: false, tripSheet: 'half' as const };
+    const size = { width: 390, height: 844 };
+    // 160 de las tarjetas; con el botón, 60 más y 45 de la atribución.
+    expect(cameraPadding(size, state).bottom).toBe(160);
+    expect(cameraPadding(size, { ...state, finishButton: true }).bottom).toBe(265);
+  });
 });

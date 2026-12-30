@@ -7,6 +7,7 @@ import {
   badgeImages,
   BADGE_TEXT,
   circleImage,
+  drawnFilters,
   LAYER,
   tappedStop,
   minimapLayers,
@@ -125,6 +126,17 @@ describe('tripLayers', () => {
     expect(matching(first[LAYER.pending], 3)).toEqual([0, 1, 2]);
     expect(matching(last[LAYER.legs], 3)).toEqual([0, 1, 2]);
     expect(matching(last[LAYER.pending], 3)).toEqual([]);
+  });
+
+  it('al dibujar el final solo salen los tramos hechos y los puntos alcanzados', () => {
+    const start = drawnFilters(0);
+    expect(matching(start[LAYER.legs] as Filter, 3)).toEqual([]);
+    expect(matching(start[LAYER.dots] as Filter, 4)).toEqual([0]);
+
+    const halfway = drawnFilters(2);
+    for (const id of [LAYER.casing, LAYER.legs]) expect(matching(halfway[id] as Filter, 3)).toEqual([0, 1]);
+    for (const id of [LAYER.pendingCasing, LAYER.pending]) expect(matching(halfway[id] as Filter, 3)).toEqual([]);
+    expect(matching(halfway[LAYER.dots] as Filter, 4)).toEqual([0, 1, 2]);
   });
 
   it('en la vista general y la portada la ruta va entera seguida', () => {
