@@ -112,6 +112,7 @@ async function mockApi(page: Page): Promise<Server> {
     if (path === '/trips' && method === 'POST') {
       const body = request.postDataJSON() as { title: string; visibility: string };
       server.created += 1;
+      version = 0;
       trip = { ...body, idea: false, id: 't1', slug: 'mi-viaje', description: null, startDate: null, featured: false, canEdit: true, createdAt: '2026-12-01T10:00:00Z' };
       return json(route, 201, summary(), { ETag: `"${version}"` });
     }
@@ -386,6 +387,41 @@ test('«Nuevo viaje» abre el editor vacío, lo escrito sigue al recargar y sin 
   await page.goto('/mis-viajes');
   await expect(page.getByRole('listitem').filter({ hasText: 'Vuelta a Islandia' })).toBeVisible();
   expect(server.created).toBe(1);
+});
+
+/** La cabecera del visor: en el móvil, «Nuevo viaje» está en el menú de la cuenta. */
+async function pressNewTrip(page: Page) {
+  const banner = page.getByRole('banner');
+  if (test.info().project.name === 'movil') {
+    await banner.getByRole('button', { name: /cuenta/i }).click();
+    await page.getByRole('menuitem', { name: 'Nuevo viaje' }).click();
+  } else await banner.getByRole('link', { name: 'Nuevo viaje' }).click();
+}
+
+test('«Nuevo viaje» dentro de un viaje sin estrenar vuelve a él con el foco en el buscador', async ({ page }) => {
+  const server = await mockApi(page);
+  await page.goto('/mis-viajes?nuevo=1');
+  await expect(title(page)).toHaveValue('');
+  await page.getByRole('banner').getByRole('link', { name: 'Ver en el visor' }).click();
+  await expect(page).toHaveURL(/\/mis-viajes\/t1\/ver$/);
+  await pressNewTrip(page);
+  await expect(page).toHaveURL(/\/mis-viajes\/t1\/editar$/);
+  await expect(page.getByRole('combobox', { name: 'Primera parada' })).toBeFocused();
+  expect(server.created).toBe(1);
+});
+
+test('«Nuevo viaje» con algo escrito y sin guardar lo guarda y crea otro', async ({ page }) => {
+  const server = await mockApi(page);
+  await page.goto('/mis-viajes?nuevo=1');
+  await title(page).fill('Vuelta a Islandia');
+  // Sin esperar al guardado automático: salir lo guarda antes.
+  await page.getByRole('banner').getByRole('link', { name: 'Ver en el visor' }).click();
+  await expect(page).toHaveURL(/\/mis-viajes\/t1\/ver$/);
+  await pressNewTrip(page);
+  await expect(page).toHaveURL(/\/mis-viajes\/t1\/editar$/);
+  await expect(title(page)).toHaveValue('');
+  expect(server.created).toBe(2);
+  expect(server.rejections).toEqual([]);
 });
 
 test('salir con el guardado tardando lo dice, y sale en cuanto termina', async ({ page }) => {

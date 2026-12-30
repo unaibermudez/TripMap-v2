@@ -682,6 +682,105 @@ describe('visibilidad', () => {
     expect(await answer({ kind: 'invalid', fields: { visibility: 'No.' }, message: null })).toMatchObject({ tripStatus: 'failed', tripMessage: 'No.' });
     expect(await answer({ kind: 'failed', message: 'Sin red.' })).toMatchObject({ tripStatus: 'failed', tripMessage: 'Sin red.' });
   });
+  describe('cambio sin respuesta', () => {
+    const cut = () => new TypeError('Failed to fetch');
+
+    async function lose(saving: Saving) {
+      const changing = saving.store.getState().saveTripDetails({ visibility: 'LINK' });
+      await pass(0);
+      last(saving.patches).reject(cut());
+      await pass(0);
+      return changing;
+    }
+    /** El PATCH había entrado: el servidor tiene la visibilidad y la versión nuevas. */
+    const entered = ({ current }: Saving) => {
+      current.route = { kind: 'loaded', document: DOC, version: '"v2"' };
+      current.trip = { kind: 'loaded', trip: LINKED, version: '"v2"' };
+    };
+    const unreadable = ({ current }: Saving) => {
+      current.trip = { kind: 'failed', message: 'x' };
+    };
+
+    it('si había entrado, al releer se da por cambiado y la siguiente escritura no choca', async () => {
+      const saving = savingStore();
+      entered(saving);
+      expect(await lose(saving)).toEqual(LINKED);
+      expect(saving.store.getState()).toMatchObject({ version: '"v2"', tripStatus: 'idle', visibilityUnknown: false, saveStatus: 'idle' });
+    });
+
+    it('si no había entrado, enseña la que hay y lo dice', async () => {
+      const saving = savingStore();
+      saving.current.route = { kind: 'loaded', document: DOC, version: '"v1"' };
+      saving.current.trip = { kind: 'loaded', trip: TRIP, version: '"v1"' };
+      expect(await lose(saving)).toBeNull();
+      expect(saving.store.getState()).toMatchObject({ version: '"v1"', tripStatus: 'failed', visibilityUnknown: false, pending: false });
+    });
+
+    it('sin poder releer no se sabe, y elegir «Privado» adopta lo que había entrado antes de pedirlo', async () => {
+      const saving = savingStore();
+      const { store, patches } = saving;
+      unreadable(saving);
+      expect(await lose(saving)).toBeNull();
+      expect(store.getState()).toMatchObject({ visibilityUnknown: true, saveStatus: 'idle', pending: false });
+      // Ni se reenvía solo.
+      await pass(MAX_WAIT_MS);
+      expect(patches).toHaveLength(1);
+
+      entered(saving);
+      const chosen = store.getState().saveTripDetails({ visibility: 'PRIVATE' });
+      await pass(0);
+      last(patches).resolve({ kind: 'conflict' });
+      await pass(0);
+      expect(last(patches)).toMatchObject({ version: '"v2"', body: { visibility: 'PRIVATE' } });
+      last(patches).resolve({ kind: 'saved', trip: TRIP, version: '"v3"' });
+      expect(await chosen).toEqual(TRIP);
+      expect(store.getState()).toMatchObject({ version: '"v3"', visibilityUnknown: false, saveStatus: 'idle' });
+    });
+
+    it('el 412 del guardado automático no es un conflicto y lo escrito se conserva', async () => {
+      const saving = savingStore();
+      const { store, puts } = saving;
+      unreadable(saving);
+      await lose(saving);
+      entered(saving);
+      rename(store, 'c', 'Vik');
+      await pass(IDLE_MS);
+      last(puts).resolve({ kind: 'conflict' });
+      await pass(MAX_WAIT_MS);
+      expect(last(puts).version).toBe('"v2"');
+      await accept(saving, '"v3"');
+      expect(store.getState()).toMatchObject({ saveStatus: 'idle', visibilityUnknown: false, dirty: false });
+      expect(store.getState().tripBase?.visibility).toBe('LINK');
+    });
+
+    it('si ha guardado otro, el 412 sigue siendo un conflicto', async () => {
+      const saving = savingStore();
+      unreadable(saving);
+      await lose(saving);
+      entered(saving);
+      saving.current.trip = { kind: 'loaded', trip: { ...LINKED, title: 'De otro' }, version: '"v2"' };
+      const chosen = saving.store.getState().saveTripDetails({ visibility: 'PRIVATE' });
+      await pass(0);
+      last(saving.patches).resolve({ kind: 'conflict' });
+      expect(await chosen).toBeNull();
+      expect(saving.store.getState()).toMatchObject({ saveStatus: 'conflict', version: '"v1"', visibilityUnknown: true });
+    });
+
+    it('al volver a mirar se relee, sin pisar lo escrito', async () => {
+      const saving = savingStore();
+      const { store } = saving;
+      unreadable(saving);
+      await lose(saving);
+      entered(saving);
+      const reading = store.getState().checkVisibility();
+      // A medias: no se puede enviar y aquí tiene que seguir.
+      rename(store, 'c', '');
+      await reading;
+      expect(store.getState()).toMatchObject({ visibilityUnknown: false, version: '"v2"', tripStatus: 'idle', dirty: true });
+      expect(order(store)).toEqual([['a', 'b'], ['c', 'd']]);
+      expect(store.getState().draft.chapters[1]?.stops[0]?.name).toBe('');
+    });
+  });
 });
 
 describe('propuestas y guardado', () => {

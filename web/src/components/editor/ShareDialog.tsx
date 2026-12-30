@@ -10,6 +10,7 @@ import { inputClass } from '@/lib/fieldClass';
 import { copyWhenReady, shareUrl as publicUrl } from '@/lib/share';
 import {
   EXPIRY_OPTIONS,
+  UNKNOWN_AUDIENCE,
   VISIBILITY_OPTIONS,
   audienceSentence,
   createLinkKeeper,
@@ -50,8 +51,10 @@ const NOT_SHARED = 'No se ha podido compartir el viaje.';
 export function ShareDialog({ trip, open, onClose }: ShareDialogProps) {
   const [keeper] = useState(createLinkKeeper);
   const hasStops = useEditorStore((s) => s.saved.chapters.some((chapter) => chapter.stops.length > 0));
+  const unknown = useEditorStore((s) => s.visibilityUnknown);
+  const audience = unknown ? UNKNOWN_AUDIENCE : audienceSentence(trip.visibility);
   return (
-    <Dialog open={open} onClose={onClose} title={`Compartir ${trip.title}`} description={hasStops ? audienceSentence(trip.visibility) : NO_STOPS}>
+    <Dialog open={open} onClose={onClose} title={`Compartir ${trip.title}`} description={hasStops ? audience : NO_STOPS}>
       <ShareContent trip={trip} keeper={keeper} hasStops={hasStops} />
     </Dialog>
   );
@@ -63,13 +66,17 @@ function ShareContent({ trip, keeper, hasStops }: Pick<ShareDialogProps, 'trip'>
   const tripStatus = useEditorStore((s) => s.tripStatus);
   const tripMessage = useEditorStore((s) => s.tripMessage);
   const savingTrip = useEditorStore((s) => s.tripStatus === 'saving');
+  const unknown = useEditorStore((s) => s.visibilityUnknown);
   const [list, setList] = useState<ShareLink[] | null>(null);
+  const [listFailed, setListFailed] = useState(false);
   const [expiry, setExpiry] = useState<ShareExpiry>('DAYS_7');
   const [revealed, setRevealed] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [working, setWorking] = useState(false);
-  const [expanded, setExpanded] = useState(false);
+  // Sin saber quién lo ve, las opciones salen abiertas: hay que volver a elegir.
+  const [toggled, setToggled] = useState<boolean | null>(null);
+  const expanded = toggled ?? unknown;
   const [main, setMain] = useState<{ state: 'idle' | 'working' | 'copied' } | { state: 'manual'; url: string }>({ state: 'idle' });
   const [mainError, setMainError] = useState<string | null>(null);
   const optionsId = useId();
@@ -81,16 +88,23 @@ function ShareContent({ trip, keeper, hasStops }: Pick<ShareDialogProps, 'trip'>
       if (result.ok) {
         keeper.reconcile(result.data);
         setList(result.data);
-      } else setError(result.message);
+      } else {
+        setListFailed(true);
+        setError(result.message);
+      }
     });
     return () => {
       cancelled = true;
     };
   }, [links, keeper]);
 
+  useEffect(() => {
+    void store.getState().checkVisibility();
+  }, [store]);
+
   // El enlace de un viaje privado no abre: se crea primero y, con él hecho, el viaje pasa a «Por enlace».
   async function openByLink(): Promise<boolean> {
-    if (trip.visibility !== 'PRIVATE') return true;
+    if (trip.visibility !== 'PRIVATE' && !unknown) return true;
     const saved = await store.getState().saveTripDetails({ visibility: 'LINK' });
     return saved !== null && saved.visibility !== 'PRIVATE';
   }
@@ -129,8 +143,11 @@ function ShareContent({ trip, keeper, hasStops }: Pick<ShareDialogProps, 'trip'>
     return shareUrl(origin, link.token);
   }
 
+  // En un viaje privado, hasta leer la lista no se sabe qué enlaces de antes van a volver a abrir.
+  const held = unknown || (trip.visibility === 'PRIVATE' && list === null && !listFailed);
+
   function copyMain(): void {
-    if (main.state === 'working') return;
+    if (held || main.state === 'working') return;
     setMain({ state: 'working' });
     setMainError(null);
     // Sin ningún `await` antes: la copia se pide dentro del clic.
@@ -140,7 +157,8 @@ function ShareContent({ trip, keeper, hasStops }: Pick<ShareDialogProps, 'trip'>
   }
 
   async function chooseVisibility(visibility: TripVisibility): Promise<void> {
-    if (visibility === trip.visibility) return;
+    if (visibility === trip.visibility && !unknown) return;
+    setToggled(expanded);
     setMain({ state: 'idle' });
     await store.getState().saveTripDetails({ visibility });
   }
@@ -164,7 +182,10 @@ function ShareContent({ trip, keeper, hasStops }: Pick<ShareDialogProps, 'trip'>
       keeper.forget(id);
       setMain({ state: 'idle' });
       const next = await links.list();
-      if (next.ok) setList(next.data);
+      if (next.ok) {
+        setList(next.data);
+        setListFailed(false);
+      }
     }
     setWorking(false);
   }
@@ -179,17 +200,22 @@ function ShareContent({ trip, keeper, hasStops }: Pick<ShareDialogProps, 'trip'>
   }
 
   const url = revealed === null ? null : shareUrl(window.location.origin, revealed);
-  const notice = linksNotice(trip.visibility);
-  const reopening = hasStops ? reopeningNotice(trip.visibility, list ?? []) : null;
+  const notice = unknown ? null : linksNotice(trip.visibility);
+  const reopening = hasStops && !unknown ? reopeningNotice(trip.visibility, listFailed ? null : (list ?? [])) : null;
   // A medias de compartir no se toca nada más: acabaría en «Enlace copiado» con un enlace que no abre.
   const busy = working || main.state === 'working';
   const now = new Date();
 
   return (
     <>
+      {unknown ? (
+        <p role="alert" className="text-sm text-warn">
+          Se ha cortado la conexión y no se ha podido comprobar el cambio. Vuelve a elegir quién puede verlo.
+        </p>
+      ) : null}
       {reopening === null ? null : <p className="text-sm text-warn">{reopening}</p>}
       {hasStops ? (
-        <Button variant="primary" type="button" data-autofocus className="min-h-11 shrink-0" disabled={working || (savingTrip && main.state !== 'working')} onClick={copyMain}>
+        <Button variant="primary" type="button" data-autofocus aria-disabled={held} className="min-h-11 shrink-0 aria-disabled:cursor-default aria-disabled:opacity-50" disabled={working || (savingTrip && main.state !== 'working')} onClick={copyMain}>
           {main.state === 'working' ? 'Copiando…' : main.state === 'copied' ? 'Enlace copiado' : 'Copiar enlace'}
         </Button>
       ) : null}
@@ -215,7 +241,7 @@ function ShareContent({ trip, keeper, hasStops }: Pick<ShareDialogProps, 'trip'>
       <FormError message={tripStatus === 'failed' ? tripMessage : null} />
       {tripStatus === 'unverified' ? <VerifyNotice title="Verifica tu correo para publicar" /> : null}
 
-      <Button variant="ghost" type="button" className="min-h-11 shrink-0 self-start" aria-expanded={expanded} aria-controls={optionsId} onClick={() => setExpanded(!expanded)}>
+      <Button variant="ghost" type="button" className="min-h-11 shrink-0 self-start" aria-expanded={expanded} aria-controls={optionsId} onClick={() => setToggled(!expanded)}>
         Opciones
         <span aria-hidden="true" className={expanded ? '-rotate-90' : 'rotate-90'}>
           <Icon name="chevron" />
@@ -233,7 +259,7 @@ function ShareContent({ trip, keeper, hasStops }: Pick<ShareDialogProps, 'trip'>
                 type="radio"
                 name="visibility"
                 value={option.value}
-                checked={trip.visibility === option.value}
+                checked={!unknown && trip.visibility === option.value}
                 onChange={() => void chooseVisibility(option.value)}
                 className="mt-1 accent-accent"
               />
@@ -303,7 +329,7 @@ function ShareContent({ trip, keeper, hasStops }: Pick<ShareDialogProps, 'trip'>
                 </option>
               ))}
             </select>
-            <Button type="button" disabled={busy || savingTrip} onClick={() => void createLink()}>
+            <Button type="button" disabled={busy || savingTrip || unknown} onClick={() => void createLink()}>
               Crear enlace
             </Button>
           </div>

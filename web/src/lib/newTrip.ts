@@ -36,6 +36,17 @@ export async function findOrCreateTrip(api: NewTripApi): Promise<NewTripResult> 
   }
 }
 
+/**
+ * Adónde lleva «Nuevo viaje». Si el viaje que toca es el que ya se está viendo (uno sin estrenar),
+ * cambiar de pantalla casi no se notaría: se pide el foco en el buscador de sitios.
+ */
+export function newTripTarget(id: string, pathname: string): { to: string; state: { focusSearch: true } | null } {
+  return { to: `/mis-viajes/${id}/editar`, state: pathname.startsWith(`/mis-viajes/${id}/`) ? { focusSearch: true } : null };
+}
+
+/** El editor se ha abierto pidiendo el foco en el buscador. `state` es el de la navegación: puede ser cualquier cosa. */
+export const wantsSearchFocus = (state: unknown): boolean => typeof state === 'object' && state !== null && 'focusSearch' in state && state.focusSearch === true;
+
 /** Dónde se ha pulsado, para explicar allí el fallo: en los botones de la página o en la cabecera. */
 export type NewTripOrigin = 'page' | 'header';
 

@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
+import { useLocation } from 'react-router';
 import { useEditorStore, useEditorStoreApi } from '@/components/editor/EditorStoreProvider';
 import { isWideScreen } from '@/components/editor/focus';
 import { PlaceCombobox } from '@/components/editor/PlaceSearch';
 import { lastDay } from '@/lib/editorDays';
 import { nextStopDay } from '@/lib/editorStore';
+import { wantsSearchFocus } from '@/lib/newTrip';
 
 const LINK = 'min-h-11 cursor-pointer px-1.5 text-left font-semibold text-accent hover:underline';
 
@@ -20,9 +22,12 @@ export function AddStop() {
   const root = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
 
+  // Con «Nuevo viaje» sobre este mismo viaje, también en el móvil: es la señal de que ha hecho algo.
+  const asked = wantsSearchFocus(useLocation().state);
+
   useEffect(() => {
-    if (store.getState().draft.chapters.length === 0 && isWideScreen()) input.current?.focus();
-  }, [store]);
+    if (asked || (store.getState().draft.chapters.length === 0 && isWideScreen())) input.current?.focus();
+  }, [store, asked]);
 
   // En el móvil sube hasta arriba, para que los resultados queden por encima del teclado.
   const reveal = () => root.current?.scrollIntoView({ block: isWideScreen() ? 'nearest' : 'start' });

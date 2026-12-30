@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createNewTripStore, DEFAULT_TRIP_TITLE, findOrCreateTrip, isUntouched, type NewTripApi } from '@/lib/newTrip';
+import { createNewTripStore, DEFAULT_TRIP_TITLE, findOrCreateTrip, isUntouched, type NewTripApi, newTripTarget, wantsSearchFocus } from '@/lib/newTrip';
 import { NETWORK_ERROR } from '@/lib/itinerarySave';
 
 const untouched = (id: string) => ({ id, title: DEFAULT_TRIP_TITLE, stopCount: 0, version: 0 });
@@ -67,5 +67,19 @@ describe('createNewTripStore', () => {
     expect(store.getState().failure).toEqual({ message: 'Has alcanzado el máximo de 20 viajes.', origin: 'header' });
     await expect(store.getState().open('page')).resolves.toBe('nuevo');
     expect(store.getState().failure).toBeNull();
+  });
+});
+
+describe('newTripTarget', () => {
+  it('pide el foco en el buscador solo si ya se está dentro de ese viaje', () => {
+    expect(newTripTarget('t1', '/mis-viajes/t1/ver')).toEqual({ to: '/mis-viajes/t1/editar', state: { focusSearch: true } });
+    expect(newTripTarget('t1', '/mis-viajes/t12/ver')).toEqual({ to: '/mis-viajes/t1/editar', state: null });
+    expect(newTripTarget('t1', '/mis-viajes')).toEqual({ to: '/mis-viajes/t1/editar', state: null });
+  });
+
+  it('entiende lo que llega en el estado de la navegación', () => {
+    expect(wantsSearchFocus({ focusSearch: true })).toBe(true);
+    expect(wantsSearchFocus(null)).toBe(false);
+    expect(wantsSearchFocus({ focusSearch: 'sí' })).toBe(false);
   });
 });

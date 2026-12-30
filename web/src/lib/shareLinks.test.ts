@@ -75,6 +75,11 @@ describe('reopeningNotice', () => {
     expect(reopeningNotice('PRIVATE', [])).toBeNull();
     expect(reopeningNotice('LINK', [link({})])).toBeNull();
   });
+
+  it('sin poder leer la lista, lo dice con cautela', () => {
+    expect(reopeningNotice('PRIVATE', null)).toBe('Si ya habías creado enlaces, también volverán a funcionar.');
+    expect(reopeningNotice('PUBLIC', null)).toBeNull();
+  });
 });
 
 describe('createLinkKeeper', () => {

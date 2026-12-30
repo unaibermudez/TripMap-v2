@@ -37,7 +37,11 @@ interface Server {
   /** El viaje no tiene ninguna parada. */
   empty: boolean;
   /** Las peticiones que responden 500. */
-  fails: { create?: boolean; patch?: boolean; revoke?: boolean };
+  fails: { create?: boolean; patch?: boolean; revoke?: boolean; list?: boolean; read?: boolean };
+  /** El PATCH se corta sin respuesta, habiendo entrado o no. */
+  cut: 'entered' | 'lost' | null;
+  /** Mientras no se resuelva, la lista de enlaces no responde. */
+  holdList: Promise<void> | null;
   /** Mientras no se resuelva, crear un enlace no responde. */
   hold: Promise<void> | null;
 }
@@ -71,6 +75,8 @@ async function mockApi(page: Page): Promise<Server> {
     empty: false,
     fails: {},
     hold: null,
+    cut: null,
+    holdList: null,
   };
   const json = (route: Route, status: number, body: unknown, headers: Record<string, string> = {}) =>
     route.fulfill({ status, contentType: status < 400 ? 'application/json' : 'application/problem+json', body: JSON.stringify(body), headers });
@@ -82,6 +88,7 @@ async function mockApi(page: Page): Promise<Server> {
     if (path === '/auth/providers') return json(route, 200, { google: false });
     if (path === '/auth/refresh') return json(route, 200, { accessToken: 'tok', expiresIn: 900, tokenType: 'Bearer' });
     if (path === '/me') return json(route, 200, { id: 'u1', email: 'ana@example.com', emailVerified: true, roles: ['USER'] });
+    if (path === '/trips/t1' && method === 'GET' && server.fails.read === true) return route.abort();
     if (path === '/trips/t1' && method === 'GET') return json(route, 200, trip(server), { ETag: `"${server.version}"` });
     if (path === '/me/verify-email') {
       server.resends += 1;
@@ -94,12 +101,18 @@ async function mockApi(page: Page): Promise<Server> {
     if (path === '/trips/t1' && method === 'PATCH') {
       const body = request.postDataJSON() as { visibility?: string };
       server.patches.push({ ifMatch: request.headers()['if-match'], body });
+      if (server.cut === 'lost') return route.abort();
+      if (request.headers()['if-match'] !== `"${server.version}"`) return json(route, 412, { status: 412, title: 'Versión antigua' });
       if (body.visibility !== undefined) server.visibility = body.visibility;
       server.version += 1;
+      if (server.cut === 'entered') return route.abort();
       return json(route, 200, trip(server), { ETag: `"${server.version}"` });
     }
     if (path === '/trips/t1/itinerary' && method === 'GET') return json(route, 200, server.empty ? { chapters: [] } : ITINERARY, { ETag: `"${server.version}"` });
-    if (path === '/trips/t1/share-links' && method === 'GET') return json(route, 200, server.links);
+    if (path === '/trips/t1/share-links' && method === 'GET') {
+      await server.holdList;
+      return server.fails.list === true ? json(route, 500, { status: 500, title: 'Error' }) : json(route, 200, server.links);
+    }
     if (path === '/trips/t1/share-links' && method === 'POST') {
       const { expiry } = request.postDataJSON() as { expiry: string };
       server.creations.push(expiry);
@@ -317,6 +330,75 @@ test.describe('compartir un viaje', () => {
     const dialog = await openDialog(page);
     await expect(dialog.getByText('También volverán a funcionar los enlaces que ya creaste.')).toBeVisible();
     expect(server.patches).toEqual([]);
+  });
+
+  test('si el cambio entra y la respuesta se pierde, se relee y enseña la visibilidad real', async ({ page }) => {
+    const server = await mockApi(page);
+    server.cut = 'entered';
+    const dialog = await openDialog(page);
+    await dialog.getByRole('button', { name: 'Opciones' }).click();
+    await dialog.getByRole('radio', { name: /Por enlace/ }).click();
+    await expect(dialog.getByRole('radio', { name: /Por enlace/ })).toBeChecked();
+    await expect(dialog.getByRole('alert')).toHaveCount(0);
+
+    // La versión es la nueva: el siguiente cambio no choca.
+    server.cut = null;
+    await dialog.getByRole('radio', { name: /Privado/ }).click();
+    await expect(dialog.getByRole('radio', { name: /Privado/ })).toBeChecked();
+    expect(server.patches.map((patch) => patch.ifMatch)).toEqual(['"1"', '"2"']);
+    expect(server.visibility).toBe('PRIVATE');
+  });
+
+  test('si el cambio no entra, sigue la opción de antes y lo dice', async ({ page }) => {
+    const server = await mockApi(page);
+    server.cut = 'lost';
+    const dialog = await openDialog(page);
+    await dialog.getByRole('button', { name: 'Opciones' }).click();
+    await dialog.getByRole('radio', { name: /Por enlace/ }).click();
+    await expect(dialog.getByRole('alert')).toContainText('No se ha podido conectar');
+    await expect(dialog.getByRole('radio', { name: /Privado/ })).toBeChecked();
+    expect(server.visibility).toBe('PRIVATE');
+  });
+
+  test('sin poder releer dice que no se sabe y deja volver a «Privado»', async ({ page }) => {
+    const server = await mockApi(page);
+    const dialog = await openDialog(page);
+    await dialog.getByRole('button', { name: 'Opciones' }).click();
+    server.cut = 'entered';
+    server.fails.read = true;
+    await dialog.getByRole('radio', { name: /Por enlace/ }).click();
+
+    await expect(dialog).toHaveAccessibleDescription('No se sabe quién puede ver el viaje ahora.');
+    await expect(dialog.getByRole('alert')).toContainText('Vuelve a elegir quién puede verlo.');
+    await expect(dialog.getByRole('radio', { checked: true })).toHaveCount(0);
+    await expect(dialog.getByRole('button', { name: 'Copiar enlace' })).toBeDisabled();
+    await expect(page.getByRole('button', { name: 'Compartir', exact: true, includeHidden: true })).toHaveCount(1);
+
+    server.cut = null;
+    server.fails.read = false;
+    await dialog.getByRole('radio', { name: /Privado/ }).click();
+    await expect(dialog.getByRole('radio', { name: /Privado/ })).toBeChecked();
+    await expect(dialog.getByRole('alert')).toHaveCount(0);
+    expect(server.visibility).toBe('PRIVATE');
+    await expect(dialog.getByRole('button', { name: 'Copiar enlace' })).toBeEnabled();
+    await expect(page.getByRole('alertdialog')).toHaveCount(0);
+  });
+
+  test('en un viaje privado, «Copiar enlace» espera a la lista y, si falla, avisa con cautela y deja seguir', async ({ page, context }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    const server = await mockApi(page);
+    server.fails.list = true;
+    let release = () => {};
+    server.holdList = new Promise((resolve) => (release = resolve));
+    const dialog = await openDialog(page);
+    const copy = dialog.getByRole('button', { name: 'Copiar enlace' });
+    await expect(copy).toBeDisabled();
+    await expect(dialog.getByText('también volverán a funcionar')).toHaveCount(0);
+    release();
+    await expect(dialog.getByText('Si ya habías creado enlaces, también volverán a funcionar.')).toBeVisible();
+    await copy.click();
+    await expect(dialog.getByRole('button', { name: 'Enlace copiado' })).toBeVisible();
+    expect(server.visibility).toBe('LINK');
   });
 
   test('a medias de copiar, ni se copia otra vez ni se cambia la visibilidad', async ({ page, context }) => {
