@@ -107,11 +107,14 @@ export function StopHero({ height, expandIcon = false, swipeable = false }: Stop
   const stop = useTripStore(selectCurrentStop);
   const photo = useTripStore(selectCurrentPhoto);
   const photoIndex = useTripStore((state) => state.photoIndex);
+  const arrival = useTripStore((state) => state.arrival);
   if (photo === null) return null;
 
   const total = stop.photos.length;
+  // De camino, en el panel queda el hueco de la foto, atenuado, y nada suyo a la vista.
+  const travelling = !swipeable && arrival === 'travelling';
   const caption = photo.caption !== undefined && (
-    <figcaption className="px-4 pt-2 text-xs leading-[1.4] text-secondary">
+    <figcaption className={`px-4 pt-2 text-xs leading-[1.4] text-secondary ${travelling ? 'opacity-0' : ''}`}>
       {photo.caption}
     </figcaption>
   );
@@ -140,22 +143,29 @@ export function StopHero({ height, expandIcon = false, swipeable = false }: Stop
       <div
         data-photo-box
         tabIndex={-1}
-        className="relative mx-4 h-[176px] overflow-hidden rounded-[14px] bg-basalt"
+        className="relative h-[176px] overflow-hidden bg-basalt"
         style={{ height }}
       >
         {/* Con la foto como `key`, al cambiar de parada se monta otra imagen y
             no se queda la anterior a la vista con el pie de la nueva. */}
-        <PhotoImage key={photo.src} photo={photo} alt={photoAlt(photo, stop.name)} fit="object-cover" />
-        {counter}
+        <div
+          // Por parada: cada llegada arranca su entrada desde cero.
+          key={stop.id}
+          className={`absolute inset-0 ${travelling ? 'opacity-0' : arrival === 'arriving' ? 'arrival-in' : ''}`}
+        >
+          <PhotoImage key={photo.src} photo={photo} alt={photoAlt(photo, stop.name)} fit="object-cover" />
+        </div>
+        {!travelling && counter}
         {/* La foto entera es el botón. Deslizar sobre ella desplaza la hoja y no la abre. */}
         <button
           type="button"
           data-open-photos
           aria-label="Ver las fotos a pantalla completa"
-          onClick={() => tripStore.getState().openGallery(photoIndex)}
-          className="absolute inset-0 flex cursor-pointer items-end justify-end rounded-[14px] p-2 text-ui -outline-offset-2"
+          // De camino, el toque deja la llegada terminada; ya puesta, abre la foto.
+          onClick={() => (travelling ? tripStore.getState().arrive() : tripStore.getState().openGallery(photoIndex))}
+          className="absolute inset-0 flex cursor-pointer items-end justify-end p-2 text-ui -outline-offset-2"
         >
-          {expandIcon && (
+          {expandIcon && !travelling && (
             <span className={`${OVERLAY} flex size-8 items-center justify-center`}>
               <svg
                 width={14}

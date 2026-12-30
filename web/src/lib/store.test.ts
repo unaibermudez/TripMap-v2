@@ -1,4 +1,5 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { ARRIVAL_FLIGHT_MS, ARRIVAL_PHOTO_MS } from '@/lib/arrival';
 import {
   createTripStore,
   selectCurrentChapter,
@@ -694,5 +695,76 @@ describe('showNextStopPhotos', () => {
     store.getState().openGallery();
     store.getState().showNextStopPhotos();
     expect(indexOf(store)).toBe(2);
+  });
+});
+
+describe('la llegada a la parada', () => {
+  const flight = ARRIVAL_FLIGHT_MS;
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  const travelling = (animates = true) =>
+    createTripStore(
+      testTrip([['norte', [testStop('a', [0, 0]), testStop('b', [1, 0], { photos: photos(2) }), testStop('c', [2, 0]), testStop('d', [3, 0])]]]),
+      { animates: () => animates },
+    );
+
+  it('va de camino lo que dura el vuelo, entra la foto y se queda', () => {
+    const store = travelling();
+    store.getState().next();
+    expect(store.getState().arrival).toBe('travelling');
+    vi.advanceTimersByTime(flight - 1);
+    expect(store.getState().arrival).toBe('travelling');
+    vi.advanceTimersByTime(1);
+    expect(store.getState().arrival).toBe('arriving');
+    vi.advanceTimersByTime(ARRIVAL_PHOTO_MS);
+    expect(store.getState().arrival).toBe('there');
+  });
+
+  it('se salta, y lo que quedaba pendiente no vuelve a moverla', () => {
+    const store = travelling();
+    store.getState().next();
+    store.getState().arrive();
+    expect(store.getState().arrival).toBe('there');
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('avanzar deprisa cancela la llegada anterior: solo queda la de la última', () => {
+    const store = travelling();
+    for (let i = 0; i < 3; i++) {
+      store.getState().next();
+      vi.advanceTimersByTime(flight - 100);
+      expect(store.getState().arrival).toBe('travelling');
+      expect(vi.getTimerCount()).toBe(1);
+    }
+    expect(store.getState().currentStopIndex).toBe(3);
+    vi.advanceTimersByTime(100);
+    expect(store.getState().arrival).toBe('arriving');
+  });
+
+  it('con movimiento reducido no hay camino', () => {
+    const store = travelling(false);
+    store.getState().next();
+    expect(store.getState().arrival).toBe('there');
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('abrir el relato o las fotos, o ver el viaje entero, la deja terminada', () => {
+    for (const action of ['openStory', 'showOverview', 'showIntro'] as const) {
+      const store = travelling();
+      store.getState().next();
+      store.getState()[action]();
+      expect(store.getState().arrival, action).toBe('there');
+    }
+    const store = travelling();
+    store.getState().next();
+    store.getState().openGallery(0);
+    expect(store.getState().arrival).toBe('there');
   });
 });

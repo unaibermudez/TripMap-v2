@@ -12,6 +12,7 @@ import { ShareProvider } from '@/components/Share';
 import { StopPanel } from '@/components/StopPanel';
 import type { GeometryTable } from '@/lib/route';
 import { keyAction } from '@/lib/keyboard';
+import { useCardGrowth } from '@/components/useCardGrowth';
 import { isMobileWidth, isSheetCovering, layoutCssVars, tripCompactHeight } from '@/lib/layout';
 import { useTripStore, useTripStoreApi } from '@/components/TripStoreProvider';
 import { useIsMobile, useViewportHeight, useViewportWidth } from '@/components/useIsMobile';
@@ -58,6 +59,8 @@ export function App({ geometries, distances, editHref, onDuplicate, idea = false
   // Donde no cabe la media altura, la hoja de la parada abre completa.
   const covering = isSheetCovering({ isOverview, isPanelOpen, isSheetFull, tripSheet }, viewport);
   const isMobile = useIsMobile();
+  const cardGrowth = useCardGrowth(viewport);
+  const arrival = useTripStore((state) => state.arrival);
   // Altura de la hoja de móvil mientras se arrastra. Vive aquí, y no en la
   // hoja, porque los botones y la atribución del mapa la siguen a través de `--sheet-h`. Solo
   // al soltar pasa algo al store.
@@ -74,6 +77,8 @@ export function App({ geometries, distances, editHref, onDuplicate, idea = false
     const onKeyDown = (event: KeyboardEvent) => {
       // La Esc que ya ha cerrado un menú no sale además de la vista general.
       if (event.key === 'Escape' && event.defaultPrevented) return;
+      // Cualquier tecla salta la llegada, además de hacer lo suyo.
+      tripStore.getState().arrive();
       const state = tripStore.getState();
       const action = keyAction(event, state);
       if (action === null) return;
@@ -97,6 +102,7 @@ export function App({ geometries, distances, editHref, onDuplicate, idea = false
       data-gallery-open={isGalleryOpen ? '' : undefined}
       // Mientras el dedo lleva la hoja, sin transiciones (global.css).
       data-viewer
+      data-arrival={arrival}
       data-dragging={sheetDragHeight === null ? undefined : ''}
       className="relative h-full w-full overflow-hidden bg-basalt"
       style={
@@ -108,6 +114,7 @@ export function App({ geometries, distances, editHref, onDuplicate, idea = false
             isSheetFull: isSheetFull || (isMobile && covering),
             tripSheet,
             width: viewportWidth,
+            cardPhotoHeight: cardGrowth,
             compactTrip: isMobile ? tripCompactHeight({ width: viewportWidth, height: viewport }, hasActionRow, author?.username !== undefined) : undefined,
           },
           sheetDragHeight,

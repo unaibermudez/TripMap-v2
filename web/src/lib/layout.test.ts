@@ -11,6 +11,9 @@ import {
   layoutCssVars,
   overviewFitPadding,
   panelPhotoHeight,
+  cardPhotoHeight,
+  cardsHeight,
+  CARDS_HEIGHT,
   panelWidth,
   OVERVIEW_MAX_ZOOM,
   paddingDelta,
@@ -39,11 +42,40 @@ describe('el panel de escritorio', () => {
     expect(panelWidth(1920)).toBe(408);
   });
 
-  it('la foto cede alto en ventanas estrechas o bajas', () => {
-    expect(panelPhotoHeight(DESKTOP)).toBe(240);
-    expect(panelPhotoHeight({ width: 1024, height: 768 })).toBe(200);
-    expect(panelPhotoHeight({ width: 1280, height: 720 })).toBe(180);
-    expect(panelPhotoHeight({ width: 1280, height: 640 })).toBe(160);
+  it('una apaisada va a todo el ancho en una caja de 4:3', () => {
+    const landscape = { width: 1600, height: 900 };
+    expect(panelPhotoHeight({ width: 1440, height: 900 }, landscape)).toBe(306);
+    expect(panelPhotoHeight({ width: 1024, height: 900 }, landscape)).toBe(270);
+  });
+
+  it('una vertical o una ventana baja no dejan sin sitio al nombre', () => {
+    const portrait = { width: 1200, height: 1600 };
+    expect(panelPhotoHeight({ width: 1440, height: 900 }, portrait)).toBe(470);
+    expect(panelPhotoHeight({ width: 1280, height: 560 }, portrait)).toBe(160);
+  });
+});
+
+describe('la tarjeta al llegar', () => {
+  const landscape = { width: 1600, height: 1200 };
+  const portrait = { width: 1200, height: 1600 };
+
+  it('crece con la foto, más si es vertical', () => {
+    expect(cardPhotoHeight(landscape, 844)).toBe(250);
+    expect(cardPhotoHeight(portrait, 844)).toBe(420);
+    expect(cardsHeight(250)).toBe(416);
+  });
+
+  it('cede alto en una ventana baja y sin foto, o apaisado, no crece', () => {
+    expect(cardPhotoHeight(portrait, 727)).toBe(321);
+    expect(cardPhotoHeight(landscape, 390)).toBe(0);
+    expect(cardPhotoHeight(undefined, 844)).toBe(0);
+    expect(cardsHeight(0)).toBe(CARDS_HEIGHT);
+  });
+
+  it('la cámara y la atribución dejan sitio a la tarjeta crecida', () => {
+    const state = { isOverview: false, isPanelOpen: false, cardPhotoHeight: 250 };
+    expect(cameraPadding({ width: 390, height: 844 }, state).bottom).toBe(416);
+    expect(layoutCssVars(state)['--sheet-h']).toBe('416px');
   });
 });
 

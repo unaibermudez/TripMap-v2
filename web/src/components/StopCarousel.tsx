@@ -1,11 +1,14 @@
-import { useCallback } from 'react';
+import { useCallback, type CSSProperties } from 'react';
 import { ACTIVE_CARD_ID } from '@/components/BottomSheet';
 import { StopCardBody } from '@/components/StopCardBody';
 import { STOP_TITLE_ID } from '@/components/StopDetail';
 import { useTripStore, useTripStoreApi } from '@/components/TripStoreProvider';
 import { useSnapCarousel } from '@/components/useSnapCarousel';
 import { useStopSteps } from '@/components/useStopSteps';
+import { useCardGrowth } from '@/components/useCardGrowth';
+import { useViewportHeight } from '@/components/useIsMobile';
 import { isPhotoNear } from '@/lib/carousel';
+import { grownCardHeight } from '@/lib/layout';
 
 /** Visible solo al recibir el foco: quien desliza no lo necesita. */
 const STEP =
@@ -26,6 +29,8 @@ export function StopCarousel({ distances }: StopCarouselProps) {
   const tripStore = useTripStoreApi();
   const stops = useTripStore((state) => state.trip.stops);
   const current = useTripStore((state) => state.currentStopIndex);
+  const arrival = useTripStore((state) => state.arrival);
+  const grown = useCardGrowth(useViewportHeight());
   const { back, next, showWholeTrip } = useStopSteps();
   const goTo = useCallback((index: number) => tripStore.getState().goToStop(index), [tripStore]);
   const { scroller, seen, centered, recenter, handlers } = useSnapCarousel(current, goTo);
@@ -65,10 +70,14 @@ export function StopCarousel({ distances }: StopCarouselProps) {
         data-testid="stop-carousel"
         {...handlers}
         // El relleno deja centrar la primera y la última, y asomar las vecinas.
-        className="flex h-full snap-x snap-mandatory gap-2.5 overflow-x-auto overscroll-x-contain px-[26px] pt-1 pb-5 [scrollbar-width:none]"
+        // Con una tarjeta crecida, el hueco sobre las demás sigue siendo del mapa.
+        className={`flex h-full snap-x snap-mandatory items-end gap-2.5 overflow-x-auto overscroll-x-contain px-[26px] pt-1 pb-5 [scrollbar-width:none] ${
+          grown > 0 ? 'pointer-events-none *:pointer-events-auto' : ''
+        }`}
       >
         {stops.map((stop, index) => {
           const active = index === current;
+          const height = active ? grown : 0;
           return (
             <button
               key={stop.id}
@@ -81,14 +90,22 @@ export function StopCarousel({ distances }: StopCarouselProps) {
               aria-label={active ? `Abrir el relato de ${stop.name}` : `Ir a ${stop.name}`}
               aria-describedby={`card-${stop.id}`}
               onClick={() => press(index)}
-              className="flex h-[136px] w-[calc(100%)] max-w-[420px] shrink-0 cursor-pointer snap-center overflow-hidden rounded-[18px] border border-line bg-plate text-left -outline-offset-2"
+              // La activa, siempre en su capa: si la capa se crea y se destruye con la entrada, Chrome
+              // con gráfica alterna fotogramas viejos con los nuevos.
+              className={`${active ? 'transform-gpu' : ''} flex w-[calc(100%)] max-w-[420px] shrink-0 cursor-pointer snap-center overflow-hidden rounded-[18px] border border-line bg-plate text-left -outline-offset-2 ${
+                height > 0 ? `flex-col ${arrival === 'arriving' ? 'card-grow' : ''}` : 'h-[136px]'
+              }`}
+              // Lo que crece: desde ahí se descubre (`.card-grow`, global.css).
+              style={height > 0 ? ({ height: grownCardHeight(height), '--grow': `${grownCardHeight(height) - 136}px` } as CSSProperties) : undefined}
             >
               <StopCardBody
                 stop={stop}
                 index={index}
                 total={stops.length}
                 distance={distances[stop.id]}
-                showPhoto={isPhotoNear(index, current, seen)}
+                // De camino, la columna de la activa va vacía: la foto llega al llegar.
+                showPhoto={isPhotoNear(index, current, seen) && !(active && arrival === 'travelling')}
+                grown={height}
               />
             </button>
           );

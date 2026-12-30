@@ -13,10 +13,13 @@ export function PhotoStrip() {
   const tripStore = useTripStoreApi();
   const stop = useTripStore(selectCurrentStop);
   const photoIndex = useTripStore((state) => state.photoIndex);
+  const arrival = useTripStore((state) => state.arrival);
   if (stop.photos.length < 2) return null;
+  // De camino guardan su sitio, para que al llegar no se mueva nada.
+  const shown = arrival === 'travelling' ? 'opacity-0' : arrival === 'arriving' ? 'arrival-in' : '';
 
   return (
-    <div className="thin-scroll flex shrink-0 gap-2 overflow-x-auto px-4 pt-2.5 pb-1 keyboard:gap-1.5">
+    <div className={`thin-scroll flex shrink-0 gap-2 overflow-x-auto px-4 pt-2.5 pb-1 keyboard:gap-1.5 ${shown}`}>
       {stop.photos.map((photo, index) => {
         const isActive = index === photoIndex;
         return (

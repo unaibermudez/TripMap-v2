@@ -201,7 +201,11 @@ export function syncStoreWithUrl(store: TripStore, isMobile: () => boolean = () 
   const initialId = readStopId(window.location.search);
   const initialIndex = indexOfId(initialId);
   // Sin parámetro, la app se queda como empieza: en la portada si la tiene.
-  if (initialId !== null || !store.getState().isIntro) applyIndex(initialIndex);
+  if (initialId !== null || !store.getState().isIntro) {
+    applyIndex(initialIndex);
+    // Un enlace o una recarga abren la parada ya puesta: no se viene de ninguna parte.
+    store.getState().arrive();
+  }
   if (initialId !== null && initialIndex === -1) {
     window.history.replaceState(window.history.state, '', urlWith(null));
   }

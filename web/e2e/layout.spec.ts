@@ -899,7 +899,9 @@ test.describe('tarjetas en móvil', () => {
       const card = carouselOf(page).getByRole('button', { name: /^Abrir el relato de / });
       const name = card.locator('.font-serif');
       await expect(name).toBeVisible();
-      expect((await card.boundingBox())?.height).toBe(136);
+      // Con el enlace directo la tarjeta ya está en la parada, crecida: la foto es vertical y a
+      // 727 de alto se queda en 321, dejando 264 de mapa; más 142 de texto.
+      expect((await card.boundingBox())?.height).toBe(463);
       // Ni recortado a lo ancho ni aplastado, y lo de debajo sigue dentro de la tarjeta.
       const measured = await card.evaluate((element) => {
         const title = element.querySelector<HTMLElement>('.font-serif');

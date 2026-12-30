@@ -51,6 +51,14 @@ const MOBILE_ATTRIBUTION_GAP = 6;
 const MOBILE_ATTRIBUTION_INSET = 8;
 /** El carrusel de tarjetas: 4 px arriba, la tarjeta (136) y 20 px abajo. */
 export const CARDS_HEIGHT = 160;
+/** La foto de la tarjeta al llegar, apaisada y vertical, y el texto que lleva debajo. */
+const CARD_PHOTO_LANDSCAPE = 250;
+const CARD_PHOTO_PORTRAIT = 420;
+const CARD_PHOTO_TEXT = 142;
+/** Por debajo de esto no merece la pena crecer: la tarjeta se queda como está. */
+const CARD_PHOTO_MIN = 140;
+/** El mapa que la tarjeta crecida deja ver: los días, el aviso sin conexión y el botón de capas. */
+const CARD_PHOTO_MAP_ROOM = 264;
 const SHEET_HALF_MAX_HEIGHT = 484;
 /** Por debajo de esto la hoja a media altura no deja sitio a su contenido. */
 const SHEET_HALF_MIN_HEIGHT = 280;
@@ -105,6 +113,8 @@ interface LayoutState {
   hasDayChips?: boolean;
   /** Ancho de la ventana: en escritorio decide el del panel. */
   width?: number;
+  /** En móvil, el alto de la foto de la tarjeta crecida (`cardPhotoHeight`); 0 si no crece. */
+  cardPhotoHeight?: number;
 }
 
 export type TripSheetSize = 'peek' | 'half' | 'full';
@@ -164,11 +174,35 @@ export function panelWidth(width: number): number {
   return width >= WIDE_MIN_WIDTH ? PANEL_WIDTH : PANEL_WIDTH_NARROW;
 }
 
-/** El alto de la foto en el panel: menos donde el relato tiene menos sitio. */
-export function panelPhotoHeight({ width, height }: Size): number {
-  if (height < 650) return 160;
-  if (height < 760) return 180;
-  return width < WIDE_MIN_WIDTH ? 200 : 240;
+/** Lo que ocupan arriba y abajo del panel lo que no es la foto, como mínimo. */
+const PANEL_PHOTO_REST = 430;
+const PANEL_PHOTO_MIN = 160;
+
+/**
+ * El alto de la foto principal del panel, a todo su ancho: una apaisada va en
+ * una caja de 4:3 y una vertical con sus proporciones, sin dejar sin sitio al
+ * nombre y al relato. Sale de sus medidas, así que no hay saltos mientras carga.
+ */
+export function panelPhotoHeight({ width, height }: Size, photo: Size): number {
+  const ratio = photo.height > photo.width ? photo.height / photo.width : 3 / 4;
+  const natural = Math.round(panelWidth(width) * ratio);
+  return Math.max(PANEL_PHOTO_MIN, Math.min(natural, height - PANEL_PHOTO_REST));
+}
+
+/** El alto de la foto en la tarjeta de móvil al llegar; 0 si la tarjeta no crece. */
+export function cardPhotoHeight(photo: Size | undefined, viewportHeight: number): number {
+  if (photo === undefined) return 0;
+  const wanted = photo.height > photo.width ? CARD_PHOTO_PORTRAIT : CARD_PHOTO_LANDSCAPE;
+  const height = Math.min(wanted, viewportHeight - CARD_PHOTO_TEXT - CARD_PHOTO_MAP_ROOM);
+  return height < CARD_PHOTO_MIN ? 0 : height;
+}
+
+/** El alto de la tarjeta crecida. */
+export const grownCardHeight = (photoHeight: number): number => photoHeight + CARD_PHOTO_TEXT;
+
+/** Lo que ocupa el carrusel: la tarjeta, 4 px encima y 20 debajo. */
+export function cardsHeight(photoHeight = 0): number {
+  return photoHeight === 0 ? CARDS_HEIGHT : grownCardHeight(photoHeight) + CARDS_HEIGHT - CARD_HEIGHT;
 }
 
 /**
@@ -230,7 +264,7 @@ function mobileBottom(size: Size, state: LayoutState): number {
   if (state.isOverview) {
     return tripCompactHeight(size, state.hasActionRow) ?? (state.tripSheet === 'peek' ? TRIP_PEEK_HEIGHT : sheetHalfHeight(size.height));
   }
-  return state.isPanelOpen && hasHalfSheet(size.height) ? sheetHalfHeight(size.height) : CARDS_HEIGHT;
+  return state.isPanelOpen && hasHalfSheet(size.height) ? sheetHalfHeight(size.height) : cardsHeight(state.cardPhotoHeight);
 }
 
 /**
@@ -330,7 +364,7 @@ export function layoutCssVars(
       if (state.compactTrip !== undefined) return px(state.compactTrip);
       return state.tripSheet === 'peek' ? px(TRIP_PEEK_HEIGHT) : 'var(--sheet-half)';
     }
-    if (!state.isPanelOpen) return px(CARDS_HEIGHT);
+    if (!state.isPanelOpen) return px(cardsHeight(state.cardPhotoHeight));
     return state.isSheetFull === true ? 'var(--sheet-full)' : 'var(--sheet-half)';
   };
 

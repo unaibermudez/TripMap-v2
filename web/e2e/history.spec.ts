@@ -16,6 +16,8 @@ async function open(page: Page): Promise<void> {
   await expect(page.getByRole('link', { name: /Esri/i }).first()).toBeAttached({ timeout: 30_000 });
   await page.keyboard.press('ArrowLeft');
   await atStop(page, 'thingvellir');
+  // Ya en la parada: de camino, el toque en la foto solo termina la llegada.
+  await expect(page.locator('[data-viewer]')).toHaveAttribute('data-arrival', 'there');
 }
 
 const atStop = (page: Page, id: string) => expect(page).toHaveURL(new RegExp(`\\?stop=${id}$`));

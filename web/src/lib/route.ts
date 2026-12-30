@@ -94,3 +94,31 @@ export function tripBounds(trip: Trip, geometries: readonly Position[][]): BBox 
   return bbox(points);
 }
 
+
+/**
+ * El principio de una línea, hasta la fracción `fraction` de su longitud (en
+ * grados: para dibujarla avanzando basta). Siempre con dos puntos como mínimo.
+ */
+export function cutLine(coordinates: readonly Position[], fraction: number): Position[] {
+  const [first, ...rest] = coordinates;
+  if (first === undefined) return [];
+  const lengths = rest.map((point, i) => {
+    const previous = coordinates[i] ?? first;
+    return Math.hypot((point[0] ?? 0) - (previous[0] ?? 0), (point[1] ?? 0) - (previous[1] ?? 0));
+  });
+  let left = lengths.reduce((total, length) => total + length, 0) * Math.min(1, Math.max(0, fraction));
+  const cut: Position[] = [first];
+  let from = first;
+  for (const [i, to] of rest.entries()) {
+    const length = lengths[i] ?? 0;
+    if (length >= left) {
+      const part = length === 0 ? 0 : left / length;
+      cut.push([(from[0] ?? 0) + ((to[0] ?? 0) - (from[0] ?? 0)) * part, (from[1] ?? 0) + ((to[1] ?? 0) - (from[1] ?? 0)) * part]);
+      return cut;
+    }
+    cut.push(to);
+    left -= length;
+    from = to;
+  }
+  return cut.length < 2 ? [first, first] : cut;
+}

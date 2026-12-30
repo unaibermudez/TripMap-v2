@@ -50,6 +50,8 @@ export function StopPanel({ distances, editHref, onDuplicate, origin, author }: 
   const tripStore = useTripStoreApi();
   const stop = useTripStore(selectCurrentStop);
   const index = useTripStore((state) => state.currentStopIndex);
+  // El alto de la foto sale de la primera: elegir otra miniatura no mueve nada.
+  const mainPhoto = stop.photos[0];
   const trip = useTripStore((state) => state.trip);
   const isOverview = useTripStore((state) => state.isOverview);
   const isIntro = useTripStore((state) => state.isIntro);
@@ -226,7 +228,7 @@ export function StopPanel({ distances, editHref, onDuplicate, origin, author }: 
               </section>
             ) : (
               <StopDetail
-                height={panelPhotoHeight({ width, height })}
+                height={mainPhoto === undefined ? undefined : panelPhotoHeight({ width, height }, mainPhoto)}
                 expandIcon
                 header={
                   <div className="px-4 pt-2 pb-3 wrap-anywhere">
