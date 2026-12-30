@@ -15,7 +15,8 @@ export type PutResult =
   /** 422: errores con su JSON Pointer sobre el cuerpo enviado. */
   | { kind: 'invalid'; errors: EditorError[]; message: string }
   /** Con `retry` es un fallo pasajero y se puede repetir; sin él, enviar lo mismo volvería a fallar. */
-  | { kind: 'failed'; message: string; retry?: RetryHint | undefined };
+  /** `unknown`: no se sabe si el servidor ha llegado a guardar. */
+  | { kind: 'failed'; message: string; retry?: RetryHint | undefined; unknown?: boolean };
 
 export type LoadResult = ({ kind: 'loaded' } & VersionedDocument) | { kind: 'failed'; message: string };
 
@@ -23,6 +24,14 @@ export type LoadResult = ({ kind: 'loaded' } & VersionedDocument) | { kind: 'fai
 export interface ItineraryApi {
   put: (input: ItineraryInput, version: string) => Promise<PutResult>;
   load: () => Promise<LoadResult>;
+}
+
+/** Cuánto se espera la respuesta de un guardado antes de darlo por fallo de red. */
+export const SAVE_TIMEOUT_MS = 15_000;
+
+/** Un error del servidor, o un éxito que no se entiende: puede que haya guardado. */
+export function unknownOutcome(status: number): boolean {
+  return status >= 500 || (status >= 200 && status < 300);
 }
 
 export const NETWORK_ERROR = 'No se ha podido conectar con el servidor. Inténtalo de nuevo.';
@@ -51,7 +60,8 @@ export function putResult({ status, data, error, etag, retryAfter = null }: ApiR
   }
   if (status === 403) return { kind: 'failed', message: 'No tienes permiso para editar este viaje.' };
   if (status === 413) return { kind: 'failed', message: 'La ruta es demasiado grande para guardarla.' };
-  return { kind: 'failed', message: status >= 500 ? SAVE_ERROR : problemMessage(problem, SAVE_ERROR), retry: retryHint(status, retryAfter) };
+  const failed = { kind: 'failed' as const, message: status >= 500 ? SAVE_ERROR : problemMessage(problem, SAVE_ERROR), retry: retryHint(status, retryAfter) };
+  return unknownOutcome(status) ? { ...failed, unknown: true } : failed;
 }
 
 /** Interpreta la respuesta del GET del itinerario. */

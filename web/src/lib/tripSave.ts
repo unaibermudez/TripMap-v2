@@ -1,3 +1,4 @@
+import { unknownOutcome } from '@/lib/itinerarySave';
 import { parseProblem, problemMessage } from '@/lib/problem';
 import { retryHint, type RetryHint } from '@/lib/retryHint';
 import { patchFailure, type TripDetails, type TripPatch } from '@/lib/tripPatch';
@@ -8,7 +9,8 @@ export type TripPatchResult =
   | { kind: 'conflict' }
   | { kind: 'invalid'; fields: Record<string, string>; message: string | null }
   | { kind: 'unverified' }
-  | { kind: 'failed'; message: string; retry?: RetryHint | undefined };
+  /** `unknown`: no se sabe si el servidor ha llegado a guardar. */
+  | { kind: 'failed'; message: string; retry?: RetryHint | undefined; unknown?: boolean };
 
 export type TripLoadResult = { kind: 'loaded'; trip: TripDetails; version: string } | { kind: 'failed'; message: string };
 
@@ -34,7 +36,8 @@ export function tripPatchResult({ status, data, error, etag, retryAfter = null }
   const failure = patchFailure(status, error);
   if (failure.kind === 'conflict') return { kind: 'conflict' };
   if (failure.kind === 'invalid' || failure.kind === 'unverified') return failure;
-  return { kind: 'failed', message: failure.message, retry: retryHint(status, retryAfter) };
+  const failed = { kind: 'failed' as const, message: failure.message, retry: retryHint(status, retryAfter) };
+  return unknownOutcome(status) ? { ...failed, unknown: true } : failed;
 }
 
 /** Interpreta la respuesta del GET del viaje. */

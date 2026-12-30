@@ -1,3 +1,4 @@
+import { confirmedBy, unconfirmedFields, type Candidate } from '@/lib/confirm';
 import { createStore, type StoreApi } from 'zustand/vanilla';
 import { createAutosave, systemClock, type Attempt, type Clock } from '@/lib/autosave';
 import { firstError, isEditable, locatedErrors, touchedKey } from '@/lib/chapterErrors';
@@ -84,6 +85,8 @@ export interface EditorState {
   pending: boolean;
   /** Hay un guardado en vuelo: hasta que se responde no se sabe qué tiene el servidor. */
   sending: boolean;
+  /** Algo enviado sin saber si el servidor lo ha guardado: hasta confirmarlo, nada se da por guardado. */
+  unconfirmed: boolean;
   /** Algo de lo escrito no es válido: lo demás se guarda igual. */
   incomplete: boolean;
   selectedStopId: string | null;
@@ -229,8 +232,8 @@ export type EditorStore = StoreApi<EditorState>;
  * Al salir se perdería algo, de la ruta o de los datos del viaje. Con un
  * guardado en vuelo, también: puede llevar algo que se acaba de deshacer.
  */
-export function hasUnsaved(state: Pick<EditorState, 'dirty' | 'sending' | 'tripBase' | 'tripValues'>): boolean {
-  return state.sending || state.dirty || isTripDirty(state.tripBase, state.tripValues);
+export function hasUnsaved(state: Pick<EditorState, 'dirty' | 'sending' | 'unconfirmed' | 'tripBase' | 'tripValues'>): boolean {
+  return state.sending || state.unconfirmed || state.dirty || isTripDirty(state.tripBase, state.tripValues);
 }
 
 /** Lo que dice la cabecera. Lo pendiente ya cuenta como «Guardando»: así no cambia con cada tecla. */
@@ -314,12 +317,32 @@ export function createEditorStore(
     let routeExplained = false;
     /** Por qué no ha entrado algo en el guardado en curso. */
     let problem: string | null = null;
+    /** Lo enviado, todo sobre la misma versión, sin saber si ha entrado. */
+    let candidates: Candidate[] = [];
+    /** Con un fallo sin respuesta el envío se apunta; con una respuesta que aclara qué hay guardado, se olvidan todos. */
+    const track = (result: PutResult | TripPatchResult, sent: Candidate) => {
+      if (result.kind === 'conflict') return;
+      if (result.kind === 'failed' && result.unknown === true) {
+        candidates.push(sent);
+        // Sin `commit`: avisaría a la cola a mitad del envío y programaría otro antes que el reintento.
+        set({ unconfirmed: true, pending: true });
+      }
+      // Un 409 o un 429 no dicen nada de lo anterior.
+      else if (result.kind === 'failed' && result.retry !== undefined) return;
+      else if (candidates.length === 0) return;
+      else {
+        candidates = [];
+        commit({ unconfirmed: false });
+      }
+    };
 
     /** Lo que falta por enviar de cada parte; con `rejected`, el servidor ya lo ha rechazado tal cual. */
     const outgoing = ({ draft, saved, serverErrors, tripBase, tripValues, tripFields }: EditorState) => {
-      const next = draft === saved ? null : sendable(draft, saved, serverErrors);
-      const route = next === null || sameContent(next, saved) ? null : next;
-      const patch = tripBase === null ? {} : sendableTripPatch(tripBase, tripValues, tripFields);
+      // Sin confirmar lo último, se reenvía aunque aquí se haya deshecho: el servidor puede tener otra cosa.
+      const resend = candidates.some(({ kind }) => kind === 'route');
+      const next = draft === saved && !resend ? null : sendable(draft, saved, serverErrors);
+      const route = next === null || (!resend && sameContent(next, saved)) ? null : next;
+      const patch = tripBase === null ? {} : { ...unconfirmedFields(candidates, tripBase), ...sendableTripPatch(tripBase, tripValues, tripFields) };
       const trip = Object.keys(patch).length === 0 ? null : patch;
       const routeRejected = route !== null && JSON.stringify(toInput(route)) === rejectedRoute;
       const tripRejected = trip !== null && JSON.stringify(trip) === rejectedTrip;
@@ -334,7 +357,7 @@ export function createEditorStore(
       const tripInvalid = Object.keys({ ...validateTripForm(next.tripValues, next.tripBase), ...next.tripFields }).length > 0;
       const routeInvalid = next.serverErrors.length > 0 || (!empty && validateDraft(next.draft).length > 0);
       const { route, trip: tripPatch } = outgoing(next);
-      const pending = route !== null || tripPatch !== null;
+      const pending = route !== null || tripPatch !== null || next.unconfirmed;
       // Lo que no había llegado al servidor se ha deshecho o está ahora a medias: ya no hay nada que reintentar.
       const settled = next.saveStatus === 'failed' && next.saveMessage === NOT_SAVED && !pending;
       set({
@@ -400,6 +423,58 @@ export function createEditorStore(
       if (JSON.stringify(legKeys(patch.saved)) !== before && live && missingLegs(patch.saved, get().legs)) legsPoll.start();
     };
 
+    /** `sent` está guardado en `document`, con esa versión. */
+    const acceptRoute = (sent: Draft, document: ItineraryDocument, version: string, trip: Partial<EditorState> = {}) => {
+      const { draft: current, removed, serverErrors } = get();
+      // Lo que se ha deshecho o completado entretanto puede estar en un capítulo que este guardado ha borrado.
+      const draft = markMissingChaptersNew(adoptSaved(current, sent, document), document);
+      rejectedRoute = null;
+      adopt({
+        ...trip,
+        draft,
+        // Lo enviado y no la respuesta: si el servidor lo normaliza, no parecerá que falta por guardar.
+        saved: adoptSaved(sent, sent, document),
+        version,
+        removed: removed === null ? null : { ...removed, chapter: savedChapter(removed.chapter, sent, document) },
+        serverErrors: stillLocated(draft, serverErrors),
+      });
+    };
+
+    /**
+     * La versión del servidor ya no es la nuestra. Si hay envíos sin confirmar,
+     * puede ser uno de ellos: entonces se adopta y devuelve `null`. Si no, o si
+     * ha guardado otro, devuelve cómo acaba el guardado.
+     */
+    const onConflict = async (): Promise<Attempt | null> => {
+      if (candidates.length === 0 || services === null) {
+        commit({ saveStatus: 'conflict', saveMessage: null });
+        return { kind: 'done' };
+      }
+      const failed = () => ({ kind: 'failed', message: NETWORK_ERROR }) as const;
+      const trip = await services.trip.load().catch(failed);
+      const route = trip.kind === 'failed' ? trip : await services.itinerary.load().catch(failed);
+      if (trip.kind === 'failed' || route.kind === 'failed') {
+        problem = NOT_SAVED;
+        return { kind: 'retry', afterMs: null };
+      }
+      const { tripBase, saved, version } = get();
+      // La misma versión: no ha entrado nada.
+      const unchanged = trip.version === version;
+      const match = unchanged ? undefined : confirmedBy(candidates, { trip: trip.trip, document: route.document }, tripBase, saved);
+      if (!unchanged && match === undefined) {
+        commit({ saveStatus: 'conflict', saveMessage: null });
+        return { kind: 'done' };
+      }
+      candidates = [];
+      if (match === undefined) commit({ unconfirmed: false });
+      else if (match.kind === 'route') acceptRoute(match.sent, route.document, trip.version, { unconfirmed: false, tripBase: trip.trip });
+      else {
+        rejectedTrip = null;
+        commit({ unconfirmed: false, version: trip.version, tripBase: trip.trip });
+      }
+      return null;
+    };
+
     /** El PUT de lo que se puede enviar. La respuesta solo aporta la versión, los slugs y los ids de capítulo. */
     const putRoute = async (api: ItineraryApi, sent: Draft): Promise<Attempt> => {
       const input = toInput(sent);
@@ -407,27 +482,15 @@ export function createEditorStore(
       try {
         result = await api.put(input, get().version);
       } catch {
-        result = { kind: 'failed', message: NETWORK_ERROR, retry: { afterMs: null } };
+        result = { kind: 'failed', message: NETWORK_ERROR, retry: { afterMs: null }, unknown: true };
       }
+      track(result, { kind: 'route', input, sent });
       switch (result.kind) {
-        case 'saved': {
-          const { draft: current, removed, serverErrors } = get();
-          // Lo que se ha deshecho o completado entretanto puede estar en un capítulo que este guardado ha borrado.
-          const draft = markMissingChaptersNew(adoptSaved(current, sent, result.document), result.document);
-          rejectedRoute = null;
-          adopt({
-            draft,
-            // Lo enviado y no la respuesta: si el servidor lo normaliza, no parecerá que falta por guardar.
-            saved: adoptSaved(sent, sent, result.document),
-            version: result.version,
-            removed: removed === null ? null : { ...removed, chapter: savedChapter(removed.chapter, sent, result.document) },
-            serverErrors: stillLocated(draft, serverErrors),
-          });
+        case 'saved':
+          acceptRoute(sent, result.document, result.version);
           return { kind: 'done' };
-        }
         case 'conflict':
-          commit({ saveStatus: 'conflict', saveMessage: null });
-          return { kind: 'done' };
+          return (await onConflict()) ?? { kind: 'done' };
         case 'invalid': {
           rejectedRoute = JSON.stringify(input);
           // Los punteros son sobre lo enviado; resueltos contra `sent` dan los ids, que siguen valiendo.
@@ -456,21 +519,21 @@ export function createEditorStore(
       try {
         return await api.patch(patch, get().version);
       } catch {
-        return { kind: 'failed', message: NETWORK_ERROR, retry: { afterMs: null } };
+        return { kind: 'failed', message: NETWORK_ERROR, retry: { afterMs: null }, unknown: true };
       }
     };
 
     /** El PATCH del formulario; `null` si se puede seguir con la ruta. */
     const saveTripForm = async (api: TripApi, patch: TripPatch): Promise<Attempt | null> => {
       const result = await patchTrip(api, patch);
+      track(result, { kind: 'trip', patch });
       switch (result.kind) {
         case 'saved':
           rejectedTrip = null;
           commit({ version: result.version, tripBase: result.trip });
           return null;
         case 'conflict':
-          commit({ saveStatus: 'conflict', saveMessage: null });
-          return { kind: 'done' };
+          return onConflict();
         case 'invalid':
           rejectedTrip = JSON.stringify(patch);
           commit({ tripFields: { ...get().tripFields, ...result.fields } });
@@ -496,8 +559,14 @@ export function createEditorStore(
       // Si es un reintento, `failed` sigue hasta que entra: se anunciaría cada vez.
       set({ sending: true });
       problem = null;
-      const { trip: patch } = outgoing(get());
-      let result: Attempt | null = patch === null ? null : await saveTripForm(services.trip, patch);
+      const { trip: patch, route: first } = outgoing(get());
+      // Sin nada que se pueda reenviar, lo pendiente de confirmar se comprueba leyendo.
+      let result: Attempt | null =
+        candidates.length > 0 && patch === null && first === null
+          ? ((await onConflict()) ?? { kind: 'done' })
+          : patch === null
+            ? null
+            : await saveTripForm(services.trip, patch);
       if (result === null) {
         const { route } = outgoing(get());
         result = route === null ? { kind: 'done' } : await putRoute(services.itinerary, route);
@@ -653,6 +722,7 @@ export function createEditorStore(
       dirty: false,
       pending: false,
       sending: false,
+      unconfirmed: false,
       incomplete: false,
       selectedStopId: null,
       serverErrors: [],
@@ -885,7 +955,9 @@ export function createEditorStore(
           }
           const draft = fromDocument(current.route.document);
           const { selectedStopId } = get();
+          candidates = [];
           adopt({
+            unconfirmed: false,
             draft,
             saved: draft,
             version: current.version,
@@ -908,15 +980,20 @@ export function createEditorStore(
           if (current === null) return;
           const { draft, dirty, removed, tripBase, tripValues } = get();
           const saved = fromDocument(current.route.document);
+          // Lo deshecho sin confirmar también es un cambio propio: se sobrescribe con ello.
+          const resend = candidates.some(({ kind }) => kind === 'route');
+          const unsure = tripBase === null ? {} : unconfirmedFields(candidates, tripBase);
+          candidates = [];
           adopt({
+            unconfirmed: false,
             removed: removedFrom(removed, current.route.document),
             // Un capítulo borrado en el servidor ya no se puede enviar con su id: se crea de nuevo.
             // Si aquí no se ha tocado la ruta, se queda la de allí.
-            draft: dirty ? markMissingChaptersNew(draft, current.route.document) : saved,
+            draft: dirty || resend ? markMissingChaptersNew(draft, current.route.document) : saved,
             saved,
             version: current.version,
             tripBase: current.trip,
-            tripValues: tripBase === null ? formValues(current.trip) : rebaseTripValues(tripBase, tripValues, current.trip),
+            tripValues: tripBase === null ? formValues(current.trip) : rebaseTripValues(tripBase, tripValues, current.trip, unsure),
             saveStatus: 'idle',
             saveMessage: null,
           });

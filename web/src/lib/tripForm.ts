@@ -24,8 +24,8 @@ export function sendableTripPatch(base: TripMeta, values: TripFormValues, server
 }
 
 /** Lo escrito, sobre otra versión del viaje: se conserva lo que se había cambiado y el resto pasa a lo que hay ahora. */
-export function rebaseTripValues(before: TripMeta, values: TripFormValues, now: TripMeta): TripFormValues {
-  const changed = tripFormPatch(before, values);
+export function rebaseTripValues(before: TripMeta, values: TripFormValues, now: TripMeta, keep: TripPatch = {}): TripFormValues {
+  const changed = { ...keep, ...tripFormPatch(before, values) };
   return { ...formValues(now), ...Object.fromEntries(Object.entries(values).filter(([field]) => field in changed)) };
 }
 
