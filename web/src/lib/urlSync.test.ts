@@ -114,7 +114,7 @@ describe('navegación discreta', () => {
     const store = connect('/?stop=d');
     const length = window.history.length;
 
-    store.getState().next();
+    store.getState().goToStop(4);
     store.getState().goToStop(3);
     expect(currentUrl()).toBe('/?stop=d');
     expect(window.history.length).toBe(length);

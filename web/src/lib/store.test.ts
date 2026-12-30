@@ -833,6 +833,7 @@ describe('el final del viaje', () => {
     ['elegir otra parada', (s: TripStore) => s.getState().goToStop(0), { isOverview: false, currentStopIndex: 0 }],
     ['elegir la última', (s: TripStore) => s.getState().goToStop(1), { isOverview: false, currentStopIndex: 1 }],
     ['una parada de una lista', (s: TripStore) => s.getState().pickStop(0), { isOverview: false, currentStopIndex: 0 }],
+    ['elegir la última en una lista', (s: TripStore) => s.getState().pickStop(1), { isOverview: false, currentStopIndex: 1 }],
     ['la vista general', (s: TripStore) => s.getState().showOverview(), { isOverview: true, currentStopIndex: 1 }],
     ['la portada', (s: TripStore) => s.getState().showIntro(), { isIntro: true, currentStopIndex: 0 }],
   ])('%s sale del final a medio dibujar y no vuelve a él', (_name, leave, expected) => {
@@ -849,5 +850,28 @@ describe('el final del viaje', () => {
     store.getState().showEnding();
     store.getState().next();
     expect(store.getState().ending).toBe('zooming');
+  });
+
+  it('«siguiente» en la última parada lleva al final', () => {
+    const store = animated();
+    store.getState().next();
+    expect(store.getState()).toMatchObject({ ending: 'zooming', currentStopIndex: 1 });
+  });
+
+  it('desde la vista general de la última, «siguiente» vuelve antes a la parada', () => {
+    const store = animated();
+    store.getState().showOverview();
+    store.getState().next();
+    expect(store.getState()).toMatchObject({ ending: null, isOverview: false, currentStopIndex: 1 });
+  });
+
+  it('cambiar de mapa a medio dibujo lo deja terminado', () => {
+    const store = animated();
+    store.getState().showEnding();
+    vi.advanceTimersByTime(END_ZOOM_MS + 500);
+    store.getState().setBasemap('positron');
+    expect(store.getState().ending).toBe('done');
+    vi.advanceTimersByTime(10_000);
+    expect(store.getState().ending).toBe('done');
   });
 });

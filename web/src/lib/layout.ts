@@ -294,8 +294,9 @@ function mobileBottom(size: Size, state: LayoutState): number {
     return tripCompactHeight(size, state.hasActionRow) ?? (state.tripSheet === 'peek' ? TRIP_PEEK_HEIGHT : sheetHalfHeight(size.height));
   }
   if (state.isPanelOpen && hasHalfSheet(size.height)) return sheetHalfHeight(size.height);
-  // Con la tarjeta crecida queda poco mapa y el nombre de la parada caería bajo la atribución.
-  const attribution = (state.cardPhotoHeight ?? 0) > 0 ? MOBILE_ATTRIBUTION_ROOM : 0;
+  // Con la tarjeta crecida o el botón del final queda poco mapa, y la atribución
+  // taparía el nombre de la parada o la ruta.
+  const attribution = (state.cardPhotoHeight ?? 0) > 0 || state.finishButton === true ? MOBILE_ATTRIBUTION_ROOM : 0;
   return cardsWithFinish(state) + attribution;
 }
 

@@ -97,6 +97,29 @@ test.describe('el final del viaje', () => {
     await expect(viewer(page)).toHaveAttribute('data-ending', 'done');
   });
 
+  test('elegir la última parada en el buscador sale del final', async ({ page, isMobile }) => {
+    await open(page, `?stop=${LAST}`);
+    await goToEnd(page, isMobile);
+    await expect(heading(page)).toBeVisible();
+
+    if (isMobile) await page.getByRole('button', { name: /^Buscar en / }).click();
+    await page.getByRole('searchbox', { name: 'Buscar una parada' }).fill('Keflav');
+    // La ida y la vuelta se llaman igual: la última es la de abajo.
+    await page.getByRole('button', { name: /Aeropuerto de Keflavík/ }).last().click();
+
+    await expect(viewer(page)).not.toHaveAttribute('data-ending');
+    await expect(heading(page)).toHaveCount(0);
+    await expect(finish(page)).toBeAttached();
+    await expect(page).toHaveURL(new RegExp(`\\?stop=${LAST}$`));
+  });
+
+  test('en la última parada, la flecha derecha lleva al final', async ({ page }) => {
+    await open(page, `?stop=${LAST}`);
+    await page.keyboard.press('ArrowRight');
+    await expect(heading(page)).toBeVisible();
+    await expect(viewer(page)).toHaveAttribute('data-ending');
+  });
+
   test('«atrás» vuelve a la última parada y recargar no vuelve al final', async ({ page, isMobile }) => {
     await open(page, `?stop=${LAST}`);
     await goToEnd(page, isMobile);
