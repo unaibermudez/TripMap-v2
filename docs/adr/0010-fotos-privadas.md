@@ -34,7 +34,10 @@ Lo que viaja en ella solo dice quién es; nunca basta por sí solo.
 - **El permiso nunca se guarda:** `PUT /itinerary` le quita la consulta a los
   `src` de `/media` antes de validar. Además rechaza (422) poner en un viaje una
   foto ajena que no puedes ver: si no, quien conserva una dirección recuperaría
-  el acceso con un viaje propio.
+  el acceso con un viaje propio. Las que ya están en el viaje se admiten siempre.
+  Una sin fila en `photo` y que no está en ningún viaje no se sabe de quién es:
+  solo la coloca un administrador, dueño de las semillas, para poder deshacer.
+  Eso no le deja ver en `/media` nada más que antes.
 
 ### Caché
 
@@ -74,6 +77,9 @@ cambia. El 304 se contesta después de comprobar el permiso y sin leer el almac�
 
 - Cada foto cuesta una consulta más, y las no públicas, una petición por vista
   aunque conteste 304. Cuentan para el límite de `/media` (600 por minuto e IP).
+- Copiar una idea copia sus fotos, así que quien la copió las sigue viendo cuando
+  la original se retira. Si quita una de su copia después de eso, ya no puede
+  volver a ponerla.
 - Un navegador que ya descargó una foto conserva su copia: hasta una semana las
   públicas, y hasta un año las de antes de este cambio.
 - Quien tenga la web abierta al desplegar recibe la cookie al renovar la sesión,
