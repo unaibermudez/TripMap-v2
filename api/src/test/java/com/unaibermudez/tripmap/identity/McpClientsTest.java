@@ -20,7 +20,9 @@ import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.security.KeyStore;
+import java.time.Clock;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
@@ -199,6 +201,45 @@ class McpClientsTest {
         verify(broken, times(1)).fetch(any());
     }
 
+    @Test
+    void ifTheDownloadFailsThePreviousDocumentStaysForADay() throws Exception {
+        McpClientDocuments documents = mock(McpClientDocuments.class);
+        Clock clock = mock(Clock.class);
+        McpClients clients = new McpClients(documents, properties("https://tripmap.example", true),
+                JsonMapper.shared(), clock);
+        Instant start = Instant.parse("2026-01-01T00:00:00Z");
+        given(clock.instant()).willReturn(start);
+        given(documents.fetch(any())).willReturn(VALID.getBytes(StandardCharsets.UTF_8))
+                .willThrow(new IOException("caído"));
+        assertThat(clients.find(ID)).isPresent();
+
+        given(clock.instant()).willReturn(start.plus(Duration.ofHours(2)));
+        assertThat(clients.find(ID)).isPresent();
+        assertThat(clients.find(ID)).isPresent();
+        verify(documents, times(2)).fetch(any());
+
+        // Fallar no renueva el plazo: cuenta desde la última descarga buena.
+        given(clock.instant()).willReturn(start.plus(Duration.ofHours(23)));
+        assertThat(clients.find(ID)).isPresent();
+        given(clock.instant()).willReturn(start.plus(Duration.ofHours(24)));
+        assertThat(clients.find(ID)).isEmpty();
+    }
+
+    @Test
+    void aNewDocumentThatIsNotValidReplacesThePreviousOne() throws Exception {
+        McpClientDocuments documents = mock(McpClientDocuments.class);
+        Clock clock = mock(Clock.class);
+        McpClients clients = new McpClients(documents, properties("https://tripmap.example", true),
+                JsonMapper.shared(), clock);
+        Instant start = Instant.parse("2026-01-01T00:00:00Z");
+        given(clock.instant()).willReturn(start);
+        given(documents.fetch(any())).willReturn(VALID.getBytes(StandardCharsets.UTF_8))
+                .willReturn("{}".getBytes(StandardCharsets.UTF_8));
+        assertThat(clients.find(ID)).isPresent();
+        given(clock.instant()).willReturn(start.plus(Duration.ofHours(2)));
+        assertThat(clients.find(ID)).isEmpty();
+    }
+
     @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "https://asistente.example/client.json | https://otro.example/client.json",
@@ -248,6 +289,12 @@ class McpClientsTest {
         assertThat(properties("https://tripmap.example/", true).resource()).isEqualTo("https://tripmap.example/mcp");
         assertThatIllegalArgumentException().isThrownBy(() -> properties("https://tripmap.example/app", true));
         assertThat(properties("https://tripmap.example/app", false).enabled()).isFalse();
+    }
+
+    @Test
+    void aMalformedWebAddressOnlyMattersWhenItIsOn() {
+        assertThat(properties("no es una URL", false).enabled()).isFalse();
+        assertThatIllegalArgumentException().isThrownBy(() -> properties("no es una URL", true));
     }
 
     private static byte[] fetch(String path, Predicate<InetAddress> allowed) throws IOException {

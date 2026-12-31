@@ -2,6 +2,7 @@ package com.unaibermudez.tripmap.identity;
 
 import java.io.IOException;
 import java.net.URI;
+import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -13,6 +14,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
@@ -29,6 +31,8 @@ class McpClients {
     private static final Duration TTL = Duration.ofHours(1);
     /** Un documento que no se deja leer no se vuelve a pedir en cada intento. */
     private static final Duration FAILURE_TTL = Duration.ofMinutes(1);
+    /** Hasta cuándo vale el último documento bueno si las descargas siguientes fallan. */
+    private static final Duration MAX_STALE = Duration.ofDays(1);
     private static final int MAX_NAME = 80;
 
     private static final Pattern LOOPBACK = Pattern.compile("(http://(?:localhost|127\\.0\\.0\\.1))(?::\\d{1,5})?(/.*)?");
@@ -36,12 +40,19 @@ class McpClients {
     private final McpClientDocuments documents;
     private final McpProperties properties;
     private final JsonMapper json;
+    private final Clock clock;
     private final Map<String, Cached> cache = new ConcurrentHashMap<>();
 
+    @Autowired
     McpClients(McpClientDocuments documents, McpProperties properties, JsonMapper json) {
+        this(documents, properties, json, Clock.systemUTC());
+    }
+
+    McpClients(McpClientDocuments documents, McpProperties properties, JsonMapper json, Clock clock) {
         this.documents = documents;
         this.properties = properties;
         this.json = json;
+        this.clock = clock;
     }
 
     record Client(String id, String name, List<String> redirectUris) {
@@ -54,7 +65,8 @@ class McpClients {
         }
     }
 
-    private record Cached(Optional<Client> client, Instant until) {
+    /** {@code readAt}, cuándo se descargó ese documento; {@code until}, cuándo se vuelve a pedir. */
+    private record Cached(Optional<Client> client, Instant readAt, Instant until) {
     }
 
     /** Vacío si no está en la lista o su documento no vale. */
@@ -63,15 +75,22 @@ class McpClients {
             return Optional.empty();
         }
         return cache.compute(clientId, (id, cached) -> {
-            Instant now = Instant.now();
+            Instant now = clock.instant();
             if (cached != null && cached.until().isAfter(now)) {
                 return cached;
             }
             try {
-                return new Cached(Optional.of(read(id)), now.plus(TTL));
-            } catch (IOException | JacksonException | IllegalArgumentException e) {
+                return new Cached(Optional.of(read(id)), now, now.plus(TTL));
+            } catch (IOException e) {
+                log.warn("El documento del cliente {} no se puede descargar", id, e);
+                if (cached != null && cached.readAt().plus(MAX_STALE).isAfter(now)) {
+                    return new Cached(cached.client(), cached.readAt(), now.plus(FAILURE_TTL));
+                }
+                return new Cached(Optional.empty(), now, now.plus(FAILURE_TTL));
+            } catch (JacksonException | IllegalArgumentException e) {
+                // Descargado y no vale: el cliente lo ha cambiado, así que el anterior tampoco.
                 log.warn("El documento del cliente {} no vale", id, e);
-                return new Cached(Optional.empty(), now.plus(FAILURE_TTL));
+                return new Cached(Optional.empty(), now, now.plus(FAILURE_TTL));
             }
         }).client();
     }
