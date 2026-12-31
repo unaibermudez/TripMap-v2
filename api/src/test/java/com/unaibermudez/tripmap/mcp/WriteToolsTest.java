@@ -356,12 +356,15 @@ class WriteToolsTest {
 
     @ParameterizedTest
     @EnumSource(Era.class)
-    void onlySearchingPlacesReachesAnExternalService(Era era) {
+    void onlySearchingPlacesAndPublishingReachBeyondTripMap(Era era) {
+        String token = McpTestTokens.connect(jdbc, ana.userId(), true, true).token();
         Map<String, Boolean> openWorld = new HashMap<>();
-        client.result(era, ana.token(), "tools/list", Map.of()).get("tools").forEach(tool -> openWorld.put(
+        client.result(era, token, "tools/list", Map.of()).get("tools").forEach(tool -> openWorld.put(
                 tool.get("name").asString(), tool.at("/annotations/openWorldHint").asBoolean()));
         assertThat(openWorld).containsEntry("search_places", true).containsEntry("update_trip", false)
-                .containsEntry("get_trip", false);
+                .containsEntry("get_trip", false).containsEntry("set_visibility", true)
+                .containsEntry("create_share_link", true).containsEntry("revoke_share_links", false)
+                .containsEntry("trash_trip", false);
     }
 
     @Test
