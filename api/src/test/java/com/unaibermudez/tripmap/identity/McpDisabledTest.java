@@ -61,6 +61,14 @@ class McpDisabledTest {
     }
 
     @Test
+    void nothingOfTheServerIsCreated() {
+        assertThat(java.util.Arrays.stream(context.getBeanDefinitionNames()).map(context::getType)
+                .filter(type -> type != null).map(Class::getName))
+                .noneMatch(name -> name.startsWith("com.unaibermudez.tripmap.mcp.")
+                        || name.startsWith("io.modelcontextprotocol."));
+    }
+
+    @Test
     void theWebKnowsItIsOff() {
         assertThat(mvc.get().uri("/api/v1/auth/providers")).bodyJson().extractingPath("$.mcp").isEqualTo(false);
     }

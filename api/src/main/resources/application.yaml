@@ -39,6 +39,9 @@ server:
   # Detrás de Caddy: las URLs absolutas (og:url, og:image, la redirección a
   # Google) usan el host y el esquema públicos.
   forward-headers-strategy: framework
+  tomcat:
+    # Los únicos formularios son los de /oauth/*. Lo demás va en JSON, y las fotos tienen su tope arriba.
+    max-http-form-post-size: 16KB
   servlet:
     session:
       # Solo hay sesión HTTP durante el baile con Google (ADR 0005).
@@ -161,6 +164,11 @@ tripmap:
     mcp-oauth: {capacity: 300, period: 1m}
     # Empezar a conectar un asistente, por IP: la del navegador de la persona.
     mcp-authorize: {capacity: 20, period: 1m}
+    # /mcp sin un token válido, por IP. Solo cuentan esas: las demás, por conexión y por cuenta.
+    mcp-unauthenticated: {capacity: 300, period: 1m}
+    mcp-connection: {capacity: 60, period: 1m}
+    mcp-account: {capacity: 120, period: 1m}
+    mcp-account-day: {capacity: 2000, period: 1d}
   quota:
     # Por cuenta; los administradores no tienen límite. Superarlo da 409.
     max-trips: 20
@@ -199,6 +207,12 @@ tripmap:
     max-wait: 2s
     # Las entradas de la caché más viejas que esto se purgan al insertar.
     cache-ttl: 90d
+
+logging:
+  level:
+    # El SDK escribe en el log el cuerpo de las peticiones que no entiende, con textos de viajes.
+    # Lo que interesa lo registra McpDispatcher.
+    io.modelcontextprotocol: "OFF"
 
 management:
   health:

@@ -24,12 +24,18 @@ import tools.jackson.databind.json.JsonMapper;
  */
 class SecurityProblemHandlers implements AuthenticationEntryPoint, AccessDeniedHandler {
 
-    private final AuthenticationEntryPoint bearerEntryPoint = new BearerTokenAuthenticationEntryPoint();
+    private final BearerTokenAuthenticationEntryPoint bearerEntryPoint = new BearerTokenAuthenticationEntryPoint();
     private final AccessDeniedHandler bearerAccessDenied = new BearerTokenAccessDeniedHandler();
     private final JsonMapper json;
 
     SecurityProblemHandlers(JsonMapper json) {
         this.json = json;
+    }
+
+    /** Con la dirección de sus metadatos (RFC 9728) fija, en vez de deducida de la petición. */
+    SecurityProblemHandlers(JsonMapper json, String resourceMetadata) {
+        this(json);
+        bearerEntryPoint.setResourceMetadataParameterResolver(request -> resourceMetadata);
     }
 
     @Override

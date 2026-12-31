@@ -173,7 +173,7 @@ class McpConnectionsTest {
         assertError(token(form), "invalid_grant");
 
         assertRevoked(tokens);
-        assertThat(mcp(other.accessToken())).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(mcp(other.accessToken())).hasStatus(HttpStatus.METHOD_NOT_ALLOWED);
     }
 
     /** Lo que ya se usó delata una copia aunque la petición esté mal hecha. */
@@ -247,7 +247,7 @@ class McpConnectionsTest {
         assertThat(result).hasStatus(HttpStatus.OK);
         assertThat(result).bodyJson().extractingPath("$.scope").isEqualTo("trips:write trips:publish");
         assertThat(read(result, "refresh_token")).isNotEqualTo(first.refreshToken());
-        assertThat(mcp(read(result, "access_token"))).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(mcp(read(result, "access_token"))).hasStatus(HttpStatus.METHOD_NOT_ALLOWED);
         assertThat(token(refreshForm(read(result, "refresh_token")))).hasStatus(HttpStatus.OK);
     }
 
@@ -368,7 +368,7 @@ class McpConnectionsTest {
         assertThat(disconnect(user, id)).hasStatus(HttpStatus.NO_CONTENT);
 
         assertRevoked(tokens);
-        assertThat(mcp(other.accessToken())).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(mcp(other.accessToken())).hasStatus(HttpStatus.METHOD_NOT_ALLOWED);
         assertThat(disconnect(user, id)).hasStatus(HttpStatus.NOT_FOUND);
     }
 
@@ -379,7 +379,7 @@ class McpConnectionsTest {
             assertThat(connections.list(other)).isEmpty();
             assertThat(disconnect(other, connectionOf(tokens))).hasStatus(HttpStatus.NOT_FOUND);
         }
-        assertThat(mcp(tokens.accessToken())).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(mcp(tokens.accessToken())).hasStatus(HttpStatus.METHOD_NOT_ALLOWED);
     }
 
     @ParameterizedTest
@@ -462,7 +462,7 @@ class McpConnectionsTest {
         McpConnections.Issued tokens = connect(context, user);
         assertThat(mvc.post().uri("/api/v1/auth/logout").header("X-Requested-With", "tripmap"))
                 .hasStatus(HttpStatus.NO_CONTENT);
-        assertThat(mcp(tokens.accessToken())).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(mcp(tokens.accessToken())).hasStatus(HttpStatus.METHOD_NOT_ALLOWED);
     }
 
     // --- Limpieza y registros ---
@@ -548,7 +548,7 @@ class McpConnectionsTest {
         assertThat(result).hasStatus(HttpStatus.BAD_REQUEST).bodyJson().extractingPath("$.error").isEqualTo(error);
     }
 
-    /** Aún no hay nada en {@code /mcp}: con un token válido se pasa la seguridad y sale un 404. */
+    /** Un {@code GET}, que con un token válido pasa la seguridad y contesta 405. */
     private MvcTestResult mcp(String token) {
         return mvc.get().uri("/mcp").header("Authorization", "Bearer " + token).exchange();
     }

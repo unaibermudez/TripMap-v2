@@ -244,6 +244,9 @@ class AuthorizationCoverageTest {
                 new Rule("POST /oauth/revoke", new Expect(200, 401, 401, 401), null,
                         t -> mvc.post().uri("/oauth/revoke").contentType(MediaType.APPLICATION_FORM_URLENCODED)
                                 .param("token", "a".repeat(43))),
+                // El servidor MCP: un token de sesión no vale; los de asistente, en McpProtocolTest y ReadToolsTest.
+                new Rule("POST /mcp", new Expect(401, 401, 401, 401), null,
+                        t -> mvc.post().uri("/mcp").contentType(MediaType.APPLICATION_JSON).content("{}")),
                 // Públicas para un asistente; la cabecera con un token de sesión, otra vez 401.
                 new Rule("GET /oauth/authorize", new Expect(400, 401, 401, 401), null,
                         t -> mvc.get().uri("/oauth/authorize")),

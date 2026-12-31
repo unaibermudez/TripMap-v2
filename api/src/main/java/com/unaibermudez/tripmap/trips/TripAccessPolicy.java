@@ -116,6 +116,17 @@ class TripAccessPolicy {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, NOT_FOUND));
     }
 
+    /**
+     * El viaje, si es de quien hace la petición y no está en la papelera; si no, 404. Uno público de otra
+     * persona tampoco vale, ni ser administrador: es lo único a lo que llega un asistente conectado.
+     */
+    Trip requireOwned(UUID tripId) {
+        Viewer viewer = Viewer.current();
+        return trips.findById(tripId)
+                .filter(trip -> !trip.isTrashed() && viewer.owns(trip))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, NOT_FOUND));
+    }
+
     /** El viaje de la papelera, si es de quien hace la petición; si no, 404, también para un administrador. */
     Trip requireInTrash(UUID tripId) {
         Viewer viewer = Viewer.current();
