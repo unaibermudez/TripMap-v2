@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from '@/lib/zod';
 
 const violationSchema = z.object({ pointer: z.string(), message: z.string().nullish(), code: z.string().nullish() });
 

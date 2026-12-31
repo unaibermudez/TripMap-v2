@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from '@/lib/zod';
 
 /** `[lng, lat]`, el orden de GeoJSON y de MapLibre. */
 export const coordsSchema = z.tuple([

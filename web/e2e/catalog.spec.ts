@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { test as base, expect, type Page } from '@playwright/test';
 
 interface Trip {
@@ -441,4 +442,27 @@ test('la tarjeta del mapa enlaza al perfil del autor, aparte de «Abrir»', asyn
 
   await author.click();
   await expect(page).toHaveURL(/\/u\/autor$/);
+});
+
+test('con la CSP de producción la portada no intenta evaluar código', async ({ page }) => {
+  const caddyfile = readFileSync(new URL('../../deploy/Caddyfile', import.meta.url), 'utf8');
+  const csp = /Content-Security-Policy "([^"]+)"/.exec(caddyfile)?.[1];
+  if (csp === undefined) throw new Error('El Caddyfile no define la CSP');
+  await page.addInitScript(() => {
+    const violations: string[] = [];
+    Object.assign(window, { violations });
+    document.addEventListener('securitypolicyviolation', (e) => violations.push(`${e.violatedDirective} ${e.blockedURI}`));
+  });
+  await mockApi(page);
+  await page.route(
+    (url) => url.pathname === '/',
+    async (route) => {
+      const response = await route.fetch();
+      await route.fulfill({ response, headers: { ...response.headers(), 'content-security-policy': csp } });
+    },
+  );
+  await page.goto('/');
+  // Los iconos pintados: la respuesta ha pasado por Zod y el mapa funciona con la CSP puesta.
+  await expect.poll(async () => (await painted(page)).length, { timeout: 30_000 }).toBeGreaterThan(0);
+  expect(await page.evaluate(() => (window as unknown as { violations: string[] }).violations)).toEqual([]);
 });
