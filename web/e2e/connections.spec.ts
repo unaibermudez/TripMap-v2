@@ -12,6 +12,9 @@ interface Options {
   /** Cómo responde cada `approve`, por orden; agotada la lista, 200. */
   approvals?: (200 | 403 | 404 | 'offline')[];
   missing?: boolean;
+  /** Cuántas veces falla `providers` antes de responder. */
+  providersDown?: number;
+  redirectTo?: string;
 }
 
 async function mockApi(page: Page, options: Options = {}) {
@@ -23,6 +26,7 @@ async function mockApi(page: Page, options: Options = {}) {
   let session = options.session ?? true;
   const list = [...(options.connections ?? [])];
   const pending = [...(options.approvals ?? [])];
+  let providersDown = options.providersDown ?? 0;
   const json = (route: Route, status: number, body: unknown) =>
     route.fulfill({ status, contentType: status < 400 ? 'application/json' : 'application/problem+json', body: JSON.stringify(body) });
   const token = { accessToken: 'tok', expiresIn: 900, tokenType: 'Bearer' };
@@ -33,6 +37,10 @@ async function mockApi(page: Page, options: Options = {}) {
     const request = route.request();
     const path = new URL(request.url()).pathname.replace('/api/v1', '');
     const method = request.method();
+    if (path === '/auth/providers' && providersDown > 0) {
+      providersDown--;
+      return json(route, 500, { status: 500 });
+    }
     if (path === '/auth/providers') return json(route, 200, { google: false, registration: false, mcp: options.mcp ?? true });
     if (path === '/auth/refresh') return session ? json(route, 200, token) : route.fulfill({ status: 204 });
     if (path === '/auth/login') {
@@ -58,7 +66,7 @@ async function mockApi(page: Page, options: Options = {}) {
       if (status === 'offline') return route.abort('internetdisconnected');
       if (status === 403) return json(route, 403, { status: 403, type: 'urn:tripmap:problem:connection-needs-session' });
       if (status === 404) return json(route, 404, { status: 404 });
-      return json(route, 200, { redirectTo: `${CALLBACK}?code=abc` });
+      return json(route, 200, { redirectTo: options.redirectTo ?? `${CALLBACK}?code=abc` });
     }
     if (path === `${connectionRequestPath}/cancel`) {
       server.cancellations++;
@@ -237,6 +245,44 @@ test('desconectar pide confirmación y quita solo ese asistente', async ({ page 
   await expect(card.getByRole('listitem')).toHaveCount(1);
   await expect(card.getByRole('heading', { name: 'Asistentes conectados' })).toBeFocused();
   expect(server.deleted).toEqual([connections[0]!.id]);
+});
+
+test('no sigue una dirección de vuelta que no sea segura', async ({ page }) => {
+  await mockApi(page, { redirectTo: 'javascript:alert(1)' });
+  await page.goto(CONSENT);
+  await connect(page).click();
+
+  await expect(page.getByRole('alert')).toContainText('No se ha podido conectar.');
+  await expect(page).toHaveURL(CONSENT);
+});
+
+test('si no se sabe si está encendido, ofrece reintentar', async ({ page }) => {
+  await mockApi(page, { providersDown: 1 });
+  await page.goto(CONSENT);
+  await expect(page.getByRole('heading', { level: 1, name: 'No se ha podido abrir la solicitud' })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Reintentar' }).click();
+
+  await expect(connect(page)).toBeVisible();
+});
+
+test('apagado, las conexiones que ya hay se pueden desconectar, sin ofrecer otra', async ({ page }) => {
+  const server = await mockApi(page, { mcp: false, connections });
+  await page.goto('/mi-cuenta');
+  const card = page.getByRole('region', { name: 'Asistentes conectados' });
+  await expect(card.getByRole('listitem')).toHaveCount(2);
+  await expect(card).not.toContainText('/mcp');
+  await expect(card).not.toContainText('conectar otro');
+
+  for (const name of ['Claude', 'ChatGPT']) {
+    await card.getByRole('button', { name: `Desconectar ${name}` }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Desconectar' }).click();
+    await expect(card.getByRole('button', { name: `Desconectar ${name}` })).toHaveCount(0);
+  }
+
+  await expect(card).toHaveCount(0);
+  await expect(page.getByRole('heading', { level: 1, name: 'Mi cuenta' })).toBeFocused();
+  expect(server.deleted).toHaveLength(2);
 });
 
 test('apagado, no hay ni pantalla ni sección', async ({ page }) => {

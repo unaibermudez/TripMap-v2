@@ -6,8 +6,7 @@ import {
   lastUsedText,
   permissionChips,
   returnText,
-  validityText,
-} from '@/lib/connections';
+  validityText, safeRedirect } from '@/lib/connections';
 
 describe('la solicitud de conexión', () => {
   it('solo admite un identificador con forma de UUID', () => {
@@ -52,5 +51,17 @@ describe('las conexiones', () => {
   it('dice desde cuándo está conectado y cuándo caduca', () => {
     const at = (month: number, day: number) => new Date(2026, month, day, 12).toISOString();
     expect(validityText(at(11, 2), at(14, 2))).toBe('Conectado el 2 de diciembre · caduca el 2 de marzo');
+  });
+});
+
+describe('safeRedirect', () => {
+  it('admite https y el http de este ordenador', () => {
+    for (const url of ['https://claude.ai/cb?code=a', 'http://localhost:49152/cb', 'http://127.0.0.1/cb']) expect(safeRedirect(url)).toBe(true);
+  });
+
+  it('rechaza lo demás', () => {
+    for (const url of ['javascript:alert(1)', 'data:text/html,a', 'http://claude.ai/cb', 'http://localhost.example.com/cb', 'app://cb', '/mi-cuenta', '']) {
+      expect(safeRedirect(url)).toBe(false);
+    }
   });
 });

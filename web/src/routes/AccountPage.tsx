@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { type FormEvent, useRef, useState } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router';
 import { exportMyData } from '@/api/account';
 import { Field, FormError } from '@/components/Field';
@@ -116,7 +116,8 @@ export function AccountPage() {
   const status = useAuth((s) => s.status);
   const user = useAuth((s) => s.user);
   const signingOut = useAuth((s) => s.signingOut);
-  const assistants = useProviders()?.mcp === true;
+  const providers = useProviders();
+  const heading = useRef<HTMLHeadingElement>(null);
 
   if (status === 'unknown') return <LoadingPage label="Cargando…" />;
   if (signingOut) return null;
@@ -126,9 +127,13 @@ export function AccountPage() {
   return (
     <PageShell>
       <main className="mx-auto flex max-w-2xl flex-col gap-6 px-6 pt-10 pb-16">
-        <h1 className="font-serif text-4xl leading-tight font-medium text-title">Mi cuenta</h1>
+        <h1 ref={heading} tabIndex={-1} className="font-serif text-4xl leading-tight font-medium text-title outline-none">
+          Mi cuenta
+        </h1>
         <Details email={user.email} verified={user.emailVerified} />
-        {assistants ? <ConnectedAssistants className={CARD} /> : null}
+        {providers === null ? null : (
+          <ConnectedAssistants className={CARD} enabled={providers.mcp} onEmptied={() => heading.current?.focus()} />
+        )}
         <Export />
         <Delete email={user.email} />
       </main>
