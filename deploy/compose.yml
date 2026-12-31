@@ -42,6 +42,8 @@ services:
       TRIPMAP_JWT_PUBLIC_KEY: ${TRIPMAP_JWT_PUBLIC_KEY:-}
       # Alta de cuentas nuevas; cerrada por defecto en producción.
       TRIPMAP_REGISTRATION_ENABLED: ${TRIPMAP_REGISTRATION_ENABLED:-false}
+      # Servidor MCP para asistentes; apagado por defecto, sus rutas dan 404.
+      TRIPMAP_MCP_ENABLED: ${TRIPMAP_MCP_ENABLED:-false}
       # Acceso con Google; sin client-id queda desactivado.
       TRIPMAP_GOOGLE_CLIENT_ID: ${TRIPMAP_GOOGLE_CLIENT_ID:-}
       TRIPMAP_GOOGLE_CLIENT_SECRET: ${TRIPMAP_GOOGLE_CLIENT_SECRET:-}

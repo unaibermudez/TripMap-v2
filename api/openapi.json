@@ -417,6 +417,48 @@
         "required" : [ "email", "password" ],
         "type" : "object"
       },
+      "McpConnectionView" : {
+        "properties" : {
+          "canDelete" : {
+            "description" : "Si puede mandar viajes a la papelera.",
+            "type" : "boolean"
+          },
+          "canPublish" : {
+            "description" : "Si puede publicar y compartir.",
+            "type" : "boolean"
+          },
+          "clientId" : {
+            "description" : "Dirección https que identifica al asistente; su dominio es de fiar, su nombre no.",
+            "example" : "https://claude.ai/oauth/mcp-oauth-client-metadata",
+            "type" : "string"
+          },
+          "clientName" : {
+            "description" : "El nombre que se da el propio asistente.",
+            "example" : "Claude",
+            "type" : "string"
+          },
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "expiresAt" : {
+            "description" : "Cuándo habrá que volver a conectarlo.",
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "lastUsedAt" : {
+            "description" : "Null si aún no se ha usado.",
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "canDelete", "canPublish", "clientId", "clientName", "createdAt", "expiresAt", "id", "lastUsedAt" ],
+        "type" : "object"
+      },
       "MeView" : {
         "properties" : {
           "displayName" : {
@@ -1708,7 +1750,7 @@
     },
     "/api/v1/admin/users/{id}/disable" : {
       "post" : {
-        "description" : "No puede entrar y lo que tenía publicado pasa a privado. El token que ya tuviera sigue valiendo hasta 15 minutos. No se puede desactivar la propia cuenta.",
+        "description" : "No puede entrar, sus asistentes se desconectan y lo que tenía publicado pasa a privado. El token que ya tuviera sigue valiendo hasta 15 minutos. No se puede desactivar la propia cuenta.",
         "operationId" : "adminDisableUser",
         "parameters" : [ {
           "in" : "path",
@@ -1763,7 +1805,7 @@
     },
     "/api/v1/admin/users/{id}/enable" : {
       "post" : {
-        "description" : "Vuelve a poder entrar. Sus viajes siguen privados: los republica ella.",
+        "description" : "Vuelve a poder entrar. Sus viajes siguen privados, los republica ella, y sus asistentes, desconectados.",
         "operationId" : "adminEnableUser",
         "parameters" : [ {
           "in" : "path",
@@ -2345,6 +2387,87 @@
           "bearer" : [ ]
         } ],
         "summary" : "El usuario autenticado",
+        "tags" : [ "me" ]
+      }
+    },
+    "/api/v1/me/connections" : {
+      "get" : {
+        "description" : "Solo los que siguen teniendo acceso, el más reciente primero.",
+        "operationId" : "listMyConnections",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/McpConnectionView"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "Las conexiones"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Sin token o con un token no válido"
+          }
+        },
+        "security" : [ {
+          "bearer" : [ ]
+        } ],
+        "summary" : "Los asistentes conectados a la cuenta",
+        "tags" : [ "me" ]
+      }
+    },
+    "/api/v1/me/connections/{id}" : {
+      "delete" : {
+        "description" : "Pierde el acceso en su siguiente petición.",
+        "operationId" : "disconnectMyConnection",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "Desconectado"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Sin token o con un token no válido"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "No existe, ya estaba desconectado o es de otra cuenta"
+          }
+        },
+        "security" : [ {
+          "bearer" : [ ]
+        } ],
+        "summary" : "Desconecta un asistente",
         "tags" : [ "me" ]
       }
     },

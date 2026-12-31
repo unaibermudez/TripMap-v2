@@ -20,6 +20,7 @@ class AuthService {
     private final RefreshTokenRepository refreshTokens;
     private final RefreshTokenService sessions;
     private final Usernames usernames;
+    private final McpConnections mcpConnections;
     private final TransactionTemplate tx;
 
     /**
@@ -31,7 +32,7 @@ class AuthService {
 
     AuthService(AppUserRepository users, UserIdentityRepository identities, PasswordEncoder encoder, EmailTokens tokens, AccountEmails emails,
             RefreshTokenRepository refreshTokens, RefreshTokenService sessions, Usernames usernames,
-            PlatformTransactionManager transactionManager) {
+            McpConnections mcpConnections, PlatformTransactionManager transactionManager) {
         this.users = users;
         this.identities = identities;
         this.encoder = encoder;
@@ -40,6 +41,7 @@ class AuthService {
         this.refreshTokens = refreshTokens;
         this.sessions = sessions;
         this.usernames = usernames;
+        this.mcpConnections = mcpConnections;
         this.tx = new TransactionTemplate(transactionManager);
         this.decoyHash = encoder.encode(UUID.randomUUID().toString());
     }
@@ -138,8 +140,9 @@ class AuthService {
     }
 
     /**
-     * Pone la contraseña nueva y cierra todas las sesiones de la cuenta: si
-     * alguien había entrado con la vieja, deja de poder renovar. Devuelve el
+     * Pone la contraseña nueva, cierra todas las sesiones de la cuenta y
+     * desconecta sus asistentes: si alguien había entrado con la vieja, deja de
+     * poder renovar. Devuelve el
      * usuario para que quien llama le abra una sesión nueva, después de que
      * esta transacción (y con ella la revocación) se haya confirmado. Una
      * cuenta desactivada no pasa de aquí, igual que en {@link #login}.
@@ -156,6 +159,7 @@ class AuthService {
             // El enlace demuestra que el email es suyo, y la contraseña la acaba de poner esa persona.
             user.markEmailVerified(Instant.now());
             refreshTokens.revokeAllForUser(userId, Instant.now());
+            mcpConnections.revokeAll(userId);
             return user;
         });
     }

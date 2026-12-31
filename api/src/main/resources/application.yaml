@@ -81,6 +81,21 @@ tripmap:
     # `prod` está cerrada (application-prod.yaml); se abre con
     # TRIPMAP_REGISTRATION_ENABLED=true.
     enabled: true
+  mcp:
+    # Servidor MCP para asistentes (ADR 0011). En `prod` está apagado y sus rutas dan
+    # 404; se enciende con TRIPMAP_MCP_ENABLED=true.
+    enabled: true
+    # La dirección pública de /mcp: la única audiencia de los tokens.
+    resource: ${tripmap.mail.web-base-url}/mcp
+    code-ttl: 60s
+    access-ttl: 1h
+    # Lo que dura cada refresh sin usarse; cada renovación da otro.
+    refresh-ttl: 30d
+    # Pasado esto hay que volver a conectar el asistente.
+    connection-ttl: 90d
+    reuse-grace: 10s
+    # Por cuenta.
+    max-connections: 10
   google:
     # Cliente OAuth de Google (deploy/README.md). Sin client-id el acceso con
     # Google queda desactivado y la API arranca igual.
@@ -132,6 +147,9 @@ tripmap:
     public-read: {capacity: 120, period: 1m}
     # Los ficheros de las fotos (/media): un viaje con muchas fotos pide una docena de golpe.
     media: {capacity: 600, period: 1m}
+    # Canjear, renovar y revocar los tokens de MCP, por IP. Amplio: tras pocas IP del
+    # proveedor de un asistente hay muchas personas.
+    mcp-oauth: {capacity: 300, period: 1m}
   quota:
     # Por cuenta; los administradores no tienen límite. Superarlo da 409.
     max-trips: 20

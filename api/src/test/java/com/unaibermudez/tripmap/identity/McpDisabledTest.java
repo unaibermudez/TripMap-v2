@@ -1,0 +1,73 @@
+package com.unaibermudez.tripmap.identity;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.unaibermudez.tripmap.TestcontainersConfiguration;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.env.YamlPropertySourceLoader;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Import;
+import org.springframework.core.io.ClassPathResource;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.web.servlet.assertj.MockMvcTester;
+import org.springframework.test.web.servlet.assertj.MvcTestResult;
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
+
+/** Con el servidor MCP apagado, lo normal en {@code prod}. */
+@SpringBootTest(properties = "tripmap.mcp.enabled=false")
+@AutoConfigureMockMvc
+@Import(TestcontainersConfiguration.class)
+class McpDisabledTest {
+
+    @Autowired
+    private MockMvcTester mvc;
+
+    @Autowired
+    private McpConnections connections;
+
+    @Autowired
+    private JdbcTemplate jdbc;
+
+    @ParameterizedTest
+    @ValueSource(strings = {"/mcp", "/mcp/algo", "/oauth/token", "/oauth/revoke", "/oauth/authorize",
+            "/.well-known/oauth-protected-resource", "/.well-known/oauth-protected-resource/mcp",
+            "/.well-known/oauth-authorization-server"})
+    void everyRouteIs404WithAnyMethod(String path) {
+        for (HttpMethod method : HttpMethod.values()) {
+            // Estos dos los corta antes, con un 400, el firewall de Spring Security, en toda la aplicación.
+            if (method.equals(HttpMethod.TRACE) || method.equals(HttpMethod.QUERY)) {
+                continue;
+            }
+            MvcTestResult result = mvc.perform(MockMvcRequestBuilders.request(method, path)
+                    .contentType(MediaType.APPLICATION_FORM_URLENCODED));
+            assertThat(result.getResponse().getStatus()).as(method + " " + path).isEqualTo(404);
+            assertThat(result.getResponse().getContentType()).isEqualTo("application/problem+json");
+        }
+    }
+
+    /** Apagarlo corta el acceso, pero la conexión se conserva y se puede quitar. */
+    @Test
+    void connectionsAreKeptAndCanBeRevoked() {
+        UUID user = UUID.randomUUID();
+        jdbc.update("INSERT INTO app_user (id, email, role) VALUES (?, ?, 'USER')", user, user + "@example.com");
+        String token = McpConnectionsTest.connect(connections, user).accessToken();
+
+        assertThat(mvc.post().uri("/mcp").header("Authorization", "Bearer " + token)).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(connections.list(user)).hasSize(1);
+        assertThat(connections.disconnect(user, connections.list(user).getFirst().id())).isTrue();
+    }
+
+    @Test
+    void productionStartsWithItOff() throws Exception {
+        var prod = new YamlPropertySourceLoader().load("prod", new ClassPathResource("application-prod.yaml"));
+        assertThat(prod.getFirst().getProperty("tripmap.mcp.enabled")).isEqualTo(false);
+    }
+}

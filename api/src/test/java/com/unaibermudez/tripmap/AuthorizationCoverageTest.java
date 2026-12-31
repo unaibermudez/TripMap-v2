@@ -232,6 +232,18 @@ class AuthorizationCoverageTest {
                 new Rule("PUT /api/v1/me/highlights", protectedEndpoint, null,
                         t -> mvc.put().uri("/api/v1/me/highlights").contentType(MediaType.APPLICATION_JSON)
                                 .content("{\"tripIds\":[]}")),
+                new Rule("GET /api/v1/me/connections", protectedEndpoint, null,
+                        t -> mvc.get().uri("/api/v1/me/connections")),
+                // Con una conexión que no existe; con la de otra persona, lo prueba McpConnectionsTest.
+                new Rule("DELETE /api/v1/me/connections/{id}", new Expect(401, 404, 404, 404), null,
+                        t -> mvc.delete().uri("/api/v1/me/connections/{id}", UUID.randomUUID())),
+                // Los tokens de MCP: la llave es el código o el token del cuerpo. Con un token de sesión en la
+                // cabecera, que ahí no vale, 401 antes de mirar nada; un asistente no la manda.
+                new Rule("POST /oauth/token", new Expect(400, 401, 401, 401), null,
+                        t -> mvc.post().uri("/oauth/token").contentType(MediaType.APPLICATION_FORM_URLENCODED)),
+                new Rule("POST /oauth/revoke", new Expect(200, 401, 401, 401), null,
+                        t -> mvc.post().uri("/oauth/revoke").contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                                .param("token", "a".repeat(43))),
                 new Rule("GET /api/v1/me/export", protectedEndpoint, null, t -> mvc.get().uri("/api/v1/me/export")),
                 // Con un email que no es el suyo: aquí solo se prueba que pide token y que no borra a nadie.
                 // Que borra de verdad, y qué se lleva, lo prueba AccountDeletionTest.

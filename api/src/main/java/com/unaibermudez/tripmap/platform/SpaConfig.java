@@ -22,7 +22,8 @@ import org.springframework.web.servlet.resource.ResourceResolverChain;
 @Configuration
 class SpaConfig implements WebMvcConfigurer {
 
-    private static final Set<String> SERVER_PREFIXES = Set.of("api", "actuator", "swagger-ui", "v3", "oauth2", "media");
+    private static final Set<String> SERVER_PREFIXES = Set.of("api", "actuator", "swagger-ui", "v3", "oauth2", "media",
+            "mcp", "oauth", ".well-known");
 
     private final SpaIndex spa;
 

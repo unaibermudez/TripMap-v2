@@ -69,7 +69,7 @@ export interface paths {
         put?: never;
         /**
          * Desactiva una cuenta
-         * @description No puede entrar y lo que tenía publicado pasa a privado. El token que ya tuviera sigue valiendo hasta 15 minutos. No se puede desactivar la propia cuenta.
+         * @description No puede entrar, sus asistentes se desconectan y lo que tenía publicado pasa a privado. El token que ya tuviera sigue valiendo hasta 15 minutos. No se puede desactivar la propia cuenta.
          */
         post: operations["adminDisableUser"];
         delete?: never;
@@ -89,7 +89,7 @@ export interface paths {
         put?: never;
         /**
          * Reactiva una cuenta
-         * @description Vuelve a poder entrar. Sus viajes siguen privados: los republica ella.
+         * @description Vuelve a poder entrar. Sus viajes siguen privados, los republica ella, y sus asistentes, desconectados.
          */
         post: operations["adminEnableUser"];
         delete?: never;
@@ -294,6 +294,46 @@ export interface paths {
          * @description Irreversible. Borra los viajes, los enlaces, las sesiones y las fotos. Hay que repetir el correo y, si la cuenta tiene contraseña, la contraseña.
          */
         delete: operations["deleteMe"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/connections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Los asistentes conectados a la cuenta
+         * @description Solo los que siguen teniendo acceso, el más reciente primero.
+         */
+        get: operations["listMyConnections"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/connections/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Desconecta un asistente
+         * @description Pierde el acceso en su siguiente petición.
+         */
+        delete: operations["disconnectMyConnection"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1036,6 +1076,36 @@ export interface components {
         LoginRequest: {
             email: string;
             password: string;
+        };
+        McpConnectionView: {
+            /** @description Si puede mandar viajes a la papelera. */
+            canDelete: boolean;
+            /** @description Si puede publicar y compartir. */
+            canPublish: boolean;
+            /**
+             * @description Dirección https que identifica al asistente; su dominio es de fiar, su nombre no.
+             * @example https://claude.ai/oauth/mcp-oauth-client-metadata
+             */
+            clientId: string;
+            /**
+             * @description El nombre que se da el propio asistente.
+             * @example Claude
+             */
+            clientName: string;
+            /** Format: date-time */
+            createdAt: string;
+            /**
+             * Format: date-time
+             * @description Cuándo habrá que volver a conectarlo.
+             */
+            expiresAt: string;
+            /** Format: uuid */
+            id: string;
+            /**
+             * Format: date-time
+             * @description Null si aún no se ha usado.
+             */
+            lastUsedAt: string | null;
         };
         MeView: {
             /**
@@ -2252,6 +2322,73 @@ export interface operations {
             };
             /** @description El correo o la contraseña no coinciden */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    listMyConnections: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Las conexiones */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["McpConnectionView"][];
+                };
+            };
+            /** @description Sin token o con un token no válido */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    disconnectMyConnection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Desconectado */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Sin token o con un token no válido */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description No existe, ya estaba desconectado o es de otra cuenta */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

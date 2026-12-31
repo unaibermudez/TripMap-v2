@@ -14,15 +14,19 @@ public class QuotaExceededException extends ErrorResponseException {
     public static final URI TYPE = URI.create("urn:tripmap:problem:quota-exceeded");
 
     public QuotaExceededException(QuotaService.Resource resource, long limit) {
+        this(resource.name().toLowerCase(java.util.Locale.ROOT), limit);
+    }
+
+    public QuotaExceededException(String resource, long limit) {
         super(HttpStatus.CONFLICT, problem(resource, limit), null);
     }
 
-    private static ProblemDetail problem(QuotaService.Resource resource, long limit) {
+    private static ProblemDetail problem(String resource, long limit) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT,
                 "Has llegado al límite de tu cuenta (" + limit + ").");
         problem.setType(TYPE);
         problem.setTitle("Cuota superada");
-        problem.setProperty("resource", resource.name().toLowerCase(java.util.Locale.ROOT));
+        problem.setProperty("resource", resource);
         problem.setProperty("limit", limit);
         return problem;
     }

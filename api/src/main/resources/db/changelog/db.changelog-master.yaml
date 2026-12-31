@@ -56,3 +56,5 @@ databaseChangeLog:
       file: db/changelog/17.1-photo-access.sql
   - include:
       file: db/changelog/19.1-trip-trash.sql
+  - include:
+      file: db/changelog/19.2-mcp-connection.sql
