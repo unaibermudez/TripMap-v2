@@ -42,7 +42,7 @@ export function TermsPage() {
             <Link to="/privacidad" className="text-accent underline">
               política de privacidad
             </Link>
-            .
+            . Un viaje borrado se guarda antes hasta 30 días en la papelera; borrar la cuenta lo elimina todo.
           </p>
         </Section>
 

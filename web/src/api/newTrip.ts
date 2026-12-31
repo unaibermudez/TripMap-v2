@@ -1,6 +1,6 @@
 import { api } from '@/api/client';
 import { createNewTripStore } from '@/lib/newTrip';
-import { parseProblem, problemMessage } from '@/lib/problem';
+import { isTripLimit, parseProblem, problemMessage } from '@/lib/problem';
 
 /** «Nuevo viaje» sobre la API real. Un solo store: todos los botones comparten la petición en curso. */
 export const useNewTrip = createNewTripStore({
@@ -13,7 +13,7 @@ export const useNewTrip = createNewTripStore({
   create: async (title) => {
     const { data, error } = await api.POST('/api/v1/trips', { body: { title, visibility: 'PRIVATE' } });
     return data === undefined
-      ? { kind: 'failed', message: problemMessage(parseProblem(error), 'No se ha podido crear el viaje.') }
+      ? { kind: 'failed', message: problemMessage(parseProblem(error), 'No se ha podido crear el viaje.'), tripLimit: isTripLimit(error) }
       : { kind: 'ok', id: data.id };
   },
 });

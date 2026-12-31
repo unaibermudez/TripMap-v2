@@ -35,6 +35,7 @@ const PATHS = {
     </>
   ),
   chevron: <path d="m9 18 6-6-6-6" />,
+  trash: <path d="M3 6h18M8 6V4h8v2M5 6l1 14a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-14M10 11v6M14 11v6" />,
   check: <path d="m5 12 5 5 9-10" />,
   close: <path d="M18 6 6 18M6 6l12 12" />,
 } as const;

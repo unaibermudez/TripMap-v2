@@ -59,6 +59,11 @@ export function problemType(body: unknown): string | undefined {
   return parsed.success ? parsed.data.type : undefined;
 }
 
+const tripQuotaSchema = z.object({ type: z.literal('urn:tripmap:problem:quota-exceeded'), resource: z.literal('trips') });
+
+/** ¿Es el 409 de haber llegado al límite de viajes? (Hay otros límites, el de fotos entre ellos.) */
+export const isTripLimit = (body: unknown): boolean => tripQuotaSchema.safeParse(body).success;
+
 /** Texto para mostrar de un problema: el detalle si lo hay, el título si no, y si no, `fallback`. */
 export function problemMessage(problem: Problem, fallback: string): string {
   return problem.detail ?? problem.title ?? fallback;

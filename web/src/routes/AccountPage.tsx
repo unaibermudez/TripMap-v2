@@ -93,7 +93,7 @@ function Delete({ email }: { email: string }) {
         Borrar mi cuenta
       </h2>
       <p className="text-body">
-        Se borran tu cuenta, todos tus viajes, los enlaces que hayas compartido y tus fotos. No se puede deshacer. Si quieres conservar algo, descarga antes tus datos.
+        Se borran tu cuenta, todos tus viajes (también los de la papelera), los enlaces que hayas compartido y tus fotos. No se puede deshacer. Si quieres conservar algo, descarga antes tus datos.
       </p>
       <form onSubmit={(e) => void submit(e)} className="flex flex-col gap-3" noValidate aria-label="Borrar la cuenta">
         <Field label={`Escribe tu correo (${email}) para confirmar`} type="email" autoComplete="off" value={typed} onChange={(e) => setTyped(e.target.value)} />
