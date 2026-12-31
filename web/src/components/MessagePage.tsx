@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { Button, ButtonLink } from '@/components/Button';
 import { Skeleton } from '@/components/Skeleton';
 import { SiteHeader } from '@/components/SiteHeader';
@@ -12,6 +12,8 @@ interface MessagePageProps {
   back?: { to: string; label: string };
   /** Ofrece «Reintentar» (recarga la página): para los errores que pueden ser pasajeros. */
   retry?: boolean;
+  /** Lleva el foco al título: para cuando la pantalla sustituye a lo que se estaba usando. */
+  focusTitle?: boolean;
 }
 
 /** La barra de 56 px y, debajo, el contenido: ningún estado se queda sin cabecera. */
@@ -25,11 +27,17 @@ function StateShell({ children }: { children: ReactNode }) {
 }
 
 /** Pantalla de una sola idea (no encontrado, error) con cabecera y salida a la portada. */
-export function MessagePage({ title, children, action, back = { to: '/', label: 'Volver a la portada' }, retry = false }: MessagePageProps) {
+export function MessagePage({ title, children, action, back = { to: '/', label: 'Volver a la portada' }, retry = false, focusTitle = false }: MessagePageProps) {
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (focusTitle) heading.current?.focus();
+  }, [focusTitle]);
   return (
     <StateShell>
       <main className="flex min-h-0 flex-1 flex-col items-center justify-center gap-4 overflow-y-auto px-6 py-8 text-center">
-        <h1 className="max-w-md font-serif text-3xl font-medium text-title">{title}</h1>
+        <h1 ref={heading} tabIndex={focusTitle ? -1 : undefined} className="max-w-md font-serif text-3xl font-medium text-title outline-none">
+          {title}
+        </h1>
         {children === undefined ? null : <p className="max-w-md text-body">{children}</p>}
         <div className="mt-2 flex flex-wrap justify-center gap-2.5">
           {retry ? (

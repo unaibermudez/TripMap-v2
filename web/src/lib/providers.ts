@@ -5,10 +5,12 @@ export interface Providers {
   google: boolean;
   /** Si se pueden crear cuentas nuevas. */
   registration: boolean;
+  /** Si se pueden conectar asistentes de IA. */
+  mcp: boolean;
 }
 
 /** Lo que se supone si no se puede preguntar: nada que ofrecer que luego falle. */
-const CLOSED: Providers = { google: false, registration: false };
+const CLOSED: Providers = { google: false, registration: false, mcp: false };
 
 let request: Promise<Providers> | null = null;
 
@@ -17,7 +19,7 @@ function fetchProviders(): Promise<Providers> {
     .GET('/api/v1/auth/providers')
     .then(({ data }) => {
       if (data === undefined) throw new Error('Sin respuesta.');
-      return { google: data.google === true, registration: data.registration === true };
+      return { google: data.google === true, registration: data.registration === true, mcp: data.mcp === true };
     })
     .catch(() => {
       // No se recuerda el fallo: la siguiente pantalla vuelve a preguntar.

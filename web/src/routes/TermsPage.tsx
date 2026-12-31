@@ -53,6 +53,18 @@ export function TermsPage() {
           </p>
         </Section>
 
+        <Section title="Asistentes de IA">
+          <p>
+            Si conectas un asistente de IA a tu cuenta, actúa en tu nombre con los permisos que le des. Eres responsable de lo que haga con tus
+            viajes, así que revisa lo que te proponga antes de aceptarlo. Puedes desconectarlo cuando quieras en{' '}
+            <Link to="/mi-cuenta" className="text-accent underline">
+              Mi cuenta
+            </Link>
+            .
+          </p>
+          <p>Estas condiciones y los límites de uso se aplican también a lo que haga el asistente.</p>
+        </Section>
+
         <Section title="Qué no puedes subir">
           <List>
             <li>Textos o fotos que no tengas derecho a usar.</li>

@@ -45,7 +45,7 @@ export async function completeSignOut(): Promise<void> {
   }
 }
 
-const CSRF_HEADER = { 'X-Requested-With': 'tripmap' } as const;
+export const CSRF_HEADER = { 'X-Requested-With': 'tripmap' } as const;
 
 /**
  * Indicio no sensible de que este navegador tuvo sesión (no guarda ningún token). Sirve para

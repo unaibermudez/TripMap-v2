@@ -97,16 +97,20 @@ export function createSession(options: SessionOptions): Session {
 }
 
 const AUTH_PATH = '/api/v1/auth/';
+/** La excepción: cuelgan de `/auth/` para que les llegue la cookie, pero piden el token como las demás. */
+const CONNECTION_PATH = '/api/v1/auth/connection-requests/';
 
 /**
  * Añade el Bearer y, ante un 401 en una petición autenticada, renueva y reintenta una vez.
- * Las rutas de `/auth/` quedan fuera: un 401 del login es una contraseña mala, no una sesión caducada.
+ * Las rutas de `/auth/` quedan fuera (salvo las de conectar un asistente): un 401 del login es una
+ * contraseña mala, no una sesión caducada.
  */
 export function createAuthMiddleware(session: Session, fetchFn: typeof fetch = (...a) => fetch(...a)): Middleware {
   const pending = new Map<string, Request>();
   return {
     onRequest({ request, id }) {
-      if (new URL(request.url, 'http://localhost').pathname.startsWith(AUTH_PATH)) return undefined;
+      const path = new URL(request.url, 'http://localhost').pathname;
+      if (path.startsWith(AUTH_PATH) && !path.startsWith(CONNECTION_PATH)) return undefined;
       const token = session.getToken();
       if (token === null) return undefined;
       request.headers.set('Authorization', `Bearer ${token}`);

@@ -10,7 +10,7 @@ const TONE: Record<ChipTone, string> = {
 /** Etiqueta corta en mayúsculas: estado, tipo o visibilidad. */
 export function Chip({ tone = 'neutral', children }: { tone?: ChipTone; children: string }) {
   return (
-    <span className={`inline-flex h-6 items-center rounded-sm border px-2 font-mono text-[11px] leading-none font-medium tracking-wider uppercase ${TONE[tone]}`}>
+    <span className={`inline-flex min-h-6 items-center rounded-sm border px-2 py-1 font-mono text-[11px] leading-none font-medium tracking-wider uppercase ${TONE[tone]}`}>
       {children}
     </span>
   );

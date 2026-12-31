@@ -44,6 +44,11 @@ export function PrivacyPage() {
               que traiga la foto se guardan aparte, para proponerte paradas.
             </li>
             <li>
+              <strong className="text-title">Asistentes de IA:</strong> si conectas un asistente, cuál es, los permisos que le das, cuándo lo
+              conectaste, cuándo caduca, la última vez que se usó y, si lo desconectas, cuándo. Para que pueda entrar se guardan unos códigos,
+              solo como resumen. Tus conversaciones con él no le llegan a TripMap.
+            </li>
+            <li>
               <strong className="text-title">Datos técnicos:</strong> las sesiones abiertas y los registros del servidor, que incluyen la
               dirección a la que se envía cada correo. La dirección IP se usa en memoria para frenar abusos.
             </li>
@@ -68,6 +73,15 @@ export function PrivacyPage() {
           <p>
             Tú eliges si cada viaje es privado, si se abre con un enlace o si es público. Un viaje público lo puede ver cualquiera, con sus fotos y
             sus lugares. Tenlo en cuenta antes de publicar dónde estás o fotos de otras personas.
+          </p>
+        </Section>
+
+        <Section title="Si conectas un asistente de IA">
+          <p>
+            Conectar un asistente, como Claude o ChatGPT, es opcional. Si lo haces, recibe lo que lee de tus viajes, también de los privados,
+            porque tú lo has conectado, y lo trata según sus propias condiciones y su política de privacidad, que pueden llevar esos datos fuera
+            de la Unión Europea. Hasta dónde puede llegar lo decides al aprobarlo, y puedes desconectarlo en Mi cuenta. Lo que ya haya recibido
+            no se borra al desconectarlo.
           </p>
         </Section>
 
@@ -114,6 +128,10 @@ export function PrivacyPage() {
               por ti, y se borran con ella.
             </li>
             <li>Las copias de seguridad de la base de datos, unas 5 semanas. Lo que borres desaparece de ellas al pasar ese plazo.</li>
+            <li>
+              La conexión con un asistente deja de valer a los 90 días, antes si pasa 30 sin usarse o si la desconectas. Sus datos se eliminan a
+              los 90 días de crearla, o antes si borras la cuenta.
+            </li>
             <li>Las sesiones caducan a los 30 días sin usarse, o a los 90 como máximo, y se eliminan una semana después.</li>
             <li>Los registros del servidor se sobrescriben al llegar a un tamaño máximo.</li>
           </List>
