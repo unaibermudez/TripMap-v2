@@ -171,6 +171,8 @@ tripmap:
     mcp-account-day: {capacity: 2000, period: 1d}
     # Los cambios que hace un asistente, por cuenta.
     mcp-writes: {capacity: 20, period: 1m}
+    # De esos, los que cambian quién ve un viaje: la visibilidad y los enlaces.
+    mcp-publish-day: {capacity: 20, period: 1d}
     # Las búsquedas de lugares de un asistente, por cuenta. Además gastan de `geocode`, como las de la web.
     mcp-geocode-day: {capacity: 60, period: 1d}
   quota:

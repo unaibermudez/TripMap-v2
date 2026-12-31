@@ -1,6 +1,7 @@
 package com.unaibermudez.tripmap.mcp;
 
 import com.unaibermudez.tripmap.identity.McpCallers.Caller;
+import com.unaibermudez.tripmap.identity.McpScope;
 import com.unaibermudez.tripmap.platform.RateLimitProperties;
 import com.unaibermudez.tripmap.platform.RateLimitedException;
 import com.unaibermudez.tripmap.platform.RateLimiter;
@@ -58,9 +59,12 @@ class McpLimits {
         return () -> release(caller);
     }
 
-    /** Un cambio más de la cuenta, venga de la conexión que venga. */
-    void checkWrite(Caller caller) {
+    /** Un cambio más de la cuenta, venga de la conexión que venga. Los de quién ve un viaje, además, por día. */
+    void checkWrite(Caller caller, McpScope scope) {
         limiter.check("mcp-writes", caller.userId().toString(), properties.mcpWrites());
+        if (scope == McpScope.PUBLISH) {
+            limiter.check("mcp-publish-day", caller.userId().toString(), properties.mcpPublishDay());
+        }
     }
 
     private synchronized void occupy(Caller caller) {

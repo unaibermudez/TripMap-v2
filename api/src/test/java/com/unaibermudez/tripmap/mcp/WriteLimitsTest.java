@@ -42,7 +42,8 @@ import tools.jackson.databind.JsonNode;
         "tripmap.rate-limit.enabled=true",
         "tripmap.rate-limit.geocode.capacity=3", "tripmap.rate-limit.geocode.period=1h",
         "tripmap.rate-limit.mcp-geocode-day.capacity=2",
-        "tripmap.rate-limit.mcp-writes.capacity=2", "tripmap.rate-limit.mcp-writes.period=1h"})
+        "tripmap.rate-limit.mcp-writes.capacity=2", "tripmap.rate-limit.mcp-writes.period=1h",
+        "tripmap.rate-limit.mcp-publish-day.capacity=1"})
 @AutoConfigureMockMvc
 @Import(TestcontainersConfiguration.class)
 class WriteLimitsTest {
@@ -127,6 +128,17 @@ class WriteLimitsTest {
 
         assertThat(client.call(Era.LEGACY, ana.token(), "list_trips", Map.of()).json().get("trips")).hasSize(2);
         create(connected()).json();
+    }
+
+    /** Al segundo aún le queda un cambio por minuto: lo para el límite por día. */
+    @Test
+    void changingWhoSeesATripAlsoHasADailyLimitPerAccount() {
+        Map<String, Object> link = Map.of("id", UUID.randomUUID(), "expiry", "NEVER");
+        var first = McpTestTokens.connect(jdbc, ana.userId(), true, false);
+        assertThat(client.call(Era.MODERN, first.token(), "create_share_link", link).text())
+                .isEqualTo("Viaje no encontrado");
+        var second = McpTestTokens.connect(jdbc, ana.userId(), true, false);
+        assertLimited(client.call(Era.LEGACY, second.token(), "create_share_link", link));
     }
 
     private static void assertLimited(McpClient.Answer answer) {

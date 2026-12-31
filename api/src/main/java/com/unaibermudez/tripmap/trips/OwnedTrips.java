@@ -5,6 +5,7 @@ import com.unaibermudez.tripmap.trips.ItineraryDocument.ChapterDoc;
 import com.unaibermudez.tripmap.trips.ItineraryDocument.PhotoDoc;
 import com.unaibermudez.tripmap.trips.ItineraryDocument.StopDoc;
 import jakarta.validation.Validator;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -19,9 +20,11 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.JsonNodeFactory;
 
 /**
  * Los viajes de la propia cuenta, para el módulo {@code mcp}. Es su única entrada a {@code trips}, y
@@ -55,20 +58,29 @@ public class OwnedTrips {
     public record Created(UUID id, long version) {
     }
 
+    /**
+     * {@code slug}, el de su página pública. {@code activeLinks}, si tiene enlaces vigentes: los de un viaje privado
+     * no abren, pero vuelven a abrir en cuanto deja de serlo.
+     */
+    public record Shown(long version, Trip.Visibility visibility, String slug, boolean activeLinks) {
+    }
+
     private final TripRepository trips;
     private final TripAccessPolicy policy;
     private final TripService metadata;
     private final ItineraryService itinerary;
+    private final TripTrash trash;
     private final TripLinks links;
     private final JdbcTemplate jdbc;
     private final Validator validator;
 
     OwnedTrips(TripRepository trips, TripAccessPolicy policy, TripService metadata, ItineraryService itinerary,
-            TripLinks links, JdbcTemplate jdbc, Validator validator) {
+            TripTrash trash, TripLinks links, JdbcTemplate jdbc, Validator validator) {
         this.trips = trips;
         this.policy = policy;
         this.metadata = metadata;
         this.itinerary = itinerary;
+        this.trash = trash;
         this.links = links;
         this.jdbc = jdbc;
         this.validator = validator;
@@ -184,25 +196,49 @@ public class OwnedTrips {
         return itinerary.replace(tripId, TripService.etag(version), changed).version();
     }
 
+    /** Quien llama ya ha comprobado que la conexión puede publicar. Sin transacción, como {@link #create}. */
+    public Shown setVisibility(UUID tripId, long version, Trip.Visibility visibility) {
+        JsonNode patch = JsonNodeFactory.instance.objectNode().put("visibility", visibility.name());
+        TripService.TripDetails trip = metadata.retryingSlug(() -> {
+            requireVersion(lockOwned(tripId), version);
+            return metadata.apply(tripId, TripService.etag(version), patch);
+        });
+        return new Shown(trip.version(), trip.visibility(), trip.slug(), links.anyActive(tripId));
+    }
+
+    /** A la papelera, también si otros lo ven. Devuelve hasta cuándo se puede recuperar. */
+    public Instant trash(UUID tripId, long version) {
+        return trash.trashOwned(tripId, version);
+    }
+
     /**
      * El viaje propio, bloqueado hasta el final de la transacción: lo que se comprueba aquí sigue siendo verdad al
      * escribir. Tiene que ser FOR UPDATE, que es lo que hace esperar también a un enlace nuevo, por su clave ajena.
      * La cuenta va antes, como en {@link TripTrash}.
      */
-    private Trip lockForEdit(UUID tripId, long version, boolean mayPublish) {
+    @Transactional(propagation = Propagation.MANDATORY)
+    Trip lockOwned(UUID tripId) {
         UUID owner = CurrentUser.id();
         jdbc.queryForList("SELECT id FROM app_user WHERE id = ? FOR KEY SHARE", owner);
         jdbc.queryForList("SELECT id FROM trip WHERE id = ? AND owner_id = ? FOR UPDATE", tripId, owner);
-        Trip trip = policy.requireOwned(tripId);
+        return policy.requireOwned(tripId);
+    }
+
+    private Trip lockForEdit(UUID tripId, long version, boolean mayPublish) {
+        Trip trip = lockOwned(tripId);
         if (!mayPublish && (trip.getVisibility() != Trip.Visibility.PRIVATE || links.anyActive(tripId))) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, SEEN_BY_OTHERS);
         }
+        requireVersion(trip, version);
+        return trip;
+    }
+
+    static void requireVersion(Trip trip, long version) {
         if (trip.getVersion() != version) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "El viaje ha cambiado y no se ha guardado nada: va "
                     + "por la versión " + trip.getVersion() + ". Vuelve a leerlo antes de cambiarlo, para no pisar "
                     + "lo nuevo.");
         }
-        return trip;
     }
 
     private static StopDoc with(StopDoc stop, UUID id, String slug, List<PhotoDoc> photos) {

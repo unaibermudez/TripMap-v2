@@ -3,6 +3,7 @@ package com.unaibermudez.tripmap.trips;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
@@ -15,11 +16,13 @@ import org.springframework.transaction.annotation.Transactional;
 public class SharedTrips {
 
     private final TripAccessPolicy policy;
+    private final OwnedTrips owned;
     private final PublicTripService service;
     private final TripRepository trips;
 
-    SharedTrips(TripAccessPolicy policy, PublicTripService service, TripRepository trips) {
+    SharedTrips(TripAccessPolicy policy, OwnedTrips owned, PublicTripService service, TripRepository trips) {
         this.policy = policy;
+        this.owned = owned;
         this.service = service;
         this.trips = trips;
     }
@@ -27,6 +30,15 @@ public class SharedTrips {
     /** 404 si quien pregunta no puede ni leer el viaje y 403 si solo lo lee. */
     public void requireEditable(UUID tripId) {
         policy.requireEditable(tripId);
+    }
+
+    /**
+     * 404 si el viaje no es de quien pregunta, aunque sea público o pregunte un administrador. Lo deja bloqueado
+     * hasta el final de la transacción de quien llama. Devuelve si sus enlaces abren: los de uno privado, no.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public boolean lockOwned(UUID tripId) {
+        return policy.canReadByLink(owned.lockOwned(tripId));
     }
 
     /** 404 o 403 como {@link #requireEditable}, y 403 si hace falta el email verificado y no lo está. */

@@ -28,7 +28,8 @@ import org.springframework.web.server.ResponseStatusException;
 /**
  * Crea, lista, revoca y resuelve enlaces compartidos. El token son 256 bits
  * aleatorios en base64url y solo se guarda su SHA-256 ({@code ADR 0007}).
- * La autorización de quién gestiona los enlaces de un viaje es del controlador.
+ * La autorización de quién gestiona los enlaces de un viaje es de quien llama: {@link ShareLinkController} para la
+ * web y {@link OwnedShareLinks} para los asistentes.
  */
 @Service
 @Transactional
@@ -119,6 +120,14 @@ class ShareLinkService implements TripLinks {
         if (!links.existsByIdAndTripId(linkId, tripId)) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Enlace no encontrado");
         }
+    }
+
+    /** Revoca todos los del viaje. Devuelve cuántos seguían activos. */
+    int revokeAll(UUID tripId) {
+        Instant now = Instant.now();
+        int active = (int) links.countActive(tripId, now);
+        links.revokeAllOf(tripId, now);
+        return active;
     }
 
     /** En la misma transacción que manda el viaje a la papelera o lo restaura: o las dos cosas o ninguna. */

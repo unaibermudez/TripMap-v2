@@ -241,14 +241,18 @@ class ReadToolsTest {
 
     @Test
     void everyToolDeclaresItsPermission() {
-        assertThat(tools.stream().collect(Collectors.toMap(McpTool::name, McpTool::scope))).isEqualTo(Map.of(
-                "list_trips", McpScope.WRITE,
-                "get_trip", McpScope.WRITE,
-                "create_trip", McpScope.WRITE,
-                "update_trip", McpScope.WRITE,
-                "replace_itinerary", McpScope.WRITE,
-                "update_stop", McpScope.WRITE,
-                "search_places", McpScope.WRITE));
+        assertThat(tools.stream().collect(Collectors.toMap(McpTool::name, McpTool::scope))).isEqualTo(Map.ofEntries(
+                Map.entry("list_trips", McpScope.WRITE),
+                Map.entry("get_trip", McpScope.WRITE),
+                Map.entry("create_trip", McpScope.WRITE),
+                Map.entry("update_trip", McpScope.WRITE),
+                Map.entry("replace_itinerary", McpScope.WRITE),
+                Map.entry("update_stop", McpScope.WRITE),
+                Map.entry("search_places", McpScope.WRITE),
+                Map.entry("set_visibility", McpScope.PUBLISH),
+                Map.entry("create_share_link", McpScope.PUBLISH),
+                Map.entry("revoke_share_links", McpScope.PUBLISH),
+                Map.entry("trash_trip", McpScope.DELETE)));
     }
 
     // --- Ayudas ---

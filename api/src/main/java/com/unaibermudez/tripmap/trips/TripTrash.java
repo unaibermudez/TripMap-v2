@@ -124,6 +124,26 @@ class TripTrash {
     @Transactional
     public void trash(UUID id) {
         lockOwner(policy.requireEditable(id).getOwnerId());
+        moveToTrash(id);
+    }
+
+    /**
+     * Lo mismo con un viaje propio y solo si sigue en {@code version}, que se mira con el viaje ya bloqueado.
+     * Devuelve hasta cuándo se puede recuperar.
+     */
+    @Transactional
+    public Instant trashOwned(UUID id, long version) {
+        UUID owner = CurrentUser.id();
+        lockOwner(owner);
+        jdbc.queryForList("SELECT id FROM trip WHERE id = ? AND owner_id = ? FOR UPDATE", id, owner);
+        OwnedTrips.requireVersion(policy.requireOwned(id), version);
+        moveToTrash(id);
+        return jdbc.queryForObject("SELECT deleted_at FROM trip WHERE id = ?", Timestamp.class, id).toInstant()
+                .plus(retention);
+    }
+
+    /** Con la cuenta ya bloqueada. */
+    private void moveToTrash(UUID id) {
         requireOne(jdbc.update("""
                 UPDATE trip SET deleted_at = now(), visibility = 'PRIVATE', featured = false, version = version + 1,
                     updated_at = now()
