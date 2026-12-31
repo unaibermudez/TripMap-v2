@@ -3,7 +3,7 @@ import { ExternalLink, List, Section } from '@/components/LegalText';
 import { PageShell } from '@/components/SiteHeader';
 
 const CONTACT = 'avisos@unaibermudez.dev';
-const UPDATED = '30 de diciembre de 2026';
+const UPDATED = '31 de diciembre de 2026';
 
 /** Si cambia algo importante, además de la fecha hay que avisar por correo: lo prometen las propias condiciones. */
 export function TermsPage() {
@@ -42,7 +42,7 @@ export function TermsPage() {
             <Link to="/privacidad" className="text-accent underline">
               política de privacidad
             </Link>
-            . Un viaje borrado se guarda antes hasta 30 días en la papelera; borrar la cuenta lo elimina todo.
+            . Un viaje borrado deja de verse al momento y se guarda hasta 30 días en la papelera, solo para que puedas recuperarlo; borrar la cuenta lo elimina todo.
           </p>
         </Section>
 
