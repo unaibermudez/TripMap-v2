@@ -296,7 +296,7 @@ class MediaAccessTest {
     }
 
     @Test
-    void knowingTheAddressIsNotEnoughToPutThePhotoInYourOwnTrip() throws Exception {
+    void seeingSomeoneElsesPhotoIsNotEnoughToPutItInYourOwnTrip() throws Exception {
         UUID secret = photoIn(trip(owner, "PRIVATE"), owner);
         UUID unplaced = stored(UUID.randomUUID());
         row(unplaced, trip(owner, "PRIVATE"), owner);
@@ -307,19 +307,85 @@ class MediaAccessTest {
         String etag = read.getResponse().getHeader(HttpHeaders.ETAG);
         String body = read.getResponse().getContentAsString();
 
-        for (UUID foreign : List.of(secret, unplaced)) {
+        for (UUID foreign : List.of(secret, unplaced, published)) {
             MvcTestResult rejected = put(other, mine, etag, body.replace(uploaded.toString(), foreign.toString()));
             assertThat(rejected).hasStatus(HttpStatus.UNPROCESSABLE_CONTENT);
             assertThat(rejected.getResponse().getContentAsString()).contains("photo-not-found",
                     "/chapters/0/stops/0/photos/0/src");
-            assertHidden(foreign, other.media(), null);
         }
-        assertThat(put(other, mine, etag, body.replace(uploaded.toString(), published.toString())))
-                .hasStatus(HttpStatus.OK);
+        for (UUID hidden : List.of(secret, unplaced)) {
+            assertHidden(hidden, other.media(), null);
+        }
+
+        // Ni siquiera un administrador, que las ve todas. Las propias, en cualquiera de sus viajes.
+        Session admin = login("ADMIN");
+        assertThat(replacePhoto(admin, trip(admin, "PRIVATE"), secret)).hasStatus(HttpStatus.UNPROCESSABLE_CONTENT);
+        assertThat(replacePhoto(owner, trip(owner, "PRIVATE"), secret)).hasStatus(HttpStatus.OK);
+        assertThat(replacePhoto(owner, trip(owner, "PRIVATE"), unplaced)).hasStatus(HttpStatus.OK);
     }
 
     @Test
-    void whoUploadedAPhotoToSomeoneElsesTripCannotPlaceItWhileItIsOnlyInTheirTrash() throws Exception {
+    void aPhotoWithoutARowIsPlacedByWhoeverSeesItInATrip() throws Exception {
+        UUID published = stored(UUID.randomUUID());
+        place(published, trip(owner, "PUBLIC"));
+        UUID hidden = stored(UUID.randomUUID());
+        place(hidden, trip(owner, "PRIVATE"));
+
+        assertThat(replacePhoto(other, trip(other, "PRIVATE"), published)).hasStatus(HttpStatus.OK);
+        assertThat(replacePhoto(other, trip(other, "PRIVATE"), hidden)).hasStatus(HttpStatus.UNPROCESSABLE_CONTENT);
+    }
+
+    @Test
+    void whoeverEditsATripCanTakeOutAndPutBackThePhotosUploadedToIt() throws Exception {
+        Session admin = login("ADMIN");
+        String trip = trip(owner, "PRIVATE");
+        UUID byOwner = photoIn(trip, owner);
+        UUID byAdmin = photoIn(trip, admin);
+
+        for (Session who : List.of(owner, admin)) {
+            MvcTestResult read = itinerary(who, trip);
+            String body = read.getResponse().getContentAsString();
+            assertThat(body).contains(byOwner.toString(), byAdmin.toString());
+            MvcTestResult removed = put(who, trip, read.getResponse().getHeader(HttpHeaders.ETAG),
+                    JsonPath.parse(body).set("$.chapters[*].stops[*].photos", List.of()).jsonString());
+            assertThat(removed).hasStatus(HttpStatus.OK);
+            assertThat(removed.getResponse().getContentAsString()).doesNotContain("/media/");
+            assertThat(put(who, trip, removed.getResponse().getHeader(HttpHeaders.ETAG), body))
+                    .hasStatus(HttpStatus.OK);
+        }
+    }
+
+    @Test
+    void aCopyOfAnIdeaIsEditedAndSavedWithItsUploadedPhotos() throws Exception {
+        Session admin = login("ADMIN");
+        String idea = trip(admin, "PUBLIC");
+        jdbc.update("""
+                UPDATE trip SET kind = 'TEMPLATE', owner_id = '00000000-0000-0000-0000-000000000001'
+                WHERE id = ?::uuid""", idea);
+        UUID photo = photoIn(idea, admin);
+        MvcTestResult copied = mvc.post().uri("/api/v1/trips/" + idea + "/duplicate")
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + other.token()).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"title\":\"Copia\",\"startDate\":\"2027-06-12\"}").exchange();
+        assertThat(copied).hasStatus(HttpStatus.CREATED);
+        String copy = json(copied).read("$.id");
+
+        MvcTestResult read = itinerary(other, copy);
+        MvcTestResult saved = put(other, copy, read.getResponse().getHeader(HttpHeaders.ETAG),
+                JsonPath.parse(read.getResponse().getContentAsString())
+                        .set("$.chapters[0].stops[0].title", "Otro título").jsonString());
+
+        assertThat(saved).hasStatus(HttpStatus.OK);
+        assertThat(saved.getResponse().getContentAsString()).contains(photo.toString());
+        // No la subió: si la quita, no la vuelve a poner, aunque la idea siga publicada.
+        String kept = saved.getResponse().getContentAsString();
+        MvcTestResult removed = put(other, copy, saved.getResponse().getHeader(HttpHeaders.ETAG),
+                JsonPath.parse(kept).set("$.chapters[0].stops[0].photos", List.of()).jsonString());
+        assertThat(put(other, copy, removed.getResponse().getHeader(HttpHeaders.ETAG), kept))
+                .hasStatus(HttpStatus.UNPROCESSABLE_CONTENT);
+    }
+
+    @Test
+    void aPhotoUploadedToSomeoneElsesTripIsNotPlacedElsewhereWhileItIsOnlyInTheirTrash() throws Exception {
         Session admin = login("ADMIN");
         String theirs = trip(owner, "PRIVATE");
         UUID photo = photoIn(theirs, admin);
@@ -327,13 +393,7 @@ class MediaAccessTest {
                 "Bearer " + owner.token())).hasStatus(HttpStatus.NO_CONTENT);
 
         for (Session who : List.of(admin, owner)) {
-            String trip = trip(who, "PRIVATE");
-            UUID placed = photoIn(trip, who);
-            MvcTestResult read = itinerary(who, trip);
-            // El dueño de la papelera sí la ve, así que también la puede usar.
-            assertThat(put(who, trip, read.getResponse().getHeader(HttpHeaders.ETAG),
-                    read.getResponse().getContentAsString().replace(placed.toString(), photo.toString())))
-                    .hasStatus(who == owner ? HttpStatus.OK : HttpStatus.UNPROCESSABLE_CONTENT);
+            assertThat(replacePhoto(who, trip(who, "PRIVATE"), photo)).hasStatus(HttpStatus.UNPROCESSABLE_CONTENT);
         }
     }
 
@@ -498,6 +558,14 @@ class MediaAccessTest {
         return mvc.put().uri("/api/v1/trips/" + trip + "/itinerary")
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + who.token()).header(HttpHeaders.IF_MATCH, etag)
                 .contentType(MediaType.APPLICATION_JSON).content(body).exchange();
+    }
+
+    /** Pone en {@code trip} una foto de quien guarda, por SQL, y la cambia por {@code photo} con un PUT. */
+    private MvcTestResult replacePhoto(Session who, String trip, UUID photo) throws Exception {
+        UUID placed = photoIn(trip, who);
+        MvcTestResult read = itinerary(who, trip);
+        return put(who, trip, read.getResponse().getHeader(HttpHeaders.ETAG),
+                read.getResponse().getContentAsString().replace(placed.toString(), photo.toString()));
     }
 
     private static DocumentContext json(MvcTestResult result) {

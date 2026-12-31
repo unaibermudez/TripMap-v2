@@ -567,7 +567,7 @@ export interface paths {
         post?: never;
         /**
          * Borra del todo un viaje de la papelera
-         * @description No se puede deshacer. Libera su sitio en la cuota; sus fotos se borran poco después.
+         * @description No se puede deshacer. Libera su sitio en la cuota; sus fotos se borran más tarde, salvo las que use otro viaje.
          */
         delete: operations["deleteTripForever"];
         options?: never;

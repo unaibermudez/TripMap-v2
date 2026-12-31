@@ -32,12 +32,20 @@ Lo que viaja en ella solo dice quién es; nunca basta por sí solo.
 - **En qué viajes está** se busca por el `src` en `stop.photos`, con un índice
   GIN. Vale para las fotos de las semillas, que no tienen fila en `photo`.
 - **El permiso nunca se guarda:** `PUT /itinerary` le quita la consulta a los
-  `src` de `/media` antes de validar. Además rechaza (422) poner en un viaje una
-  foto ajena que no puedes ver: si no, quien conserva una dirección recuperaría
-  el acceso con un viaje propio. Las que ya están en el viaje se admiten siempre.
-  Una sin fila en `photo` y que no está en ningún viaje no se sabe de quién es:
-  solo la coloca un administrador, dueño de las semillas, para poder deshacer.
-  Eso no le deja ver en `/media` nada más que antes.
+  `src` de `/media` antes de validar.
+- **Colocar no es ver.** `PUT /itinerary` solo admite una foto subida (con fila en
+  `photo`) si la subió quien guarda, si se subió a ese mismo viaje o si ya está
+  guardada en él; si no, 422 `photo-not-found`. Que se vea no basta: el viaje
+  ajeno la conservaría aunque su autor la quitara, la hiciera privada o borrara
+  el suyo, y a costa de su cuota. Si solo está en la papelera de otra persona,
+  tampoco la coloca quien la subió.
+- **Las fotos sin fila** (las semillas) no tienen autor: se colocan si se ven en
+  algún viaje. Si no están en ninguno, solo las coloca un administrador, dueño de
+  las semillas, para poder deshacer. Eso no le deja ver en `/media` nada más que
+  antes.
+- **El barrido y el `PUT` se esperan.** El `PUT` bloquea las filas de las fotos
+  que coloca y el barrido vuelve a mirar si se usan con la fila bloqueada: o la
+  foto se queda, o el `PUT` contesta 422. El orden es cuenta, viaje, foto.
 
 ### Caché
 
@@ -80,8 +88,9 @@ cambia. El 304 se contesta después de comprobar el permiso y sin leer el almac�
 - Cada foto cuesta una consulta más, y las no públicas, una petición por vista
   aunque conteste 304. Cuentan para el límite de `/media` (600 por minuto e IP).
 - Copiar una idea copia sus fotos, así que quien la copió las sigue viendo cuando
-  la original se retira. Si quita una de su copia después de eso, ya no puede
-  volver a ponerla.
+  la original se retira. Si quita una de su copia y la guarda, ya no puede volver
+  a ponerla cuando la original está retirada; si la foto se subió (tiene fila),
+  tampoco con la original publicada, ni al deshacer en el editor.
 - Un navegador que ya descargó una foto conserva su copia: hasta una semana las
   públicas, y hasta un año las de antes de este cambio.
 - Quien tenga la web abierta al desplegar recibe la cookie al renovar la sesión,

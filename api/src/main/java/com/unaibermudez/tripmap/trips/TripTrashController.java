@@ -55,7 +55,8 @@ class TripTrashController {
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Operation(operationId = "deleteTripForever", summary = "Borra del todo un viaje de la papelera",
-            description = "No se puede deshacer. Libera su sitio en la cuota; sus fotos se borran poco después.")
+            description = "No se puede deshacer. Libera su sitio en la cuota; sus fotos se borran más tarde, "
+                    + "salvo las que use otro viaje.")
     @ApiResponse(responseCode = "204", description = "Borrado")
     @ApiResponse(responseCode = "404", description = "No está en tu papelera", content = @Content(
             mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))

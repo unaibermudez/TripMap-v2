@@ -82,16 +82,20 @@ public class PhotoAccess {
                 viewer.userId()).isEmpty();
     }
 
+    /** {@code forbidden}, las que no se pueden colocar; {@code known}, las que tienen fila en {@code photo}. */
+    record Placement(Set<UUID> forbidden, Set<UUID> known) {
+    }
+
     /**
-     * De {@code photoIds}, las que quien edita {@code tripId} no puede poner en él: las que están en viajes que
-     * no lee o subió otra persona, y las suyas que solo están en papeleras ajenas. Sin esto, quien conserva la
-     * dirección de una foto a la que ya no tiene acceso lo recuperaría poniéndola en un viaje suyo. De las que no
-     * tienen fila en {@code photo} ni están en ningún viaje no se sabe de quién son: solo las coloca un
-     * administrador, que es el dueño de las semillas, para poder deshacer cuando quita una.
+     * Qué puede hacer quien edita {@code tripId} con {@code photoIds}, que aún no están guardadas en él. Una foto
+     * subida solo la coloca quien la subió (salvo que esté solo en papeleras ajenas) o cualquiera que edite el
+     * viaje en que se subió: verla no basta, porque el viaje la conservaría aunque su autor la quitara o la hiciera
+     * privada, y a costa de su cuota. Las que no tienen fila (las semillas) no tienen autor: vale con verlas, y si
+     * no están en ningún viaje solo las coloca un administrador, para poder deshacer cuando quita una.
      */
-    Set<UUID> forbiddenIn(UUID tripId, Collection<UUID> photoIds) {
+    Placement placementIn(UUID tripId, Collection<UUID> photoIds) {
         if (photoIds.isEmpty()) {
-            return Set.of();
+            return new Placement(Set.of(), Set.of());
         }
         Viewer viewer = Viewer.current();
         Set<UUID> known = new HashSet<>();
@@ -104,7 +108,6 @@ public class PhotoAccess {
                     if (row.getBoolean(2)) {
                         uploaded.add(id);
                     }
-                    // Se subió a este viaje: se puede volver a poner en él.
                     if (row.getBoolean(3)) {
                         doubtful.remove(id);
                     }
@@ -116,9 +119,25 @@ public class PhotoAccess {
         doubtful.removeIf(id -> {
             List<Trip> containing = placed.getOrDefault(id, Set.of()).stream().map(byId::get)
                     .filter(Objects::nonNull).toList();
-            boolean unknown = containing.isEmpty() && !known.contains(id);
-            return unknown && viewer.admin() || canSee(viewer, containing, () -> uploaded.contains(id));
+            if (known.contains(id)) {
+                return uploaded.contains(id) && canSee(viewer, containing, () -> true);
+            }
+            return containing.isEmpty() ? viewer.admin() : canSee(viewer, containing, () -> false);
         });
-        return doubtful;
+        return new Placement(doubtful, known);
+    }
+
+    /**
+     * Bloquea hasta el final de la transacción las filas de {@code known} y devuelve las que ya no existen: el
+     * barrido de {@code media} las borró mientras tanto. Se llama con el viaje ya bloqueado (cuenta, viaje, foto).
+     */
+    Set<UUID> lockAndFindGone(Set<UUID> known) {
+        if (known.isEmpty()) {
+            return Set.of();
+        }
+        Set<UUID> gone = new HashSet<>(known);
+        jdbc.queryForList("SELECT id FROM photo WHERE id = ANY (?::uuid[]) ORDER BY id FOR KEY SHARE", UUID.class,
+                (Object) PhotoReferences.array(known)).forEach(gone::remove);
+        return gone;
     }
 }

@@ -3,7 +3,6 @@ package com.unaibermudez.tripmap.media;
 import com.unaibermudez.tripmap.ingest.ProposalPhotos;
 import com.unaibermudez.tripmap.platform.QuotaService;
 import com.unaibermudez.tripmap.trips.PhotoReferences;
-import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -70,11 +69,8 @@ class PhotoSweeper {
                             row.getBoolean("owner_exists"), row.getLong("bytes")),
                     cursor, BATCH);
             // Las de una cuenta borrada no se conservan aunque se usen: están aquí porque falló AccountPhotos.
-            List<UUID> owned = batch.stream().filter(Candidate::ownerExists).map(Candidate::id).toList();
-            // En una parada o esperando en una propuesta (pendiente, o aceptada pero sin sitio en la parada).
-            Set<UUID> used = new HashSet<>(references.referencedAmong(owned));
-            used.addAll(proposals.retainedAmong(owned));
-            List<Candidate> unused = new ArrayList<>(batch.stream().filter(c -> !used.contains(c.id())).toList());
+            Set<UUID> used = used(batch.stream().filter(Candidate::ownerExists).map(Candidate::id).toList());
+            List<Candidate> unused = batch.stream().filter(c -> !used.contains(c.id())).toList();
             for (Candidate photo : unused) {
                 if (delete(photo)) {
                     deleted++;
@@ -90,22 +86,37 @@ class PhotoSweeper {
         return deleted;
     }
 
-    /** Primero los ficheros: si fallan, la fila se queda y se reintenta en el siguiente barrido. */
+    /** Las que están en una parada o esperando en una propuesta (pendiente, o aceptada pero sin sitio en la parada). */
+    private Set<UUID> used(List<UUID> ids) {
+        Set<UUID> used = new HashSet<>(references.referencedAmong(ids));
+        used.addAll(proposals.retainedAmong(ids));
+        return used;
+    }
+
+    /**
+     * Con la fila bloqueada se vuelve a mirar si se usa: un guardado que la coloque bloquea la misma fila, así que
+     * o se ve aquí o espera a que se borre y contesta que no existe. Si fallan los ficheros, la fila se queda y se
+     * reintenta en el siguiente barrido.
+     */
     private boolean delete(Candidate photo) {
         try {
-            PhotoService.deleteFiles(storage, photo.id());
-        } catch (RuntimeException e) {
-            log.warn("No se han podido borrar los ficheros de la foto {}", photo.id(), e);
-            return false;
-        }
-        tx.executeWithoutResult(status -> {
-            // La cuenta primero, como al borrarla; y solo quien borra la fila devuelve la cuota.
-            jdbc.queryForList("SELECT id FROM app_user WHERE id = ? FOR KEY SHARE", photo.ownerId());
-            if (jdbc.update("DELETE FROM photo WHERE id = ?", photo.id()) == 1) {
+            return Boolean.TRUE.equals(tx.execute(status -> {
+                // La cuenta primero, como al borrarla; y solo quien borra la fila devuelve la cuota.
+                boolean ownerExists = !jdbc.queryForList("SELECT id FROM app_user WHERE id = ? FOR KEY SHARE",
+                        photo.ownerId()).isEmpty();
+                if (jdbc.queryForList("SELECT id FROM photo WHERE id = ? FOR UPDATE", photo.id()).isEmpty()
+                        || ownerExists && !used(List.of(photo.id())).isEmpty()) {
+                    return false;
+                }
+                PhotoService.deleteFiles(storage, photo.id());
+                jdbc.update("DELETE FROM photo WHERE id = ?", photo.id());
                 quota.release(photo.ownerId(), QuotaService.Resource.PHOTOS, 1);
                 quota.release(photo.ownerId(), QuotaService.Resource.BYTES, photo.bytes());
-            }
-        });
-        return true;
+                return true;
+            }));
+        } catch (RuntimeException e) {
+            log.warn("No se ha podido borrar la foto {}", photo.id(), e);
+            return false;
+        }
     }
 }
