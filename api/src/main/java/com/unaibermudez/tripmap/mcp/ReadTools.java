@@ -73,7 +73,7 @@ class ReadTools {
         return new McpTool("list_trips", "Ver mis viajes", """
                 Los viajes de la persona, del último cambiado al primero, de 20 en 20: id, título, fecha de inicio, \
                 días y visibilidad. No salen los de la papelera.""",
-                McpScope.WRITE, true, false,
+                McpScope.WRITE, true, false, false,
                 object(Map.of("page", Map.of("type", "integer", "minimum", 0, "maximum", 10_000,
                         "description", "Página, desde la 0.")), List.of()),
                 arguments -> trips.list(number(arguments, "page", 0)));
@@ -85,7 +85,7 @@ class ReadTools {
                 Un viaje de la persona con su ruta: capítulos, paradas en orden, cómo se llega a cada una y su \
                 relato. Las fechas son días del viaje, desde el 1; las coordenadas, [longitud, latitud]. Si es muy \
                 largo devuelve solo el índice, y cada capítulo se pide con `chapter`.""",
-                McpScope.WRITE, true, false,
+                McpScope.WRITE, true, false, false,
                 object(Map.of(
                         "id", Map.of("type", "string", "description", "El id del viaje."),
                         "chapter", Map.of("type", "string", "description", "El id de un capítulo, para leer solo ese."),

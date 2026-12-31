@@ -50,19 +50,19 @@ class McpProtocolTest {
 
         @Bean
         McpTool whoAmI() {
-            return new McpTool("who_am_i", "Quién soy", "Prueba.", McpScope.WRITE, true, false, ANY,
+            return new McpTool("who_am_i", "Quién soy", "Prueba.", McpScope.WRITE, true, false, false, ANY,
                     arguments -> Map.of("user", CurrentUser.id(), "thread", Thread.currentThread().threadId()));
         }
 
         @Bean
         McpTool publishProbe() {
-            return new McpTool("publish_probe", "Publicar", "Prueba.", McpScope.PUBLISH, false, false, ANY,
+            return new McpTool("publish_probe", "Publicar", "Prueba.", McpScope.PUBLISH, false, false, false, ANY,
                     arguments -> Map.of("done", true));
         }
 
         @Bean
         McpTool broken() {
-            return new McpTool("broken", "Rota", "Prueba.", McpScope.WRITE, true, false, ANY, arguments -> {
+            return new McpTool("broken", "Rota", "Prueba.", McpScope.WRITE, true, false, false, ANY, arguments -> {
                 throw new IllegalStateException("INSERT INTO trip VALUES ('" + SECRET + "')");
             });
         }
