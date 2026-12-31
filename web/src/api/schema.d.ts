@@ -720,6 +720,46 @@ export interface paths {
         patch: operations["updateTrip"];
         trace?: never;
     };
+    "/api/v1/trips/{id}/backup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Si el viaje tiene una versión anterior que restaurar
+         * @description La que se guarda antes de que un asistente cambie lo último que escribió la persona. Caduca a los 30 días.
+         */
+        get: operations["getTripBackup"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/trips/{id}/backup/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Restaura la versión anterior de un viaje
+         * @description Vuelven la ruta, el título, la descripción y la fecha de inicio; no cambia quién lo ve. La versión actual pasa a ser la copia, así que restaurar otra vez lo deshace. Exige `If-Match` con el ETag del viaje (`"<version>"`).
+         */
+        post: operations["restoreTripBackup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/trips/{id}/duplicate": {
         parameters: {
             query?: never;
@@ -1368,6 +1408,18 @@ export interface components {
             password: string;
             username: string;
         };
+        RestoredTripBackup: {
+            /**
+             * Format: int32
+             * @description Fotos de la copia que ya no existen o no se pueden colocar, y se han omitido.
+             */
+            omittedPhotos: number;
+            /**
+             * Format: int64
+             * @description La misma que va en el ETag.
+             */
+            version: number;
+        };
         /** @description El tramo de llegada a una parada. */
         SegmentFeature: {
             geometry: components["schemas"]["LineStringGeometry"];
@@ -1596,6 +1648,14 @@ export interface components {
             title: string;
             /** @description Puntos [lng, lat] de la ruta, simplificada. */
             trace: number[][];
+        };
+        /** @description La versión del viaje anterior a lo que cambió un asistente. */
+        TripBackup: {
+            /**
+             * Format: date-time
+             * @description Cuándo se guardó; nulo si no hay ninguna.
+             */
+            savedAt: string | null;
         };
         /** @description Un viaje público, con lo justo para su tarjeta y su punto en el mapa. */
         TripCard: {
@@ -3347,6 +3407,117 @@ export interface operations {
             };
             /** @description La versión de `If-Match` no es la actual */
             412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Falta `If-Match` */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    getTripBackup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Cuándo se guardó, o `savedAt` nulo si no hay */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TripBackup"];
+                };
+            };
+            /** @description Lo puedes leer pero no editar */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description No existe o no lo puedes leer */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    restoreTripBackup: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description El ETag de la última lectura */
+                "If-Match"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Restaurado, con la nueva versión en el ETag */
+            200: {
+                headers: {
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RestoredTripBackup"];
+                };
+            };
+            /** @description Lo puedes leer pero no editar */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description No existe o no lo puedes leer, o no tiene versión anterior (`backup-not-found`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description La versión de `If-Match` no es la actual */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description La copia ya no cumple las reglas de una ruta */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

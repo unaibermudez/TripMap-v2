@@ -60,3 +60,5 @@ databaseChangeLog:
       file: db/changelog/19.2-mcp-connection.sql
   - include:
       file: db/changelog/19.2-mcp-request.sql
+  - include:
+      file: db/changelog/19.2-itinerary-backup.sql

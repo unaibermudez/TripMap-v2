@@ -330,6 +330,13 @@ class AuthorizationCoverageTest {
                         new Expect(401, 404, 404, 404), new Expect(401, 404, 403, 404),
                         t -> mvc.post().uri("/api/v1/trips/{id}/stop-proposals/{p}/discard", t.id(),
                                 UUID.randomUUID())),
+                // La copia previa, de quien edita. Restaurar sin haber ninguna es 404 hasta para el dueño.
+                new Rule("GET /api/v1/trips/{id}/backup", editPrivate, editPublic,
+                        t -> mvc.get().uri("/api/v1/trips/{id}/backup", t.id())),
+                new Rule("POST /api/v1/trips/{id}/backup/restore", new Expect(401, 404, 404, 404),
+                        new Expect(401, 404, 403, 404),
+                        t -> mvc.post().uri("/api/v1/trips/{id}/backup/restore", t.id())
+                                .header(HttpHeaders.IF_MATCH, "\"0\"")),
                 new Rule("GET /api/v1/trips/{id}/geometry", readPrivate, readPublic,
                         t -> mvc.get().uri("/api/v1/trips/{id}/geometry", t.id())),
                 new Rule("GET /api/v1/trips/{id}/suggested-order", readPrivate, readPublic,

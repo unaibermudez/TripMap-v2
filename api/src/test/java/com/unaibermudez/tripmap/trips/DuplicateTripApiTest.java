@@ -168,7 +168,7 @@ class DuplicateTripApiTest {
                 entry("start_date", "2027-06-12"), entry("visibility", "PRIVATE"), entry("featured", "false"),
                 entry("cover_photo_id", NOTHING), entry("source_trip_id", source.toString()),
                 entry("version", "0"), entry("created_at", NEW), entry("updated_at", NEW),
-                entry("deleted_at", NOTHING)));
+                entry("deleted_at", NOTHING), entry("last_written_by_assistant", "false")));
         assertColumns("chapter", source, copy, Map.of("id", NEW, "trip_id", copy.toString(), "position", SAME,
                 "title", SAME, "subtitle", NOTHING, "color", SAME));
         assertColumns("stop", source, copy, Map.ofEntries(

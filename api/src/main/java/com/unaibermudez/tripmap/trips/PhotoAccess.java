@@ -128,6 +128,21 @@ public class PhotoAccess {
     }
 
     /**
+     * Las de {@code photoIds} que una copia no puede devolver a {@code tripId}, con el viaje ya bloqueado: las que no
+     * puede colocar quien edita y las que ya no existen. Tampoco una sin fila que no esté en ningún viaje, aunque
+     * edite un administrador: no se distingue de una subida que el barrido borró.
+     */
+    Set<UUID> missingFor(UUID tripId, Collection<UUID> photoIds) {
+        Placement placement = placementIn(tripId, photoIds);
+        Set<UUID> missing = new HashSet<>(photoIds);
+        missing.removeAll(placement.known());
+        missing.removeAll(references.tripsWith(missing).keySet());
+        missing.addAll(placement.forbidden());
+        missing.addAll(lockAndFindGone(placement.known()));
+        return missing;
+    }
+
+    /**
      * Bloquea hasta el final de la transacción las filas de {@code known} y devuelve las que ya no existen: el
      * barrido de {@code media} las borró mientras tanto. Se llama con el viaje ya bloqueado (cuenta, viaje, foto).
      */

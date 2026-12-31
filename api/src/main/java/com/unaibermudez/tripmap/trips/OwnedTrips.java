@@ -14,6 +14,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.ToLongFunction;
 import java.util.function.UnaryOperator;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -71,11 +72,13 @@ public class OwnedTrips {
     private final ItineraryService itinerary;
     private final TripTrash trash;
     private final TripLinks links;
+    private final TripBackups backups;
     private final JdbcTemplate jdbc;
     private final Validator validator;
 
     OwnedTrips(TripRepository trips, TripAccessPolicy policy, TripService metadata, ItineraryService itinerary,
-            TripTrash trash, TripLinks links, JdbcTemplate jdbc, Validator validator) {
+            TripTrash trash, TripLinks links, TripBackups backups, JdbcTemplate jdbc, Validator validator) {
+        this.backups = backups;
         this.trips = trips;
         this.policy = policy;
         this.metadata = metadata;
@@ -101,7 +104,7 @@ public class OwnedTrips {
                 trip.getVisibility(), trip.getVersion(), ItineraryDocument.of(trip));
     }
 
-    /** Siempre privado. Sin transacción, porque {@link TripService#create} abre la suya en cada intento. */
+    /** Siempre privado. Sin transacción, porque {@link TripService#retryingSlug} abre la suya en cada intento. */
     public Created create(String title, String description, LocalDate startDate) {
         var request = new TripService.CreateTripRequest(title, description, startDate, Trip.Visibility.PRIVATE);
         List<ItineraryViolation> errors = validator.validate(request).stream()
@@ -110,18 +113,23 @@ public class OwnedTrips {
         if (!errors.isEmpty()) {
             throw TripService.invalid(errors);
         }
-        TripService.TripDetails trip = metadata.create(request);
+        TripService.TripDetails trip = metadata.retryingSlug(() -> {
+            TripService.TripDetails inserted = metadata.insert(request);
+            backups.markWrittenBy(inserted.id(), true);
+            return inserted;
+        });
         return new Created(trip.id(), trip.version());
     }
 
     /** {@code patch}, como el del PATCH de la web pero solo con los campos {@link #EDITABLE}. */
     @Transactional
     public long update(UUID tripId, long version, JsonNode patch, boolean mayPublish) {
-        lockForEdit(tripId, version, mayPublish);
-        if (!EDITABLE.containsAll(patch.propertyNames())) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Solo se pueden cambiar " + EDITABLE);
-        }
-        return metadata.apply(tripId, TripService.etag(version), patch).version();
+        return write(tripId, version, mayPublish, trip -> {
+            if (!EDITABLE.containsAll(patch.propertyNames())) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Solo se pueden cambiar " + EDITABLE);
+            }
+            return metadata.apply(tripId, TripService.etag(version), patch).version();
+        });
     }
 
     /**
@@ -130,7 +138,11 @@ public class OwnedTrips {
      */
     @Transactional
     public long replaceItinerary(UUID tripId, long version, ItineraryDocument received, boolean mayPublish) {
-        Trip trip = lockForEdit(tripId, version, mayPublish);
+        return write(tripId, version, mayPublish, trip -> itinerary
+                .replace(tripId, TripService.etag(version), withStoredPhotos(trip, received)).version());
+    }
+
+    private static ItineraryDocument withStoredPhotos(Trip trip, ItineraryDocument received) {
         Map<UUID, StopDoc> removed = new HashMap<>();
         ItineraryDocument.of(trip).chapters()
                 .forEach(chapter -> chapter.stops().forEach(stop -> removed.put(stop.id(), stop)));
@@ -172,18 +184,22 @@ public class OwnedTrips {
                     + "fotos, y se perderían. Inclúyelas con su id, o que la persona las quite en TripMap. Son "
                     + withPhotos);
         }
-        return itinerary.replace(tripId, TripService.etag(version), new ItineraryDocument(chapters)).version();
+        return new ItineraryDocument(chapters);
     }
 
     /** Cambia una parada y guarda la ruta entera. {@code change} no puede tocar ni su id ni sus fotos. */
     @Transactional
     public long updateStop(UUID tripId, long version, UUID stopId, UnaryOperator<StopDoc> change, boolean mayPublish) {
-        Trip trip = lockForEdit(tripId, version, mayPublish);
+        return write(tripId, version, mayPublish, trip -> itinerary
+                .replace(tripId, TripService.etag(version), withStop(trip, stopId, change)).version());
+    }
+
+    private static ItineraryDocument withStop(Trip trip, UUID stopId, UnaryOperator<StopDoc> change) {
         List<ChapterDoc> chapters = ItineraryDocument.of(trip).chapters();
         if (chapters.stream().noneMatch(chapter -> chapter.stops().stream().anyMatch(s -> s.id().equals(stopId)))) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Parada no encontrada");
         }
-        ItineraryDocument changed = new ItineraryDocument(chapters.stream()
+        return new ItineraryDocument(chapters.stream()
                 .map(chapter -> new ChapterDoc(chapter.id(), chapter.title(), chapter.subtitle(), chapter.color(),
                         chapter.stops().stream().map(stop -> {
                             if (!stop.id().equals(stopId)) {
@@ -193,7 +209,6 @@ public class OwnedTrips {
                             return with(after, stop.id(), after.slug(), stop.photos());
                         }).toList()))
                 .toList());
-        return itinerary.replace(tripId, TripService.etag(version), changed).version();
     }
 
     /** Quien llama ya ha comprobado que la conexión puede publicar. Sin transacción, como {@link #create}. */
@@ -228,13 +243,20 @@ public class OwnedTrips {
         return policy.requireOwned(tripId);
     }
 
-    private Trip lockForEdit(UUID tripId, long version, boolean mayPublish) {
+    /**
+     * Todo lo que cambia el contenido de un viaje pasa por aquí: comprueba que se puede, guarda antes la copia de lo
+     * que escribió la persona y apunta que lo último es del asistente. {@code change} devuelve la versión nueva.
+     */
+    private long write(UUID tripId, long version, boolean mayPublish, ToLongFunction<Trip> change) {
         Trip trip = lockOwned(tripId);
         if (!mayPublish && (trip.getVisibility() != Trip.Visibility.PRIVATE || links.anyActive(tripId))) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, SEEN_BY_OTHERS);
         }
         requireVersion(trip, version);
-        return trip;
+        backups.keepBeforeAssistant(trip);
+        long saved = change.applyAsLong(trip);
+        backups.markWrittenBy(tripId, true);
+        return saved;
     }
 
     static void requireVersion(Trip trip, long version) {
@@ -245,7 +267,7 @@ public class OwnedTrips {
         }
     }
 
-    private static StopDoc with(StopDoc stop, UUID id, String slug, List<PhotoDoc> photos) {
+    static StopDoc with(StopDoc stop, UUID id, String slug, List<PhotoDoc> photos) {
         return new StopDoc(id, slug, stop.name(), stop.title(), stop.country(), stop.coords(), stop.dayStart(),
                 stop.dayEnd(), stop.body(), stop.arrivalMode(), stop.arrivalVia(), photos);
     }

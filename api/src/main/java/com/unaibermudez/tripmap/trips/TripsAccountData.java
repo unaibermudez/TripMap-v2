@@ -11,14 +11,20 @@ import org.springframework.transaction.annotation.Transactional;
 @Component
 class TripsAccountData implements AccountDataContributor {
 
-    /** {@code deletedAt}: desde cuándo está en la papelera; nulo si no está. */
-    record ExportedTrip(TripService.TripDetails trip, ItineraryDocument itinerary, Instant deletedAt) {
+    /**
+     * {@code deletedAt}: desde cuándo está en la papelera; nulo si no está. {@code backup}: la versión anterior a lo
+     * que cambió un asistente; nula si no hay.
+     */
+    record ExportedTrip(TripService.TripDetails trip, ItineraryDocument itinerary, Instant deletedAt,
+            TripBackups.Backup backup) {
     }
 
     private final TripRepository trips;
+    private final TripBackups backups;
 
-    TripsAccountData(TripRepository trips) {
+    TripsAccountData(TripRepository trips, TripBackups backups) {
         this.trips = trips;
+        this.backups = backups;
     }
 
     @Override
@@ -31,7 +37,8 @@ class TripsAccountData implements AccountDataContributor {
     public Object export(UUID userId) {
         List<ExportedTrip> out = trips.findOwnedWithTrash(userId).stream()
                 .map(trip -> new ExportedTrip(TripService.TripDetails.of(trip, !trip.isTrashed()),
-                        ItineraryDocument.of(trip), trip.getDeletedAt()))
+                        ItineraryDocument.of(trip), trip.getDeletedAt(),
+                        backups.find(trip.getId()).orElse(null)))
                 .toList();
         return out;
     }
