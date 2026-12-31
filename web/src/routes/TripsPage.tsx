@@ -258,7 +258,7 @@ function TripsList() {
       ({ response, error: body } = await api.DELETE('/api/v1/trips/{id}', { params: { path: { id: trip.id } } }));
     } catch {
       setBusy(false);
-      setDeleteError('No se ha podido confirmar el borrado: ha fallado la conexión. Inténtalo de nuevo.');
+      setDeleteError('No sabemos si el viaje se ha borrado: ha fallado la conexión. Inténtalo de nuevo.');
       return;
     }
     // Un 404 es que ya estaba borrado (quizá por un intento cuya respuesta se perdió).

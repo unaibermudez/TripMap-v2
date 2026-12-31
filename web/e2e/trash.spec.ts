@@ -261,7 +261,7 @@ test('si el borrado se queda sin respuesta, el diálogo lo explica y repetir lo 
   const dialog = await askDelete(page, 'Lisboa');
   const confirm = dialog.getByRole('button', { name: 'Sí, borrar' });
   await confirm.click();
-  await expect(dialog.getByRole('alert')).toHaveText('No se ha podido confirmar el borrado: ha fallado la conexión. Inténtalo de nuevo.');
+  await expect(dialog.getByRole('alert')).toHaveText('No sabemos si el viaje se ha borrado: ha fallado la conexión. Inténtalo de nuevo.');
   await expect(confirm).toBeEnabled();
   await confirm.click();
   await expect(dialog).toBeHidden();
@@ -281,11 +281,13 @@ test('con un «Deshacer» en vuelo, borrar otro viaje conserva su aviso y su «D
   await toast(page).getByRole('button', { name: 'Deshacer' }).click();
   await (await askDelete(page, 'Islandia')).getByRole('button', { name: 'Sí, borrar' }).click();
   await expect(toast(page)).toContainText('«Islandia», en la papelera');
-  release();
-  await expect(row(page, 'Lisboa')).toBeVisible();
-  await expect(toast(page)).toContainText('«Islandia», en la papelera');
+  // El primero sigue en vuelo: el «Deshacer» del segundo recupera el suyo sin esperarle.
   await toast(page).getByRole('button', { name: 'Deshacer' }).click();
   await expect(toast(page)).toContainText('«Islandia», recuperado como privado.');
   await expect(row(page, 'Islandia')).toBeVisible();
+  await expect(row(page, 'Lisboa')).toHaveCount(0);
+  release();
+  await expect(row(page, 'Lisboa')).toBeVisible();
+  await expect(toast(page)).toContainText('«Islandia», recuperado como privado.');
   expect(calls.restored).toEqual(['2', '1']);
 });
