@@ -2996,7 +2996,7 @@
     },
     "/api/v1/trips/trash/{id}" : {
       "delete" : {
-        "description" : "No se puede deshacer. Libera su sitio en la cuota; sus fotos se borran poco después.",
+        "description" : "No se puede deshacer. Libera su sitio en la cuota; sus fotos se borran más tarde, salvo las que use otro viaje.",
         "operationId" : "deleteTripForever",
         "parameters" : [ {
           "in" : "path",

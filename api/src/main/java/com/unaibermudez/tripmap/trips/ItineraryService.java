@@ -113,7 +113,9 @@ class ItineraryService {
         TripService.requireVersion(ifMatch, trip.getVersion());
         validator.requireValid(document);
         List<ItineraryViolation> foreign = foreignIds(tripId, document);
-        foreign.addAll(foreignPhotos(tripId, document));
+        Map<UUID, String> newPhotos = newPhotos(tripId, document);
+        PhotoAccess.Placement placement = photoAccess.placementIn(tripId, newPhotos.keySet());
+        foreign.addAll(photosNotFound(placement.forbidden(), newPhotos));
         if (!foreign.isEmpty()) {
             throw new ItineraryValidationException(foreign);
         }
@@ -123,6 +125,11 @@ class ItineraryService {
         // versión y esta acaba en 412 sin haber tocado capítulos ni paradas.
         trip.touch();
         trips.saveAndFlush(trip);
+        // Con sus filas bloqueadas, el barrido no borra una foto que este guardado vuelve a colocar.
+        List<ItineraryViolation> swept = photosNotFound(photoAccess.lockAndFindGone(placement.known()), newPhotos);
+        if (!swept.isEmpty()) {
+            throw new ItineraryValidationException(swept);
+        }
 
         apply(tripId, document);
 
@@ -167,8 +174,11 @@ class ItineraryService {
         return violations;
     }
 
-    /** Las fotos que ya estaban en el viaje siempre valen; de las nuevas decide {@link PhotoAccess}. */
-    private List<ItineraryViolation> foreignPhotos(UUID tripId, ItineraryDocument document) {
+    /**
+     * Las fotos del documento que no estaban en el viaje, con el puntero de su {@code src}. Las que ya estaban
+     * siempre valen; de las nuevas decide {@link PhotoAccess}.
+     */
+    private Map<UUID, String> newPhotos(UUID tripId, ItineraryDocument document) {
         Map<UUID, String> pointers = new HashMap<>();
         for (int i = 0; i < document.chapters().size(); i++) {
             List<StopDoc> stops = document.chapters().get(i).stops();
@@ -181,12 +191,16 @@ class ItineraryService {
             }
         }
         if (pointers.isEmpty()) {
-            return List.of();
+            return pointers;
         }
         jdbc.queryForList("""
                 SELECT DISTINCT p->>'src' FROM stop s, jsonb_array_elements(s.photos) AS p WHERE s.trip_id = ?""",
                 String.class, tripId).forEach(src -> PhotoReferences.idOf(src).ifPresent(pointers::remove));
-        return photoAccess.forbiddenIn(tripId, pointers.keySet()).stream().map(pointers::get).sorted()
+        return pointers;
+    }
+
+    private static List<ItineraryViolation> photosNotFound(Set<UUID> photoIds, Map<UUID, String> pointers) {
+        return photoIds.stream().map(pointers::get).sorted()
                 .map(at -> new ItineraryViolation(at, "photo-not-found", "Esa foto no existe o no la puedes usar."))
                 .toList();
     }
