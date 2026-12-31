@@ -350,7 +350,7 @@ class WriteToolsTest {
                 tool -> descriptions.put(tool.get("name").asString(), tool.get("description").asString()));
         assertThat(edits().keySet()).allSatisfy(tool -> assertThat(descriptions.get(tool))
                 .containsIgnoringCase("sobrescrib").doesNotContain("  ")
-                .contains("datos", "Tú no puedes deshacerlo", "restaurar desde el editor, durante 30 días"));
+                .contains("datos", "Tú no puedes deshacerlo", "Si hay copia", "desde el editor, durante 30 días", "quizá sin sus últimos retoques"));
         assertThat(descriptions.get("replace_itinerary")).containsIgnoringCase("si quitas una parada que tiene fotos falla")
                 .contains("`subtitle`", "`dayEnd`", "`arrivalVia`", "no reutilices el id");
     }
