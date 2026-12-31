@@ -59,9 +59,14 @@ class TripAccessPolicy {
         }
         return switch (trip.getVisibility()) {
             case PUBLIC -> true;
-            // En M3, un LINK también lo leerá quien llegue con un enlace compartido válido.
+            // Quien llega con un enlace compartido vigente pasa por canReadByLink.
             case LINK, PRIVATE -> false;
         };
+    }
+
+    /** Lo que se enseña a quien trae un enlace vigente de este viaje: uno privado no se abre ni así. */
+    boolean canReadByLink(Trip trip) {
+        return trip.getVisibility() != Trip.Visibility.PRIVATE;
     }
 
     boolean canEdit(Viewer viewer, Trip trip) {

@@ -43,6 +43,6 @@ public class SharedTrips {
     }
 
     private Optional<Trip> findShared(UUID tripId) {
-        return trips.findById(tripId).filter(trip -> trip.getVisibility() != Trip.Visibility.PRIVATE);
+        return trips.findById(tripId).filter(policy::canReadByLink);
     }
 }

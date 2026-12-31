@@ -5,6 +5,7 @@ import io.swagger.v3.oas.annotations.media.Schema.RequiredMode;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import java.util.function.UnaryOperator;
 import org.locationtech.jts.geom.Point;
 
 /**
@@ -21,6 +22,21 @@ public record ItineraryDocument(
                 .map(chapter -> new ChapterDoc(chapter.getId(), chapter.getTitle(), chapter.getSubtitle(),
                         chapter.getColor(), chapter.getStops().stream().map(ItineraryDocument::stopDoc).toList()))
                 .toList());
+    }
+
+    /** El documento con otra dirección en sus fotos. Vale para uno sin validar: los nulos se quedan como están. */
+    ItineraryDocument mapPhotoSrc(UnaryOperator<String> mapper) {
+        return new ItineraryDocument(map(chapters, chapter -> new ChapterDoc(chapter.id(), chapter.title(),
+                chapter.subtitle(), chapter.color(), map(chapter.stops(), stop -> new StopDoc(stop.id(), stop.slug(),
+                        stop.name(), stop.title(), stop.country(), stop.coords(), stop.dayStart(), stop.dayEnd(),
+                        stop.body(), stop.arrivalMode(), stop.arrivalVia(), map(stop.photos(),
+                                photo -> photo.src() == null ? photo : new PhotoDoc(mapper.apply(photo.src()),
+                                        photo.caption(), photo.date(), photo.width(), photo.height(),
+                                        photo.focus())))))));
+    }
+
+    private static <T> List<T> map(List<T> items, UnaryOperator<T> mapper) {
+        return items == null ? null : items.stream().map(item -> item == null ? null : mapper.apply(item)).toList();
     }
 
     private static StopDoc stopDoc(Stop stop) {

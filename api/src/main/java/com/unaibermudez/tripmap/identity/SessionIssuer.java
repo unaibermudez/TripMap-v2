@@ -19,7 +19,7 @@ import org.springframework.stereotype.Component;
  * Abre, renueva y cierra la sesión de un usuario, entre por contraseña o (más
  * adelante) por Google: así el resto de la API no sabe cómo entró. La sesión
  * es el token de acceso en la respuesta y el refresh en la cookie
- * {@value #COOKIE}.
+ * {@value #COOKIE}. Con ella va siempre la cookie de las fotos ({@link MediaSession}).
  */
 @Component
 class SessionIssuer {
@@ -31,12 +31,15 @@ class SessionIssuer {
     private final JwtKeys keys;
     private final JwtProperties properties;
     private final RefreshTokenService refreshTokens;
+    private final MediaSession media;
 
-    SessionIssuer(JwtEncoder encoder, JwtKeys keys, JwtProperties properties, RefreshTokenService refreshTokens) {
+    SessionIssuer(JwtEncoder encoder, JwtKeys keys, JwtProperties properties, RefreshTokenService refreshTokens,
+            MediaSession media) {
         this.encoder = encoder;
         this.keys = keys;
         this.properties = properties;
         this.refreshTokens = refreshTokens;
+        this.media = media;
     }
 
     /** Abre una sesión nueva: una familia de refresh nueva y su cookie. */
@@ -72,19 +75,24 @@ class SessionIssuer {
     }
 
     static void clearCookie(HttpServletResponse response) {
-        response.addHeader(HttpHeaders.SET_COOKIE, cookie("", Duration.ZERO).toString());
+        response.addHeader(HttpHeaders.SET_COOKIE, cookie(COOKIE, "", COOKIE_PATH, Duration.ZERO).toString());
+        response.addHeader(HttpHeaders.SET_COOKIE,
+                cookie(MediaSession.COOKIE, "", MediaSession.COOKIE_PATH, Duration.ZERO).toString());
     }
 
-    private static void setCookie(HttpServletResponse response, RefreshTokenService.Issued token) {
-        response.addHeader(HttpHeaders.SET_COOKIE, cookie(token.value(), token.maxAge()).toString());
+    private void setCookie(HttpServletResponse response, RefreshTokenService.Issued token) {
+        response.addHeader(HttpHeaders.SET_COOKIE,
+                cookie(COOKIE, token.value(), COOKIE_PATH, token.maxAge()).toString());
+        response.addHeader(HttpHeaders.SET_COOKIE, cookie(MediaSession.COOKIE, media.cookieValue(token.familyId()),
+                MediaSession.COOKIE_PATH, token.maxAge()).toString());
     }
 
-    private static ResponseCookie cookie(String value, Duration maxAge) {
-        return ResponseCookie.from(COOKIE, value)
+    private static ResponseCookie cookie(String name, String value, String path, Duration maxAge) {
+        return ResponseCookie.from(name, value)
                 .httpOnly(true)
                 .secure(true)
                 .sameSite("Strict")
-                .path(COOKIE_PATH)
+                .path(path)
                 .maxAge(maxAge)
                 .build();
     }

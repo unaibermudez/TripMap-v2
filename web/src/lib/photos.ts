@@ -40,9 +40,12 @@ export function setCaption(photos: readonly PhotoDoc[], index: number, caption: 
   return photos.map((photo, i) => (i === index ? { ...photo, caption: caption.trim() === '' ? null : caption } : photo));
 }
 
+/** Con el permiso de un enlace compartido detrás (`?link=…`) si el viaje llegó por él: va en todos los tamaños. */
+const UPLOADED = /^(\/media\/[0-9a-f-]{36}\/)large(?=\?|$)/;
+
 /** La miniatura de una foto subida (`/media/<id>/large`); las demás no la tienen. */
 export function thumbSrc(src: string): string {
-  return /^\/media\/[0-9a-f-]{36}\/large$/.test(src) ? src.replace(/\/large$/, '/thumb') : src;
+  return src.replace(UPLOADED, '$1thumb');
 }
 
 /** Dónde se pinta: la foto de la parada (hoja o panel) o la galería a pantalla completa. */
@@ -74,7 +77,7 @@ export function photoSource(
   const smaller = thumbSrc(src) === src ? [] : VARIANTS.filter((max) => max < longest);
   if (smaller.length === 0) return { src: withBase(src) };
   const candidates = smaller.map(
-    (max) => `${withBase(src.replace(/large$/, `w${max}`))} ${Math.round((width * max) / longest)}w`,
+    (max) => `${withBase(src.replace(UPLOADED, `$1w${max}`))} ${Math.round((width * max) / longest)}w`,
   );
   return {
     sizes: slotSizes(slot, width, height),

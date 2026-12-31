@@ -30,11 +30,14 @@ class SharedTripPageController {
 
     private final ShareLinkService links;
     private final SharedTrips trips;
+    private final PhotoLinks photos;
     private final SpaIndex spa;
 
-    SharedTripPageController(ShareLinkService links, SharedTrips trips, SpaIndex spa) {
+    SharedTripPageController(ShareLinkService links, SharedTrips trips, PhotoLinks photos,
+            SpaIndex spa) {
         this.links = links;
         this.trips = trips;
+        this.photos = photos;
         this.spa = spa;
     }
 
@@ -44,7 +47,8 @@ class SharedTripPageController {
         if (index.isEmpty()) {
             return ResponseEntity.notFound().build();
         }
-        Optional<TripView> trip = links.resolve(token).flatMap(trips::findView);
+        Optional<TripView> trip = links.resolve(token)
+                .flatMap(link -> trips.findView(link.getTripId()).map(view -> photos.withPermits(view, link.getId())));
         ResponseEntity.BodyBuilder response = trip.isPresent() ? ResponseEntity.ok()
                 : ResponseEntity.status(HttpStatus.NOT_FOUND);
         response.contentType(HTML).cacheControl(CacheControl.noCache().cachePrivate())

@@ -3952,6 +3952,14 @@
           "schema" : {
             "type" : "string"
           }
+        }, {
+          "description" : "Permiso de un enlace compartido; viene ya puesto en el `src` de sus fotos.",
+          "in" : "query",
+          "name" : "link",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
         } ],
         "responses" : {
           "200" : {

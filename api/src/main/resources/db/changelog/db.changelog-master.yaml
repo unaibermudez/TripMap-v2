@@ -52,3 +52,5 @@ databaseChangeLog:
       file: db/changelog/15.8-islandia-autor.sql
   - include:
       file: db/changelog/15.8b-semilla-entregada.sql
+  - include:
+      file: db/changelog/17.1-photo-access.sql

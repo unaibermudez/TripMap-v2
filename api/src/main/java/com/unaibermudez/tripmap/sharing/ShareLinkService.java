@@ -112,14 +112,22 @@ class ShareLinkService {
         }
     }
 
-    /** El viaje al que lleva el token, si el enlace existe y ni está revocado ni ha caducado. */
+    /** El enlace del token, si el enlace existe y ni está revocado ni ha caducado. */
     @Transactional(readOnly = true)
-    Optional<UUID> resolve(String token) {
+    Optional<ShareLink> resolve(String token) {
         if (!TOKEN_FORMAT.matcher(token).matches()) {
             return Optional.empty();
         }
         Instant now = Instant.now();
         return links.findByTokenHash(hash(token))
+                .filter(link -> link.status(now) == ShareLink.Status.ACTIVE);
+    }
+
+    /** El viaje de un enlace que ni está revocado ni ha caducado. */
+    @Transactional(readOnly = true)
+    Optional<UUID> activeTrip(UUID linkId) {
+        Instant now = Instant.now();
+        return links.findById(linkId)
                 .filter(link -> link.status(now) == ShareLink.Status.ACTIVE)
                 .map(ShareLink::getTripId);
     }

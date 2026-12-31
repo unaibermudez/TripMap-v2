@@ -3409,7 +3409,10 @@ export interface operations {
     };
     photo: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Permiso de un enlace compartido; viene ya puesto en el `src` de sus fotos. */
+                link?: string;
+            };
             header?: never;
             path: {
                 id: string;

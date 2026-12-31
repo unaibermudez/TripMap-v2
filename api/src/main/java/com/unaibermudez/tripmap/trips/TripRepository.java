@@ -35,6 +35,13 @@ public interface TripRepository extends JpaRepository<Trip, UUID> {
     /** Los viajes públicos destacados, con sus capítulos y paradas por carga perezosa dentro de la transacción. */
     List<Trip> findByFeaturedTrueAndVisibility(Trip.Visibility visibility);
 
+    /** Los viajes con esa foto en alguna parada. Va en cada petición a {@code /media}: usa {@code stop_photos_idx}. */
+    @Query(value = """
+            SELECT t.* FROM trip t WHERE t.id IN (SELECT s.trip_id FROM stop s
+                WHERE s.photos @> jsonb_build_array(jsonb_build_object('src', CAST(:src AS text))))""",
+            nativeQuery = true)
+    List<Trip> findContainingPhoto(String src);
+
     /** Una fila de «Mis viajes» antes de añadirle portada y trazo. */
     record TripRow(UUID id, String slug, String title, Trip.Kind kind, Trip.Visibility visibility,
             java.time.LocalDate startDate, long stopCount, java.time.Instant updatedAt, long version, Integer days,
