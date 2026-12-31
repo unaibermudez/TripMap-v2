@@ -234,4 +234,15 @@ describe('createAuthMiddleware', () => {
     expect(refresh).not.toHaveBeenCalled();
     expect(calls).toHaveLength(2);
   });
+
+  it('en las rutas de conectar un asistente sí pone el token y reintenta', async () => {
+    const { calls, session, client } = setup(
+      (call) => new Response(null, { status: call.authorization === 'Bearer b' ? 200 : 401 }),
+      () => Promise.resolve(ok('b')),
+    );
+    session.setToken('a', 900);
+    const { response } = await client.POST('/api/v1/auth/connection-requests/1/approve', { body: { publish: false } });
+    expect(response.status).toBe(200);
+    expect(calls.map((c) => c.authorization)).toEqual(['Bearer a', 'Bearer b']);
+  });
 });

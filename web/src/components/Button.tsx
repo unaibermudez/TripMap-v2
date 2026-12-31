@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes } from 'react';
+import type { ComponentPropsWithRef } from 'react';
 import { Link, type LinkProps } from 'react-router';
 import { buttonClasses, type ButtonSize, type ButtonVariant } from '@/lib/buttonClass';
 
@@ -13,7 +13,7 @@ export function Button({
   className,
   type = 'button',
   ...rest
-}: StyleProps & ButtonHTMLAttributes<HTMLButtonElement>) {
+}: StyleProps & ComponentPropsWithRef<'button'>) {
   const classes = buttonClasses(variant, size);
   return <button type={type} className={className === undefined ? classes : `${classes} ${className}`} {...rest} />;
 }

@@ -5,10 +5,12 @@ import { Field, FormError } from '@/components/Field';
 import { LoadingPage } from '@/components/MessagePage';
 import { Button } from '@/components/Button';
 import { Chip } from '@/components/Chip';
+import { ConnectedAssistants } from '@/components/ConnectedAssistants';
 import { PageShell } from '@/components/SiteHeader';
 import { EXPORT_FILENAME, emailMatches } from '@/lib/accountDeletion';
 import { deleteAccount, useAuth } from '@/lib/auth';
 import { parseProblem, problemMessage } from '@/lib/problem';
+import { useProviders } from '@/lib/providers';
 
 const CARD = 'flex flex-col gap-3 rounded-lg border border-hairline bg-plate p-5 sm:p-6';
 
@@ -27,9 +29,9 @@ function Details({ email, verified }: { email: string; verified: boolean }) {
       <h2 id="details-title" className="font-serif text-xl text-title">
         Datos de la cuenta
       </h2>
-      <dl className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-6 gap-y-2">
+      <dl className="flex flex-wrap items-center gap-x-6 gap-y-2">
         <dt className="text-sm text-muted">Correo</dt>
-        <dd className="flex min-w-0 flex-wrap items-center gap-2 text-title">
+        <dd className="flex min-w-0 flex-1 basis-40 flex-wrap items-center gap-2 text-title">
           <span className="min-w-0 break-all">{email}</span>
           {verified ? <Chip tone="ok">Verificado</Chip> : <Chip tone="warn">Sin verificar</Chip>}
         </dd>
@@ -100,7 +102,7 @@ function Delete({ email }: { email: string }) {
         <Field label="Contraseña (si tu cuenta tiene una)" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
         <FormError message={error} />
         <div>
-          <Button variant="danger" type="submit" disabled={busy || !emailMatches(typed, email)}>
+          <Button variant="danger" type="submit" className="h-auto! min-h-10 max-w-full py-1 whitespace-normal!" disabled={busy || !emailMatches(typed, email)}>
             Borrar la cuenta para siempre
           </Button>
         </div>
@@ -114,6 +116,7 @@ export function AccountPage() {
   const status = useAuth((s) => s.status);
   const user = useAuth((s) => s.user);
   const signingOut = useAuth((s) => s.signingOut);
+  const assistants = useProviders()?.mcp === true;
 
   if (status === 'unknown') return <LoadingPage label="Cargando…" />;
   if (signingOut) return null;
@@ -125,6 +128,7 @@ export function AccountPage() {
       <main className="mx-auto flex max-w-2xl flex-col gap-6 px-6 pt-10 pb-16">
         <h1 className="font-serif text-4xl leading-tight font-medium text-title">Mi cuenta</h1>
         <Details email={user.email} verified={user.emailVerified} />
+        {assistants ? <ConnectedAssistants className={CARD} /> : null}
         <Export />
         <Delete email={user.email} />
       </main>
