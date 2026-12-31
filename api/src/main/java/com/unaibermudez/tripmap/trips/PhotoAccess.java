@@ -18,7 +18,8 @@ import org.springframework.stereotype.Service;
 
 /**
  * Quién puede ver una foto: quien puede leer alguno de los viajes que la contienen, según
- * {@link TripAccessPolicy}, y quien la subió, aunque aún no esté en ninguna parada.
+ * {@link TripAccessPolicy}, y quien la subió, aunque aún no esté en ninguna parada. Si solo está en viajes de la
+ * papelera, únicamente los dueños de esos viajes.
  */
 @Service
 public class PhotoAccess {
@@ -59,9 +60,10 @@ public class PhotoAccess {
                 .anyMatch(trip -> trip.getId().equals(linked.get()) && policy.canReadByLink(trip))) {
             return Audience.RESTRICTED;
         }
+        boolean onlyInTrash = !containing.isEmpty() && containing.stream().allMatch(Trip::isTrashed);
         Optional<Viewer> viewer = session.get().map(user -> new Viewer(user.userId(), user.admin()));
-        if (viewer.isPresent() && (containing.stream().anyMatch(trip -> policy.canRead(viewer.get(), trip))
-                || isUploader(viewer.get(), photoId))) {
+        if (viewer.isPresent() && (containing.stream().anyMatch(trip -> policy.canSeePhotos(viewer.get(), trip))
+                || !onlyInTrash && isUploader(viewer.get(), photoId))) {
             return Audience.RESTRICTED;
         }
         return Audience.NOBODY;
@@ -92,14 +94,14 @@ public class PhotoAccess {
         Set<UUID> doubtful = photoIds.stream().filter(id -> !uploaded.getOrDefault(id, false))
                 .collect(Collectors.toCollection(HashSet::new));
         Map<UUID, Set<UUID>> placed = references.tripsWith(doubtful);
-        Map<UUID, Trip> byId = trips.findAllById(
+        Map<UUID, Trip> byId = trips.findAllWithTrash(
                 placed.values().stream().flatMap(Set::stream).collect(Collectors.toSet())).stream()
                 .collect(Collectors.toMap(Trip::getId, Function.identity()));
         doubtful.removeIf(id -> {
             Set<UUID> in = placed.getOrDefault(id, Set.of());
             boolean unknown = in.isEmpty() && !uploaded.containsKey(id);
             return unknown && viewer.admin() || in.stream().map(byId::get)
-                    .anyMatch(trip -> trip != null && policy.canRead(viewer, trip));
+                    .anyMatch(trip -> trip != null && policy.canSeePhotos(viewer, trip));
         });
         return doubtful;
     }

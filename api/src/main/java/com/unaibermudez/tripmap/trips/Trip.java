@@ -16,10 +16,16 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.SQLRestriction;
 import org.hibernate.annotations.UpdateTimestamp;
 
+/**
+ * Un viaje en la papelera no existe para JPQL ni para {@code findById}: el filtro va aquí para que ninguna consulta
+ * nueva tenga que acordarse. Las que sí lo necesitan son SQL nativo en {@link TripRepository}.
+ */
 @Entity
 @Table(name = "trip")
+@SQLRestriction("deleted_at IS NULL")
 public class Trip {
 
     public enum Kind {
@@ -75,6 +81,10 @@ public class Trip {
     @UpdateTimestamp
     @Column(nullable = false)
     private Instant updatedAt;
+
+    /** Desde cuándo está en la papelera. Solo la escribe {@link TripTrash}, por SQL. */
+    @Column(insertable = false, updatable = false)
+    private Instant deletedAt;
 
     @OneToMany(mappedBy = "trip", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("position")
@@ -203,6 +213,14 @@ public class Trip {
 
     public Instant getUpdatedAt() {
         return updatedAt;
+    }
+
+    public Instant getDeletedAt() {
+        return deletedAt;
+    }
+
+    public boolean isTrashed() {
+        return deletedAt != null;
     }
 
     public List<Chapter> getChapters() {

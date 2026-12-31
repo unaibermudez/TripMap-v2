@@ -32,7 +32,8 @@ import tools.jackson.databind.json.JsonMapper;
  * toca el viaje, salvo para añadirle los tramos de carretera de la semilla que
  * le falten, y solo si sigue siendo de {@link #AUTHOR_ID}. Una semilla que ha
  * pasado a otra cuenta queda apuntada en {@code seed_handover} y no se vuelve a
- * crear aunque su dueño la borre. Para recargar una semilla cambiada hay que borrar antes el viaje
+ * crear aunque su dueño la borre. Una que está en la papelera cuenta como que
+ * existe. Para recargar una semilla cambiada hay que borrar antes el viaje
  * con un changelog, como hace 11.1 con Dolomitas. Sirve en cada arranque. Las
  * fotos no van en la semilla, solo su {@code src}: los ficheros se suben
  * aparte al almacén de fotos. Se desactiva con

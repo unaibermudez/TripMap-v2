@@ -116,6 +116,14 @@ class IslandHandoverTest {
         assertThat(mvc.delete().uri("/api/v1/trips/{id}", id).header(HttpHeaders.AUTHORIZATION, author.bearer()))
                 .hasStatus(HttpStatus.NO_CONTENT);
 
+        // En la papelera sigue ocupando su slug: el arranque ni la repite ni la toca.
+        seed();
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM trip WHERE slug = ? AND deleted_at IS NOT NULL",
+                Integer.class, SLUG)).isEqualTo(1);
+        assertThat(trips.findBySlug(SLUG)).isEmpty();
+
+        assertThat(mvc.delete().uri("/api/v1/trips/trash/{id}", id).header(HttpHeaders.AUTHORIZATION, author.bearer()))
+                .hasStatus(HttpStatus.NO_CONTENT);
         seed();
 
         assertThat(trips.existsBySlug(SLUG)).isFalse();

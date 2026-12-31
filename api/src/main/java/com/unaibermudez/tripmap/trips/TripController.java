@@ -37,9 +37,11 @@ class TripController {
     static final String MERGE_PATCH_JSON = "application/merge-patch+json";
 
     private final TripService service;
+    private final TripTrash trash;
 
-    TripController(TripService service) {
+    TripController(TripService service, TripTrash trash) {
         this.service = service;
+        this.trash = trash;
     }
 
     @GetMapping
@@ -143,16 +145,17 @@ class TripController {
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    @Operation(operationId = "deleteTrip", summary = "Borra un viaje con su ruta")
-    @ApiResponse(responseCode = "204", description = "Borrado")
+    @Operation(operationId = "deleteTrip", summary = "Manda un viaje a la papelera",
+            description = "Deja de existir para todo lo demás y pierde sus enlaces. Su dueño lo puede recuperar "
+                    + "(`restoreTrip`) hasta que cumple el plazo; mientras tanto cuenta en su cuota.")
+    @ApiResponse(responseCode = "204", description = "En la papelera")
     @ApiResponse(responseCode = "403", description = "Lo puedes leer pero no borrar", content = @Content(
             mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
     @ApiResponse(responseCode = "404", description = "No existe o no lo puedes leer", content = @Content(
             mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
     void delete(@PathVariable UUID id) {
-        service.delete(id);
+        trash.trash(id);
     }
-
 
     private static ResponseEntity<TripService.TripDetails> withEtag(TripService.TripDetails trip) {
         return ResponseEntity.ok().eTag(TripService.etag(trip.version())).body(trip);

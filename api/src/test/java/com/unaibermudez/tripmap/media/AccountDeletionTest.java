@@ -135,6 +135,11 @@ class AccountDeletionTest {
                 .contentType(MediaType.APPLICATION_JSON).content(body).exchange();
     }
 
+    private void trash(Account who, String tripId) {
+        assertThat(mvc.delete().uri("/api/v1/trips/" + tripId).header(HttpHeaders.AUTHORIZATION,
+                "Bearer " + who.token())).hasStatus(HttpStatus.NO_CONTENT);
+    }
+
     private String confirm(Account who, String password) {
         return "{\"email\":\"" + who.email() + "\"" + (password == null ? "" : ",\"password\":\"" + password + "\"") + "}";
     }
@@ -150,6 +155,8 @@ class AccountDeletionTest {
         String trip = createTrip(me, "Mi viaje");
         createTrip(other, "De otra persona");
         UUID photo = photo(me, trip);
+        String trashed = createTrip(me, "En la papelera");
+        trash(me, trashed);
 
         MvcTestResult result = mvc.get().uri("/api/v1/me/export").header(HttpHeaders.AUTHORIZATION, "Bearer " + me.token())
                 .exchange();
@@ -159,7 +166,10 @@ class AccountDeletionTest {
         String body = result.getResponse().getContentAsString();
         assertThat(JsonPath.<String>read(body, "$.account.email")).isEqualTo(me.email());
         assertThat(JsonPath.<Boolean>read(body, "$.account.hasPassword")).isTrue();
-        assertThat(JsonPath.<List<?>>read(body, "$.trips")).hasSize(1);
+        assertThat(JsonPath.<List<?>>read(body, "$.trips")).hasSize(2);
+        assertThat(JsonPath.<Object>read(body, "$.trips[0].deletedAt")).isNull();
+        assertThat(JsonPath.<String>read(body, "$.trips[1].trip.title")).isEqualTo("En la papelera");
+        assertThat(JsonPath.<String>read(body, "$.trips[1].deletedAt")).isNotBlank();
         assertThat(JsonPath.<String>read(body, "$.trips[0].trip.title")).isEqualTo("Mi viaje");
         assertThat(JsonPath.<List<?>>read(body, "$.trips[0].itinerary.chapters")).isNotNull();
         assertThat(JsonPath.<String>read(body, "$.photos[0].id")).isEqualTo(photo.toString());
@@ -189,6 +199,9 @@ class AccountDeletionTest {
         String othersTrip = createTrip(other, "Se queda");
         UUID mine = photo(me, trip);
         UUID theirs = photo(other, othersTrip);
+        String trashed = createTrip(me, "En la papelera");
+        UUID trashedPhoto = photo(me, trashed);
+        trash(me, trashed);
         jdbc.update("INSERT INTO share_link (id, trip_id, token_hash, expires_at) VALUES (?, ?::uuid, ?, NULL)",
                 UUID.randomUUID(), trip, "h-" + UUID.randomUUID());
 
@@ -201,6 +214,8 @@ class AccountDeletionTest {
         assertThat(count("share_link", "trip_id", UUID.fromString(trip))).isZero();
         assertThat(count("user_quota", "user_id", me.id())).isZero();
         assertThat(count("photo", "id", mine)).isZero();
+        assertThat(count("photo", "id", trashedPhoto)).isZero();
+        assertThat(storage.exists(PhotoService.key(trashedPhoto, "large"))).isFalse();
         for (String variant : List.of("large", "thumb", "w800", "w1200")) {
             assertThat(storage.exists(PhotoService.key(mine, variant))).as(variant).isFalse();
             assertThat(storage.exists(PhotoService.key(theirs, variant))).as(variant).isTrue();

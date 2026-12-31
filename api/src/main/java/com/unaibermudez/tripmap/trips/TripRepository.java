@@ -1,5 +1,6 @@
 package com.unaibermudez.tripmap.trips;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -13,13 +14,23 @@ public interface TripRepository extends JpaRepository<Trip, UUID> {
 
     Optional<Trip> findBySlug(String slug);
 
+    /** Cuenta también la papelera: el slug sigue siendo del viaje hasta que se borra del todo. */
+    @Query(value = "SELECT EXISTS (SELECT 1 FROM trip WHERE slug = :slug)", nativeQuery = true)
     boolean existsBySlug(String slug);
 
     /** Si la semilla de ese slug ya pasó a otra cuenta (changelog 15.8b). */
     @Query(value = "SELECT EXISTS (SELECT 1 FROM seed_handover WHERE slug = :slug)", nativeQuery = true)
     boolean isSeedHandedOver(String slug);
 
-    List<Trip> findByOwnerIdOrderByCreatedAtAsc(UUID ownerId);
+    /** Todos los de una persona, también los de la papelera, para la exportación. */
+    @Query(value = "SELECT * FROM trip WHERE owner_id = :ownerId ORDER BY created_at", nativeQuery = true)
+    List<Trip> findOwnedWithTrash(UUID ownerId);
+
+    @Query(value = "SELECT * FROM trip WHERE id IN (:ids)", nativeQuery = true)
+    List<Trip> findAllWithTrash(Collection<UUID> ids);
+
+    @Query(value = "SELECT * FROM trip WHERE id = :id AND deleted_at IS NOT NULL", nativeQuery = true)
+    Optional<Trip> findInTrash(UUID id);
 
     Page<Trip> findByVisibilityNot(Trip.Visibility visibility, Pageable pageable);
 
@@ -35,7 +46,10 @@ public interface TripRepository extends JpaRepository<Trip, UUID> {
     /** Los viajes públicos destacados, con sus capítulos y paradas por carga perezosa dentro de la transacción. */
     List<Trip> findByFeaturedTrueAndVisibility(Trip.Visibility visibility);
 
-    /** Los viajes con esa foto en alguna parada. Va en cada petición a {@code /media}: usa {@code stop_photos_idx}. */
+    /**
+     * Los viajes con esa foto en alguna parada, también los de la papelera. Va en cada petición a {@code /media}:
+     * usa {@code stop_photos_idx}.
+     */
     @Query(value = """
             SELECT t.* FROM trip t WHERE t.id IN (SELECT s.trip_id FROM stop s
                 WHERE s.photos @> jsonb_build_array(jsonb_build_object('src', CAST(:src AS text))))""",
@@ -92,7 +106,7 @@ public interface TripRepository extends JpaRepository<Trip, UUID> {
     Page<CardRow> findListedByOwner(UUID ownerId, Pageable pageable);
 
     @Query(CARD + LISTED + " and t.id in :ids")
-    List<CardRow> findListedByIds(java.util.Collection<UUID> ids);
+    List<CardRow> findListedByIds(Collection<UUID> ids);
 
     /** Las cifras de un viaje público con paradas, para las del perfil. */
     record TripFigures(long stops, int days) {
@@ -104,13 +118,15 @@ public interface TripRepository extends JpaRepository<Trip, UUID> {
             from Stop s
             where s.trip.ownerId = :ownerId
               and s.trip.visibility = com.unaibermudez.tripmap.trips.Trip.Visibility.PUBLIC
+              and s.trip.deletedAt is null
             group by s.trip.id""")
     List<TripFigures> findPublicFigures(UUID ownerId);
 
     @Query("""
             select count(distinct s.country) from Stop s
             where s.trip.ownerId = :ownerId
-              and s.trip.visibility = com.unaibermudez.tripmap.trips.Trip.Visibility.PUBLIC""")
+              and s.trip.visibility = com.unaibermudez.tripmap.trips.Trip.Visibility.PUBLIC
+              and s.trip.deletedAt is null""")
     int countPublicCountries(UUID ownerId);
 
     /** Lo mínimo de las paradas de varios viajes para la portada y el trazo: sin relato ni el resto. */
@@ -118,23 +134,17 @@ public interface TripRepository extends JpaRepository<Trip, UUID> {
             List<ItineraryDocument.PhotoDoc> photos) {
     }
 
+    /** Con {@code s.tripId} y no {@code s.trip.id}, que no encuentra los de la papelera. */
     @Query("""
-            select new com.unaibermudez.tripmap.trips.TripRepository$StopPhotos(s.trip.id, s.position, s.point, s.photos)
-            from Stop s where s.trip.id in :tripIds order by s.trip.id, s.position""")
-    List<StopPhotos> findStopPhotosByTripIds(java.util.Collection<UUID> tripIds);
+            select new com.unaibermudez.tripmap.trips.TripRepository$StopPhotos(s.tripId, s.position, s.point, s.photos)
+            from Stop s where s.tripId in :tripIds order by s.tripId, s.position""")
+    List<StopPhotos> findStopPhotosByTripIds(Collection<UUID> tripIds);
 
     /**
-     * Los slugs que son {@code base} o {@code base-<algo>}, para calcular el siguiente libre de una vez.
+     * Los slugs que son {@code base} o {@code base-<algo>}, para calcular el siguiente libre de una vez,
+     * incluidos los de la papelera, que siguen ocupados.
      * {@code base} solo lleva minúsculas, números y guiones, así que no necesita escapar el LIKE.
      */
-    @Query("select t.slug from Trip t where t.slug = :base or t.slug like concat(:base, '-%')")
+    @Query(value = "SELECT slug FROM trip WHERE slug = :base OR slug LIKE :base || '-%'", nativeQuery = true)
     List<String> findSlugsFrom(String base);
-
-    /**
-     * Borra el viaje; capítulos, paradas y tramos caen con él por las FK en cascada. Devuelve cuántas
-     * filas borró: 0 si otra petición se le adelantó.
-     */
-    @Modifying
-    @Query("delete from Trip t where t.id = :id")
-    int deleteTrip(UUID id);
 }

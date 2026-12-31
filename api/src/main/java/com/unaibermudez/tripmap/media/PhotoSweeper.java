@@ -97,9 +97,12 @@ class PhotoSweeper {
             return false;
         }
         tx.executeWithoutResult(status -> {
-            jdbc.update("DELETE FROM photo WHERE id = ?", photo.id());
-            quota.release(photo.ownerId(), QuotaService.Resource.PHOTOS, 1);
-            quota.release(photo.ownerId(), QuotaService.Resource.BYTES, photo.bytes());
+            // La cuenta primero, como al borrarla; y solo quien borra la fila devuelve la cuota.
+            jdbc.queryForList("SELECT id FROM app_user WHERE id = ? FOR KEY SHARE", photo.ownerId());
+            if (jdbc.update("DELETE FROM photo WHERE id = ?", photo.id()) == 1) {
+                quota.release(photo.ownerId(), QuotaService.Resource.PHOTOS, 1);
+                quota.release(photo.ownerId(), QuotaService.Resource.BYTES, photo.bytes());
+            }
         });
         return true;
     }

@@ -259,6 +259,16 @@ class AuthorizationCoverageTest {
                                 .content("{\"title\":\"Copia\",\"startDate\":\"2027-06-12\"}")),
                 new Rule("DELETE /api/v1/trips/{id}", new Expect(401, 204, 404, 204), new Expect(401, 204, 403, 204),
                         t -> mvc.delete().uri("/api/v1/trips/{id}", t.id())),
+                // La papelera de cada cual. Con un viaje que no está en la suya, 404 para todos; con uno que sí,
+                // y qué recibe el administrador, lo prueba TripTrashTest.
+                new Rule("GET /api/v1/trips/trash", protectedEndpoint, null,
+                        t -> mvc.get().uri("/api/v1/trips/trash")),
+                new Rule("POST /api/v1/trips/trash/{id}/restore", new Expect(401, 404, 404, 404),
+                        new Expect(401, 404, 404, 404),
+                        t -> mvc.post().uri("/api/v1/trips/trash/{id}/restore", t.id())),
+                new Rule("DELETE /api/v1/trips/trash/{id}", new Expect(401, 404, 404, 404),
+                        new Expect(401, 404, 404, 404),
+                        t -> mvc.delete().uri("/api/v1/trips/trash/{id}", t.id())),
                 // Los enlaces de un viaje los gestiona solo quien puede editarlo.
                 new Rule("GET /api/v1/trips/{id}/share-links", editPrivate, editPublic,
                         t -> mvc.get().uri("/api/v1/trips/{id}/share-links", t.id())),

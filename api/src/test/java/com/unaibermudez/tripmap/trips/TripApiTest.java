@@ -108,7 +108,7 @@ class TripApiTest {
     }
 
     @Test
-    void deletingCascadesToTheItinerary() throws Exception {
+    void deletingForeverCascadesToTheItinerary() throws Exception {
         String id = createdId(owner, "PRIVATE");
         UUID chapter = UUID.randomUUID();
         jdbc.update("INSERT INTO chapter (id, trip_id, position, title, color) VALUES (?, ?::uuid, 0, 'C', '#112233')",
@@ -120,6 +120,7 @@ class TripApiTest {
         assertThat(json(list(owner)).<Integer>read("$.items[0].stopCount")).isEqualTo(1);
 
         assertThat(delete(owner, id)).hasStatus(HttpStatus.NO_CONTENT);
+        assertThat(delete(owner, "trash/" + id)).hasStatus(HttpStatus.NO_CONTENT);
         assertThat(jdbc.queryForObject("SELECT count(*) FROM stop WHERE trip_id = ?::uuid", Integer.class, id))
                 .isZero();
         assertThat(jdbc.queryForObject("SELECT count(*) FROM chapter WHERE trip_id = ?::uuid", Integer.class, id))

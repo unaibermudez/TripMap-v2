@@ -218,6 +218,36 @@ class MediaAccessTest {
     }
 
     @Test
+    void thePhotosOfATripInTheTrashAreOnlyForItsOwner() throws Exception {
+        String trip = trip(owner, "PUBLIC");
+        UUID photo = photoIn(trip, owner);
+        Session admin = login("ADMIN");
+        UUID uploadedByAdmin = photoIn(trip, admin);
+        UUID shared = photoIn(trip, owner);
+        String alive = trip(owner, "PUBLIC");
+        place(shared, alive);
+
+        assertThat(mvc.delete().uri("/api/v1/trips/" + trip).header(HttpHeaders.AUTHORIZATION,
+                "Bearer " + owner.token())).hasStatus(HttpStatus.NO_CONTENT);
+
+        for (UUID gone : List.of(photo, uploadedByAdmin)) {
+            assertHidden(gone, null, null);
+            assertHidden(gone, other.media(), null);
+            assertHidden(gone, admin.media(), null);
+            assertRestricted(gone, owner.media(), null);
+        }
+        // Está también en un viaje vivo: manda ese.
+        assertThat(get(shared, "large", null, null).getStatus()).isEqualTo(200);
+        visibility(owner, alive, "PRIVATE");
+        assertHidden(shared, null, null);
+
+        assertThat(mvc.post().uri("/api/v1/trips/trash/" + trip + "/restore").header(HttpHeaders.AUTHORIZATION,
+                "Bearer " + owner.token())).hasStatus(HttpStatus.OK);
+        assertHidden(photo, null, null);
+        assertRestricted(photo, owner.media(), null);
+    }
+
+    @Test
     void theCookieOnlyTravelsToMediaAndDiesWithTheSession() throws Exception {
         UUID photo = photoIn(trip(owner, "PRIVATE"), owner);
         assertThat(owner.media().getPath()).isEqualTo("/media");

@@ -1,5 +1,6 @@
 package com.unaibermudez.tripmap.sharing;
 
+import com.unaibermudez.tripmap.trips.TripAccessRevoked;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.media.Schema.RequiredMode;
 import jakarta.validation.constraints.NotNull;
@@ -15,6 +16,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.regex.Pattern;
+import org.springframework.context.event.EventListener;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.stereotype.Service;
@@ -110,6 +112,12 @@ class ShareLinkService {
         if (!links.existsByIdAndTripId(linkId, tripId)) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Enlace no encontrado");
         }
+    }
+
+    /** En la misma transacción que manda el viaje a la papelera o lo restaura: o las dos cosas o ninguna. */
+    @EventListener
+    void onAccessRevoked(TripAccessRevoked event) {
+        links.revokeAllOf(event.tripId(), Instant.now());
     }
 
     /** El enlace del token, si el enlace existe y ni está revocado ni ha caducado. */
