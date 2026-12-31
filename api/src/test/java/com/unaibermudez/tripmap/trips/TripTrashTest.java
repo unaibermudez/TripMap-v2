@@ -329,7 +329,6 @@ class TripTrashTest {
         assertThat(itinerary(id)).hasStatus(HttpStatus.OK);
     }
 
-    /** Borrar una cuenta bloquea su fila y luego sus viajes; la papelera tiene que seguir ese orden. */
     /** Se salta la que alguien tiene bloqueada, como quien borra una cuenta, y la deja para la siguiente pasada. */
     @Test
     void expiredBackupsArePurgedWithTheTrash() {
@@ -360,6 +359,7 @@ class TripTrashTest {
         return jdbc.queryForList("SELECT trip_id FROM itinerary_backup", UUID.class);
     }
 
+    /** Borrar una cuenta bloquea su fila y luego sus viajes; la papelera tiene que seguir ese orden. */
     @ParameterizedTest
     @ValueSource(strings = {"trash", "restore", "forever", "purge"})
     void changingTheTrashWhileTheAccountIsDeletedDoesNotDeadlock(String operation) {
