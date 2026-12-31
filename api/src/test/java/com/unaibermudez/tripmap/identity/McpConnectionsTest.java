@@ -28,6 +28,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.ApplicationContext;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -41,6 +42,7 @@ import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
+import org.springframework.web.util.UriComponentsBuilder;
 
 /** Códigos, tokens y conexiones de los asistentes (ADR 0011), con el servidor MCP encendido. */
 @SpringBootTest
@@ -63,6 +65,9 @@ class McpConnectionsTest {
     private JwtEncoder encoder;
 
     @Autowired
+    private ApplicationContext context;
+
+    @Autowired
     private McpConnections connections;
 
     @Autowired
@@ -74,16 +79,23 @@ class McpConnectionsTest {
     @Value("${tripmap.jwt.issuer}")
     private String issuer;
 
-    static McpConnections.Approval approval(UUID userId) {
-        return new McpConnections.Approval(userId, CLIENT, "Claude", REDIRECT, challenge(VERIFIER), true, false);
+    /** Los pasos de verdad: el asistente la pide, la cuenta la abre y la aprueba, con publicar y sin borrar. */
+    static String approve(ApplicationContext context, UUID userId) {
+        McpRequests requests = context.getBean(McpRequests.class);
+        UUID request = requests.create(new McpClients.Client(CLIENT, "Claude", List.of(REDIRECT)), REDIRECT,
+                challenge(VERIFIER), null);
+        requests.open(userId, request).orElseThrow();
+        String session = context.getBean(RefreshTokenService.class).startFamily(userId).value();
+        String callback = requests.approve(userId, request, session, true, false).orElseThrow();
+        return UriComponentsBuilder.fromUriString(callback).build().getQueryParams().getFirst("code");
     }
 
     static Optional<McpConnections.Issued> redeem(McpConnections connections, String code) {
         return connections.redeem(code, CLIENT, REDIRECT, VERIFIER);
     }
 
-    static McpConnections.Issued connect(McpConnections connections, UUID userId) {
-        return redeem(connections, connections.createCode(approval(userId))).orElseThrow();
+    static McpConnections.Issued connect(ApplicationContext context, UUID userId) {
+        return redeem(context.getBean(McpConnections.class), approve(context, userId)).orElseThrow();
     }
 
     // --- Canjear el código ---
@@ -91,7 +103,7 @@ class McpConnectionsTest {
     @Test
     void aCodeBecomesAConnectionThatIsListedAndOnlyHashesAreStored() {
         UUID user = user("USER");
-        String code = connections.createCode(approval(user));
+        String code = approve(context, user);
 
         MvcTestResult result = token(codeForm(code));
 
@@ -128,7 +140,7 @@ class McpConnectionsTest {
             "redirect_uri, , invalid_request",
             "resource, , invalid_request"})
     void aCodeNeedsEverythingToMatch(String name, String value, String error) {
-        String code = connections.createCode(approval(user("USER")));
+        String code = approve(context, user("USER"));
         Map<String, String> form = codeForm(code);
         form.put(name, value);
 
@@ -140,8 +152,8 @@ class McpConnectionsTest {
     @Test
     void aCodeLastsOneMinute() {
         UUID user = user("USER");
-        String code = connections.createCode(approval(user));
-        assertThat(jdbc.queryForObject("SELECT expires_at - created_at = interval '60 seconds' "
+        String code = approve(context, user);
+        assertThat(jdbc.queryForObject("SELECT expires_at BETWEEN now() + interval '50 seconds' AND now() + interval '60 seconds' "
                 + "FROM mcp_authorization WHERE user_id = ?", Boolean.class, user)).isTrue();
         jdbc.update("UPDATE mcp_authorization SET expires_at = now() - interval '1 second' WHERE user_id = ?", user);
 
@@ -151,9 +163,9 @@ class McpConnectionsTest {
     @Test
     void usingACodeTwiceRevokesItsConnection() {
         UUID user = user("USER");
-        String code = connections.createCode(approval(user));
+        String code = approve(context, user);
         McpConnections.Issued tokens = redeem(connections, code).orElseThrow();
-        McpConnections.Issued other = connect(connections, user);
+        McpConnections.Issued other = connect(context, user);
 
         // Quien repite el código no suele tener el verificador: revoca igual.
         Map<String, String> form = codeForm(code);
@@ -164,9 +176,45 @@ class McpConnectionsTest {
         assertThat(mcp(other.accessToken())).hasStatus(HttpStatus.NOT_FOUND);
     }
 
+    /** Lo que ya se usó delata una copia aunque la petición esté mal hecha. */
+    @ParameterizedTest
+    @CsvSource({
+            "code_verifier, , invalid_request",
+            "client_id, , invalid_request",
+            "grant_type, , invalid_request",
+            "resource, https://otro.example/mcp, invalid_target"})
+    void usingACodeTwiceRevokesEvenInABadRequest(String name, String value, String error) {
+        String code = approve(context, user("USER"));
+        McpConnections.Issued tokens = redeem(connections, code).orElseThrow();
+        Map<String, String> form = codeForm(code);
+        form.put(name, value);
+
+        assertError(token(form), error);
+
+        assertRevoked(tokens);
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "client_id, , invalid_request",
+            "grant_type, , invalid_request",
+            "resource, https://otro.example/mcp, invalid_target"})
+    void repeatingARefreshRevokesEvenInABadRequest(String name, String value, String error) {
+        McpConnections.Issued first = connect(context, user("USER"));
+        McpConnections.Issued second = connections.rotate(first.refreshToken(), CLIENT).orElseThrow();
+        jdbc.update("UPDATE mcp_token SET rotated_at = rotated_at - interval '11 seconds' WHERE token_hash = ?",
+                RefreshTokenService.hash(first.refreshToken()));
+        Map<String, String> form = refreshForm(first.refreshToken());
+        form.put(name, value);
+
+        assertError(token(form), error);
+
+        assertRevoked(second);
+    }
+
     @Test
     void parametersInTheUrlOrRepeatedAreRejected() {
-        String code = connections.createCode(approval(user("USER")));
+        String code = approve(context, user("USER"));
         assertError(mvc.post().uri("/oauth/token?code=" + code).contentType(MediaType.APPLICATION_FORM_URLENCODED)
                 .param("grant_type", "authorization_code").exchange(), "invalid_request");
         assertError(mvc.post().uri("/oauth/token").contentType(MediaType.APPLICATION_FORM_URLENCODED)
@@ -176,23 +224,23 @@ class McpConnectionsTest {
     @Test
     void anAccountHasAMaximumOfActiveConnections() {
         UUID user = user("USER");
-        String pending = connections.createCode(approval(user));
+        String pending = approve(context, user);
         for (int i = 0; i < properties.maxConnections(); i++) {
-            connect(connections, user);
+            connect(context, user);
         }
-        assertThatThrownBy(() -> connections.createCode(approval(user))).isInstanceOf(QuotaExceededException.class);
+        assertThatThrownBy(() -> approve(context, user)).isInstanceOf(QuotaExceededException.class);
         // El que se aprobó cuando aún cabía tampoco se salta el tope.
         assertThat(redeem(connections, pending)).isEmpty();
 
         connections.disconnect(user, connections.list(user).getFirst().id());
-        assertThat(connections.createCode(approval(user))).isNotBlank();
+        assertThat(approve(context, user)).isNotBlank();
     }
 
     // --- Renovar ---
 
     @Test
     void refreshingRotatesTheRefreshAndKeepsThePermissions() {
-        McpConnections.Issued first = connect(connections, user("USER"));
+        McpConnections.Issued first = connect(context, user("USER"));
 
         MvcTestResult result = token(refreshForm(first.refreshToken()));
 
@@ -205,7 +253,7 @@ class McpConnectionsTest {
 
     @Test
     void repeatingARefreshWithinTheGraceFailsWithoutRevoking() {
-        McpConnections.Issued first = connect(connections, user("USER"));
+        McpConnections.Issued first = connect(context, user("USER"));
         String second = read(token(refreshForm(first.refreshToken())), "refresh_token");
 
         assertError(token(refreshForm(first.refreshToken())), "invalid_grant");
@@ -216,7 +264,7 @@ class McpConnectionsTest {
     @Test
     void repeatingARefreshAfterTheGraceRevokesTheConnection() {
         UUID user = user("USER");
-        McpConnections.Issued first = connect(connections, user);
+        McpConnections.Issued first = connect(context, user);
         McpConnections.Issued second = connections.rotate(first.refreshToken(), CLIENT).orElseThrow();
         jdbc.update("UPDATE mcp_token SET rotated_at = rotated_at - interval '11 seconds' WHERE token_hash = ?",
                 RefreshTokenService.hash(first.refreshToken()));
@@ -233,7 +281,7 @@ class McpConnectionsTest {
             "resource, https://otro.example/mcp, invalid_target",
             "resource, , invalid_request"})
     void aRefreshIsBoundToItsClientAndAudience(String name, String value, String error) {
-        McpConnections.Issued tokens = connect(connections, user("USER"));
+        McpConnections.Issued tokens = connect(context, user("USER"));
         Map<String, String> form = refreshForm(tokens.refreshToken());
         form.put(name, value);
 
@@ -243,7 +291,7 @@ class McpConnectionsTest {
 
     @Test
     void anAccessTokenCannotRefreshAndARefreshCannotCall() {
-        McpConnections.Issued tokens = connect(connections, user("USER"));
+        McpConnections.Issued tokens = connect(context, user("USER"));
         assertError(token(refreshForm(tokens.accessToken())), "invalid_grant");
         assertThat(mcp(tokens.refreshToken())).hasStatus(HttpStatus.UNAUTHORIZED);
     }
@@ -251,7 +299,7 @@ class McpConnectionsTest {
     @Test
     void tokensExpireAndNeverOutliveTheConnection() {
         UUID user = user("USER");
-        McpConnections.Issued tokens = connect(connections, user);
+        McpConnections.Issued tokens = connect(context, user);
         jdbc.update("UPDATE mcp_connection SET expires_at = now() + interval '5 minutes' WHERE user_id = ?", user);
 
         McpConnections.Issued last = connections.rotate(tokens.refreshToken(), CLIENT).orElseThrow();
@@ -267,7 +315,7 @@ class McpConnectionsTest {
 
     @Test
     void anMcpTokenIsRejectedByTheWebApi() {
-        McpConnections.Issued tokens = connect(connections, user("USER"));
+        McpConnections.Issued tokens = connect(context, user("USER"));
         for (String path : List.of("/api/v1/me", "/api/v1/trips", "/api/v1/me/connections")) {
             assertThat(mvc.get().uri(path).header("Authorization", "Bearer " + tokens.accessToken()))
                     .hasStatus(HttpStatus.UNAUTHORIZED);
@@ -287,7 +335,7 @@ class McpConnectionsTest {
     @Test
     void theAssistantActsAsTheAccountWithoutRoles() {
         UUID admin = user("ADMIN");
-        McpConnections.Access access = connections.authenticate(connect(connections, admin).accessToken())
+        McpConnections.Access access = connections.authenticate(connect(context, admin).accessToken())
                 .orElseThrow();
         assertThat(access.publish()).isTrue();
         assertThat(access.delete()).isFalse();
@@ -303,7 +351,7 @@ class McpConnectionsTest {
 
     @Test
     void unknownServerRoutesAreNotTheSpa() {
-        for (String path : List.of("/oauth/authorize", "/.well-known/oauth-authorization-server", "/.well-known/otra")) {
+        for (String path : List.of("/oauth/otra", "/.well-known/otra")) {
             assertThat(mvc.get().uri(path).exchange().getResponse().getStatus()).as(path).isEqualTo(404);
         }
     }
@@ -313,8 +361,8 @@ class McpConnectionsTest {
     @Test
     void disconnectingCutsTheAccessAtOnce() {
         UUID user = user("USER");
-        McpConnections.Issued tokens = connect(connections, user);
-        McpConnections.Issued other = connect(connections, user);
+        McpConnections.Issued tokens = connect(context, user);
+        McpConnections.Issued other = connect(context, user);
         UUID id = connectionOf(tokens);
 
         assertThat(disconnect(user, id)).hasStatus(HttpStatus.NO_CONTENT);
@@ -326,7 +374,7 @@ class McpConnectionsTest {
 
     @Test
     void nobodySeesOrDisconnectsSomeoneElsesConnection() {
-        McpConnections.Issued tokens = connect(connections, user("USER"));
+        McpConnections.Issued tokens = connect(context, user("USER"));
         for (UUID other : List.of(user("USER"), user("ADMIN"))) {
             assertThat(connections.list(other)).isEmpty();
             assertThat(disconnect(other, connectionOf(tokens))).hasStatus(HttpStatus.NOT_FOUND);
@@ -337,7 +385,7 @@ class McpConnectionsTest {
     @ParameterizedTest
     @ValueSource(booleans = {true, false})
     void theClientRevokesWithEitherToken(boolean withRefresh) {
-        McpConnections.Issued tokens = connect(connections, user("USER"));
+        McpConnections.Issued tokens = connect(context, user("USER"));
 
         assertThat(revoke(withRefresh ? tokens.refreshToken() : tokens.accessToken())).hasStatus(HttpStatus.OK);
 
@@ -348,8 +396,8 @@ class McpConnectionsTest {
     @Test
     void resettingThePasswordRevokesConnectionsAndPendingCodes() {
         UUID user = user("USER");
-        McpConnections.Issued tokens = connect(connections, user);
-        String pending = connections.createCode(approval(user));
+        McpConnections.Issued tokens = connect(context, user);
+        String pending = approve(context, user);
 
         assertThat(mvc.post().uri("/api/v1/auth/password-reset/confirm").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"token\":\"" + emailTokens.issue(user, EmailTokens.Purpose.RESET_PASSWORD)
@@ -363,8 +411,8 @@ class McpConnectionsTest {
     void disablingTheAccountRevokesAndEnablingItDoesNotGiveThemBack() {
         UUID user = user("USER");
         String admin = bearer(user("ADMIN"));
-        McpConnections.Issued tokens = connect(connections, user);
-        String pending = connections.createCode(approval(user));
+        McpConnections.Issued tokens = connect(context, user);
+        String pending = approve(context, user);
 
         assertThat(mvc.post().uri("/api/v1/admin/users/{id}/disable", user).header("Authorization", admin))
                 .hasStatus(HttpStatus.NO_CONTENT);
@@ -380,21 +428,21 @@ class McpConnectionsTest {
     @Test
     void theAccountIsCheckedOnEveryStep() {
         UUID user = user("USER");
-        McpConnections.Issued tokens = connect(connections, user);
-        String pending = connections.createCode(approval(user));
+        McpConnections.Issued tokens = connect(context, user);
+        String pending = approve(context, user);
         jdbc.update("UPDATE app_user SET disabled_at = now() WHERE id = ?", user);
 
         assertRevoked(tokens);
         assertError(token(codeForm(pending)), "invalid_grant");
-        assertThatThrownBy(() -> connections.createCode(approval(user))).hasMessageContaining("401");
+        assertThatThrownBy(() -> approve(context, user)).hasMessageContaining("401");
     }
 
     @Test
     void deletingTheAccountDeletesEverything() {
         UUID user = user("USER");
-        McpConnections.Issued tokens = connect(connections, user);
+        McpConnections.Issued tokens = connect(context, user);
         UUID connection = connectionOf(tokens);
-        String pending = connections.createCode(approval(user));
+        String pending = approve(context, user);
 
         assertThat(mvc.delete().uri("/api/v1/me").header("Authorization", bearer(user))
                 .contentType(MediaType.APPLICATION_JSON).content("{\"email\":\"" + email(user) + "\"}"))
@@ -411,7 +459,7 @@ class McpConnectionsTest {
     @Test
     void closingTheWebSessionDoesNotDisconnect() {
         UUID user = user("USER");
-        McpConnections.Issued tokens = connect(connections, user);
+        McpConnections.Issued tokens = connect(context, user);
         assertThat(mvc.post().uri("/api/v1/auth/logout").header("X-Requested-With", "tripmap"))
                 .hasStatus(HttpStatus.NO_CONTENT);
         assertThat(mcp(tokens.accessToken())).hasStatus(HttpStatus.NOT_FOUND);
@@ -422,15 +470,25 @@ class McpConnectionsTest {
     @Test
     void thePurgeOnlyDeletesWhatHasExpired() {
         UUID user = user("USER");
-        McpConnections.Issued live = connect(connections, user);
-        McpConnections.Issued old = connect(connections, user);
+        McpConnections.Issued live = connect(context, user);
+        McpConnections.Issued old = connect(context, user);
         UUID oldId = connectionOf(old);
         jdbc.update("UPDATE mcp_connection SET expires_at = now() - interval '1 second' WHERE id = ?", oldId);
         jdbc.update("UPDATE mcp_token SET expires_at = now() - interval '1 second' WHERE token_hash = ?",
                 RefreshTokenService.hash(live.accessToken()));
-        String pending = connections.createCode(approval(user));
+        String pending = approve(context, user);
+        String usedLongAgo = approve(context, user);
+        jdbc.update("UPDATE mcp_authorization SET expires_at = now() - interval '25 hours' WHERE code_hash = ?",
+                RefreshTokenService.hash(usedLongAgo));
+        McpRequests requests = context.getBean(McpRequests.class);
+        UUID forgotten = requests.create(new McpClients.Client(CLIENT, "Claude", List.of(REDIRECT)), REDIRECT,
+                challenge(VERIFIER), null);
+        jdbc.update("UPDATE mcp_authorization SET expires_at = now() - interval '1 second' WHERE id = ?", forgotten);
 
         connections.purgeExpired();
+
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM mcp_authorization WHERE id = ? OR code_hash = ?",
+                Integer.class, forgotten, RefreshTokenService.hash(usedLongAgo))).isZero();
 
         assertThat(jdbc.queryForList("SELECT id FROM mcp_connection WHERE user_id = ?", UUID.class, user))
                 .hasSize(1).doesNotContain(oldId);
@@ -440,9 +498,28 @@ class McpConnectionsTest {
     }
 
     @Test
+    void theAccountExportHasTheConnectionsWithoutTokens() throws Exception {
+        UUID user = user("USER");
+        McpConnections.Issued tokens = connect(context, user);
+        connections.disconnect(user, connectionOf(tokens));
+
+        MvcTestResult export = mvc.get().uri("/api/v1/me/export").header("Authorization", bearer(user)).exchange();
+
+        assertThat(export).bodyJson().extractingPath("$.connections.length()").isEqualTo(1);
+        Map<String, Object> connection = JsonPath.read(export.getResponse().getContentAsString(), "$.connections[0]");
+        assertThat(connection).containsOnlyKeys("clientId", "clientName", "canPublish", "canDelete", "createdAt",
+                "lastUsedAt", "expiresAt", "revokedAt")
+                .containsEntry("clientId", CLIENT).containsEntry("canPublish", true).containsEntry("canDelete", false);
+        assertThat(connection.get("revokedAt")).isNotNull();
+        assertThat(export.getResponse().getContentAsString()).doesNotContain(tokens.accessToken())
+                .doesNotContain(RefreshTokenService.hash(tokens.accessToken()))
+                .doesNotContain(RefreshTokenService.hash(tokens.refreshToken()));
+    }
+
+    @Test
     void noTokenCodeOrHashReachesTheLogOrTheErrors(CapturedOutput output) throws Exception {
         UUID user = user("USER");
-        String code = connections.createCode(approval(user));
+        String code = approve(context, user);
         McpConnections.Issued first = redeem(connections, code).orElseThrow();
         McpConnections.Issued second = connections.rotate(first.refreshToken(), CLIENT).orElseThrow();
         jdbc.update("UPDATE mcp_token SET rotated_at = now() - interval '1 hour' WHERE token_hash = ?",
@@ -552,7 +629,7 @@ class McpConnectionsTest {
         }
     }
 
-    private static String challenge(String verifier) {
+    static String challenge(String verifier) {
         try {
             return Base64.getUrlEncoder().withoutPadding().encodeToString(
                     MessageDigest.getInstance("SHA-256").digest(verifier.getBytes(StandardCharsets.US_ASCII)));

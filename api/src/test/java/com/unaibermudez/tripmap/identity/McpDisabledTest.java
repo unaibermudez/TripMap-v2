@@ -11,6 +11,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.env.YamlPropertySourceLoader;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.ApplicationContext;
 import org.springframework.context.annotation.Import;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.http.HttpMethod;
@@ -31,6 +32,9 @@ class McpDisabledTest {
     private MockMvcTester mvc;
 
     @Autowired
+    private ApplicationContext context;
+
+    @Autowired
     private McpConnections connections;
 
     @Autowired
@@ -39,7 +43,10 @@ class McpDisabledTest {
     @ParameterizedTest
     @ValueSource(strings = {"/mcp", "/mcp/algo", "/oauth/token", "/oauth/revoke", "/oauth/authorize",
             "/.well-known/oauth-protected-resource", "/.well-known/oauth-protected-resource/mcp",
-            "/.well-known/oauth-authorization-server"})
+            "/.well-known/oauth-authorization-server",
+            "/api/v1/auth/connection-requests/b7e0a1f4-3b0e-4c56-9d6e-000000000001",
+            "/api/v1/auth/connection-requests/b7e0a1f4-3b0e-4c56-9d6e-000000000001/approve",
+            "/api/v1/auth/connection-requests/b7e0a1f4-3b0e-4c56-9d6e-000000000001/cancel"})
     void everyRouteIs404WithAnyMethod(String path) {
         for (HttpMethod method : HttpMethod.values()) {
             // Estos dos los corta antes, con un 400, el firewall de Spring Security, en toda la aplicación.
@@ -53,12 +60,17 @@ class McpDisabledTest {
         }
     }
 
+    @Test
+    void theWebKnowsItIsOff() {
+        assertThat(mvc.get().uri("/api/v1/auth/providers")).bodyJson().extractingPath("$.mcp").isEqualTo(false);
+    }
+
     /** Apagarlo corta el acceso, pero la conexión se conserva y se puede quitar. */
     @Test
     void connectionsAreKeptAndCanBeRevoked() {
         UUID user = UUID.randomUUID();
         jdbc.update("INSERT INTO app_user (id, email, role) VALUES (?, ?, 'USER')", user, user + "@example.com");
-        String token = McpConnectionsTest.connect(connections, user).accessToken();
+        String token = McpConnectionsTest.connect(context, user).accessToken();
 
         assertThat(mvc.post().uri("/mcp").header("Authorization", "Bearer " + token)).hasStatus(HttpStatus.NOT_FOUND);
         assertThat(connections.list(user)).hasSize(1);

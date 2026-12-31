@@ -85,8 +85,17 @@ tripmap:
     # Servidor MCP para asistentes (ADR 0011). En `prod` está apagado y sus rutas dan
     # 404; se enciende con TRIPMAP_MCP_ENABLED=true.
     enabled: true
-    # La dirección pública de /mcp: la única audiencia de los tokens.
-    resource: ${tripmap.mail.web-base-url}/mcp
+    # El origen público. Con /mcp detrás es la única audiencia de los tokens.
+    issuer: ${tripmap.mail.web-base-url}
+    # Los únicos client_id admitidos, comprobados en la documentación de cada uno el 2026-12-31.
+    clients:
+      - https://claude.ai/oauth/mcp-oauth-client-metadata
+      - https://claude.ai/oauth/claude-code-client-metadata
+      - https://chatgpt.com/oauth/client.json
+    # Otros, separados por comas.
+    extra-clients: ${TRIPMAP_MCP_EXTRA_CLIENTS:}
+    # Lo que tiene la persona para aprobar una solicitud.
+    request-ttl: 10m
     code-ttl: 60s
     access-ttl: 1h
     # Lo que dura cada refresh sin usarse; cada renovación da otro.
@@ -150,6 +159,8 @@ tripmap:
     # Canjear, renovar y revocar los tokens de MCP, por IP. Amplio: tras pocas IP del
     # proveedor de un asistente hay muchas personas.
     mcp-oauth: {capacity: 300, period: 1m}
+    # Empezar a conectar un asistente, por IP: la del navegador de la persona.
+    mcp-authorize: {capacity: 20, period: 1m}
   quota:
     # Por cuenta; los administradores no tienen límite. Superarlo da 409.
     max-trips: 20

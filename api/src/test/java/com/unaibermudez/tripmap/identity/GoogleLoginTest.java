@@ -17,6 +17,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.ApplicationContext;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -54,6 +55,9 @@ class GoogleLoginTest {
 
     @Autowired
     private EmailTokens emailTokens;
+
+    @Autowired
+    private ApplicationContext context;
 
     @Autowired
     private McpConnections mcpConnections;
@@ -164,8 +168,8 @@ class GoogleLoginTest {
         String attackerRefresh = refreshCookie(passwordLogin(email));
         assertThat(attackerRefresh).isNotBlank();
         String stillValid = refreshCookie(passwordLogin(email));
-        McpConnections.Issued assistant = McpConnectionsTest.connect(mcpConnections, existing);
-        String pendingCode = mcpConnections.createCode(McpConnectionsTest.approval(existing));
+        McpConnections.Issued assistant = McpConnectionsTest.connect(context, existing);
+        String pendingCode = McpConnectionsTest.approve(context, existing);
 
         MvcTestResult back = finish(mvc, start(mvc), newSubject(), email, true);
 
