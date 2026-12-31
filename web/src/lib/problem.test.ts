@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { oauthErrorMessage, parseProblem, problemMessage, problemType, problemViolations, safeNext } from '@/lib/problem';
+import { isTripLimit, oauthErrorMessage, parseProblem, problemMessage, problemType, problemViolations, safeNext } from '@/lib/problem';
 
 describe('parseProblem', () => {
   it('saca un mensaje por campo desde el JSON Pointer', () => {
@@ -83,5 +83,15 @@ describe('problemType', () => {
     expect(problemType({ status: 400 })).toBeUndefined();
     expect(problemType('hola')).toBeUndefined();
     expect(problemType(null)).toBeUndefined();
+  });
+});
+
+describe('isTripLimit', () => {
+  it('solo el límite de viajes, no otros límites ni otros errores', () => {
+    const type = 'urn:tripmap:problem:quota-exceeded';
+    expect(isTripLimit({ type, resource: 'trips' })).toBe(true);
+    expect(isTripLimit({ type, resource: 'photos' })).toBe(false);
+    expect(isTripLimit({ status: 409 })).toBe(false);
+    expect(isTripLimit(undefined)).toBe(false);
   });
 });

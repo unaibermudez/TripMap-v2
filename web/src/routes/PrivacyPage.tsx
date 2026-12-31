@@ -105,7 +105,10 @@ export function PrivacyPage() {
 
         <Section title="Cuánto tiempo se guardan">
           <List>
-            <li>La cuenta, los viajes y las fotos, hasta que los borres.</li>
+            <li>
+              La cuenta, los viajes y las fotos, hasta que los borres. Un viaje que borres se guarda hasta 30 días en la papelera, con sus fotos,
+              por si quieres recuperarlo; borrar la cuenta lo elimina todo.
+            </li>
             <li>
               Los nombres de usuario que hayas usado antes quedan reservados para ti mientras exista la cuenta, para que nadie se haga pasar
               por ti, y se borran con ella.

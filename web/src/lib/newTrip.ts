@@ -12,7 +12,7 @@ export function isUntouched({ title, stopCount, version }: Pick<TripSummary, 'ti
   return title === DEFAULT_TRIP_TITLE && stopCount === 0 && version === 0;
 }
 
-export type NewTripResult = { kind: 'ok'; id: string } | { kind: 'failed'; message: string };
+export type NewTripResult = { kind: 'ok'; id: string } | { kind: 'failed'; message: string; tripLimit?: boolean };
 
 export interface NewTripApi {
   list: (page: number) => Promise<{ kind: 'ok'; items: Pick<TripSummary, 'id' | 'title' | 'stopCount' | 'version'>[]; totalItems: number; size: number } | { kind: 'failed'; message: string }>;
@@ -52,7 +52,7 @@ export type NewTripOrigin = 'page' | 'header';
 
 export interface NewTripState {
   busy: boolean;
-  failure: { message: string; origin: NewTripOrigin } | null;
+  failure: { message: string; origin: NewTripOrigin; tripLimit?: boolean } | null;
   /** El id del viaje que abrir, o `null` si no ha podido ser. Pulsar dos veces es una sola petición. */
   open: (origin: NewTripOrigin) => Promise<string | null>;
   clear: () => void;
@@ -68,7 +68,7 @@ export function createNewTripStore(api: NewTripApi) {
         set({ busy: true, failure: null });
         const result = await findOrCreateTrip(api);
         inFlight = null;
-        set({ busy: false, failure: result.kind === 'failed' ? { message: result.message, origin } : null });
+        set({ busy: false, failure: result.kind === 'failed' ? { message: result.message, origin, tripLimit: result.tripLimit } : null });
         return result.kind === 'ok' ? result.id : null;
       })();
       return inFlight;

@@ -5,13 +5,14 @@ import { Field, FormError } from '@/components/Field';
 import { Button } from '@/components/Button';
 import { Dialog } from '@/components/Dialog';
 import { Notice } from '@/components/Notice';
+import { TripLimitHint } from '@/components/TripLimitHint';
 import type { components } from '@/api/schema';
 import { isUndivided } from '@/lib/defaultChapter';
 import { initAuth, useAuth } from '@/lib/auth';
 import { authorName } from '@/lib/author';
 import { chapterSchedule, isIsoDate, toRequest, validateDuplicate, copyNotes } from '@/lib/duplicate';
 import { readCopyIntent, withCopyIntent, type CopyIntent } from '@/lib/intent';
-import { parseProblem, problemMessage } from '@/lib/problem';
+import { isTripLimit, parseProblem, problemMessage } from '@/lib/problem';
 import { needsProfile } from '@/lib/profile';
 import { useProviders } from '@/lib/providers';
 
@@ -53,6 +54,7 @@ function DuplicateContent({ intent: { slug, startDate: initialDate }, onClose }:
   const [fields, setFields] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [tripLimit, setTripLimit] = useState(false);
   // Con la copia hecha, el diálogo sigue en pantalla mientras carga: ni se cierra ni se reenvía.
   const [created, setCreated] = useState(false);
   const formId = useId();
@@ -93,6 +95,7 @@ function DuplicateContent({ intent: { slug, startDate: initialDate }, onClose }:
     if (Object.keys(invalid).length > 0) return;
     setBusy(true);
     setError(null);
+    setTripLimit(false);
     try {
       const { data, error: body } = await api.POST('/api/v1/trips/{id}/duplicate', {
         params: { path: { id: sourceId } },
@@ -101,6 +104,7 @@ function DuplicateContent({ intent: { slug, startDate: initialDate }, onClose }:
       if (data === undefined) {
         const problem = parseProblem(body);
         setFields(problem.fields);
+        setTripLimit(isTripLimit(body));
         setError(problemMessage(problem, 'No se ha podido crear la copia.'));
         setBusy(false);
         return;
@@ -172,6 +176,7 @@ function DuplicateContent({ intent: { slug, startDate: initialDate }, onClose }:
         {dateField}
         {schedule}
         <FormError message={error} />
+        {tripLimit && <TripLimitHint />}
       </form>
     </Dialog>
   );

@@ -2,6 +2,7 @@ import { useEffect, useRef, type MouseEvent } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { useNewTrip } from '@/api/newTrip';
 import { Button } from '@/components/Button';
+import { TripLimitHint } from '@/components/TripLimitHint';
 import { useAuth } from '@/lib/auth';
 import { newTripTarget, type NewTripOrigin } from '@/lib/newTrip';
 import { needsProfile } from '@/lib/profile';
@@ -47,9 +48,12 @@ export function NewTripNotice() {
   if (failure?.origin !== 'header') return null;
   return (
     <div className="fixed inset-x-3 top-16 z-40 flex items-center gap-3 rounded-lg border border-error/40 bg-raised p-3 shadow-[0_18px_40px_rgb(0_0_0/0.45)] sm:right-6 sm:left-auto sm:max-w-md">
-      <p role="alert" className="min-w-0 flex-1 text-sm text-error">
-        {failure.message}
-      </p>
+      <div className="min-w-0 flex-1">
+        <p role="alert" className="text-sm text-error">
+          {failure.message}
+        </p>
+        {failure.tripLimit === true && <TripLimitHint />}
+      </div>
       <Button type="button" variant="ghost" onClick={clear}>
         Cerrar
       </Button>

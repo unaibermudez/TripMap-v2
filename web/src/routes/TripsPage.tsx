@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link, Navigate, replace, useLocation, type LoaderFunctionArgs } from 'react-router';
+import { flushSync } from 'react-dom';
+import { Link, replace, type LoaderFunctionArgs } from 'react-router';
 import { api } from '@/api/client';
 import { useNewTrip } from '@/api/newTrip';
 import type { components } from '@/api/schema';
+import { fetchTrash, restoreTrip, type Trash } from '@/api/trash';
 import { VerifyStrip } from '@/components/EmailVerification';
 import { FormError } from '@/components/Field';
-import { LoadingPage } from '@/components/MessagePage';
 import { SkeletonList } from '@/components/Skeleton';
 import { Button, ButtonLink } from '@/components/Button';
 import { TripThumb } from '@/components/TripThumb';
@@ -13,14 +14,19 @@ import { CatalogCard } from '@/components/CatalogCard';
 import { Dialog } from '@/components/Dialog';
 import { useDuplicate } from '@/components/DuplicateFlow';
 import { HeaderMenu, MenuAction, MenuLink, MenuSeparator } from '@/components/HeaderMenu';
+import { Icon } from '@/components/Icon';
 import { useStartNewTrip } from '@/components/NewTrip';
+import { SessionOnly } from '@/components/SessionOnly';
 import { PageShell } from '@/components/SiteHeader';
+import { TripLimitHint } from '@/components/TripLimitHint';
+import { restoredToast, TripToast, type Toast } from '@/components/TripToast';
 import { buttonClasses } from '@/lib/buttonClass';
 import { initAuth, useAuth } from '@/lib/auth';
 import type { CatalogEntry } from '@/lib/catalog';
 import { isUntouched } from '@/lib/newTrip';
 import { needsProfile } from '@/lib/profile';
 import { parseProblem, problemMessage } from '@/lib/problem';
+import { DEFAULT_RETENTION_DAYS, deleteTripText, trashLinkLabel } from '@/lib/trash';
 import {
   THUMB_BOX,
   countLabel,
@@ -181,7 +187,10 @@ function TripsList() {
   const heading = useRef<HTMLHeadingElement>(null);
   const newTrip = useStartNewTrip('page');
   const creating = useNewTrip((s) => s.busy);
-  const createFailure = useNewTrip((s) => (s.failure?.origin === 'page' ? s.failure.message : null));
+  const createFailure = useNewTrip((s) => (s.failure?.origin === 'page' ? s.failure : null));
+  const [trash, setTrash] = useState<Trash | null>(null);
+  const [toast, setToast] = useState<Toast | null>(null);
+  const undoing = useRef(false);
   const [catalogTemplates, setCatalogTemplates] = useState<CatalogEntry[]>([]);
 
   const load = useCallback(async () => {
@@ -190,9 +199,13 @@ function TripsList() {
     else setTrips(data.items);
   }, []);
 
+  // Aparte de la lista: si la papelera no se puede leer, la página se ve igual, sin su enlace.
+  const loadTrash = useCallback(async () => setTrash(await fetchTrash()), []);
+
   useEffect(() => {
     void load();
-  }, [load]);
+    void loadTrash();
+  }, [load, loadTrash]);
 
   // Con pocos viajes se ofrecen ideas de viaje del catálogo; si no se puede leer, simplemente no salen.
   const wantsStarters = trips !== null && starterEntries([0], trips.length).length > 0;
@@ -212,22 +225,51 @@ function TripsList() {
 
   const duplicate = useDuplicate();
 
-  async function confirmDelete(): Promise<void> {
+  async function confirmDelete(byKeyboard: boolean): Promise<void> {
     if (deleting === null) return;
+    const trip = deleting;
     setBusy(true);
     setError(null);
-    const { response, error: body } = await api.DELETE('/api/v1/trips/{id}', { params: { path: { id: deleting.id } } });
-    if (response.ok) await load();
-    else setError(apiError(body, 'No se ha podido borrar el viaje.'));
-    setBusy(false);
-    setDeleting(null);
-    // La fila (y su menú) ya no existe: el foco pasa al título de la página.
-    heading.current?.focus();
+    setToast(null);
+    const { response, error: body } = await api.DELETE('/api/v1/trips/{id}', { params: { path: { id: trip.id } } });
+    if (response.ok || response.status === 404) await Promise.all([load(), loadTrash()]);
+    // El diálogo tiene que estar cerrado antes de mover el foco: detrás de él, todo está inerte.
+    flushSync(() => {
+      setBusy(false);
+      setDeleting(null);
+      if (response.ok) setToast(trashedToast(trip, byKeyboard));
+      else setError(apiError(body, 'No se ha podido borrar el viaje.'));
+    });
+    // La fila (y su menú) ya no existe. Con teclado, el foco va a «Deshacer»; si no, al título de la página.
+    if (!response.ok || !byKeyboard) heading.current?.focus();
+  }
+
+  function trashedToast(trip: TripSummary, focus: boolean): Toast {
+    return {
+      key: `trashed-${trip.id}`,
+      title: `«${trip.title}», en la papelera`,
+      action: { label: 'Deshacer', onClick: (byKeyboard) => void undo(trip, byKeyboard) },
+      focus,
+    };
+  }
+
+  async function undo(trip: TripSummary, byKeyboard: boolean): Promise<void> {
+    if (undoing.current) return;
+    undoing.current = true;
+    setError(null);
+    const result = await restoreTrip(trip.id);
+    if (result.kind !== 'failed') await Promise.all([load(), loadTrash()]);
+    flushSync(() => {
+      setToast(result.kind === 'ok' ? restoredToast(trip, byKeyboard) : null);
+      if (result.kind !== 'ok') setError(result.message);
+    });
+    undoing.current = false;
+    if (result.kind !== 'ok' || !byKeyboard) heading.current?.focus();
   }
 
   return (
     <PageShell>
-      <main className="mx-auto flex max-w-[960px] flex-col gap-5 px-4 pt-6 pb-16 sm:px-6 sm:pt-10">
+      <main className={`mx-auto flex max-w-[960px] flex-col gap-5 px-4 pt-6 sm:px-6 sm:pt-10 ${toast === null ? 'pb-16' : 'pb-40'}`}>
         <VerifyStrip />
         <div className="flex items-end justify-between gap-4">
           <div className="min-w-0">
@@ -248,19 +290,20 @@ function TripsList() {
           alert
           size="sm"
           title="¿Borrar este viaje?"
-          description={deleting === null ? undefined : `«${deleting.title}» se borrará con toda su ruta. No se puede deshacer.`}
+          description={deleting === null ? undefined : deleteTripText(deleting.title, trash?.retentionDays ?? DEFAULT_RETENTION_DAYS)}
           actions={
             <>
               <Button type="button" onClick={() => setDeleting(null)} data-autofocus>
                 Cancelar
               </Button>
-              <Button variant="danger" type="button" disabled={busy} onClick={() => void confirmDelete()}>
+              <Button variant="danger" type="button" disabled={busy} onClick={(event) => void confirmDelete(event.detail === 0)}>
                 Sí, borrar
               </Button>
             </>
           }
         />
-        <FormError message={createFailure} />
+        <FormError message={createFailure?.message ?? null} />
+        {createFailure?.tripLimit === true && <TripLimitHint />}
         <FormError message={error} />
         {trips === null ? (
           error === null ? <SkeletonList label="Cargando…" /> : null
@@ -275,6 +318,13 @@ function TripsList() {
         )}
         {trips === null ? null : <Starters entries={starterEntries(catalogTemplates, trips.length)} onDuplicate={duplicate.request} />}
         {duplicate.dialog}
+        {trips !== null && trash !== null && trash.items.length > 0 && (
+          <Link to="/mis-viajes/papelera" className="inline-flex min-h-11 items-center gap-2 self-center text-sm text-muted no-underline hover:text-title hover:underline">
+            <Icon name="trash" />
+            {trashLinkLabel(trash.items.length)}
+          </Link>
+        )}
+        <TripToast toast={toast} onExpire={() => setToast(null)} />
       </main>
     </PageShell>
   );
@@ -298,15 +348,10 @@ export function loader({ request }: LoaderFunctionArgs): Promise<null> | null {
   })();
 }
 
-/** Ruta protegida: sin sesión, al login con el retorno a esta página. */
 export function TripsPage() {
-  const status = useAuth((s) => s.status);
-  const signingOut = useAuth((s) => s.signingOut);
-  const location = useLocation();
-  if (status === 'unknown') return <LoadingPage label="Cargando…" />;
-  if (signingOut) return null;
-  if (status === 'anonymous') {
-    return <Navigate to={`/login?next=${encodeURIComponent(location.pathname + location.search)}`} replace />;
-  }
-  return <TripsList />;
+  return (
+    <SessionOnly>
+      <TripsList />
+    </SessionOnly>
+  );
 }
