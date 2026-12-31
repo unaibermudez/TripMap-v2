@@ -228,6 +228,31 @@ class AccountDeletionTest {
         assertThat(delete(me, confirm(me, PASSWORD))).hasStatus(HttpStatus.UNAUTHORIZED);
     }
 
+    /** Borrar la cuenta manda sobre quien use sus fotos: no esperan a que el otro viaje deje de usarlas. */
+    @Test
+    void deletingTheAccountTakesItsPhotosEvenIfAnotherTripUsesThem() throws Exception {
+        Account me = account(true);
+        Account other = account(true);
+        UUID mine = photo(me, createTrip(me, "Se va"));
+        String othersTrip = createTrip(other, "Se queda");
+        UUID chapter = UUID.randomUUID();
+        jdbc.update("INSERT INTO chapter (id, trip_id, position, title, color) VALUES (?, ?::uuid, 0, 'c', '#112233')",
+                chapter, othersTrip);
+        jdbc.update("""
+                INSERT INTO stop (id, trip_id, chapter_id, position, slug, name, title, country, point, day_start,
+                    photos)
+                VALUES (?, ?::uuid, ?, 0, 's', 'n', 't', 'ES', 'POINT(1 1)', 1, ?::jsonb)""", UUID.randomUUID(),
+                othersTrip, chapter, "[{\"src\":\"/media/" + mine + "/large\",\"width\":10,\"height\":10}]");
+
+        assertThat(delete(me, confirm(me, PASSWORD))).hasStatus(HttpStatus.NO_CONTENT);
+
+        assertThat(count("photo", "id", mine)).isZero();
+        for (String variant : List.of("large", "thumb", "w800", "w1200")) {
+            assertThat(storage.exists(PhotoService.key(mine, variant))).as(variant).isFalse();
+        }
+        assertThat(count("stop", "trip_id", UUID.fromString(othersTrip))).isEqualTo(1);
+    }
+
     /** De la subida real al borrado: se generan las cuatro, la cuota cuenta dos y no queda ninguna. */
     @Test
     void anUploadedPhotoHasItsVariantsOutsideTheQuotaAndTheyGoWithTheAccount() throws Exception {

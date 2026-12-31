@@ -20,7 +20,8 @@ import org.springframework.transaction.support.TransactionTemplate;
  * Borra las fotos que ningún viaje usa: las que se quitaron del itinerario, las
  * que se subieron y no se guardaron y las de viajes borrados. Espera un día antes
  * de tocar una foto, para no llevarse la de alguien que aún está editando.
- * Devuelve la cuota de lo que borra.
+ * Una foto que usa otro viaje, aunque sea desde la papelera, se queda cuando se borra el viaje en que se subió, y
+ * sigue contando en la cuota de quien la subió hasta que se borra.
  */
 @Component
 @ConditionalOnProperty(name = "tripmap.photos.sweep", havingValue = "true", matchIfMissing = true)
@@ -29,7 +30,7 @@ class PhotoSweeper {
     private static final int BATCH = 200;
     private static final Logger log = LoggerFactory.getLogger(PhotoSweeper.class);
 
-    private record Candidate(UUID id, UUID tripId, UUID ownerId, long bytes) {
+    private record Candidate(UUID id, UUID ownerId, boolean ownerExists, long bytes) {
     }
 
     private final JdbcTemplate jdbc;
@@ -62,16 +63,17 @@ class PhotoSweeper {
         do {
             UUID cursor = after;
             batch = jdbc.query("""
-                    SELECT id, trip_id, owner_id, bytes FROM photo
+                    SELECT id, owner_id, bytes, EXISTS (SELECT 1 FROM app_user u WHERE u.id = owner_id) AS owner_exists
+                    FROM photo
                     WHERE created_at < now() - interval '1 day' AND id > ? ORDER BY id LIMIT ?""",
-                    (row, n) -> new Candidate(row.getObject("id", UUID.class), row.getObject("trip_id", UUID.class),
-                            row.getObject("owner_id", UUID.class), row.getLong("bytes")),
+                    (row, n) -> new Candidate(row.getObject("id", UUID.class), row.getObject("owner_id", UUID.class),
+                            row.getBoolean("owner_exists"), row.getLong("bytes")),
                     cursor, BATCH);
-            List<UUID> inTrips = batch.stream()
-                    .filter(candidate -> candidate.tripId() != null).map(Candidate::id).toList();
+            // Las de una cuenta borrada no se conservan aunque se usen: están aquí porque falló AccountPhotos.
+            List<UUID> owned = batch.stream().filter(Candidate::ownerExists).map(Candidate::id).toList();
             // En una parada o esperando en una propuesta (pendiente, o aceptada pero sin sitio en la parada).
-            Set<UUID> used = new HashSet<>(references.referencedAmong(inTrips));
-            used.addAll(proposals.retainedAmong(inTrips));
+            Set<UUID> used = new HashSet<>(references.referencedAmong(owned));
+            used.addAll(proposals.retainedAmong(owned));
             List<Candidate> unused = new ArrayList<>(batch.stream().filter(c -> !used.contains(c.id())).toList());
             for (Candidate photo : unused) {
                 if (delete(photo)) {

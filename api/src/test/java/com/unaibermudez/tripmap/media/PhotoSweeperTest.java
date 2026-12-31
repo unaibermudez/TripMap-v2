@@ -82,18 +82,74 @@ class PhotoSweeperTest {
     }
 
     @Test
-    void keepsThePhotosOfATripInTheTrashAndFreesTheirQuotaOnceWhenItIsGone() {
-        UUID owner = UUID.randomUUID();
-        jdbc.update("INSERT INTO app_user (id, email, role) VALUES (?, ?, 'USER')", owner, owner + "@example.com");
-        jdbc.update("INSERT INTO user_quota (user_id, photos_used, bytes_used) VALUES (?, 3, 300)", owner);
-        UUID trip = UUID.randomUUID();
+    void keepsAPhotoWhileAnyTripUsesItEvenInTheTrashAndFreesItsQuotaOnce() {
+        UUID uploader = account();
+        UUID other = account();
+        UUID source = trip(uploader);
+        UUID photo = photo(source, Instant.now().minus(3, ChronoUnit.DAYS));
+        jdbc.update("UPDATE photo SET owner_id = ? WHERE id = ?", uploader, photo);
+        place(photo, source);
+        UUID second = trip(other);
+        place(photo, second);
+
+        jdbc.update("UPDATE trip SET deleted_at = now() WHERE id = ?", source);
+        sweeper.sweep();
+        assertThat(exists(photo)).isTrue();
+
+        // Donde se subió ya no está, pero otro viaje la usa: primero vivo y después en la papelera.
+        jdbc.update("DELETE FROM trip WHERE id = ?", source);
+        sweeper.sweep();
+        assertThat(exists(photo)).isTrue();
+        jdbc.update("UPDATE trip SET deleted_at = now() WHERE id = ?", second);
+        sweeper.sweep();
+        assertThat(exists(photo)).isTrue();
+        assertThat(storage.exists(PhotoService.key(photo, "large"))).isTrue();
+        assertThat(quota(uploader)).isEqualTo("3/300");
+
+        jdbc.update("DELETE FROM trip WHERE id = ?", second);
+        sweeper.sweep();
+        sweeper.sweep();
+        assertThat(exists(photo)).isFalse();
+        assertThat(storage.exists(PhotoService.key(photo, "large"))).isFalse();
+        assertThat(quota(uploader)).isEqualTo("2/200");
+        assertThat(quota(other)).isEqualTo("3/300");
+    }
+
+    /** El borrado de la cuenta ya lo intentó y falló el almacén: aquí se reintenta, la use quien la use. */
+    @Test
+    void deletesThePhotosOfAnAccountThatNoLongerExistsEvenIfATripUsesThem() {
+        UUID other = trip(account());
+        UUID photo = photo(null, Instant.now().minus(3, ChronoUnit.DAYS));
+        jdbc.update("UPDATE photo SET owner_id = ? WHERE id = ?", UUID.randomUUID(), photo);
+        place(photo, other);
+
+        sweeper.sweep();
+
+        assertThat(exists(photo)).isFalse();
+        assertThat(storage.exists(PhotoService.key(photo, "large"))).isFalse();
+    }
+
+    private UUID account() {
+        UUID id = UUID.randomUUID();
+        jdbc.update("INSERT INTO app_user (id, email, role) VALUES (?, ?, 'USER')", id, id + "@example.com");
+        jdbc.update("INSERT INTO user_quota (user_id, photos_used, bytes_used) VALUES (?, 3, 300)", id);
+        return id;
+    }
+
+    private String quota(UUID user) {
+        return jdbc.queryForObject("SELECT photos_used || '/' || bytes_used FROM user_quota WHERE user_id = ?",
+                String.class, user);
+    }
+
+    private UUID trip(UUID owner) {
+        UUID id = UUID.randomUUID();
         jdbc.update("""
-                INSERT INTO trip (id, owner_id, slug, title, kind, visibility, featured, version, created_at,
-                    updated_at, deleted_at)
-                VALUES (?, ?, ?, 'Viaje', 'JOURNEY', 'PRIVATE', false, 1, now(), now(), now())""", trip, owner,
-                "t-" + trip);
-        UUID photo = photo(trip, Instant.now().minus(3, ChronoUnit.DAYS));
-        jdbc.update("UPDATE photo SET owner_id = ? WHERE id = ?", owner, photo);
+                INSERT INTO trip (id, owner_id, slug, title, kind, visibility)
+                VALUES (?, ?, ?, 'Viaje', 'JOURNEY', 'PRIVATE')""", id, owner, "t-" + id);
+        return id;
+    }
+
+    private void place(UUID photo, UUID trip) {
         UUID chapter = UUID.randomUUID();
         jdbc.update("INSERT INTO chapter (id, trip_id, position, title, color) VALUES (?, ?, 0, 'c', '#112233')",
                 chapter, trip);
@@ -102,16 +158,6 @@ class PhotoSweeperTest {
                     photos)
                 VALUES (?, ?, ?, 0, 's', 'n', 't', 'ES', 'POINT(1 1)', 1, ?::jsonb)""", UUID.randomUUID(), trip,
                 chapter, "[{\"src\":\"/media/" + photo + "/large\",\"width\":10,\"height\":10}]");
-
-        sweeper.sweep();
-        assertThat(exists(photo)).isTrue();
-
-        jdbc.update("DELETE FROM trip WHERE id = ?", trip);
-        sweeper.sweep();
-        sweeper.sweep();
-        assertThat(exists(photo)).isFalse();
-        assertThat(jdbc.queryForObject("SELECT photos_used || '/' || bytes_used FROM user_quota WHERE user_id = ?",
-                String.class, owner)).isEqualTo("2/200");
     }
 
     @Test

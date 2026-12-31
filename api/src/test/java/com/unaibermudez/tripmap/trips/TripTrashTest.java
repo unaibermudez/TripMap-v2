@@ -289,6 +289,43 @@ class TripTrashTest {
         assertThat(tripsUsed()).isEqualTo(4);
     }
 
+    /** Gane quien gane, el viaje queda entero: o el itinerario de antes o el nuevo, y en la papelera. */
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void savingTheItineraryWhileTheTripIsTrashedLeavesItWhole(boolean trashFirst) {
+        UUID id = publicTrip().getId();
+        String etag = itinerary(id).getResponse().getHeader(HttpHeaders.ETAG);
+        Supplier<Integer> trashing = () -> delete("/api/v1/trips/" + id, owner.bearer()).getResponse().getStatus();
+        Supplier<Integer> saving = () -> mvc.put().uri("/api/v1/trips/" + id + "/itinerary")
+                .header(HttpHeaders.AUTHORIZATION, owner.bearer()).header(HttpHeaders.IF_MATCH, etag)
+                .contentType(MediaType.APPLICATION_JSON).content("""
+                        {"chapters":[{"id":null,"title":"Costa","color":"#c2410c","stops":[
+                          {"id":"%s","slug":"reikiavik","name":"Reikiavik","title":"Reikiavik","country":"IS",
+                           "coords":[-21.94,64.14],"dayStart":1,"body":"","arrivalMode":null,"arrivalVia":[],"photos":[]}
+                        ]}]}""".formatted(UUID.randomUUID())).exchange().getResponse().getStatus();
+
+        // Los dos pasan la autorización y esperan a la fila del viaje; Postgres los atiende por orden de llegada.
+        List<CompletableFuture<Integer>> both = new TransactionTemplate(transactionManager).execute(status -> {
+            jdbc.queryForList("SELECT id FROM trip WHERE id = ? FOR UPDATE", id);
+            CompletableFuture<Integer> first = CompletableFuture.supplyAsync(trashFirst ? trashing : saving);
+            LockWaits.untilDoneOrWaiting(jdbc, first, 1);
+            CompletableFuture<Integer> second = CompletableFuture.supplyAsync(trashFirst ? saving : trashing);
+            LockWaits.untilDoneOrWaiting(jdbc, second, 2);
+            assertThat(first).isNotDone();
+            assertThat(second).isNotDone();
+            return List.of(first, second);
+        });
+
+        assertThat(both.get(0).join()).isEqualTo(trashFirst ? 204 : 200);
+        assertThat(both.get(1).join()).isEqualTo(trashFirst ? 412 : 204);
+        assertThat(jdbc.queryForList("""
+                SELECT s.country || ' ' || (t.deleted_at IS NOT NULL) || ' ' || t.visibility
+                FROM trip t JOIN chapter c ON c.trip_id = t.id JOIN stop s ON s.chapter_id = c.id
+                WHERE t.id = ?""", String.class, id)).containsExactly((trashFirst ? "ES" : "IS") + " true PRIVATE");
+        assertThat(restore(id, owner.bearer())).hasStatus(HttpStatus.OK);
+        assertThat(itinerary(id)).hasStatus(HttpStatus.OK);
+    }
+
     /** Borrar una cuenta bloquea su fila y luego sus viajes; la papelera tiene que seguir ese orden. */
     @ParameterizedTest
     @ValueSource(strings = {"trash", "restore", "forever", "purge"})

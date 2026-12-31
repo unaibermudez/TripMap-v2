@@ -319,6 +319,25 @@ class MediaAccessTest {
     }
 
     @Test
+    void whoUploadedAPhotoToSomeoneElsesTripCannotPlaceItWhileItIsOnlyInTheirTrash() throws Exception {
+        Session admin = login("ADMIN");
+        String theirs = trip(owner, "PRIVATE");
+        UUID photo = photoIn(theirs, admin);
+        assertThat(mvc.delete().uri("/api/v1/trips/" + theirs).header(HttpHeaders.AUTHORIZATION,
+                "Bearer " + owner.token())).hasStatus(HttpStatus.NO_CONTENT);
+
+        for (Session who : List.of(admin, owner)) {
+            String trip = trip(who, "PRIVATE");
+            UUID placed = photoIn(trip, who);
+            MvcTestResult read = itinerary(who, trip);
+            // El dueño de la papelera sí la ve, así que también la puede usar.
+            assertThat(put(who, trip, read.getResponse().getHeader(HttpHeaders.ETAG),
+                    read.getResponse().getContentAsString().replace(placed.toString(), photo.toString())))
+                    .hasStatus(who == owner ? HttpStatus.OK : HttpStatus.UNPROCESSABLE_CONTENT);
+        }
+    }
+
+    @Test
     void onlyAnAdminPlacesAPhotoWithoutARowThatIsInNoTrip() throws Exception {
         UUID orphan = stored(UUID.randomUUID());
         Session admin = login("ADMIN");
