@@ -349,7 +349,8 @@ class WriteToolsTest {
         client.result(Era.MODERN, ana.token(), "tools/list", Map.of()).get("tools").forEach(
                 tool -> descriptions.put(tool.get("name").asString(), tool.get("description").asString()));
         assertThat(edits().keySet()).allSatisfy(tool -> assertThat(descriptions.get(tool))
-                .containsIgnoringCase("sobrescrib").contains("datos", "No hay deshacer").doesNotContain("  "));
+                .containsIgnoringCase("sobrescrib").doesNotContain("  ")
+                .contains("datos", "Tú no puedes deshacerlo", "restaurar desde el editor, durante 30 días"));
         assertThat(descriptions.get("replace_itinerary")).containsIgnoringCase("si quitas una parada que tiene fotos falla")
                 .contains("`subtitle`", "`dayEnd`", "`arrivalVia`", "no reutilices el id");
     }
