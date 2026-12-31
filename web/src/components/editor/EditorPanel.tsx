@@ -9,6 +9,7 @@ import { useSuggestOrder } from '@/components/editor/useSuggestOrder';
 import { HeaderMenu, MenuAction } from '@/components/HeaderMenu';
 import { Icon } from '@/components/Icon';
 import { chapterErrors } from '@/lib/chapterErrors';
+import { savedAtText } from '@/lib/tripBackup';
 import { visibleTripErrors } from '@/lib/tripForm';
 
 const MENU_ITEM = 'h-auto! min-h-11 flex-col items-start! justify-center gap-0! py-1.5';
@@ -20,6 +21,7 @@ export function EditorPanel({ tripId }: { tripId: string }) {
   const serverErrors = useEditorStore((s) => s.serverErrors);
   const touched = useEditorStore((s) => s.touched);
   const reveal = useEditorStore((s) => s.revealErrors);
+  const backupSavedAt = useEditorStore((s) => s.backupSavedAt);
   const optionsInvalid = useEditorStore((s) => {
     const fields = visibleTripErrors(s.tripValues, s.touched, s.tripRevealErrors, s.tripFields, s.tripBase);
     return fields['description'] !== undefined || fields['startDate'] !== undefined;
@@ -55,6 +57,12 @@ export function EditorPanel({ tripId }: { tripId: string }) {
           <MenuAction className={`${MENU_ITEM} disabled:cursor-not-allowed disabled:text-muted`} disabled={draft.chapters.length === 0} onClick={suggest}>
             Sugerir orden
           </MenuAction>
+          {backupSavedAt === null ? null : (
+            <MenuAction className={MENU_ITEM} onClick={() => store.getState().openRestore()}>
+              Restaurar la versión anterior
+              <span className="text-xs text-muted">Guardada {savedAtText(backupSavedAt, new Date())}</span>
+            </MenuAction>
+          )}
         </HeaderMenu>
       </div>
       <div id="trip-options" hidden={!optionsOpen}>

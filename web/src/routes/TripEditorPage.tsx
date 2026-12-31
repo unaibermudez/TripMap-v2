@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { tripApi } from '@/api/trip';
+import { backupApi } from '@/api/backup';
 import { data, isRouteErrorResponse, Link, redirect, useLoaderData, useParams, useRouteError, type LoaderFunctionArgs } from 'react-router';
 import { api } from '@/api/client';
 import { fetchLegs, itineraryApi } from '@/api/itinerary';
@@ -9,6 +10,7 @@ import { EditorStoreProvider, useEditorStore, useEditorStoreApi } from '@/compon
 import { ConflictDialog, LeaveGuard, SaveFeedback, SaveStatus } from '@/components/editor/SaveControls';
 import { ProposalsPanel } from '@/components/editor/ProposalsPanel';
 import { ShareDialog } from '@/components/editor/ShareDialog';
+import { RestoreDialog } from '@/components/editor/RestoreDialog';
 import { UndoRemove } from '@/components/editor/UndoRemove';
 import { MessagePage } from '@/components/MessagePage';
 import { Button, ButtonLink } from '@/components/Button';
@@ -60,7 +62,7 @@ export async function loader({ params, request }: LoaderFunctionArgs): Promise<L
 export function TripEditorPage() {
   const { id = '' } = useParams();
   const { trip, document, version, legs } = useLoaderData<LoadedEditor>();
-  const services = useMemo(() => ({ itinerary: itineraryApi(id), trip: tripApi(id), legs: () => fetchLegs(id) }), [id]);
+  const services = useMemo(() => ({ itinerary: itineraryApi(id), trip: tripApi(id), backup: backupApi(id), legs: () => fetchLegs(id) }), [id]);
 
   return (
     // La `key` remonta el store al cambiar de viaje: hay un store por viaje.
@@ -118,6 +120,7 @@ function EditorShell({ tripId: id }: { tripId: string }) {
       <SaveFeedback />
       <LeaveGuard />
       <ConflictDialog />
+      <RestoreDialog />
       <ShareDialog trip={current} open={sharing} onClose={() => setSharing(false)} />
       <EditorBody tripId={id} />
       <UndoRemove />

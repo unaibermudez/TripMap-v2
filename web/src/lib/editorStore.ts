@@ -52,6 +52,7 @@ import {
 import { formValues, validateTripForm, type TripDetails, type TripFormValues, type TripPatch } from '@/lib/tripPatch';
 import { isTripDirty, rebaseTripValues, sendableTripPatch, TRIP_TOUCH_ID } from '@/lib/tripForm';
 import type { TripApi, TripPatchResult, TripSaveStatus } from '@/lib/tripSave';
+import { RESTORE_CHANGED, RESTORE_GONE, RESTORE_UNKNOWN, RESTORE_UNLOADED, RESTORE_UNSAVED, type RestoreResult, type TripBackupApi } from '@/lib/tripBackup';
 
 /**
  * Un error del servidor ya resuelto contra el borrador. Se guarda por ids, no
@@ -63,6 +64,7 @@ export type ServerError = EditorError & ErrorLocation;
 export interface EditorServices {
   itinerary: ItineraryApi;
   trip: TripApi;
+  backup: TripBackupApi;
   /** Las distancias por carretera de lo guardado; `null` si no se han podido leer. */
   legs: () => Promise<Record<string, Leg> | null>;
   clock?: Clock;
@@ -181,6 +183,14 @@ export interface EditorState {
   reloadSaved: () => Promise<void>;
   /** Tras un 412: guarda lo que se ha cambiado aquí encima de la versión actual. */
   overwrite: () => Promise<void>;
+  /** Cuándo se guardó la copia previa que se puede restaurar; `null` si no hay o no se sabe. */
+  backupSavedAt: string | null;
+  /** La restauración que se está confirmando o haciendo. */
+  restore: RestoreState | null;
+  openRestore: () => void;
+  /** Restaura, o repite lo que haya fallado. Con una petición en curso no hace nada. */
+  confirmRestore: () => Promise<void>;
+  closeRestore: () => Promise<void>;
   /** Enseña todos los errores, selecciona la parada del primero y dice dónde está, para llevar allí la vista. */
   revealFirstError: () => ErrorLocation | null;
   /**
@@ -190,6 +200,19 @@ export interface EditorState {
   saveTripDetails: (patch: TripPatch) => Promise<TripDetails | null>;
   /** Con la visibilidad sin saber, lo intenta otra vez. */
   checkVisibility: () => Promise<void>;
+}
+
+export interface RestoreState {
+  /**
+   * `failed` se puede reintentar y `stopped` no; `unloaded`: restaurado, pero sin leer todavía el resultado;
+   * `done`: restaurado y a la vista.
+   */
+  phase: 'confirm' | 'busy' | 'failed' | 'stopped' | 'unloaded' | 'done';
+  savedAt: string;
+  message: string | null;
+  omittedPhotos: number;
+  /** Un intento sin respuesta puede haber restaurado ya. */
+  maybeRestored: boolean;
 }
 
 /** El panel de propuestas de parada: visible, qué se sabe del lote y qué está en curso. */
@@ -600,21 +623,123 @@ export function createEditorStore(
       return result;
     };
 
-    /** El viaje como está ahora en el servidor, para salir de un conflicto. Si no se puede leer, el conflicto sigue. */
+    /** El viaje como está ahora en el servidor, o por qué no se ha podido leer. */
+    const fetchCurrent = async (api: EditorServices) => {
+      const failed = () => ({ kind: 'failed', message: NETWORK_ERROR }) as const;
+      // Los datos primero: si alguien guarda entre las dos lecturas, su versión ya no vale y el siguiente guardado avisa.
+      const trip = await api.trip.load().catch(failed);
+      const route = trip.kind === 'failed' ? trip : await api.itinerary.load().catch(failed);
+      if (trip.kind === 'failed' || route.kind === 'failed') return { kind: 'failed' as const, message: route.kind === 'failed' ? route.message : null };
+      return { kind: 'loaded' as const, trip: trip.trip, route, version: trip.version };
+    };
+    type Current = Extract<Awaited<ReturnType<typeof fetchCurrent>>, { kind: 'loaded' }>;
+
+    /** Para salir de un conflicto. Si no se puede leer, el conflicto sigue. */
     const readCurrent = async () => {
       if (services === null) return null;
       set({ saveStatus: 'reloading', saveMessage: null });
-      const failed = () => ({ kind: 'failed', message: NETWORK_ERROR }) as const;
-      // Los datos primero: si alguien guarda entre las dos lecturas, su versión ya no vale y el siguiente guardado avisa.
-      const trip = await services.trip.load().catch(failed);
-      const route = trip.kind === 'failed' ? trip : await services.itinerary.load().catch(failed);
-      if (trip.kind === 'failed' || route.kind === 'failed') {
-        set({ saveStatus: 'conflict', saveMessage: route.kind === 'failed' ? route.message : null });
+      const current = await fetchCurrent(services);
+      if (current.kind === 'failed') {
+        set({ saveStatus: 'conflict', saveMessage: current.message });
         return null;
       }
       rejectedRoute = null;
       rejectedTrip = null;
-      return { trip: trip.trip, route, version: trip.version };
+      return current;
+    };
+
+    /** Parte de lo que hay en el servidor y descarta el borrador. */
+    const replaceWith = (current: Current) => {
+      const draft = fromDocument(current.route.document);
+      const { selectedStopId } = get();
+      candidates = [];
+      rejectedRoute = null;
+      rejectedTrip = null;
+      adopt({
+        unconfirmed: false,
+        draft,
+        saved: draft,
+        version: current.version,
+        tripBase: current.trip,
+        tripValues: formValues(current.trip),
+        tripFields: {},
+        serverErrors: [],
+        // Se parte de otro borrador.
+        removed: null,
+        selectedStopId: allStops(draft).some((stop) => stop.id === selectedStopId) ? selectedStopId : null,
+        placing: false,
+        saveStatus: 'idle',
+        saveMessage: null,
+      });
+    };
+
+    /** Si no se puede saber, se queda lo que hubiera: la opción de restaurar no estorba al editor. */
+    const refreshBackup = async () => {
+      const savedAt = await services?.backup.find().catch(() => undefined);
+      if (savedAt !== undefined && live) set({ backupSavedAt: savedAt });
+    };
+
+    const setRestore = (patch: Partial<RestoreState>) => {
+      const { restore } = get();
+      if (restore !== null) set({ restore: { ...restore, ...patch } });
+    };
+
+    /** Restaurado en el servidor: se lee el resultado. Hasta que se lee, la versión vieja impide pisarlo. */
+    const loadRestored = async (api: EditorServices) => {
+      const current = await fetchCurrent(api);
+      if (current.kind === 'failed') {
+        setRestore({ phase: 'unloaded', message: RESTORE_UNLOADED });
+        return;
+      }
+      replaceWith(current);
+      setRestore({ phase: 'done', message: null });
+      void refreshBackup();
+    };
+
+    const sendRestore = async (api: EditorServices) => {
+      // El conflicto del guardado ya pregunta qué hacer.
+      if (get().saveStatus === 'conflict') {
+        set({ restore: null });
+        return;
+      }
+      // Restaurar descartaría lo que no ha llegado al servidor, y eso no está en ninguna copia.
+      if (hasUnsaved(get())) {
+        setRestore({ phase: 'failed', message: RESTORE_UNSAVED });
+        return;
+      }
+      let result: RestoreResult;
+      try {
+        result = await api.backup.restore(get().version);
+      } catch {
+        result = { kind: 'failed', message: RESTORE_UNKNOWN, unknown: true };
+      }
+      switch (result.kind) {
+        case 'restored':
+          setRestore({ omittedPhotos: result.omittedPhotos, maybeRestored: false });
+          await loadRestored(api);
+          return;
+        case 'conflict': {
+          if (get().restore?.maybeRestored !== true) {
+            set({ restore: null });
+            commit({ saveStatus: 'conflict', saveMessage: 'No se ha restaurado nada.' });
+            return;
+          }
+          const current = await fetchCurrent(api);
+          if (current.kind === 'failed') setRestore({ phase: 'failed', message: RESTORE_UNKNOWN });
+          else {
+            replaceWith(current);
+            setRestore({ phase: 'stopped', message: RESTORE_CHANGED, maybeRestored: false });
+            void refreshBackup();
+          }
+          return;
+        }
+        case 'gone':
+          set({ backupSavedAt: null });
+          setRestore({ phase: 'stopped', message: RESTORE_GONE });
+          return;
+        case 'failed':
+          setRestore({ phase: 'failed', message: result.message, maybeRestored: get().restore?.maybeRestored === true || result.unknown === true });
+      }
     };
 
     const autosave = createAutosave({
@@ -757,6 +882,8 @@ export function createEditorStore(
       tripValues: formValues(trip ?? EMPTY_TRIP),
       tripRevealErrors: false,
       pendingDay: null,
+      backupSavedAt: null,
+      restore: null,
       removed: null,
       proposals: NO_PROPOSALS,
       placing: false,
@@ -974,6 +1101,7 @@ export function createEditorStore(
       connect: () => {
         live = true;
         const disconnect = autosave.connect();
+        void refreshBackup();
         return () => {
           live = false;
           disconnect();
@@ -1004,24 +1132,8 @@ export function createEditorStore(
             commit({ saveStatus: 'conflict', saveMessage: WRITTEN_MEANWHILE });
             return;
           }
-          const draft = fromDocument(current.route.document);
-          const { selectedStopId } = get();
-          candidates = [];
-          adopt({
-            unconfirmed: false,
-            draft,
-            saved: draft,
-            version: current.version,
-            tripBase: current.trip,
-            tripValues: formValues(current.trip),
-            tripFields: {},
-            serverErrors: [],
-            // Se parte de otro borrador.
-            removed: null,
-            selectedStopId: allStops(draft).some((stop) => stop.id === selectedStopId) ? selectedStopId : null,
-            saveStatus: 'idle',
-            saveMessage: null,
-          });
+          replaceWith(current);
+          void refreshBackup();
         });
       },
 
@@ -1048,8 +1160,36 @@ export function createEditorStore(
             saveStatus: 'idle',
             saveMessage: null,
           });
+          void refreshBackup();
         });
         await autosave.flush();
+      },
+
+      openRestore: () => {
+        const savedAt = get().backupSavedAt;
+        if (savedAt !== null) set({ restore: { phase: 'confirm', savedAt, message: null, omittedPhotos: 0, maybeRestored: false } });
+      },
+
+      confirmRestore: async () => {
+        const phase = get().restore?.phase;
+        if (services === null || (phase !== 'confirm' && phase !== 'failed' && phase !== 'unloaded')) return;
+        // Antes de esperar a nada: una segunda pulsación ya lo ve.
+        setRestore({ phase: 'busy' });
+        if (phase === 'unloaded') await autosave.lock(() => loadRestored(services));
+        else await autosave.exclusive(() => sendRestore(services));
+      },
+
+      closeRestore: async () => {
+        const { restore } = get();
+        if (restore === null || restore.phase === 'busy' || restore.phase === 'unloaded') return;
+        set({ restore: null });
+        if (services === null || !restore.maybeRestored) return;
+        // Si el intento sin respuesta sí entró, lo que se ve está viejo.
+        await autosave.lock(async () => {
+          const current = await fetchCurrent(services);
+          if (current.kind === 'loaded' && current.version !== get().version && !hasUnsaved(get())) replaceWith(current);
+        });
+        void refreshBackup();
       },
 
       revealFirstError: () => {
