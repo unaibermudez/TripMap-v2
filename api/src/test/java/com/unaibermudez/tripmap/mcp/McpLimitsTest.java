@@ -106,6 +106,20 @@ class McpLimitsTest {
         open.forEach(McpLimits.Slot::close);
     }
 
+    /** Si los fallos no dejaran su hueco, estos cuatro llenarían los de la cuenta y la siguiente daría 429. */
+    @Test
+    void failedRequestsLeaveTheSlotsOfTheAccount() {
+        UUID user = user();
+        for (int i = 0; i < McpLimits.PER_ACCOUNT / McpLimits.PER_CONNECTION; i++) {
+            String token = McpTestTokens.connect(jdbc, user, false, false).token();
+            for (Era era : Era.values()) {
+                assertThat(client.request(era, token, "tools/list", Map.of()).content("{\"roto"))
+                        .hasStatus(HttpStatus.BAD_REQUEST);
+            }
+        }
+        assertThat(list(McpTestTokens.connect(jdbc, user, false, false).token())).hasStatus(HttpStatus.OK);
+    }
+
     private void assertFull(Caller caller) {
         assertThatExceptionOfType(RateLimitedException.class).isThrownBy(() -> limits.enter(caller));
     }

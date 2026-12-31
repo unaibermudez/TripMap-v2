@@ -97,7 +97,8 @@ class McpTransports {
         var definition = io.modelcontextprotocol.modern.McpSchema.Tool.builder(tool.name(), tool.inputSchema())
                 .title(tool.title()).description(tool.description())
                 .annotations(io.modelcontextprotocol.modern.McpSchema.ToolAnnotations.builder()
-                        .readOnlyHint(tool.readOnly()).destructiveHint(tool.destructive()).openWorldHint(false).build())
+                        .readOnlyHint(tool.readOnly()).destructiveHint(tool.destructive())
+                        .openWorldHint(tool.openWorld()).build())
                 .build();
         return McpSyncTool.of(definition, (context, request) -> {
             McpDispatcher.Result result = dispatcher.call(tool, request.arguments());
@@ -129,7 +130,8 @@ class McpTransports {
         McpSchema.Tool definition = McpSchema.Tool.builder(tool.name(), tool.inputSchema())
                 .title(tool.title()).description(tool.description())
                 .annotations(McpSchema.ToolAnnotations.builder()
-                        .readOnlyHint(tool.readOnly()).destructiveHint(tool.destructive()).openWorldHint(false).build())
+                        .readOnlyHint(tool.readOnly()).destructiveHint(tool.destructive())
+                        .openWorldHint(tool.openWorld()).build())
                 .build();
         return SyncToolSpecification.builder().tool(definition).callHandler((context, request) -> {
             McpDispatcher.Result result = dispatcher.call(tool, request.arguments());

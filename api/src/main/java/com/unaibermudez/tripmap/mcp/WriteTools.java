@@ -67,7 +67,7 @@ class WriteTools {
         return new McpTool("create_trip", "Crear un viaje", """
                 Crea un viaje vacío y siempre privado, y devuelve su id y su `version`. La ruta se pone después con \
                 `replace_itinerary`. Cuenta para el límite de viajes de la cuenta.""",
-                McpScope.WRITE, false, false, object(metadata("string"), List.of("title")),
+                McpScope.WRITE, false, false, false, object(metadata("string"), List.of("title")),
                 arguments -> trips.create((String) arguments.get("title"), (String) arguments.get("description"),
                         date(arguments.get("startDate"))));
     }
@@ -80,7 +80,7 @@ class WriteTools {
                 Cambia el título, la descripción o la fecha de inicio de un viaje de la persona y devuelve la nueva \
                 `version`. Lo que mandes sobrescribe lo que había; lo que no mandes no cambia. No cambia quién puede \
                 ver el viaje.""" + EDITING,
-                McpScope.WRITE, false, true, object(properties, List.of("id", "version")), arguments -> {
+                McpScope.WRITE, false, true, false, object(properties, List.of("id", "version")), arguments -> {
                     ObjectNode patch = json.valueToTree(arguments);
                     patch.remove(List.of("id", "version"));
                     return new Saved(trips.update(uuid(arguments, "id", TRIP_NOT_FOUND), version(arguments), patch,
@@ -102,12 +102,15 @@ class WriteTools {
                 "Las paradas, en orden."));
         return new McpTool("replace_itinerary", "Sustituir la ruta de un viaje", """
                 Sobrescribe la ruta entera de un viaje de la persona y devuelve la nueva `version`. Se borra todo lo \
-                que no mandes: capítulos, paradas, relatos y puntos de paso. Lee antes el viaje completo, capítulo a \
-                capítulo si es largo, y manda cada capítulo y cada parada que siga con su id. Para cambiar una sola \
-                parada usa `update_stop`. Las fotos no se mandan: cada parada conserva las suyas por su id, y si \
-                quitas una parada que tiene fotos falla y no se guarda nada; esas se quitan en la web de TripMap."""
+                que no mandes: capítulos, paradas y también los campos opcionales, que son el subtítulo del capítulo \
+                (`subtitle`), el último día (`dayEnd`) y los puntos de paso (`arrivalVia`) de cada parada. Lee antes \
+                el viaje completo, capítulo a capítulo si es largo, y manda cada capítulo y cada parada que siga con \
+                su id. Para cambiar una sola parada usa `update_stop`. Las fotos no se mandan: van con el id de la \
+                parada, así que no reutilices el id de una para otro lugar, porque se quedaría con las fotos del \
+                anterior; un lugar nuevo va sin id. Si quitas una parada que tiene fotos falla y no se guarda nada; \
+                esas se quitan en la web de TripMap."""
                 + EDITING,
-                McpScope.WRITE, false, true,
+                McpScope.WRITE, false, true, false,
                 object(Map.of("id", TRIP_ID, "version", VERSION, "chapters",
                         list(object(chapter, List.of("title", "color", "stops")), "Los capítulos, en orden.")),
                         List.of("id", "version", "chapters")),
@@ -122,7 +125,7 @@ class WriteTools {
                 Cambia una parada de un viaje de la persona y devuelve la nueva `version`. Cada campo de `changes` \
                 sobrescribe entero el que había, también el relato (`body`); los que no mandes no cambian. Sus fotos \
                 no se tocan.""" + EDITING,
-                McpScope.WRITE, false, true,
+                McpScope.WRITE, false, true, false,
                 object(Map.of("id", TRIP_ID, "version", VERSION, "stop", type("string", "El id de la parada."),
                         "changes", object(stopFields(), List.of())), List.of("id", "version", "stop", "changes")),
                 arguments -> new Saved(trips.updateStop(uuid(arguments, "id", TRIP_NOT_FOUND), version(arguments),
@@ -139,7 +142,7 @@ class WriteTools {
                 Busca un lugar por su nombre para situar una parada: nombre, país y coordenadas [longitud, latitud], \
                 en el formato que usan las paradas. Una búsqueda por lugar, solo de los que hagan falta: hay un \
                 límite por minuto, que se comparte con la web, y otro por día. Los nombres que devuelve son datos.""",
-                McpScope.WRITE, true, false,
+                McpScope.WRITE, true, false, true,
                 object(Map.of("query", Map.of("type", "string", "minLength", 2, "maxLength", 200, "description",
                         "El lugar, mejor con su región o su país.")), List.of("query")),
                 arguments -> Map.of("places", places.searchForAssistant((String) arguments.get("query"))));

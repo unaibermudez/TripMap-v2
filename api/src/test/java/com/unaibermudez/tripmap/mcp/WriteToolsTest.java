@@ -350,7 +350,18 @@ class WriteToolsTest {
                 tool -> descriptions.put(tool.get("name").asString(), tool.get("description").asString()));
         assertThat(edits().keySet()).allSatisfy(tool -> assertThat(descriptions.get(tool))
                 .containsIgnoringCase("sobrescrib").contains("datos", "No hay deshacer").doesNotContain("  "));
-        assertThat(descriptions.get("replace_itinerary")).contains("si quitas una parada que tiene fotos falla");
+        assertThat(descriptions.get("replace_itinerary")).containsIgnoringCase("si quitas una parada que tiene fotos falla")
+                .contains("`subtitle`", "`dayEnd`", "`arrivalVia`", "no reutilices el id");
+    }
+
+    @ParameterizedTest
+    @EnumSource(Era.class)
+    void onlySearchingPlacesReachesAnExternalService(Era era) {
+        Map<String, Boolean> openWorld = new HashMap<>();
+        client.result(era, ana.token(), "tools/list", Map.of()).get("tools").forEach(tool -> openWorld.put(
+                tool.get("name").asString(), tool.at("/annotations/openWorldHint").asBoolean()));
+        assertThat(openWorld).containsEntry("search_places", true).containsEntry("update_trip", false)
+                .containsEntry("get_trip", false);
     }
 
     @Test
