@@ -332,6 +332,22 @@ class PublishToolsTest {
         assertThat(running.getFirst().get(20, TimeUnit.SECONDS).text()).isEqualTo("Viaje no encontrado");
     }
 
+    /** Lo que esperaba a la cuenta mientras la desactivaban no publica después de que se retire todo. */
+    @ParameterizedTest
+    @ValueSource(strings = {"set_visibility", "create_share_link"})
+    void nothingIsPublishedOnceTheAccountIsDisabled(String tool) throws Exception {
+        List<CompletableFuture<McpClient.Answer>> running = new ArrayList<>();
+        transactions.executeWithoutResult(status -> {
+            template.queryForList("SELECT id FROM app_user WHERE id = ? FOR UPDATE", ana.userId());
+            running.add(CompletableFuture.supplyAsync(() -> call(tool, calls().get(tool))));
+            LockWaits.untilDoneOrWaiting(template, running.getFirst(), 1);
+            assertThat(running.getFirst()).isNotDone();
+            template.update("UPDATE app_user SET disabled_at = now() WHERE id = ?", ana.userId());
+        });
+        assertRejected(running.getFirst().get(20, TimeUnit.SECONDS), "desactivada");
+        assertUntouched(0);
+    }
+
     // --- Lo que se dice ---
 
     @ParameterizedTest

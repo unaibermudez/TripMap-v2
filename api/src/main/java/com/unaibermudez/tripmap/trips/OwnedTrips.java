@@ -214,12 +214,16 @@ public class OwnedTrips {
     /**
      * El viaje propio, bloqueado hasta el final de la transacción: lo que se comprueba aquí sigue siendo verdad al
      * escribir. Tiene que ser FOR UPDATE, que es lo que hace esperar también a un enlace nuevo, por su clave ajena.
-     * La cuenta va antes, como en {@link TripTrash}.
+     * La cuenta va antes, como en {@link TripTrash}, y se mira si sigue activa ya bloqueada: quien esperaba aquí
+     * mientras la desactivaban ({@link DisabledAccountTrips}) volvería a publicar lo que se acaba de retirar.
      */
     @Transactional(propagation = Propagation.MANDATORY)
     Trip lockOwned(UUID tripId) {
         UUID owner = CurrentUser.id();
-        jdbc.queryForList("SELECT id FROM app_user WHERE id = ? FOR KEY SHARE", owner);
+        if (jdbc.queryForList("SELECT disabled_at IS NULL FROM app_user WHERE id = ? FOR KEY SHARE", Boolean.class,
+                owner).contains(false)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Esta cuenta está desactivada");
+        }
         jdbc.queryForList("SELECT id FROM trip WHERE id = ? AND owner_id = ? FOR UPDATE", tripId, owner);
         return policy.requireOwned(tripId);
     }

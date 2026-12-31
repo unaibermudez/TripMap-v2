@@ -253,6 +253,9 @@ que castigaría a todos los usuarios de un asistente.
 | Cuerpo | 2 MB en `/mcp`, como el itinerario; 16 KB en `/oauth/*` |
 | A la vez | 2 por conexión y 8 en total; si no, 429 |
 
+Se rellenan poco a poco, no de golpe a medianoche: con el cupo entero al empezar y lo
+que se va recuperando, en las primeras 24 horas cabe casi el doble del límite diario.
+
 Sin token válido y en `/oauth/token` sí hay un límite por IP, amplio.
 
 La JVM tiene el 65 % de 800 MB. Ocho cuerpos de 2 MB caben de sobra, pero **lo que
