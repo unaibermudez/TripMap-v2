@@ -169,6 +169,10 @@ tripmap:
     mcp-connection: {capacity: 60, period: 1m}
     mcp-account: {capacity: 120, period: 1m}
     mcp-account-day: {capacity: 2000, period: 1d}
+    # Los cambios que hace un asistente, por cuenta.
+    mcp-writes: {capacity: 20, period: 1m}
+    # Las búsquedas de lugares de un asistente, por cuenta. Además gastan de `geocode`, como las de la web.
+    mcp-geocode-day: {capacity: 60, period: 1d}
   quota:
     # Por cuenta; los administradores no tienen límite. Superarlo da 409.
     max-trips: 20

@@ -243,7 +243,12 @@ class ReadToolsTest {
     void everyToolDeclaresItsPermission() {
         assertThat(tools.stream().collect(Collectors.toMap(McpTool::name, McpTool::scope))).isEqualTo(Map.of(
                 "list_trips", McpScope.WRITE,
-                "get_trip", McpScope.WRITE));
+                "get_trip", McpScope.WRITE,
+                "create_trip", McpScope.WRITE,
+                "update_trip", McpScope.WRITE,
+                "replace_itinerary", McpScope.WRITE,
+                "update_stop", McpScope.WRITE,
+                "search_places", McpScope.WRITE));
     }
 
     // --- Ayudas ---

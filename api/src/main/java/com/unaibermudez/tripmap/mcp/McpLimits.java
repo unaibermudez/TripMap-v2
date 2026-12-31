@@ -58,6 +58,11 @@ class McpLimits {
         return () -> release(caller);
     }
 
+    /** Un cambio más de la cuenta, venga de la conexión que venga. */
+    void checkWrite(Caller caller) {
+        limiter.check("mcp-writes", caller.userId().toString(), properties.mcpWrites());
+    }
+
     private synchronized void occupy(Caller caller) {
         if (running.getOrDefault(caller.connectionId(), 0) >= PER_CONNECTION
                 || running.getOrDefault(caller.userId(), 0) >= PER_ACCOUNT || total >= TOTAL) {

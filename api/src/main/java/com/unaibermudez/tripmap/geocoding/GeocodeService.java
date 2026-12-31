@@ -2,6 +2,9 @@ package com.unaibermudez.tripmap.geocoding;
 
 import com.unaibermudez.tripmap.geocoding.nominatim.GeocodeCache;
 import com.unaibermudez.tripmap.geocoding.nominatim.NominatimClient;
+import com.unaibermudez.tripmap.identity.CurrentUser;
+import com.unaibermudez.tripmap.platform.RateLimitProperties;
+import com.unaibermudez.tripmap.platform.RateLimiter;
 import java.net.URI;
 import java.util.List;
 import java.util.Locale;
@@ -14,8 +17,9 @@ import org.springframework.http.ProblemDetail;
 import org.springframework.stereotype.Service;
 import org.springframework.web.ErrorResponseException;
 
+/** La búsqueda de lugares, con sus límites por cuenta: los mismos para la web y para un asistente. */
 @Service
-class GeocodeService {
+public class GeocodeService {
 
     static final int MIN_QUERY = 2;
     static final int MAX_QUERY = 200;
@@ -27,14 +31,32 @@ class GeocodeService {
             new ConcurrentHashMap<>();
     private final GeocodeCache cache;
     private final NominatimClient nominatim;
+    private final RateLimiter limiter;
+    private final RateLimitProperties rateLimits;
 
-    GeocodeService(GeocodeCache cache, NominatimClient nominatim) {
+    GeocodeService(GeocodeCache cache, NominatimClient nominatim, RateLimiter limiter,
+            RateLimitProperties rateLimits) {
         this.cache = cache;
         this.nominatim = nominatim;
+        this.limiter = limiter;
+        this.rateLimits = rateLimits;
+    }
+
+    List<GeocodeResult> search(String rawQuery, Integer rawLimit) {
+        limiter.check("geocode", CurrentUser.id().toString(), rateLimits.geocode());
+        return find(rawQuery, rawLimit);
+    }
+
+    /** Con un tope diario además: la política de Nominatim no quiere búsquedas masivas, y un asistente las haría. */
+    public List<GeocodeResult> searchForAssistant(String query) {
+        String account = CurrentUser.id().toString();
+        limiter.check("geocode", account, rateLimits.geocode());
+        limiter.check("mcp-geocode-day", account, rateLimits.mcpGeocodeDay());
+        return find(query, null);
     }
 
     /** La caché no pasa por el límite hacia Nominatim; solo lo hace la consulta que falla en ella. */
-    List<GeocodeResult> search(String rawQuery, Integer rawLimit) {
+    private List<GeocodeResult> find(String rawQuery, Integer rawLimit) {
         String query = rawQuery == null ? "" : rawQuery.strip();
         if (query.length() < MIN_QUERY || query.length() > MAX_QUERY) {
             throw invalid("/q", "size", "Debe tener entre " + MIN_QUERY + " y " + MAX_QUERY + " caracteres.");

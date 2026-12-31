@@ -1,8 +1,5 @@
 package com.unaibermudez.tripmap.geocoding;
 
-import com.unaibermudez.tripmap.identity.CurrentUser;
-import com.unaibermudez.tripmap.platform.RateLimitProperties;
-import com.unaibermudez.tripmap.platform.RateLimiter;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.ArraySchema;
@@ -23,13 +20,9 @@ import org.springframework.web.bind.annotation.RestController;
 class GeocodeController {
 
     private final GeocodeService service;
-    private final RateLimiter limiter;
-    private final RateLimitProperties rateLimits;
 
-    GeocodeController(GeocodeService service, RateLimiter limiter, RateLimitProperties rateLimits) {
+    GeocodeController(GeocodeService service) {
         this.service = service;
-        this.limiter = limiter;
-        this.rateLimits = rateLimits;
     }
 
     @GetMapping
@@ -51,7 +44,6 @@ class GeocodeController {
             @RequestParam(required = false) String q,
             @Parameter(description = "Máximo de resultados, de 1 a 10.", schema = @Schema(defaultValue = "5"))
             @RequestParam(required = false) Integer limit) {
-        limiter.check("geocode", CurrentUser.id().toString(), rateLimits.geocode());
         return service.search(q, limit);
     }
 }

@@ -302,7 +302,9 @@ class TripService {
         }
     }
 
-    private TripDetails apply(UUID id, String ifMatch, JsonNode patch) {
+    /** Un solo intento, en la transacción de quien llama. Sin cambiar la visibilidad basta: no se rehace el slug. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    TripDetails apply(UUID id, String ifMatch, JsonNode patch) {
         Trip trip = policy.requireEditable(id);
         requireVersion(ifMatch, trip.getVersion());
 
