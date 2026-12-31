@@ -19,10 +19,16 @@ import org.springframework.stereotype.Component;
 class McpLimits {
 
     static final int PER_CONNECTION = 2;
+    /**
+     * El hueco se ocupa antes de leer el cuerpo, para que los que se leen a la vez también tengan tope. Sin este
+     * otro, una cuenta con varias conexiones lentas los ocuparía todos.
+     */
+    static final int PER_ACCOUNT = 4;
     static final int TOTAL = 8;
 
     private final RateLimiter limiter;
     private final RateLimitProperties properties;
+    /** Las que están en curso de cada conexión y de cada cuenta. */
     private final Map<UUID, Integer> running = new HashMap<>();
     private int total;
 
@@ -40,29 +46,31 @@ class McpLimits {
     /** Lanza {@link RateLimitedException} si se pasa de algún límite. */
     Slot enter(Caller caller) {
         UUID connection = caller.connectionId();
-        occupy(connection);
+        occupy(caller);
         try {
             limiter.check("mcp-connection", connection.toString(), properties.mcpConnection());
             limiter.check("mcp-account", caller.userId().toString(), properties.mcpAccount());
             limiter.check("mcp-account-day", caller.userId().toString(), properties.mcpAccountDay());
         } catch (RuntimeException e) {
-            release(connection);
+            release(caller);
             throw e;
         }
-        return () -> release(connection);
+        return () -> release(caller);
     }
 
-    private synchronized void occupy(UUID connection) {
-        int own = running.getOrDefault(connection, 0);
-        if (own >= PER_CONNECTION || total >= TOTAL) {
+    private synchronized void occupy(Caller caller) {
+        if (running.getOrDefault(caller.connectionId(), 0) >= PER_CONNECTION
+                || running.getOrDefault(caller.userId(), 0) >= PER_ACCOUNT || total >= TOTAL) {
             throw new RateLimitedException(1);
         }
-        running.put(connection, own + 1);
+        running.merge(caller.connectionId(), 1, Integer::sum);
+        running.merge(caller.userId(), 1, Integer::sum);
         total++;
     }
 
-    private synchronized void release(UUID connection) {
-        running.computeIfPresent(connection, (id, own) -> own == 1 ? null : own - 1);
+    private synchronized void release(Caller caller) {
+        running.computeIfPresent(caller.connectionId(), (id, own) -> own == 1 ? null : own - 1);
+        running.computeIfPresent(caller.userId(), (id, own) -> own == 1 ? null : own - 1);
         total--;
     }
 }

@@ -3,12 +3,14 @@ package com.unaibermudez.tripmap.mcp;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.unaibermudez.tripmap.TestcontainersConfiguration;
+import com.unaibermudez.tripmap.identity.McpScope;
 import com.unaibermudez.tripmap.identity.McpTestTokens;
 import com.unaibermudez.tripmap.mcp.McpClient.Era;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -239,8 +241,9 @@ class ReadToolsTest {
 
     @Test
     void everyToolDeclaresItsPermission() {
-        assertThat(tools).extracting(McpTool::name).containsExactlyInAnyOrder("list_trips", "get_trip");
-        assertThat(tools).allSatisfy(tool -> assertThat(tool.scope()).as(tool.name()).isNotNull());
+        assertThat(tools.stream().collect(Collectors.toMap(McpTool::name, McpTool::scope))).isEqualTo(Map.of(
+                "list_trips", McpScope.WRITE,
+                "get_trip", McpScope.WRITE));
     }
 
     // --- Ayudas ---
