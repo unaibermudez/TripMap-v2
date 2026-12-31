@@ -1,5 +1,10 @@
 package com.unaibermudez.tripmap.mcp;
 
+import static com.unaibermudez.tripmap.mcp.ToolInput.notFound;
+import static com.unaibermudez.tripmap.mcp.ToolInput.number;
+import static com.unaibermudez.tripmap.mcp.ToolInput.object;
+import static com.unaibermudez.tripmap.mcp.ToolInput.uuid;
+
 import com.unaibermudez.tripmap.identity.McpScope;
 import com.unaibermudez.tripmap.trips.ItineraryDocument.ChapterDoc;
 import com.unaibermudez.tripmap.trips.ItineraryDocument.PhotoDoc;
@@ -15,8 +20,6 @@ import java.util.UUID;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBooleanProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.http.HttpStatus;
-import org.springframework.web.server.ResponseStatusException;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
@@ -71,7 +74,7 @@ class ReadTools {
                 Los viajes de la persona, del último cambiado al primero, de 20 en 20: id, título, fecha de inicio, \
                 días y visibilidad. No salen los de la papelera.""",
                 McpScope.WRITE, true, false,
-                schema(Map.of("page", Map.of("type", "integer", "minimum", 0, "maximum", 10_000,
+                object(Map.of("page", Map.of("type", "integer", "minimum", 0, "maximum", 10_000,
                         "description", "Página, desde la 0.")), List.of()),
                 arguments -> trips.list(number(arguments, "page", 0)));
     }
@@ -83,7 +86,7 @@ class ReadTools {
                 relato. Las fechas son días del viaje, desde el 1; las coordenadas, [longitud, latitud]. Si es muy \
                 largo devuelve solo el índice, y cada capítulo se pide con `chapter`.""",
                 McpScope.WRITE, true, false,
-                schema(Map.of(
+                object(Map.of(
                         "id", Map.of("type", "string", "description", "El id del viaje."),
                         "chapter", Map.of("type", "string", "description", "El id de un capítulo, para leer solo ese."),
                         "from_stop", Map.of("type", "integer", "minimum", 1, "maximum", 10_000, "description",
@@ -145,26 +148,5 @@ class ReadTools {
                 stop.arrivalMode(), stop.arrivalVia(), stop.photos().size(),
                 stop.photos().stream().map(PhotoDoc::caption).filter(caption -> caption != null && !caption.isBlank())
                         .toList());
-    }
-
-    private static Map<String, Object> schema(Map<String, Object> properties, List<String> required) {
-        return Map.of("type", "object", "properties", properties, "required", required, "additionalProperties", false);
-    }
-
-    private static int number(Map<String, Object> arguments, String name, int fallback) {
-        return arguments.get(name) instanceof Number number ? number.intValue() : fallback;
-    }
-
-    /** Un id mal escrito contesta lo mismo que uno que no existe. */
-    private static UUID uuid(Map<String, Object> arguments, String name, String notFound) {
-        try {
-            return UUID.fromString(String.valueOf(arguments.get(name)));
-        } catch (IllegalArgumentException e) {
-            throw notFound(notFound);
-        }
-    }
-
-    private static ResponseStatusException notFound(String reason) {
-        return new ResponseStatusException(HttpStatus.NOT_FOUND, reason);
     }
 }

@@ -1,6 +1,7 @@
 package com.unaibermudez.tripmap.sharing;
 
 import com.unaibermudez.tripmap.trips.TripAccessRevoked;
+import com.unaibermudez.tripmap.trips.TripLinks;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.media.Schema.RequiredMode;
 import jakarta.validation.constraints.NotNull;
@@ -31,7 +32,7 @@ import org.springframework.web.server.ResponseStatusException;
  */
 @Service
 @Transactional
-class ShareLinkService {
+class ShareLinkService implements TripLinks {
 
     /** Enlaces activos por viaje: un tope para que la lista de la pantalla no crezca sin fin. */
     static final int MAX_ACTIVE = 20;
@@ -104,6 +105,12 @@ class ShareLinkService {
         Instant now = Instant.now();
         return links.findByTripIdOrderByCreatedAtDescIdAsc(tripId).stream()
                 .map(link -> ShareLinkView.of(link, now)).toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public boolean anyActive(UUID tripId) {
+        return links.countActive(tripId, Instant.now()) > 0;
     }
 
     /** Revocar uno ya revocado o caducado no es un error: el resultado es el que se pedía. */
