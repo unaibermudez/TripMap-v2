@@ -317,7 +317,9 @@ test('crear y borrar un viaje', async ({ page }) => {
   await expect(page.getByRole('menuitem', { name: 'Ver público' })).toHaveCount(0);
   await page.getByRole('menuitem', { name: 'Borrar' }).click();
   await page.getByRole('alertdialog').getByRole('button', { name: 'Sí, borrar' }).click();
-  await expect(page.getByText('Japón')).toHaveCount(0);
+  await expect(row).toHaveCount(0);
+  // El título sigue en la página, en el aviso de que ha ido a la papelera.
+  await expect(page.getByRole('status').filter({ hasText: 'papelera' })).toContainText('«Japón», en la papelera');
 });
 
 test('la cuota superada se muestra con el texto del servidor', async ({ page }) => {
