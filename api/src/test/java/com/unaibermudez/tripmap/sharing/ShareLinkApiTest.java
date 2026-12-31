@@ -203,15 +203,25 @@ class ShareLinkApiTest {
     }
 
     @Test
-    void deletingTheTripDeletesItsLinks() throws Exception {
+    void aTripInTheTrashLosesItsLinksForGood() throws Exception {
         String trip = createTrip("LINK");
         String token = json(createLink(owner, trip, "DAYS_7")).read("$.token");
         assertThat(mvc.delete().uri("/api/v1/trips/" + trip).header(HttpHeaders.AUTHORIZATION, "Bearer " + owner))
                 .hasStatus(HttpStatus.NO_CONTENT);
 
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM share_link WHERE trip_id = ?::uuid", Long.class, trip))
-                .isZero();
         assertThat(mvc.get().uri("/api/v1/public/shared/" + token)).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(mvc.get().uri("/s/" + token)).hasStatus(HttpStatus.NOT_FOUND);
+        // Uno que se estaba creando a la vez y entró después del borrado.
+        jdbc.update("INSERT INTO share_link (id, trip_id, token_hash) VALUES (gen_random_uuid(), ?::uuid, ?)", trip,
+                "h-" + trip);
+
+        // Ni restaurándolo y volviendo a compartirlo: hay que crear uno nuevo.
+        assertThat(mvc.post().uri("/api/v1/trips/trash/" + trip + "/restore")
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + owner)).hasStatus(HttpStatus.OK);
+        jdbc.update("UPDATE trip SET visibility = 'LINK' WHERE id = ?::uuid", trip);
+        assertThat(mvc.get().uri("/api/v1/public/shared/" + token)).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM share_link WHERE trip_id = ?::uuid AND revoked_at IS NULL",
+                Long.class, trip)).isZero();
     }
 
     private String createTrip(String visibility) throws Exception {

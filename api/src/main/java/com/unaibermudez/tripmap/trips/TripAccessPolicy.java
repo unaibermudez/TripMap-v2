@@ -18,10 +18,14 @@ import org.springframework.web.server.ResponseStatusException;
  *
  * <p>Si no puedes leer un viaje, la respuesta es 404 y no 403: así no se
  * revela que existe. Si puedes leerlo pero no editarlo, 403.
+ *
+ * <p>Un viaje en la papelera no existe para nadie, ni para su dueño ni para un
+ * administrador, salvo para {@link #requireInTrash} y {@link #canSeePhotos}.
  */
 @Component
 class TripAccessPolicy {
 
+    static final String NOT_FOUND = "Viaje no encontrado";
     private static final String ADMIN_AUTHORITY = "ROLE_ADMIN";
 
     /** Quien hace la petición: un usuario (quizá administrador) o nadie. */
@@ -54,6 +58,9 @@ class TripAccessPolicy {
     }
 
     boolean canRead(Viewer viewer, Trip trip) {
+        if (trip.isTrashed()) {
+            return false;
+        }
         if (canEdit(viewer, trip)) {
             return true;
         }
@@ -66,11 +73,16 @@ class TripAccessPolicy {
 
     /** Lo que se enseña a quien trae un enlace vigente de este viaje: uno privado no se abre ni así. */
     boolean canReadByLink(Trip trip) {
-        return trip.getVisibility() != Trip.Visibility.PRIVATE;
+        return !trip.isTrashed() && trip.getVisibility() != Trip.Visibility.PRIVATE;
     }
 
     boolean canEdit(Viewer viewer, Trip trip) {
-        return viewer.admin() || viewer.owns(trip);
+        return !trip.isTrashed() && (viewer.admin() || viewer.owns(trip));
+    }
+
+    /** Las fotos de un viaje que puedes leer y, en la papelera, las de los tuyos. */
+    boolean canSeePhotos(Viewer viewer, Trip trip) {
+        return trip.isTrashed() ? viewer.owns(trip) : canRead(viewer, trip);
     }
 
     /** Destacar un viaje en el catálogo es cosa de administradores, aunque el viaje sea tuyo. */
@@ -101,7 +113,15 @@ class TripAccessPolicy {
         Viewer viewer = Viewer.current();
         return trips.findById(tripId)
                 .filter(trip -> canRead(viewer, trip))
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Viaje no encontrado"));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, NOT_FOUND));
+    }
+
+    /** El viaje de la papelera, si es de quien hace la petición; si no, 404, también para un administrador. */
+    Trip requireInTrash(UUID tripId) {
+        Viewer viewer = Viewer.current();
+        return trips.findInTrash(tripId)
+                .filter(viewer::owns)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, NOT_FOUND));
     }
 
     /** El viaje, si quien hace la petición puede editarlo; 404 si ni lo puede leer y 403 si solo lo lee. */

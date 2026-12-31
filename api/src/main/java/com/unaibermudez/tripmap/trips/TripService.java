@@ -43,7 +43,10 @@ import org.springframework.web.server.ResponseStatusException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.JsonNodeType;
 
-/** «Mis viajes»: alta, lectura, cambio de metadatos y borrado. La autorización es de {@link TripAccessPolicy}. */
+/**
+ * «Mis viajes»: alta, lectura y cambio de metadatos. El borrado es de {@link TripTrash} y la autorización, de
+ * {@link TripAccessPolicy}.
+ */
 @Service
 @Transactional
 class TripService {
@@ -391,15 +394,6 @@ class TripService {
         }
         // El flush sube la versión y updated_at, que van en la respuesta y en el ETag.
         return details(trips.saveAndFlush(trip));
-    }
-
-    void delete(UUID id) {
-        Trip trip = policy.requireEditable(id);
-        // Si dos borrados simultáneos pasan la autorización, solo uno borra la fila y solo ese libera la cuota.
-        if (trips.deleteTrip(trip.getId()) == 1) {
-            // La cuota que se libera es la del dueño, que no es quien borra si lo hace un administrador.
-            quota.release(trip.getOwnerId(), QuotaService.Resource.TRIPS, 1);
-        }
     }
 
     /**

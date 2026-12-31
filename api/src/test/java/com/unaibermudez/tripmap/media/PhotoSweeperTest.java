@@ -82,6 +82,39 @@ class PhotoSweeperTest {
     }
 
     @Test
+    void keepsThePhotosOfATripInTheTrashAndFreesTheirQuotaOnceWhenItIsGone() {
+        UUID owner = UUID.randomUUID();
+        jdbc.update("INSERT INTO app_user (id, email, role) VALUES (?, ?, 'USER')", owner, owner + "@example.com");
+        jdbc.update("INSERT INTO user_quota (user_id, photos_used, bytes_used) VALUES (?, 3, 300)", owner);
+        UUID trip = UUID.randomUUID();
+        jdbc.update("""
+                INSERT INTO trip (id, owner_id, slug, title, kind, visibility, featured, version, created_at,
+                    updated_at, deleted_at)
+                VALUES (?, ?, ?, 'Viaje', 'JOURNEY', 'PRIVATE', false, 1, now(), now(), now())""", trip, owner,
+                "t-" + trip);
+        UUID photo = photo(trip, Instant.now().minus(3, ChronoUnit.DAYS));
+        jdbc.update("UPDATE photo SET owner_id = ? WHERE id = ?", owner, photo);
+        UUID chapter = UUID.randomUUID();
+        jdbc.update("INSERT INTO chapter (id, trip_id, position, title, color) VALUES (?, ?, 0, 'c', '#112233')",
+                chapter, trip);
+        jdbc.update("""
+                INSERT INTO stop (id, trip_id, chapter_id, position, slug, name, title, country, point, day_start,
+                    photos)
+                VALUES (?, ?, ?, 0, 's', 'n', 't', 'ES', 'POINT(1 1)', 1, ?::jsonb)""", UUID.randomUUID(), trip,
+                chapter, "[{\"src\":\"/media/" + photo + "/large\",\"width\":10,\"height\":10}]");
+
+        sweeper.sweep();
+        assertThat(exists(photo)).isTrue();
+
+        jdbc.update("DELETE FROM trip WHERE id = ?", trip);
+        sweeper.sweep();
+        sweeper.sweep();
+        assertThat(exists(photo)).isFalse();
+        assertThat(jdbc.queryForObject("SELECT photos_used || '/' || bytes_used FROM user_quota WHERE user_id = ?",
+                String.class, owner)).isEqualTo("2/200");
+    }
+
+    @Test
     void keepsPhotosWaitingInAProposalUntilItIsDiscarded() {
         UUID trip = jdbc.queryForObject("SELECT id FROM trip WHERE slug = 'islandia-2026'", UUID.class);
         UUID pending = photo(trip, Instant.now().minus(3, ChronoUnit.DAYS));

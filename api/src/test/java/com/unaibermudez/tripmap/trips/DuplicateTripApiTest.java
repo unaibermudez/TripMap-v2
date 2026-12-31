@@ -159,13 +159,16 @@ class DuplicateTripApiTest {
     void aCopyOfAJourneyTakesTheRouteAndNothingTheAuthorWrote() throws Exception {
         UUID source = fullTrip(Trip.Kind.JOURNEY, AUTHOR_ID);
         UUID copy = copyOf(user, source);
+        // De la papelera no se copia: el origen solo puede tener la fecha después.
+        jdbc.update("UPDATE trip SET deleted_at = now() WHERE id = ?", source);
 
         assertColumns("trip", source, copy, Map.ofEntries(
                 entry("id", NEW), entry("owner_id", userId.toString()), entry("slug", NEW),
                 entry("title", "Mi copia"), entry("description", NOTHING), entry("kind", "JOURNEY"),
                 entry("start_date", "2027-06-12"), entry("visibility", "PRIVATE"), entry("featured", "false"),
                 entry("cover_photo_id", NOTHING), entry("source_trip_id", source.toString()),
-                entry("version", "0"), entry("created_at", NEW), entry("updated_at", NEW)));
+                entry("version", "0"), entry("created_at", NEW), entry("updated_at", NEW),
+                entry("deleted_at", NOTHING)));
         assertColumns("chapter", source, copy, Map.of("id", NEW, "trip_id", copy.toString(), "position", SAME,
                 "title", SAME, "subtitle", NOTHING, "color", SAME));
         assertColumns("stop", source, copy, Map.ofEntries(

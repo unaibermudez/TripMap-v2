@@ -45,6 +45,10 @@ public class Stop {
     @JoinColumn(name = "trip_id")
     private Trip trip;
 
+    /** El mismo dato sin pasar por {@link Trip}, para las consultas que también cuentan los de la papelera. */
+    @Column(name = "trip_id", insertable = false, updatable = false)
+    private UUID tripId;
+
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "chapter_id")
     private Chapter chapter;

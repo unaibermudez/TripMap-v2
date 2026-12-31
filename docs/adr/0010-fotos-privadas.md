@@ -60,6 +60,8 @@ cambia. El 304 se contesta después de comprobar el permiso y sin leer el almac�
   cookie dura lo que el refresh y no 15 minutos.
 - **Logs:** Caddy no guarda registro de accesos. Si se activa, un permiso en él
   abre una foto y solo mientras viva el enlace.
+- **Viaje en la papelera** (slice 19.1): si la foto no está en ningún viaje vivo,
+  solo la ve el dueño del viaje, ni quien la subió ni un administrador.
 
 ## Alternativas descartadas
 

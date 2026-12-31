@@ -538,6 +538,63 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/trips/trash": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Los viajes borrados del usuario, del último al primero */
+        get: operations["listTrash"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/trips/trash/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Borra del todo un viaje de la papelera
+         * @description No se puede deshacer. Libera su sitio en la cuota; sus fotos se borran poco después.
+         */
+        delete: operations["deleteTripForever"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/trips/trash/{id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Recupera un viaje de la papelera
+         * @description Vuelve privado, con su ruta y sus fotos. No recupera los enlaces ni el sitio en los destacados que tenía. Solo su dueño, tampoco un administrador.
+         */
+        post: operations["restoreTrip"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/trips/{id}": {
         parameters: {
             query?: never;
@@ -549,7 +606,10 @@ export interface paths {
         get: operations["getTrip"];
         put?: never;
         post?: never;
-        /** Borra un viaje con su ruta */
+        /**
+         * Manda un viaje a la papelera
+         * @description Deja de existir para todo lo demás y pierde sus enlaces. Su dueño lo puede recuperar (`restoreTrip`) hasta que cumple el plazo; mientras tanto cuenta en su cuota.
+         */
         delete: operations["deleteTrip"];
         options?: never;
         head?: never;
@@ -1333,6 +1393,46 @@ export interface components {
              * @description Metros en línea recta del orden sugerido.
              */
             suggestedDistanceM: number;
+        };
+        Trash: {
+            /** @description Del último borrado al primero. */
+            items: components["schemas"]["TrashedTrip"][];
+            /**
+             * Format: int64
+             * @description Días que se guarda un viaje borrado.
+             */
+            retentionDays: number;
+        };
+        /** @description Un viaje de la papelera, con lo justo para pintar su tarjeta. */
+        TrashedTrip: {
+            coverFocus: string | null;
+            /** Format: int32 */
+            coverHeight: number | null;
+            /** @description La foto de portada; nula si no tiene fotos. */
+            coverSrc: string | null;
+            /** Format: int32 */
+            coverWidth: number | null;
+            /**
+             * Format: int32
+             * @description El último día del viaje; 0 sin paradas.
+             */
+            days: number;
+            /** Format: date-time */
+            deletedAt: string;
+            /** Format: uuid */
+            id: string;
+            /**
+             * Format: date-time
+             * @description Desde cuándo se puede borrar del todo solo.
+             */
+            purgeAt: string;
+            /** Format: date */
+            startDate: string | null;
+            /** Format: int64 */
+            stopCount: number;
+            title: string;
+            /** @description Puntos [lng, lat] de la ruta, simplificada. */
+            trace: number[][];
         };
         /** @description Un viaje público, con lo justo para su tarjeta y su punto en el mapa. */
         TripCard: {
@@ -2656,6 +2756,87 @@ export interface operations {
             };
         };
     };
+    listTrash: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description La papelera entera, sin páginas */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Trash"];
+                };
+            };
+        };
+    };
+    deleteTripForever: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Borrado */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No está en tu papelera */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    restoreTrip: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description El viaje, con su nueva versión en el ETag */
+            200: {
+                headers: {
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TripDetails"];
+                };
+            };
+            /** @description No está en tu papelera */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
     getTrip: {
         parameters: {
             query?: never;
@@ -2699,7 +2880,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Borrado */
+            /** @description En la papelera */
             204: {
                 headers: {
                     [name: string]: unknown;

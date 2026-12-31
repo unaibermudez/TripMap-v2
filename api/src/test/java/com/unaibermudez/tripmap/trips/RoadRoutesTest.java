@@ -79,6 +79,14 @@ class RoadRoutesTest {
                 "SELECT payload::text FROM job WHERE payload->>'tripId' = ?", String.class, tripId.toString());
         assertThat(jobs).hasSize(12).doesNotHaveDuplicates();
 
+        // En la papelera acaban sin fallar, que los repetiría, y sin guardar nada.
+        jdbc.update("UPDATE trip SET deleted_at = now() WHERE id = ?", tripId);
+        jobs.forEach(roads::handle);
+        assertThat(jdbc.queryForObject("""
+                SELECT count(*) FROM route_segment r JOIN stop s ON s.id = r.stop_id WHERE s.trip_id = ?""",
+                Integer.class, tripId)).isZero();
+        jdbc.update("UPDATE trip SET deleted_at = NULL WHERE id = ?", tripId);
+
         jobs.forEach(roads::handle);
         jobs.forEach(roads::handle);
 

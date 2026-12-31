@@ -9,7 +9,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Los destacados del perfil ({@code profile_highlight}). Los que dejan de ser públicos se quedan guardados
- * pero no se enseñan; los de un viaje borrado caen por la FK.
+ * pero no se enseñan; los de un viaje borrado se quitan al ir a la
+ * papelera ({@link TripTrash}).
  */
 @Service
 class ProfileHighlights {
@@ -28,6 +29,7 @@ class ProfileHighlights {
         return jdbc.queryForList("""
                 SELECT h.trip_id FROM profile_highlight h
                 JOIN trip t ON t.id = h.trip_id AND t.owner_id = h.user_id AND t.visibility = 'PUBLIC'
+                    AND t.deleted_at IS NULL
                 WHERE h.user_id = ? ORDER BY h.position""", UUID.class, userId);
     }
 
@@ -64,7 +66,8 @@ class ProfileHighlights {
                 errors.add(new ItineraryViolation(pointer, "duplicate", "Ese viaje está repetido."));
                 // FOR SHARE: hasta guardar, nadie puede borrarlo ni cambiarle la visibilidad.
             } else if (jdbc.queryForList(
-                    "SELECT id FROM trip WHERE id = ? AND owner_id = ? AND visibility = 'PUBLIC' FOR SHARE",
+                    "SELECT id FROM trip WHERE id = ? AND owner_id = ? AND visibility = 'PUBLIC' "
+                            + "AND deleted_at IS NULL FOR SHARE",
                     UUID.class, tripId, userId).isEmpty()) {
                 errors.add(new ItineraryViolation(pointer, "not-eligible",
                         "Solo puedes destacar viajes tuyos que sean públicos."));

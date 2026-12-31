@@ -4,12 +4,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 
 import com.unaibermudez.tripmap.trips.TripAccessPolicy.Viewer;
+import java.time.Instant;
 import java.util.UUID;
 import java.util.stream.Stream;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.springframework.test.util.ReflectionTestUtils;
 
 /** La matriz completa: quién mira (dueño, otro usuario, administrador, anónimo) por visibilidad. */
 class TripAccessPolicyTest {
@@ -61,6 +63,20 @@ class TripAccessPolicyTest {
 
             assertThat(policy.canRead(who.viewer, trip)).isEqualTo(read);
             assertThat(policy.canEdit(who.viewer, trip)).isEqualTo(edit);
+        }
+    }
+
+    @ParameterizedTest
+    @EnumSource(Who.class)
+    void aTripInTheTrashIsNotReadByAnyoneAndOnlyItsOwnerSeesItsPhotos(Who who) {
+        for (Trip.Visibility visibility : Trip.Visibility.values()) {
+            Trip trip = new Trip(OWNER, "viaje", "Viaje", Trip.Kind.JOURNEY, visibility);
+            ReflectionTestUtils.setField(trip, "deletedAt", Instant.now());
+
+            assertThat(policy.canRead(who.viewer, trip)).isFalse();
+            assertThat(policy.canEdit(who.viewer, trip)).isFalse();
+            assertThat(policy.canReadByLink(trip)).isFalse();
+            assertThat(policy.canSeePhotos(who.viewer, trip)).isEqualTo(who == Who.OWNER || who == Who.OWNER_ADMIN);
         }
     }
 

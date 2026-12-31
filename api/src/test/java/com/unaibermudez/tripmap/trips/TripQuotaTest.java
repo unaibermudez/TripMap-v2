@@ -71,7 +71,7 @@ class TripQuotaTest {
     }
 
     @Test
-    void deletingATripFreesTheQuota() throws Exception {
+    void deletingATripForeverFreesTheQuotaAndTheTrashDoesNot() throws Exception {
         UUID user = user("USER");
         String token = token(user, "USER");
         String first = JsonPath.read(create(token).getResponse().getContentAsString(), "$.id");
@@ -80,13 +80,17 @@ class TripQuotaTest {
 
         assertThat(mvc.delete().uri("/api/v1/trips/" + first).header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
                 .hasStatus(HttpStatus.NO_CONTENT);
+        assertThat(used(user)).isEqualTo(2);
+        assertThat(create(token)).hasStatus(HttpStatus.CONFLICT);
+        assertThat(mvc.delete().uri("/api/v1/trips/trash/" + first)
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)).hasStatus(HttpStatus.NO_CONTENT);
 
         assertThat(used(user)).isEqualTo(1);
         assertThat(create(token)).hasStatus(HttpStatus.CREATED);
     }
 
     @Test
-    void anAdminDeletingSomeoneElsesTripFreesTheOwnersQuota() throws Exception {
+    void aTripDeletedByAnAdminFreesTheOwnersQuotaWhenTheOwnerEmptiesIt() throws Exception {
         UUID owner = user("USER");
         String ownerToken = token(owner, "USER");
         String id = JsonPath.read(create(ownerToken).getResponse().getContentAsString(), "$.id");
@@ -94,6 +98,9 @@ class TripQuotaTest {
         assertThat(mvc.delete().uri("/api/v1/trips/" + id)
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + token(user("ADMIN"), "ADMIN")))
                 .hasStatus(HttpStatus.NO_CONTENT);
+        assertThat(used(owner)).isEqualTo(1);
+        assertThat(mvc.delete().uri("/api/v1/trips/trash/" + id)
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + ownerToken)).hasStatus(HttpStatus.NO_CONTENT);
 
         assertThat(used(owner)).isZero();
     }
@@ -204,7 +211,7 @@ class TripQuotaTest {
         assertThat(used(user)).isEqualTo(2);
     }
 
-    /** Dos borrados a la vez del mismo viaje: la cuota se libera una sola vez. */
+    /** Varios borrados definitivos a la vez del mismo viaje: la cuota se libera una sola vez. */
     @Test
     void twoConcurrentDeletesOfTheSameTripFreeTheQuotaOnce() throws Exception {
         UUID user = user("USER");
@@ -212,6 +219,8 @@ class TripQuotaTest {
         String id = JsonPath.read(create(token).getResponse().getContentAsString(), "$.id");
         assertThat(create(token)).hasStatus(HttpStatus.CREATED);
         assertThat(used(user)).isEqualTo(2);
+        assertThat(mvc.delete().uri("/api/v1/trips/" + id).header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
+                .hasStatus(HttpStatus.NO_CONTENT);
 
         int threads = 6;
         CountDownLatch start = new CountDownLatch(1);
@@ -221,7 +230,7 @@ class TripQuotaTest {
             for (int i = 0; i < threads; i++) {
                 Callable<Integer> call = () -> {
                     start.await();
-                    return mvc.delete().uri("/api/v1/trips/" + id).header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                    return mvc.delete().uri("/api/v1/trips/trash/" + id).header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
                             .exchange().getResponse().getStatus();
                 };
                 results.add(pool.submit(call));

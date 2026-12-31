@@ -24,5 +24,9 @@ interface ShareLinkRepository extends JpaRepository<ShareLink, UUID> {
     @Query("update ShareLink l set l.revokedAt = :now where l.id = :id and l.tripId = :tripId and l.revokedAt is null")
     int revoke(UUID id, UUID tripId, Instant now);
 
+    @Modifying
+    @Query("update ShareLink l set l.revokedAt = :now where l.tripId = :tripId and l.revokedAt is null")
+    int revokeAllOf(UUID tripId, Instant now);
+
     boolean existsByIdAndTripId(UUID id, UUID tripId);
 }
