@@ -38,10 +38,12 @@ class SharedTripController {
 
     private final ShareLinkService links;
     private final SharedTrips trips;
+    private final PhotoLinks photos;
 
-    SharedTripController(ShareLinkService links, SharedTrips trips) {
+    SharedTripController(ShareLinkService links, SharedTrips trips, PhotoLinks photos) {
         this.links = links;
         this.trips = trips;
+        this.photos = photos;
     }
 
     @GetMapping
@@ -51,7 +53,9 @@ class SharedTripController {
     @ApiResponse(responseCode = "404", description = "El enlace no vale o el viaje es privado", content = @Content(
             mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
     ResponseEntity<TripView> trip(@PathVariable String token) {
-        TripView view = links.resolve(token).flatMap(trips::findView).orElseThrow(SharedTripController::notFound);
+        TripView view = links.resolve(token)
+                .flatMap(link -> trips.findView(link.getTripId()).map(trip -> photos.withPermits(trip, link.getId())))
+                .orElseThrow(SharedTripController::notFound);
         return ResponseEntity.ok().cacheControl(CacheControl.noCache().cachePrivate())
                 .header("Referrer-Policy", NO_REFERRER).body(view);
     }
@@ -65,7 +69,7 @@ class SharedTripController {
     @ApiResponse(responseCode = "404", description = "El enlace no vale o el viaje es privado", content = @Content(
             mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
     ResponseEntity<TripGeometry> geometry(@PathVariable String token, WebRequest request) {
-        GeometryView geometry = links.resolve(token).flatMap(trips::findGeometry)
+        GeometryView geometry = links.resolve(token).map(ShareLink::getTripId).flatMap(trips::findGeometry)
                 .orElseThrow(SharedTripController::notFound);
         if (request.checkNotModified(geometry.etag())) {
             return null;

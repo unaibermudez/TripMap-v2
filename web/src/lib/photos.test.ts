@@ -46,6 +46,7 @@ describe('thumbSrc', () => {
 
   it('da la miniatura de una foto subida y deja las demás como están', () => {
     expect(thumbSrc(`/media/${id}/large`)).toBe(`/media/${id}/thumb`);
+    expect(thumbSrc(`/media/${id}/large?link=a.b`)).toBe(`/media/${id}/thumb?link=a.b`);
     expect(thumbSrc('/photos/islandia/a.jpg')).toBe('/photos/islandia/a.jpg');
     expect(thumbSrc('https://example.com/a.jpg')).toBe('https://example.com/a.jpg');
   });
@@ -54,6 +55,12 @@ describe('thumbSrc', () => {
 describe('photoSource', () => {
   const id = '/media/00000000-0000-4000-8000-000000000001';
   const source = (width: number, height: number) => photoSource({ src: `${id}/large`, width, height }, 'hero');
+
+  it('lleva el permiso de un enlace compartido a todos los tamaños', () => {
+    expect(photoSource({ src: `${id}/large?link=a.b`, width: 2048, height: 1536 }, 'hero').srcset).toBe(
+      `${id}/w800?link=a.b 800w, ${id}/w1200?link=a.b 1200w, ${id}/large?link=a.b 2048w`,
+    );
+  });
 
   it('ofrece las intermedias con su ancho real, también en vertical, y `src` al final', () => {
     expect(source(2048, 1536).srcset).toBe(`${id}/w800 800w, ${id}/w1200 1200w, ${id}/large 2048w`);

@@ -1,6 +1,7 @@
 package com.unaibermudez.tripmap.trips;
 
 import com.unaibermudez.tripmap.trips.ItineraryDocument.ChapterDoc;
+import com.unaibermudez.tripmap.trips.ItineraryDocument.PhotoDoc;
 import com.unaibermudez.tripmap.trips.ItineraryDocument.StopDoc;
 import jakarta.persistence.EntityManager;
 import java.net.URI;
@@ -81,10 +82,12 @@ class ItineraryService {
     private final EntityManager entityManager;
     private final JsonMapper json;
     private final RoadRoutes roads;
+    private final PhotoAccess photoAccess;
 
     ItineraryService(TripRepository trips, TripAccessPolicy policy, ItineraryValidator validator, JdbcTemplate jdbc,
             EntityManager entityManager, JsonMapper json,
-            RoadRoutes roads) {
+            RoadRoutes roads, PhotoAccess photoAccess) {
+        this.photoAccess = photoAccess;
         this.roads = roads;
         this.trips = trips;
         this.policy = policy;
@@ -104,11 +107,13 @@ class ItineraryService {
      * Sustituye el itinerario. El orden de las comprobaciones es el del PATCH
      * de metadatos: autorización (404/403), versión (428/412) y documento (422).
      */
-    Saved replace(UUID tripId, String ifMatch, ItineraryDocument document) {
+    Saved replace(UUID tripId, String ifMatch, ItineraryDocument received) {
+        ItineraryDocument document = received == null ? null : received.mapPhotoSrc(PhotoReferences::stored);
         Trip trip = policy.requireEditable(tripId);
         TripService.requireVersion(ifMatch, trip.getVersion());
         validator.requireValid(document);
         List<ItineraryViolation> foreign = foreignIds(tripId, document);
+        foreign.addAll(foreignPhotos(tripId, document));
         if (!foreign.isEmpty()) {
             throw new ItineraryValidationException(foreign);
         }
@@ -160,6 +165,30 @@ class ItineraryService {
             }
         }
         return violations;
+    }
+
+    /** Las fotos que ya estaban en el viaje siempre valen; de las nuevas decide {@link PhotoAccess}. */
+    private List<ItineraryViolation> foreignPhotos(UUID tripId, ItineraryDocument document) {
+        Map<UUID, String> pointers = new HashMap<>();
+        for (int i = 0; i < document.chapters().size(); i++) {
+            List<StopDoc> stops = document.chapters().get(i).stops();
+            for (int j = 0; j < stops.size(); j++) {
+                List<PhotoDoc> photos = stops.get(j).photos() == null ? List.of() : stops.get(j).photos();
+                for (int k = 0; k < photos.size(); k++) {
+                    String at = "/chapters/" + i + "/stops/" + j + "/photos/" + k + "/src";
+                    PhotoReferences.idOf(photos.get(k).src()).ifPresent(id -> pointers.putIfAbsent(id, at));
+                }
+            }
+        }
+        if (pointers.isEmpty()) {
+            return List.of();
+        }
+        jdbc.queryForList("""
+                SELECT DISTINCT p->>'src' FROM stop s, jsonb_array_elements(s.photos) AS p WHERE s.trip_id = ?""",
+                String.class, tripId).forEach(src -> PhotoReferences.idOf(src).ifPresent(pointers::remove));
+        return photoAccess.forbiddenIn(tripId, pointers.keySet()).stream().map(pointers::get).sorted()
+                .map(at -> new ItineraryViolation(at, "photo-not-found", "Esa foto no existe o no la puedes usar."))
+                .toList();
     }
 
     private void apply(UUID tripId, ItineraryDocument document) {

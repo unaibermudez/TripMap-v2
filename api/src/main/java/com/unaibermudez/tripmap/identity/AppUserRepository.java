@@ -1,6 +1,7 @@
 package com.unaibermudez.tripmap.identity;
 
 import jakarta.persistence.LockModeType;
+import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -18,6 +19,12 @@ public interface AppUserRepository extends JpaRepository<AppUser, UUID> {
     /** Solo el id: así la cuenta no entra en el contexto de persistencia antes de bloquearla. */
     @Query("select u.id from AppUser u where lower(u.email) = lower(:email)")
     Optional<UUID> findIdByEmail(String email);
+
+    /** El usuario de una sesión (familia de refresh) sin cerrar ni caducar, si su cuenta sigue activa. */
+    @Query("""
+            select u from AppUser u where u.disabledAt is null and u.id in (select t.userId from RefreshToken t
+                where t.familyId = :familyId and t.revokedAt is null and t.expiresAt > :now)""")
+    Optional<AppUser> findByOpenSession(UUID familyId, Instant now);
 
     /** Con la fila bloqueada: dos cambios de perfil de la misma cuenta van uno detrás de otro. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)

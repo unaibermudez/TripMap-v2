@@ -42,7 +42,7 @@ class RefreshTokenService {
     }
 
     /** Un token emitido: el valor que va en la cookie y lo que le queda de vida. */
-    record Issued(String value, Duration maxAge) {
+    record Issued(String value, UUID familyId, Duration maxAge) {
     }
 
     sealed interface Rotation {
@@ -64,7 +64,7 @@ class RefreshTokenService {
         Instant now = Instant.now();
         String value = newValue();
         RefreshToken token = tokens.save(RefreshToken.startFamily(userId, hash(value), properties, now));
-        return new Issued(value, Duration.between(now, token.getExpiresAt()));
+        return new Issued(value, token.getFamilyId(), Duration.between(now, token.getExpiresAt()));
     }
 
     @Transactional
@@ -98,7 +98,7 @@ class RefreshTokenService {
         RefreshToken successor = tokens.save(token.successor(hash(successorValue), properties, now));
         token.markReplaced(successor.getId(), now);
         Duration maxAge = Duration.between(now, successor.getExpiresAt());
-        return new Rotated(user.get(), new Issued(successorValue, maxAge));
+        return new Rotated(user.get(), new Issued(successorValue, successor.getFamilyId(), maxAge));
     }
 
     /**

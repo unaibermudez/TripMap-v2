@@ -169,8 +169,8 @@ class AuthorizationCoverageTest {
                         t -> mvc.get().uri("/api/v1/public/shared/{token}", "a".repeat(43))),
                 new Rule("GET /api/v1/public/shared/{token}/geometry", Expect.everyone(404), null,
                         t -> mvc.get().uri("/api/v1/public/shared/{token}/geometry", "a".repeat(43))),
-                // Los ficheros de las fotos no piden token: el id de la foto es la llave. Que sirven lo
-                // guardado lo prueba MediaApiTest; aquí, que un id desconocido es un 404 para todos.
+                // Las fotos no miran el token, sino la cookie de la sesión o el permiso del enlace: la matriz
+                // está en MediaAccessTest. Aquí, que un id desconocido es un 404 para todos.
                 new Rule("GET /media/{id}/{variant}", Expect.everyone(404), null,
                         t -> mvc.get().uri("/media/{id}/large", UUID.randomUUID())),
                 new Rule("GET /api/v1/public/catalog", Expect.everyone(200), null,
