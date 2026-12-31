@@ -124,4 +124,45 @@ describe('restaurar la versión anterior', () => {
     await pass(IDLE_MS * 2);
     expect(puts).toHaveLength(0);
   });
+
+  it('con una foto subiéndose no restaura hasta que termina', async () => {
+    const { store, restores } = await asking();
+    const finished = store.getState().startUpload();
+    await store.getState().confirmRestore();
+    expect(restores).toHaveLength(0);
+    expect(store.getState().restore?.phase).toBe('confirm');
+    finished();
+    void store.getState().confirmRestore();
+    await pass(0);
+    expect(restores).toHaveLength(1);
+  });
+
+  it('lo que entra en el borrador durante la petición no se descarta sin preguntar', async () => {
+    const { store, restores } = await asking();
+    void store.getState().confirmRestore();
+    await pass(0);
+    store.getState().updateStop('c', { name: 'Vik' });
+    last(restores).resolve({ kind: 'restored', omittedPhotos: 0 });
+    await pass(0);
+    expect(store.getState()).toMatchObject({ restore: null, saveStatus: 'conflict', version: '"v1"', dirty: true });
+    expect(store.getState().draft.chapters.flatMap((chapter) => chapter.stops).map((s) => s.name)).toContain('Vik');
+  });
+
+  it('sin respuesta ni relectura, el conflicto posterior puede venir de la restauración', async () => {
+    const { store, restores, current, puts } = await asking();
+    current.route = { kind: 'failed', message: 'sin red' };
+    void store.getState().confirmRestore();
+    await pass(0);
+    last(restores).reject(new Error('red'));
+    await pass(0);
+    await store.getState().closeRestore();
+    store.getState().updateStop('c', { name: 'Vik' });
+    await pass(IDLE_MS);
+    last(puts).resolve({ kind: 'conflict' });
+    await pass(0);
+    expect(store.getState()).toMatchObject({ saveStatus: 'conflict', unsureRestoreVersion: '"v1"', version: '"v1"' });
+    // Y al volver a restaurar tampoco se afirma que no se hizo.
+    store.getState().openRestore();
+    expect(store.getState().restore?.maybeRestored).toBe(true);
+  });
 });

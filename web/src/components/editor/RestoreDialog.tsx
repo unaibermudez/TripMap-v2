@@ -9,6 +9,7 @@ export function RestoreDialog() {
   const store = useEditorStoreApi();
   const restore = useEditorStore((s) => s.restore);
   const phase = restore?.phase;
+  const uploading = useEditorStore((s) => s.uploads > 0);
 
   // Al cambiar los botones, el foco no puede quedarse en uno que ya no está.
   useEffect(() => {
@@ -48,7 +49,7 @@ export function RestoreDialog() {
                 <Button type="button" data-autofocus aria-disabled={busy} onClick={close}>
                   Cancelar
                 </Button>
-                <Button variant="primary" type="button" aria-disabled={busy} onClick={confirm}>
+                <Button variant="primary" type="button" aria-disabled={busy || uploading} onClick={confirm} className="aria-disabled:cursor-default aria-disabled:opacity-60">
                   {busy ? 'Restaurando…' : phase === 'failed' ? 'Reintentar' : 'Restaurar'}
                 </Button>
               </>
@@ -63,6 +64,7 @@ export function RestoreDialog() {
             <>
               <p>Vuelven la ruta, el título, la descripción y la fecha de inicio. Se quitará lo cambiado después, también lo tuyo.</p>
               <p>Puedes deshacerlo restaurando otra vez, mientras el asistente no vuelva a cambiar el viaje.</p>
+              {uploading ? <p role="status">Hay fotos subiéndose. Espera a que terminen para restaurar; si no, se perderían.</p> : null}
             </>
           ) : null}
           {phase === 'done' ? <p>{omittedPhotosText(omitted)}</p> : null}

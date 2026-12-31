@@ -194,6 +194,22 @@ test('sin conexión no afirma nada, deja reintentar y manda una sola petición',
   expect(server.restores).toHaveLength(2);
 });
 
+test('mientras sube una foto no deja restaurar y dice por qué', async ({ page }) => {
+  const server = await mockApi(page);
+  // La subida no llega a responder: se queda en curso.
+  await page.route('**/api/v1/trips/t1/photos**', () => {});
+  await open(page);
+  await page.getByRole('button', { name: /Geysir/ }).click();
+  await page.locator('input[type="file"]').first().setInputFiles({ name: 'geiser.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('foto') });
+  await expect(page.getByText('Subiendo…')).toBeVisible();
+  await ask(page);
+  await expect(dialog(page)).toContainText('Hay fotos subiéndose');
+  const button = dialog(page).getByRole('button', { name: 'Restaurar', exact: true });
+  await expect(button).toHaveAttribute('aria-disabled', 'true');
+  await button.click({ force: true });
+  expect(server.restores).toHaveLength(0);
+});
+
 test('sin copia, el menú no ofrece restaurar', async ({ page }) => {
   await mockApi(page, { copy: null });
   await open(page);
