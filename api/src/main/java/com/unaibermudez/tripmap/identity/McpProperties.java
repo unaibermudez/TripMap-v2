@@ -31,4 +31,9 @@ record McpProperties(boolean enabled, String issuer, List<String> clients, List<
     String resource() {
         return issuer + "/mcp";
     }
+
+    /** Dónde están los metadatos de {@code /mcp}: con su ruta detrás del prefijo (RFC 9728, 3.1). */
+    String resourceMetadata() {
+        return issuer + "/.well-known/oauth-protected-resource/mcp";
+    }
 }
