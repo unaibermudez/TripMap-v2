@@ -3,7 +3,7 @@ import { ExternalLink, List, Section } from '@/components/LegalText';
 import { PageShell } from '@/components/SiteHeader';
 
 const CONTACT = 'privacidad@unaibermudez.dev';
-const UPDATED = '29 de diciembre de 2026';
+const UPDATED = '31 de diciembre de 2026';
 
 /** Si cambia lo que se guarda, un proveedor o un plazo, se cambia aquí, y también la fecha. */
 export function PrivacyPage() {
