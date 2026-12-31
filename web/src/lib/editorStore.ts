@@ -52,7 +52,7 @@ import {
 import { formValues, validateTripForm, type TripDetails, type TripFormValues, type TripPatch } from '@/lib/tripPatch';
 import { isTripDirty, rebaseTripValues, sendableTripPatch, TRIP_TOUCH_ID } from '@/lib/tripForm';
 import type { TripApi, TripPatchResult, TripSaveStatus } from '@/lib/tripSave';
-import { RESTORE_CHANGED, RESTORE_GONE, RESTORE_UNKNOWN, RESTORE_UNLOADED, RESTORE_UNSAVED, type RestoreResult, type TripBackupApi } from '@/lib/tripBackup';
+import { omittedPhotosText, RESTORE_CHANGED, RESTORE_GONE, RESTORE_UNKNOWN, RESTORE_UNLOADED, RESTORE_UNSAVED, type RestoreResult, type TripBackupApi } from '@/lib/tripBackup';
 
 /**
  * Un error del servidor ya resuelto contra el borrador. Se guarda por ids, no
@@ -188,6 +188,12 @@ export interface EditorState {
   /** La restauración que se está confirmando o haciendo. */
   restore: RestoreState | null;
   openRestore: () => void;
+  /** Subidas de fotos en curso: al acabar entran en el borrador, así que mientras tanto no se restaura. */
+  uploads: number;
+  /** Apunta una subida; devuelve cómo darla por terminada. */
+  startUpload: () => () => void;
+  /** La versión sobre la que se intentó restaurar sin saber el resultado: un conflicto en ella puede venir de ahí. */
+  unsureRestoreVersion: string | null;
   /** Restaura, o repite lo que haya fallado. Con una petición en curso no hace nada. */
   confirmRestore: () => Promise<void>;
   closeRestore: () => Promise<void>;
@@ -276,6 +282,7 @@ export function saveState(state: EditorState): SaveState {
 
 const NOT_SAVED = 'No se han podido guardar los últimos cambios. Siguen aquí. Se volverá a intentar solo.';
 const WRITTEN_MEANWHILE = 'Has seguido escribiendo durante la recarga, así que no se ha descartado nada. Vuelve a elegir.';
+const RESTORED_MEANWHILE = 'Se ha restaurado, pero mientras tanto ha cambiado algo aquí, así que no se ha descartado nada. Elige con qué te quedas.';
 const UNVERIFIED = 'Verifica tu correo para publicar.';
 const SAVE_FIRST = 'Antes hay que guardar tus cambios y no se ha podido. Inténtalo de nuevo.';
 
@@ -684,11 +691,23 @@ export function createEditorStore(
       if (restore !== null) set({ restore: { ...restore, ...patch } });
     };
 
+    /** El borrador tal como estaba al pedir la restauración. */
+    let restoreBase: Pick<EditorState, 'draft' | 'tripValues'> = get();
+
+    /** Algo ha entrado en el borrador durante la petición: no se descarta sin preguntar. */
+    const changedSinceRestore = () => get().draft !== restoreBase.draft || get().tripValues !== restoreBase.tripValues;
+
     /** Restaurado en el servidor: se lee el resultado. Hasta que se lee, la versión vieja impide pisarlo. */
     const loadRestored = async (api: EditorServices) => {
       const current = await fetchCurrent(api);
       if (current.kind === 'failed') {
         setRestore({ phase: 'unloaded', message: RESTORE_UNLOADED });
+        return;
+      }
+      if (changedSinceRestore()) {
+        const omitted = get().restore?.omittedPhotos ?? 0;
+        set({ restore: null });
+        commit({ saveStatus: 'conflict', saveMessage: omitted === 0 ? RESTORED_MEANWHILE : `${RESTORED_MEANWHILE} ${omittedPhotosText(omitted)}` });
         return;
       }
       replaceWith(current);
@@ -708,8 +727,10 @@ export function createEditorStore(
         return;
       }
       let result: RestoreResult;
+      const sent = get().version;
+      restoreBase = get();
       try {
-        result = await api.backup.restore(get().version);
+        result = await api.backup.restore(sent);
       } catch {
         result = { kind: 'failed', message: RESTORE_UNKNOWN, unknown: true };
       }
@@ -726,7 +747,10 @@ export function createEditorStore(
           }
           const current = await fetchCurrent(api);
           if (current.kind === 'failed') setRestore({ phase: 'failed', message: RESTORE_UNKNOWN });
-          else {
+          else if (changedSinceRestore()) {
+            set({ restore: null });
+            commit({ saveStatus: 'conflict', saveMessage: WRITTEN_MEANWHILE });
+          } else {
             replaceWith(current);
             setRestore({ phase: 'stopped', message: RESTORE_CHANGED, maybeRestored: false });
             void refreshBackup();
@@ -738,6 +762,7 @@ export function createEditorStore(
           setRestore({ phase: 'stopped', message: RESTORE_GONE });
           return;
         case 'failed':
+          if (result.unknown === true) set({ unsureRestoreVersion: sent });
           setRestore({ phase: 'failed', message: result.message, maybeRestored: get().restore?.maybeRestored === true || result.unknown === true });
       }
     };
@@ -884,6 +909,8 @@ export function createEditorStore(
       pendingDay: null,
       backupSavedAt: null,
       restore: null,
+      uploads: 0,
+      unsureRestoreVersion: null,
       removed: null,
       proposals: NO_PROPOSALS,
       placing: false,
@@ -1167,16 +1194,22 @@ export function createEditorStore(
 
       openRestore: () => {
         const savedAt = get().backupSavedAt;
-        if (savedAt !== null) set({ restore: { phase: 'confirm', savedAt, message: null, omittedPhotos: 0, maybeRestored: false } });
+        if (savedAt !== null) set({ restore: { phase: 'confirm', savedAt, message: null, omittedPhotos: 0, maybeRestored: get().unsureRestoreVersion === get().version } });
       },
 
       confirmRestore: async () => {
         const phase = get().restore?.phase;
         if (services === null || (phase !== 'confirm' && phase !== 'failed' && phase !== 'unloaded')) return;
+        if (phase !== 'unloaded' && get().uploads > 0) return;
         // Antes de esperar a nada: una segunda pulsación ya lo ve.
         setRestore({ phase: 'busy' });
         if (phase === 'unloaded') await autosave.lock(() => loadRestored(services));
         else await autosave.exclusive(() => sendRestore(services));
+      },
+
+      startUpload: () => {
+        set({ uploads: get().uploads + 1 });
+        return () => set({ uploads: get().uploads - 1 });
       },
 
       closeRestore: async () => {

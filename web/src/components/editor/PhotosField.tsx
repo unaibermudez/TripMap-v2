@@ -26,6 +26,7 @@ export function PhotosField({ stopId }: { stopId: string }) {
     const failed: string[] = [];
     setUnverified(false);
     let current = photos;
+    const finished = store.getState().startUpload();
     for (const file of files) {
       const problem = fileProblem(file) ?? (current.length >= MAX_PHOTOS_PER_STOP ? `Una parada admite como máximo ${MAX_PHOTOS_PER_STOP} fotos.` : null);
       if (problem !== null) {
@@ -46,6 +47,7 @@ export function PhotosField({ stopId }: { stopId: string }) {
         failed.push(result.message);
       }
     }
+    finished();
     setUploading(null);
     setProblems(failed);
     if (input.current !== null) input.current.value = '';

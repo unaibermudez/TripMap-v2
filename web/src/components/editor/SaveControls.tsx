@@ -93,6 +93,7 @@ export function ConflictDialog() {
   const unsaved = useEditorStore(hasUnsaved);
   const conflict = useEditorStore((s) => s.saveStatus === 'conflict');
   const message = useEditorStore((s) => s.saveMessage);
+  const maybeRestored = useEditorStore((s) => s.unsureRestoreVersion === s.version);
   if (!conflict) return null;
   return (
     <Dialog
@@ -116,6 +117,7 @@ export function ConflictDialog() {
     >
       <p>El viaje ha cambiado desde que lo abriste, en otra pestaña o en otro dispositivo.</p>
       {unsaved ? <p>Recargar descarta tus cambios; sobrescribir sustituye la versión guardada por la tuya.</p> : null}
+      {maybeRestored ? <p className="text-error">Puede que la restauración que intentaste sí se hiciera. Recarga y compruébalo antes de sobrescribir nada.</p> : null}
       {message === null ? null : <p className="text-error">{message}</p>}
     </Dialog>
   );
