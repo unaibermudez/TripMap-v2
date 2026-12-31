@@ -62,6 +62,9 @@ class TripTrashTest {
     @Autowired
     private TripTrash trash;
 
+    @Autowired
+    private TripBackups backups;
+
     @Value("${tripmap.jwt.issuer}")
     private String issuer;
 
@@ -327,6 +330,36 @@ class TripTrashTest {
     }
 
     /** Borrar una cuenta bloquea su fila y luego sus viajes; la papelera tiene que seguir ese orden. */
+    /** Se salta la que alguien tiene bloqueada, como quien borra una cuenta, y la deja para la siguiente pasada. */
+    @Test
+    void expiredBackupsArePurgedWithTheTrash() {
+        UUID expired = backup(publicTrip().getId(), "30 days 1 minute");
+        UUID recent = backup(publicTrip().getId(), "29 days");
+        UUID locked = backup(publicTrip().getId(), "31 days");
+        TripTrashPurge purge = new TripTrashPurge(trash, backups);
+
+        new TransactionTemplate(transactionManager).executeWithoutResult(status -> {
+            jdbc.queryForList("SELECT trip_id FROM itinerary_backup WHERE trip_id = ? FOR UPDATE", locked);
+            CompletableFuture.runAsync(purge::scheduled).orTimeout(20, java.util.concurrent.TimeUnit.SECONDS).join();
+        });
+        assertThat(backedUp()).contains(recent, locked).doesNotContain(expired);
+
+        purge.scheduled();
+        assertThat(backedUp()).contains(recent).doesNotContain(locked);
+        assertThat(rows(expired)).isEqualTo(1);
+    }
+
+    private UUID backup(UUID trip, String age) {
+        jdbc.update("""
+                INSERT INTO itinerary_backup (trip_id, title, itinerary, saved_at)
+                VALUES (?, 'Copia', '{"chapters": []}', now() - ?::interval)""", trip, age);
+        return trip;
+    }
+
+    private List<UUID> backedUp() {
+        return jdbc.queryForList("SELECT trip_id FROM itinerary_backup", UUID.class);
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {"trash", "restore", "forever", "purge"})
     void changingTheTrashWhileTheAccountIsDeletedDoesNotDeadlock(String operation) {

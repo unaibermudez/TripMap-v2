@@ -86,6 +86,10 @@ public class Trip {
     @Column(insertable = false, updatable = false)
     private Instant deletedAt;
 
+    /** Si la ruta, el título, la descripción o la fecha los guardó por última vez un asistente. {@link TripBackups}. */
+    @Column(insertable = false, updatable = false)
+    private boolean lastWrittenByAssistant;
+
     @OneToMany(mappedBy = "trip", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("position")
     private List<Chapter> chapters = new ArrayList<>();
@@ -115,6 +119,10 @@ public class Trip {
      */
     void touch() {
         this.updatedAt = Instant.now();
+    }
+
+    boolean isLastWrittenByAssistant() {
+        return lastWrittenByAssistant;
     }
 
     public UUID getId() {

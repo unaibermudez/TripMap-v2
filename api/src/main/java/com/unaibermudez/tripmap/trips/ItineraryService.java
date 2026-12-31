@@ -13,6 +13,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.locationtech.jts.geom.Coordinate;
 import org.locationtech.jts.geom.Geometry;
 import org.locationtech.jts.geom.GeometryFactory;
@@ -44,6 +45,10 @@ class ItineraryService {
 
     /** El documento guardado y la versión del viaje, que va en el ETag. */
     record Saved(ItineraryDocument document, long version) {
+    }
+
+    /** {@code omittedPhotos}, cuántas fotos de la copia no se han podido volver a colocar. */
+    record Restored(long version, int omittedPhotos) {
     }
 
     static final URI WRITE_CONFLICT = URI.create("urn:tripmap:problem:itinerary-write-conflict");
@@ -83,10 +88,12 @@ class ItineraryService {
     private final JsonMapper json;
     private final RoadRoutes roads;
     private final PhotoAccess photoAccess;
+    private final TripBackups backups;
 
     ItineraryService(TripRepository trips, TripAccessPolicy policy, ItineraryValidator validator, JdbcTemplate jdbc,
             EntityManager entityManager, JsonMapper json,
-            RoadRoutes roads, PhotoAccess photoAccess) {
+            RoadRoutes roads, PhotoAccess photoAccess, TripBackups backups) {
+        this.backups = backups;
         this.photoAccess = photoAccess;
         this.roads = roads;
         this.trips = trips;
@@ -131,12 +138,55 @@ class ItineraryService {
             throw new ItineraryValidationException(swept);
         }
 
+        return write(tripId, document);
+    }
+
+    /**
+     * Vuelve a poner una ruta que ya estuvo guardada en este viaje, que quien llama tiene bloqueado. Lo que haya
+     * dejado de valer desde entonces no la bloquea: las fotos que faltan se omiten y una parada cuyo id se quedó otro
+     * viaje recibe uno nuevo. Puede no tener capítulos, como un viaje recién creado.
+     */
+    Restored restore(UUID tripId, ItineraryDocument backup) {
+        Trip trip = policy.requireEditable(tripId);
+        Set<UUID> missing = photoAccess.missingFor(tripId, newPhotos(tripId, backup).keySet());
+        Set<UUID> taken = takenStopIds(tripId, backup);
+        AtomicInteger omitted = new AtomicInteger();
+        ItineraryDocument document = new ItineraryDocument(backup.chapters().stream()
+                .map(chapter -> new ChapterDoc(chapter.id(), chapter.title(), chapter.subtitle(), chapter.color(),
+                        chapter.stops().stream().map(stop -> {
+                            List<PhotoDoc> photos = stop.photos().stream().filter(photo -> PhotoReferences
+                                    .idOf(photo.src()).filter(missing::contains).isEmpty()).toList();
+                            omitted.addAndGet(stop.photos().size() - photos.size());
+                            return OwnedTrips.with(stop, taken.contains(stop.id()) ? UUID.randomUUID() : stop.id(),
+                                    stop.slug(), photos);
+                        }).toList()))
+                .toList());
+        if (!document.chapters().isEmpty()) {
+            validator.requireValid(document);
+        }
+        trip.touch();
+        trips.saveAndFlush(trip);
+        return new Restored(write(tripId, document).version(), omitted.get());
+    }
+
+    /** Con la versión ya subida. Lo escribe la persona; si es un asistente, {@link OwnedTrips} lo marca después. */
+    private Saved write(UUID tripId, ItineraryDocument document) {
         apply(tripId, document);
+        backups.markWrittenBy(tripId, false);
 
         entityManager.clear();
         Trip saved = trips.findById(tripId).orElseThrow();
         roads.enqueueMissing(saved);
         return new Saved(ItineraryDocument.of(saved), saved.getVersion());
+    }
+
+    private Set<UUID> takenStopIds(UUID tripId, ItineraryDocument document) {
+        String[] stopIds = document.chapters().stream()
+                .flatMap(chapter -> chapter.stops().stream())
+                .map(stop -> stop.id().toString())
+                .toArray(String[]::new);
+        return new HashSet<>(jdbc.queryForList(
+                "SELECT id FROM stop WHERE id = ANY (?::uuid[]) AND trip_id <> ?", UUID.class, stopIds, tripId));
     }
 
     /**
@@ -146,13 +196,7 @@ class ItineraryService {
     private List<ItineraryViolation> foreignIds(UUID tripId, ItineraryDocument document) {
         Set<UUID> chapters = new HashSet<>(
                 jdbc.queryForList("SELECT id FROM chapter WHERE trip_id = ?", UUID.class, tripId));
-        List<String> stopIds = document.chapters().stream()
-                .flatMap(chapter -> chapter.stops().stream())
-                .map(stop -> stop.id().toString())
-                .toList();
-        Set<UUID> taken = new HashSet<>(jdbc.queryForList(
-                "SELECT id FROM stop WHERE id = ANY (?::uuid[]) AND trip_id <> ?", UUID.class,
-                stopIds.toArray(String[]::new), tripId));
+        Set<UUID> taken = takenStopIds(tripId, document);
 
         List<ItineraryViolation> violations = new ArrayList<>();
         for (int i = 0; i < document.chapters().size(); i++) {

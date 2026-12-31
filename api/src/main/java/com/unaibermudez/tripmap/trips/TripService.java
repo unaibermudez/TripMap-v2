@@ -13,6 +13,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -133,10 +134,12 @@ class TripService {
     private final RoadRoutes roads;
     private final JdbcTemplate jdbc;
     private final TransactionTemplate transactions;
+    private final TripBackups backups;
 
     TripService(TripRepository trips, RouteSegmentRepository routeSegments, TripAccessPolicy policy,
             QuotaService quota, PlatformTransactionManager transactionManager, RoadRoutes roads,
-            JdbcTemplate jdbc) {
+            JdbcTemplate jdbc, TripBackups backups) {
+        this.backups = backups;
         this.jdbc = jdbc;
         this.roads = roads;
         this.trips = trips;
@@ -249,7 +252,9 @@ class TripService {
         return details(trip);
     }
 
-    private TripDetails insert(CreateTripRequest request) {
+    /** Un solo intento de alta, dentro de {@link #retryingSlug}. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    TripDetails insert(CreateTripRequest request) {
         policy.requirePublishable(TripAccessPolicy.Viewer.current(), request.visibility());
         String title = request.title().strip();
         quota.reserve(CurrentUser.id(), QuotaService.Resource.TRIPS, 1);
@@ -384,12 +389,18 @@ class TripService {
         boolean published = trip.getVisibility() == Trip.Visibility.PRIVATE && visibility != Trip.Visibility.PRIVATE;
         String slug = published && DEFAULT_SLUG.matcher(trip.getSlug()).matches()
                 && !DEFAULT_SLUG.matcher(slugify(title)).matches() ? uniqueSlug(title) : null;
+        List<Object> written = Arrays.asList(trip.getTitle(), trip.getDescription(), trip.getStartDate());
         changes.forEach(change -> change.accept(trip));
         if (slug != null) {
             trip.setSlug(slug);
         }
         // El flush sube la versión y updated_at, que van en la respuesta y en el ETag.
-        return details(trips.saveAndFlush(trip));
+        TripDetails saved = details(trips.saveAndFlush(trip));
+        // Publicar o destacar no es escribir el viaje.
+        if (!written.equals(Arrays.asList(trip.getTitle(), trip.getDescription(), trip.getStartDate()))) {
+            backups.markWrittenBy(id, false);
+        }
+        return saved;
     }
 
     /**

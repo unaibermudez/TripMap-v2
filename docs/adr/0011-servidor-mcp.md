@@ -230,12 +230,27 @@ servidor no puede evitar que el asistente obedezca; **limita el daño**:
   anotaciones (`readOnlyHint`, `destructiveHint`) [son
   pistas](https://modelcontextprotocol.io/specification/2026-07-28/server/tools)
   para el cliente, no una defensa.
-- **Copia previa** (PR 7). Hoy editar no tiene deshacer en el
-  servidor. Se guarda **una por viaje**, con ruta, título, descripción y fecha,
-  cuando el asistente va a escribir y lo último lo escribió la persona: así queda
-  siempre su última versión. Lo dice una marca en `trip`, que solo cambian los
-  guardados de esos campos, no publicar ni una retirada desde `/admin`. Se restaura
-  desde la web y se borra con el viaje.
+- **Copia previa** (PR 7). Se guarda **una por viaje**, con ruta, título, descripción
+  y fecha de inicio, sin la visibilidad ni los enlaces, cuando el asistente va a
+  escribir y lo último lo escribió la persona. Va en la transacción de esa escritura,
+  con el viaje bloqueado.
+  - **La marca** de quién escribió lo último está en `trip` y solo la cambian los
+    guardados de esos campos, no publicar ni una retirada desde `/admin`. Un viaje
+    creado por el asistente es del asistente; los que ya existían y los restaurados,
+    de la persona.
+  - **No se pisa la buena.** Una copia guardada así no se sustituye en 7 días: un
+    retoque de la persona sobre un viaje estropeado no la hace perder.
+  - **Restaurar intercambia** la versión actual y la copia, así que hacerlo otra vez lo
+    deshace. La que queda no está protegida: la sustituye la siguiente escritura del
+    asistente.
+  - **Quién:** quien puede editar el viaje según `TripAccessPolicy`, desde la web, con
+    `If-Match` y las validaciones de siempre, y también con MCP apagado. No hay
+    herramienta para restaurar.
+  - **Las fotos no se retienen.** Las que ya no existan o no se puedan colocar se omiten,
+    y la respuesta dice cuántas.
+  - **Caduca a los 30 días** y se borra con la purga de la papelera, o con el viaje o la
+    cuenta. En la papelera se conserva, sin parar ese plazo, pero hay que recuperar el
+    viaje para restaurarla.
 
 Se descartó filtrar textos sospechosos: se escapan unos y se bloquean otros buenos.
 
@@ -273,7 +288,8 @@ personales y no deshace nada.
   previa) y que tu asistente recibe lo que lea, porque tú lo
   conectas, y lo trata según sus condiciones.
 - **Descarga de los datos de la cuenta:** incluye las conexiones guardadas, con el
-  asistente, los permisos y las fechas; nunca los tokens ni sus hashes.
+  asistente, los permisos y las fechas; nunca los tokens ni sus hashes. Con cada
+  viaje va su copia previa, si la hay.
 - **Condiciones:** respondes de lo que haga tu asistente, puedes desconectarlo y los
   límites valen también para él.
 
@@ -305,7 +321,7 @@ y las herramientas en un módulo nuevo, `mcp`.
 | 4 | Crear, editar y buscar lugares | `version` antigua o ausente; `visibility` colada al crear; viaje visible sin `publish`; fotos conservadas; un solo límite de búsquedas con la web | No |
 | 5 | Publicar, compartir y borrar | Herramienta sin permiso, listada y llamada; correo sin verificar; enlaces ajenos; papelera con `version` antigua | No |
 | 6 | Web: consentimiento, conexiones y textos legales | Casillas sin marcar, `localhost`, sin sesión, cancelar, error; revocar pide confirmación | No |
-| 7 | Copia previa, API y web, con «Restaurar» en el menú del editor | Solo el dueño restaura; dos escrituras seguidas del asistente no pisan la copia; publicar no cambia la marca | Sí |
+| 7 | Copia previa, API y web, con «Restaurar» en el menú del editor | Solo restaura quien puede editar; dos escrituras seguidas del asistente no pisan la copia; publicar no cambia la marca | Sí |
 
 Notas de la revisión, para el PR que toca:
 
@@ -315,8 +331,8 @@ Notas de la revisión, para el PR que toca:
 - **PR 3.** La fecha de último uso se guarda en su propia transacción, antes de la
   herramienta: dentro de la suya se invertiría el orden de bloqueo.
 - **PR 7.** Si la persona retoca un viaje que el asistente ya ha estropeado, la
-  siguiente escritura del asistente no puede pisar la copia buena. Y hay que fijar
-  qué vale la marca al crear un viaje, en los que ya existen y al restaurar.
+  siguiente escritura del asistente no puede pisar la copia buena: de ahí los 7 días
+  del punto 6. API y web van en PR separados.
 
 Cada uno, por debajo de 600 líneas sin contar ficheros generados. En producción
 sigue apagado hasta probarlo con Claude y ChatGPT de verdad.

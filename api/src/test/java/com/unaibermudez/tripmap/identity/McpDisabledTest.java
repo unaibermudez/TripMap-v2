@@ -3,11 +3,14 @@ package com.unaibermudez.tripmap.identity;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.unaibermudez.tripmap.TestcontainersConfiguration;
+import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.env.YamlPropertySourceLoader;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -18,6 +21,11 @@ import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.oauth2.jose.jws.SignatureAlgorithm;
+import org.springframework.security.oauth2.jwt.JwsHeader;
+import org.springframework.security.oauth2.jwt.JwtClaimsSet;
+import org.springframework.security.oauth2.jwt.JwtEncoder;
+import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
@@ -39,6 +47,12 @@ class McpDisabledTest {
 
     @Autowired
     private JdbcTemplate jdbc;
+
+    @Autowired
+    private JwtEncoder encoder;
+
+    @Value("${tripmap.jwt.issuer}")
+    private String issuer;
 
     @ParameterizedTest
     @ValueSource(strings = {"/mcp", "/mcp/algo", "/oauth/token", "/oauth/revoke", "/oauth/authorize",
@@ -83,6 +97,31 @@ class McpDisabledTest {
         assertThat(mvc.post().uri("/mcp").header("Authorization", "Bearer " + token)).hasStatus(HttpStatus.NOT_FOUND);
         assertThat(connections.list(user)).hasSize(1);
         assertThat(connections.disconnect(user, connections.list(user).getFirst().id())).isTrue();
+    }
+
+    /** Quien tenga una copia de antes de apagarlo la puede restaurar. */
+    @Test
+    void aBackupCanStillBeRestored() {
+        UUID user = UUID.randomUUID();
+        UUID trip = UUID.randomUUID();
+        jdbc.update("INSERT INTO app_user (id, email, role) VALUES (?, ?, 'USER')", user, user + "@example.com");
+        jdbc.update("""
+                INSERT INTO trip (id, owner_id, slug, title, kind, visibility, last_written_by_assistant)
+                VALUES (?, ?, ?, 'Estropeado', 'JOURNEY', 'PRIVATE', true)""", trip, user, "t-" + trip);
+        jdbc.update("""
+                INSERT INTO itinerary_backup (trip_id, title, itinerary, saved_at)
+                VALUES (?, 'Bueno', '{"chapters": []}', now())""", trip);
+        Instant now = Instant.now();
+        String bearer = "Bearer " + encoder.encode(JwtEncoderParameters.from(
+                JwsHeader.with(SignatureAlgorithm.RS256).build(), JwtClaimsSet.builder().issuer(issuer)
+                        .subject(user.toString()).issuedAt(now).expiresAt(now.plusSeconds(600))
+                        .claim("roles", List.of("USER")).build())).getTokenValue();
+
+        assertThat(mvc.get().uri("/api/v1/trips/" + trip + "/backup").header("Authorization", bearer)).bodyJson()
+                .extractingPath("$.savedAt").isNotNull();
+        assertThat(mvc.post().uri("/api/v1/trips/" + trip + "/backup/restore").header("Authorization", bearer)
+                .header("If-Match", "\"0\"")).hasStatus(HttpStatus.OK);
+        assertThat(jdbc.queryForObject("SELECT title FROM trip WHERE id = ?", String.class, trip)).isEqualTo("Bueno");
     }
 
     @Test

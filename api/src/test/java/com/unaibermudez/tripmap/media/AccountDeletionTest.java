@@ -157,6 +157,9 @@ class AccountDeletionTest {
         UUID photo = photo(me, trip);
         String trashed = createTrip(me, "En la papelera");
         trash(me, trashed);
+        jdbc.update("""
+                INSERT INTO itinerary_backup (trip_id, title, itinerary, saved_at)
+                VALUES (?::uuid, 'Antes del asistente', '{"chapters": []}', now())""", trashed);
 
         MvcTestResult result = mvc.get().uri("/api/v1/me/export").header(HttpHeaders.AUTHORIZATION, "Bearer " + me.token())
                 .exchange();
@@ -170,6 +173,9 @@ class AccountDeletionTest {
         assertThat(JsonPath.<Object>read(body, "$.trips[0].deletedAt")).isNull();
         assertThat(JsonPath.<String>read(body, "$.trips[1].trip.title")).isEqualTo("En la papelera");
         assertThat(JsonPath.<String>read(body, "$.trips[1].deletedAt")).isNotBlank();
+        assertThat(JsonPath.<Object>read(body, "$.trips[0].backup")).isNull();
+        assertThat(JsonPath.<String>read(body, "$.trips[1].backup.title")).isEqualTo("Antes del asistente");
+        assertThat(JsonPath.<List<?>>read(body, "$.trips[1].backup.itinerary.chapters")).isEmpty();
         assertThat(JsonPath.<String>read(body, "$.trips[0].trip.title")).isEqualTo("Mi viaje");
         assertThat(JsonPath.<List<?>>read(body, "$.trips[0].itinerary.chapters")).isNotNull();
         assertThat(JsonPath.<String>read(body, "$.photos[0].id")).isEqualTo(photo.toString());
