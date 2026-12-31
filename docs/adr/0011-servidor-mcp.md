@@ -1,7 +1,6 @@
 # 0011. Servidor MCP: OAuth propio, permisos por conexión y herramientas sobre tus viajes
 
-Fecha: 2026-12-31. Estado: propuesta, a falta de las decisiones de producto del
-final.
+Fecha: 2026-12-31. Estado: aceptada, con las decisiones de producto del final.
 
 ## Contexto
 
@@ -231,7 +230,7 @@ servidor no puede evitar que el asistente obedezca; **limita el daño**:
   anotaciones (`readOnlyHint`, `destructiveHint`) [son
   pistas](https://modelcontextprotocol.io/specification/2026-07-28/server/tools)
   para el cliente, no una defensa.
-- **Copia previa** (pendiente de aprobar). Hoy editar no tiene deshacer en el
+- **Copia previa** (PR 7). Hoy editar no tiene deshacer en el
   servidor. Se guarda **una por viaje**, con ruta, título, descripción y fecha,
   cuando el asistente va a escribir y lo último lo escribió la persona: así queda
   siempre su última versión. Lo dice una marca en `trip`, que solo cambian los
@@ -268,7 +267,7 @@ búsquedas, IP o tokens. Se descartó un historial de acciones: son más datos
 personales y no deshace nada.
 
 - **Privacidad:** qué se guarda (las conexiones, 90 días como máximo, y la copia
-  previa si se aprueba) y que tu asistente recibe lo que lea, porque tú lo
+  previa) y que tu asistente recibe lo que lea, porque tú lo
   conectas, y lo trata según sus condiciones.
 - **Condiciones:** respondes de lo que haga tu asistente, puedes desconectarlo y los
   límites valen también para él.
@@ -301,7 +300,18 @@ y las herramientas en un módulo nuevo, `mcp`.
 | 4 | Crear, editar y buscar lugares | `version` antigua o ausente; `visibility` colada al crear; viaje visible sin `publish`; fotos conservadas; un solo límite de búsquedas con la web | No |
 | 5 | Publicar, compartir y borrar | Herramienta sin permiso, listada y llamada; correo sin verificar; enlaces ajenos; papelera con `version` antigua | No |
 | 6 | Web: consentimiento, conexiones y textos legales | Casillas sin marcar, `localhost`, sin sesión, cancelar, error; revocar pide confirmación | No |
-| 7 | Copia previa, API y web, si se aprueba | Solo el dueño restaura; dos escrituras seguidas del asistente no pisan la copia; publicar no cambia la marca | Sí |
+| 7 | Copia previa, API y web, con «Restaurar» en el menú del editor | Solo el dueño restaura; dos escrituras seguidas del asistente no pisan la copia; publicar no cambia la marca | Sí |
+
+Notas de la revisión, para el PR que toca:
+
+- **PR 2.** `/api/v1/auth/**` es `permitAll`: leer, aprobar y cancelar una solicitud
+  exigen el token en el controlador. La sesión de refresh se comprueba con la
+  cuenta ya bloqueada.
+- **PR 3.** La fecha de último uso se guarda en su propia transacción, antes de la
+  herramienta: dentro de la suya se invertiría el orden de bloqueo.
+- **PR 7.** Si la persona retoca un viaje que el asistente ya ha estropeado, la
+  siguiente escritura del asistente no puede pisar la copia buena. Y hay que fijar
+  qué vale la marca al crear un viaje, en los que ya existen y al restaurar.
 
 Cada uno, por debajo de 600 líneas sin contar ficheros generados. En producción
 sigue apagado hasta probarlo con Claude y ChatGPT de verdad.
@@ -345,12 +355,11 @@ de MCP, y los documentos de cliente de
 - El código de OAuth es propio: si cambia la especificación, se actualiza a mano.
 - Cada llamada consulta la base una vez más; a cambio, revocar es inmediato.
 
-## Decisiones de producto pendientes
+## Decisiones de producto
 
-El texto da por buena la recomendación.
+Del autor, el 2026-12-31:
 
-1. **Qué asistentes.** Recomendado: solo Claude y ChatGPT al principio.
-2. **Editar lo que ya ven otros.** Recomendado: pide el permiso de publicar.
-3. **Copia previa** (PR 7). Recomendado: sí.
-4. **Avisar por correo del cambio de condiciones.** Recomendado: no; solo
-   afecta a quien conecta, y se le dice en el consentimiento.
+1. **Qué asistentes.** Solo Claude y ChatGPT.
+2. **Editar un viaje que ya ven otros.** Pide el permiso de publicar.
+3. **Copia previa** (PR 7). Sí, una por viaje, con «Restaurar» en el menú del editor.
+4. **Avisar por correo del cambio de condiciones.** No.
