@@ -75,8 +75,9 @@ public class PhotoAccess {
     /**
      * De {@code photoIds}, las que quien edita {@code tripId} no puede poner en él: las que están en viajes que
      * no lee o subió otra persona. Sin esto, quien conserva la dirección de una foto a la que ya no tiene
-     * acceso lo recuperaría poniéndola en un viaje suyo. Las que no están en ningún sitio sí valen: son las
-     * que se quitaron del viaje y vuelven al deshacer (las de las semillas no tienen fila en {@code photo}).
+     * acceso lo recuperaría poniéndola en un viaje suyo. De las que no tienen fila en {@code photo} ni están en
+     * ningún viaje no se sabe de quién son: solo las coloca un administrador, que es el dueño de las semillas,
+     * para poder deshacer cuando quita una.
      */
     Set<UUID> forbiddenIn(UUID tripId, Collection<UUID> photoIds) {
         if (photoIds.isEmpty()) {
@@ -97,7 +98,7 @@ public class PhotoAccess {
         doubtful.removeIf(id -> {
             Set<UUID> in = placed.getOrDefault(id, Set.of());
             boolean unknown = in.isEmpty() && !uploaded.containsKey(id);
-            return unknown || in.stream().map(byId::get)
+            return unknown && viewer.admin() || in.stream().map(byId::get)
                     .anyMatch(trip -> trip != null && policy.canRead(viewer, trip));
         });
         return doubtful;

@@ -289,6 +289,68 @@ class MediaAccessTest {
     }
 
     @Test
+    void onlyAnAdminPlacesAPhotoWithoutARowThatIsInNoTrip() throws Exception {
+        UUID orphan = stored(UUID.randomUUID());
+        Session admin = login("ADMIN");
+
+        for (Session who : List.of(owner, admin)) {
+            String trip = trip(who, "PRIVATE");
+            UUID placed = photoIn(trip, who);
+            MvcTestResult read = itinerary(who, trip);
+            MvcTestResult result = put(who, trip, read.getResponse().getHeader(HttpHeaders.ETAG),
+                    read.getResponse().getContentAsString().replace(placed.toString(), orphan.toString()));
+            if (who == admin) {
+                assertThat(result).hasStatus(HttpStatus.OK);
+            } else {
+                assertThat(result).hasStatus(HttpStatus.UNPROCESSABLE_CONTENT);
+                assertThat(result.getResponse().getContentAsString()).contains("photo-not-found");
+                assertHidden(orphan, who.media(), null);
+                assertHidden(orphan, admin.media(), null);
+            }
+        }
+    }
+
+    @Test
+    void aTripKeepsThePhotoWithoutARowItAlreadyHas() throws Exception {
+        UUID photo = stored(UUID.randomUUID());
+        String trip = trip(owner, "PRIVATE");
+        place(photo, trip);
+        MvcTestResult read = itinerary(owner, trip);
+
+        assertThat(put(owner, trip, read.getResponse().getHeader(HttpHeaders.ETAG),
+                read.getResponse().getContentAsString())).hasStatus(HttpStatus.OK);
+        assertRestricted(photo, owner.media(), null);
+    }
+
+    @Test
+    void aCopyKeepsItsPhotosButCannotTakeBackOneFromAWithdrawnOriginal() throws Exception {
+        String idea = trip(login("ADMIN"), "PUBLIC");
+        jdbc.update("""
+                UPDATE trip SET kind = 'TEMPLATE', owner_id = '00000000-0000-0000-0000-000000000001'
+                WHERE id = ?::uuid""", idea);
+        UUID photo = stored(UUID.randomUUID());
+        place(photo, idea);
+        MvcTestResult copied = mvc.post().uri("/api/v1/trips/" + idea + "/duplicate")
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + other.token()).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"title\":\"Copia\",\"startDate\":\"2027-06-12\"}").exchange();
+        assertThat(copied).hasStatus(HttpStatus.CREATED);
+        String copy = json(copied).read("$.id");
+        jdbc.update("UPDATE trip SET visibility = 'PRIVATE' WHERE id = ?::uuid", idea);
+        assertRestricted(photo, other.media(), null);
+
+        MvcTestResult read = itinerary(other, copy);
+        String body = read.getResponse().getContentAsString();
+        assertThat(body).contains(photo.toString());
+        MvcTestResult removed = put(other, copy, read.getResponse().getHeader(HttpHeaders.ETAG),
+                JsonPath.parse(body).set("$.chapters[0].stops[0].photos", List.of()).jsonString());
+        assertThat(removed).hasStatus(HttpStatus.OK);
+
+        assertThat(put(other, copy, removed.getResponse().getHeader(HttpHeaders.ETAG), body))
+                .hasStatus(HttpStatus.UNPROCESSABLE_CONTENT);
+        assertHidden(photo, other.media(), null);
+    }
+
+    @Test
     void thePreviewOfASecretLinkCarriesThePermitOfItsPhoto() throws Exception {
         String trip = trip(owner, "LINK");
         UUID photo = photoIn(trip, owner);
