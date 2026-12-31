@@ -27,7 +27,11 @@ import tools.jackson.databind.json.JsonMapper;
 @ConditionalOnBooleanProperty("tripmap.mcp.enabled")
 class ReadTools {
 
-    /** Lo que cabe en una respuesta: los asistentes cortan o rechazan las más largas. */
+    /**
+     * A partir de cuántos caracteres de JSON se parte un viaje, porque los asistentes cortan o rechazan las
+     * respuestas muy largas. No es un máximo: el índice sale entero, una parada que pase ella sola también, y el
+     * protocolo vuelve a escapar el texto.
+     */
     static final int MAX_CHARS = 60_000;
 
     record StopView(UUID id, String slug, String name, String title, String country, List<Double> coords,
@@ -108,7 +112,7 @@ class ReadTools {
                         chapter.stops().size())).toList());
     }
 
-    /** Las paradas del capítulo que caben, y siempre al menos una para que se pueda avanzar. */
+    /** Las paradas del capítulo hasta {@link #MAX_CHARS}, y siempre al menos una para que se pueda avanzar. */
     private ChapterPage page(OwnedTrips.Details trip, ChapterDoc chapter, int from) {
         List<StopView> stops = new ArrayList<>();
         int chars = 2_000;

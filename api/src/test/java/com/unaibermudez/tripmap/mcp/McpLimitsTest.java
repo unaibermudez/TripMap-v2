@@ -91,6 +91,21 @@ class McpLimitsTest {
         limits.enter(caller()).close();
     }
 
+    @Test
+    void anAccountWithSeveralConnectionsLeavesRoomForTheOthers() {
+        UUID user = UUID.randomUUID();
+        List<McpLimits.Slot> open = new ArrayList<>();
+        for (int i = 0; i < McpLimits.PER_ACCOUNT; i++) {
+            open.add(limits.enter(new Caller(UUID.randomUUID(), user, Set.of())));
+        }
+        assertFull(new Caller(UUID.randomUUID(), user, Set.of()));
+        open.add(limits.enter(caller()));
+
+        open.removeFirst().close();
+        open.add(limits.enter(new Caller(UUID.randomUUID(), user, Set.of())));
+        open.forEach(McpLimits.Slot::close);
+    }
+
     private void assertFull(Caller caller) {
         assertThatExceptionOfType(RateLimitedException.class).isThrownBy(() -> limits.enter(caller));
     }
