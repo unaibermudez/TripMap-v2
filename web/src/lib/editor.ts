@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from '@/lib/zod';
 import type { components } from '@/api/schema';
 import { coherenceViolations, type ItineraryViolation } from '@/lib/loader';
 import { tripSchema } from '@/lib/schema';
