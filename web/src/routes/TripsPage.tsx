@@ -25,6 +25,7 @@ import { initAuth, useAuth } from '@/lib/auth';
 import type { CatalogEntry } from '@/lib/catalog';
 import { isUntouched } from '@/lib/newTrip';
 import { needsProfile } from '@/lib/profile';
+import { NETWORK_ERROR } from '@/lib/itinerarySave';
 import { parseProblem, problemMessage } from '@/lib/problem';
 import { DEFAULT_RETENTION_DAYS, deleteTripText, trashLinkLabel } from '@/lib/trash';
 import {
@@ -190,13 +191,22 @@ function TripsList() {
   const createFailure = useNewTrip((s) => (s.failure?.origin === 'page' ? s.failure : null));
   const [trash, setTrash] = useState<Trash | null>(null);
   const [toast, setToast] = useState<Toast | null>(null);
-  const undoing = useRef(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  // Por viaje: el «Deshacer» de uno en vuelo no bloquea el de otro.
+  const undoing = useRef(new Set<string>());
   const [catalogTemplates, setCatalogTemplates] = useState<CatalogEntry[]>([]);
 
-  const load = useCallback(async () => {
-    const { data, error: body } = await api.GET('/api/v1/trips', { params: { query: { size: 100 } } });
-    if (data === undefined) setError(apiError(body, 'No se han podido cargar tus viajes.'));
-    else setTrips(data.items);
+  /** No lanza: si no se puede leer, deja el mensaje y devuelve `false`. */
+  const load = useCallback(async (): Promise<boolean> => {
+    try {
+      const { data, error: body } = await api.GET('/api/v1/trips', { params: { query: { size: 100 } } });
+      if (data === undefined) setError(apiError(body, 'No se han podido cargar tus viajes.'));
+      else setTrips(data.items);
+      return data !== undefined;
+    } catch {
+      setError(NETWORK_ERROR);
+      return false;
+    }
   }, []);
 
   // Aparte de la lista: si la papelera no se puede leer, la página se ve igual, sin su enlace.
@@ -225,23 +235,44 @@ function TripsList() {
 
   const duplicate = useDuplicate();
 
+  function closeDelete(): void {
+    // Tras un fallo de red no se sabe si se ha borrado: se vuelve a leer.
+    if (deleteError !== null) {
+      void load();
+      void loadTrash();
+    }
+    setDeleting(null);
+    setDeleteError(null);
+  }
+
   async function confirmDelete(byKeyboard: boolean): Promise<void> {
     if (deleting === null) return;
     const trip = deleting;
     setBusy(true);
     setError(null);
+    setDeleteError(null);
     setToast(null);
-    const { response, error: body } = await api.DELETE('/api/v1/trips/{id}', { params: { path: { id: trip.id } } });
-    if (response.ok || response.status === 404) await Promise.all([load(), loadTrash()]);
+    let response: Response;
+    let body: unknown;
+    try {
+      ({ response, error: body } = await api.DELETE('/api/v1/trips/{id}', { params: { path: { id: trip.id } } }));
+    } catch {
+      setBusy(false);
+      setDeleteError('No se ha podido confirmar el borrado: ha fallado la conexión. Inténtalo de nuevo.');
+      return;
+    }
+    // Un 404 es que ya estaba borrado (quizá por un intento cuya respuesta se perdió).
+    const deleted = response.ok || response.status === 404;
+    if (deleted) await Promise.all([load(), loadTrash()]);
     // El diálogo tiene que estar cerrado antes de mover el foco: detrás de él, todo está inerte.
     flushSync(() => {
       setBusy(false);
       setDeleting(null);
-      if (response.ok) setToast(trashedToast(trip, byKeyboard));
+      if (deleted) setToast(trashedToast(trip, byKeyboard));
       else setError(apiError(body, 'No se ha podido borrar el viaje.'));
     });
     // La fila (y su menú) ya no existe. Con teclado, el foco va a «Deshacer»; si no, al título de la página.
-    if (!response.ok || !byKeyboard) heading.current?.focus();
+    if (!deleted || !byKeyboard) heading.current?.focus();
   }
 
   function trashedToast(trip: TripSummary, focus: boolean): Toast {
@@ -254,17 +285,25 @@ function TripsList() {
   }
 
   async function undo(trip: TripSummary, byKeyboard: boolean): Promise<void> {
-    if (undoing.current) return;
-    undoing.current = true;
+    if (undoing.current.has(trip.id)) return;
+    undoing.current.add(trip.id);
     setError(null);
     const result = await restoreTrip(trip.id);
-    if (result.kind !== 'failed') await Promise.all([load(), loadTrash()]);
+    let loaded = true;
+    if (result.kind !== 'failed') [loaded] = await Promise.all([load(), loadTrash()]);
+    // Si entretanto se ha borrado otro viaje, su aviso se queda (y el foco, donde esté).
+    let own = true;
     flushSync(() => {
-      setToast(result.kind === 'ok' ? restoredToast(trip, byKeyboard) : null);
+      setToast((current) => {
+        own = current === null || current.key === `trashed-${trip.id}`;
+        if (!own) return current;
+        return result.kind === 'ok' ? restoredToast(trip, byKeyboard) : null;
+      });
       if (result.kind !== 'ok') setError(result.message);
+      else if (!loaded) setError(`«${trip.title}» se ha recuperado, pero no se ha podido actualizar la lista.`);
     });
-    undoing.current = false;
-    if (result.kind !== 'ok' || !byKeyboard) heading.current?.focus();
+    undoing.current.delete(trip.id);
+    if (own && (result.kind !== 'ok' || !byKeyboard)) heading.current?.focus();
   }
 
   return (
@@ -286,14 +325,14 @@ function TripsList() {
         </div>
         <Dialog
           open={deleting !== null}
-          onClose={() => setDeleting(null)}
+          onClose={closeDelete}
           alert
           size="sm"
           title="¿Borrar este viaje?"
           description={deleting === null ? undefined : deleteTripText(deleting.title, trash?.retentionDays ?? DEFAULT_RETENTION_DAYS)}
           actions={
             <>
-              <Button type="button" onClick={() => setDeleting(null)} data-autofocus>
+              <Button type="button" onClick={closeDelete} data-autofocus>
                 Cancelar
               </Button>
               <Button variant="danger" type="button" disabled={busy} onClick={(event) => void confirmDelete(event.detail === 0)}>
@@ -301,7 +340,9 @@ function TripsList() {
               </Button>
             </>
           }
-        />
+        >
+          <FormError message={deleteError} />
+        </Dialog>
         <FormError message={createFailure?.message ?? null} />
         {createFailure?.tripLimit === true && <TripLimitHint />}
         <FormError message={error} />

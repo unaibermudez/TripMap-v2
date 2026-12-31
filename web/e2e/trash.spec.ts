@@ -42,6 +42,8 @@ interface Setup {
 async function mockApi(page: Page, { trips = [], trash = [], trashFails = false, anonymous = false, atLimit = false }: Setup) {
   const calls = { restored: [] as string[], purged: [] as string[] };
   const state = { trips: [...trips], trash: [...trash] };
+  /** Fallos que un test enciende a mitad: la lista sin red, un borrado sin respuesta, un «recuperar» lento. */
+  const faults: { listDown: boolean; loseDelete: boolean; holdRestore: Record<string, Promise<void>> } = { listDown: false, loseDelete: false, holdRestore: {} };
   await page.clock.install({ time: NOW });
   await page.route('**/api/v1/**', async (route) => {
     const request = route.request();
@@ -53,6 +55,7 @@ async function mockApi(page: Page, { trips = [], trash = [], trashFails = false,
     }
     if (path === '/me') return route.fulfill({ json: { id: 'u1', email: 'ana@example.com', emailVerified: true, roles: ['USER'] } });
     if (path === '/public/catalog') return route.fulfill({ json: { journeys: [], templates: [] } });
+    if (path === '/trips' && method === 'GET' && faults.listDown) return route.abort();
     if (path === '/trips' && method === 'GET') return route.fulfill({ json: { items: state.trips, page: 0, size: 100, totalItems: state.trips.length } });
     if (path === '/trips' && method === 'POST' && atLimit) {
       return route.fulfill({
@@ -69,6 +72,7 @@ async function mockApi(page: Page, { trips = [], trash = [], trashFails = false,
     const id = restore?.[1] ?? purge?.[1];
     if (id !== undefined) {
       (restore === null ? calls.purged : calls.restored).push(id);
+      if (restore !== null) await faults.holdRestore[id];
       const found = state.trash.find((t) => t.id === id);
       if (found === undefined) return route.fulfill({ status: 404, json: { status: 404 } });
       state.trash = state.trash.filter((t) => t.id !== id);
@@ -80,12 +84,17 @@ async function mockApi(page: Page, { trips = [], trash = [], trashFails = false,
     if (own !== null && method === 'DELETE') {
       const found = state.trips.find((t) => t.id === own[1]);
       state.trips = state.trips.filter((t) => t.id !== own[1]);
-      if (found !== undefined) state.trash.unshift(trashed(found.id, found.title, 30));
+      if (found === undefined) return route.fulfill({ status: 404, json: { status: 404 } });
+      state.trash.unshift(trashed(found.id, found.title, 30));
+      if (faults.loseDelete) {
+        faults.loseDelete = false;
+        return route.abort();
+      }
       return route.fulfill({ status: 204 });
     }
     return route.fulfill({ status: 404, json: { status: 404 } });
   });
-  return { calls, state };
+  return { calls, state, faults };
 }
 
 const row = (page: Page, title: string) => page.getByRole('listitem').filter({ hasText: title });
@@ -228,4 +237,55 @@ test('la papelera pide sesión', async ({ page }) => {
   await mockApi(page, { anonymous: true });
   await page.goto('/mis-viajes/papelera');
   await expect(page).toHaveURL(/\/login\?next=%2Fmis-viajes%2Fpapelera$/);
+});
+
+test('si al deshacer no se puede releer la lista, lo dice y «Deshacer» no se queda bloqueado', async ({ page }) => {
+  const { faults, calls } = await mockApi(page, { trips: [trip('1', 'Islandia'), trip('2', 'Lisboa')] });
+  await page.goto('/mis-viajes');
+  await (await askDelete(page, 'Lisboa')).getByRole('button', { name: 'Sí, borrar' }).click();
+  faults.listDown = true;
+  await toast(page).getByRole('button', { name: 'Deshacer' }).click();
+  await expect(page.getByRole('alert')).toHaveText('«Lisboa» se ha recuperado, pero no se ha podido actualizar la lista.');
+  await expect(toast(page)).toContainText('«Lisboa», recuperado como privado.');
+  faults.listDown = false;
+  await (await askDelete(page, 'Islandia')).getByRole('button', { name: 'Sí, borrar' }).click();
+  await toast(page).getByRole('button', { name: 'Deshacer' }).click();
+  await expect(toast(page)).toContainText('«Islandia», recuperado como privado.');
+  expect(calls.restored).toEqual(['2', '1']);
+});
+
+test('si el borrado se queda sin respuesta, el diálogo lo explica y repetir lo da por borrado', async ({ page }) => {
+  const { faults } = await mockApi(page, { trips: [trip('1', 'Islandia'), trip('2', 'Lisboa')] });
+  await page.goto('/mis-viajes');
+  faults.loseDelete = true;
+  const dialog = await askDelete(page, 'Lisboa');
+  const confirm = dialog.getByRole('button', { name: 'Sí, borrar' });
+  await confirm.click();
+  await expect(dialog.getByRole('alert')).toHaveText('No se ha podido confirmar el borrado: ha fallado la conexión. Inténtalo de nuevo.');
+  await expect(confirm).toBeEnabled();
+  await confirm.click();
+  await expect(dialog).toBeHidden();
+  await expect(toast(page)).toContainText('«Lisboa», en la papelera');
+  await expect(row(page, 'Lisboa')).toHaveCount(0);
+  await expect(page.getByRole('alert')).toHaveCount(0);
+});
+
+test('con un «Deshacer» en vuelo, borrar otro viaje conserva su aviso y su «Deshacer» responde', async ({ page }) => {
+  const { faults, calls } = await mockApi(page, { trips: [trip('1', 'Islandia'), trip('2', 'Lisboa')] });
+  let release = () => {};
+  faults.holdRestore['2'] = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.goto('/mis-viajes');
+  await (await askDelete(page, 'Lisboa')).getByRole('button', { name: 'Sí, borrar' }).click();
+  await toast(page).getByRole('button', { name: 'Deshacer' }).click();
+  await (await askDelete(page, 'Islandia')).getByRole('button', { name: 'Sí, borrar' }).click();
+  await expect(toast(page)).toContainText('«Islandia», en la papelera');
+  release();
+  await expect(row(page, 'Lisboa')).toBeVisible();
+  await expect(toast(page)).toContainText('«Islandia», en la papelera');
+  await toast(page).getByRole('button', { name: 'Deshacer' }).click();
+  await expect(toast(page)).toContainText('«Islandia», recuperado como privado.');
+  await expect(row(page, 'Islandia')).toBeVisible();
+  expect(calls.restored).toEqual(['2', '1']);
 });
