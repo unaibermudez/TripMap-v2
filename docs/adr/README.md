@@ -16,3 +16,4 @@ slice donde se aplica. Las decisiones pendientes de ADR están marcadas con
 | [0008](0008-cola-de-trabajos.md) | Cola de trabajos en Postgres, sin broker | Aceptada (2026-12-16) |
 | [0009](0009-frontend-spa.md) | Frontend: SPA con Vite y React Router, sin Astro | Aceptada (2026-12-11) |
 | [0010](0010-fotos-privadas.md) | Fotos privadas: cookie de sesión propia y permiso por foto en los enlaces | Aceptada (2026-12-31) |
+| [0011](0011-servidor-mcp.md) | Servidor MCP: OAuth propio, permisos por conexión y herramientas sobre tus viajes | Propuesta (2026-12-31) |
