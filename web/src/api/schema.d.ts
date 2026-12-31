@@ -98,6 +98,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/connection-requests/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * La solicitud de un asistente para conectarse
+         * @description Queda ligada a la primera cuenta que la abre. Caduca a los 10 minutos.
+         */
+        get: operations["openConnectionRequest"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/connection-requests/{id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Conecta el asistente
+         * @description Solo una vez, y solo la cuenta que abrió la solicitud. Además del token pide la cookie `tripmap_refresh` de una sesión viva de esa cuenta y la cabecera `X-Requested-With: tripmap`.
+         */
+        post: operations["approveConnectionRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/connection-requests/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Rechaza la solicitud
+         * @description Solo la cuenta que la abrió.
+         */
+        post: operations["cancelConnectionRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/login": {
         parameters: {
             query?: never;
@@ -187,7 +247,7 @@ export interface paths {
         };
         /**
          * Formas de entrar disponibles
-         * @description Para saber si pintar el botón «Entrar con Google» y si ofrecer crear cuenta. El acceso con Google empieza en GET /oauth2/authorization/google, fuera de la API, y vuelve a /auth/callback con la cookie de refresh puesta, o a /login?error=<código>.
+         * @description Para saber si pintar el botón «Entrar con Google» y si ofrecer crear cuenta o conectar un asistente. El acceso con Google empieza en GET /oauth2/authorization/google, fuera de la API, y vuelve a /auth/callback con la cookie de refresh puesta, o a /login?error=<código>.
          */
         get: operations["authProviders"];
         put?: never;
@@ -919,10 +979,12 @@ export interface components {
             /** @example USER */
             role: string;
         };
-        /** @description Formas de entrar además de correo y contraseña, y si se admiten cuentas nuevas */
+        /** @description Formas de entrar además de correo y contraseña, y qué está abierto */
         AuthProvidersResponse: {
             /** @description Si está activo el acceso con Google (`GET /oauth2/authorization/google`) */
             google: boolean;
+            /** @description Si se pueden conectar asistentes de IA */
+            mcp: boolean;
             /** @description Si se pueden crear cuentas nuevas, con contraseña o con Google */
             registration: boolean;
         };
@@ -994,6 +1056,37 @@ export interface components {
             stops: components["schemas"]["StopDoc"][];
             subtitle?: string | null;
             title: string;
+        };
+        ConnectionCallback: {
+            redirectTo: string;
+        };
+        /** @description Lo que ha marcado la persona, no lo que pide el asistente. */
+        ConnectionPermissions: {
+            /** @description Mandar viajes a la papelera. */
+            delete: boolean;
+            /** @description Publicar, compartir y editar lo que ya ven otros. */
+            publish: boolean;
+        };
+        ConnectionRequestView: {
+            /**
+             * @description El dominio del asistente: es de fiar, y va antes que el nombre.
+             * @example claude.ai
+             */
+            clientHost: string;
+            /**
+             * @description El nombre que se da el propio asistente.
+             * @example Claude
+             */
+            clientName: string;
+            /** Format: date-time */
+            expiresAt: string;
+            /** @description Si vuelve a un programa de este mismo ordenador, que podría no ser quien dice. */
+            local: boolean;
+            /**
+             * @description El dominio al que vuelve el navegador.
+             * @example claude.ai
+             */
+            redirectHost: string;
         };
         CreateShareLinkRequest: {
             /** @enum {string} */
@@ -1853,6 +1946,159 @@ export interface operations {
                 };
             };
             /** @description La cuenta no existe */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    openConnectionRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Quién pide conectarse */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ConnectionRequestView"];
+                };
+            };
+            /** @description Sin token, con uno no válido o con la cuenta desactivada */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description No existe, ha caducado, ya se usó o la abrió otra cuenta */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    approveConnectionRequest: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Requested-With": "tripmap";
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConnectionPermissions"];
+            };
+        };
+        responses: {
+            /** @description A dónde llevar el navegador, con el código de un solo uso */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ConnectionCallback"];
+                };
+            };
+            /** @description Falta alguno de los dos permisos */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Sin token, con uno no válido o con la cuenta desactivada */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Falta la cabecera, o la cookie de una sesión viva de esta cuenta */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description No existe, ha caducado, ya se usó o la abrió otra cuenta */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description La cuenta ya tiene el máximo de asistentes conectados */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    cancelConnectionRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A dónde llevar el navegador, con `error=access_denied` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ConnectionCallback"];
+                };
+            };
+            /** @description Sin token, con uno no válido o con la cuenta desactivada */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description No existe, ha caducado, ya se usó o la abrió otra cuenta */
             404: {
                 headers: {
                     [name: string]: unknown;

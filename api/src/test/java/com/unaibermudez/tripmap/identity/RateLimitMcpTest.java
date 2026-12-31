@@ -6,6 +6,7 @@ import static com.unaibermudez.tripmap.identity.RateLimitTest.newIp;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.unaibermudez.tripmap.TestcontainersConfiguration;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -19,7 +20,8 @@ import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
 @SpringBootTest(properties = {
         "tripmap.rate-limit.enabled=true",
-        "tripmap.rate-limit.mcp-oauth.capacity=2", "tripmap.rate-limit.mcp-oauth.period=1h"})
+        "tripmap.rate-limit.mcp-oauth.capacity=2", "tripmap.rate-limit.mcp-oauth.period=1h",
+        "tripmap.rate-limit.mcp-authorize.capacity=2", "tripmap.rate-limit.mcp-authorize.period=1h"})
 @AutoConfigureMockMvc
 @Import(TestcontainersConfiguration.class)
 class RateLimitMcpTest {
@@ -35,6 +37,14 @@ class RateLimitMcpTest {
         assertThat(post(path, ip)).hasStatus(HttpStatus.BAD_REQUEST);
         assertRateLimited(post(path, ip));
         assertThat(post(path, newIp())).hasStatus(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
+    void startingAConnectionIsLimitedPerIp() {
+        String ip = newIp();
+        assertThat(mvc.get().uri("/oauth/authorize").with(from(ip))).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(mvc.get().uri("/oauth/authorize").with(from(ip))).hasStatus(HttpStatus.BAD_REQUEST);
+        assertRateLimited(mvc.get().uri("/oauth/authorize").with(from(ip)).exchange());
     }
 
     private MvcTestResult post(String path, String ip) {

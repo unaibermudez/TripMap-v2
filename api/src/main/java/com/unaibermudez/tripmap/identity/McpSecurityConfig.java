@@ -2,6 +2,7 @@ package com.unaibermudez.tripmap.identity;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import java.util.List;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -36,7 +37,9 @@ class McpSecurityConfig {
                 .orElseThrow(() -> new InvalidBearerTokenException("Invalid token"));
         http
                 .securityMatcher("/mcp/**", "/oauth/**", "/.well-known/oauth-protected-resource/**",
-                        "/.well-known/oauth-authorization-server/**")
+                        "/.well-known/oauth-authorization-server/**",
+                        // Encendido, es de la cadena de la web; apagado, tiene que dar 404 como lo demás.
+                        properties.enabled() ? "/mcp" : McpRequestController.PATH + "/**")
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .requestCache(cache -> cache.disable())
                 // Ninguna de estas rutas usa cookies.
@@ -47,6 +50,17 @@ class McpSecurityConfig {
                         .anyRequest().permitAll())
                 .oauth2ResourceServer(resourceServer -> resourceServer
                         .authenticationManagerResolver(request -> tokens)
+                        // RFC 9728. Spring lo publica siempre, deducido de la petición: aquí, lo configurado.
+                        .protectedResourceMetadata(metadata -> metadata.protectedResourceMetadataCustomizer(
+                                builder -> builder.claims(claims -> {
+                                    claims.clear();
+                                    claims.put("resource", properties.resource());
+                                    claims.put("resource_name", "TripMap");
+                                    claims.put("authorization_servers", List.of(properties.issuer()));
+                                    claims.put("bearer_methods_supported", List.of("header"));
+                                    // Lo mínimo para funcionar: publicar y borrar los marca la persona.
+                                    claims.put("scopes_supported", List.of("trips:write"));
+                                })))
                         .authenticationEntryPoint(problems)
                         .accessDeniedHandler(problems))
                 .exceptionHandling(exceptions -> exceptions

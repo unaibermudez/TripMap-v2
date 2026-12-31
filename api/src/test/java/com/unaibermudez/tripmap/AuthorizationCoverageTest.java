@@ -244,6 +244,21 @@ class AuthorizationCoverageTest {
                 new Rule("POST /oauth/revoke", new Expect(200, 401, 401, 401), null,
                         t -> mvc.post().uri("/oauth/revoke").contentType(MediaType.APPLICATION_FORM_URLENCODED)
                                 .param("token", "a".repeat(43))),
+                // Públicas para un asistente; la cabecera con un token de sesión, otra vez 401.
+                new Rule("GET /oauth/authorize", new Expect(400, 401, 401, 401), null,
+                        t -> mvc.get().uri("/oauth/authorize")),
+                new Rule("GET /.well-known/oauth-authorization-server", new Expect(200, 401, 401, 401), null,
+                        t -> mvc.get().uri("/.well-known/oauth-authorization-server")),
+                // Con una solicitud que no existe; las de otra cuenta y las sesiones, en McpAuthorizeTest.
+                new Rule("GET /api/v1/auth/connection-requests/{id}", new Expect(401, 404, 404, 404), null,
+                        t -> mvc.get().uri("/api/v1/auth/connection-requests/{id}", UUID.randomUUID())),
+                // 403: sin la cookie de una sesión de la misma cuenta.
+                new Rule("POST /api/v1/auth/connection-requests/{id}/approve", new Expect(401, 403, 403, 403), null,
+                        t -> mvc.post().uri("/api/v1/auth/connection-requests/{id}/approve", UUID.randomUUID())
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("{\"publish\":true,\"delete\":true}")),
+                new Rule("POST /api/v1/auth/connection-requests/{id}/cancel", new Expect(401, 404, 404, 404), null,
+                        t -> mvc.post().uri("/api/v1/auth/connection-requests/{id}/cancel", UUID.randomUUID())),
                 new Rule("GET /api/v1/me/export", protectedEndpoint, null, t -> mvc.get().uri("/api/v1/me/export")),
                 // Con un email que no es el suyo: aquí solo se prueba que pide token y que no borra a nadie.
                 // Que borra de verdad, y qué se lleva, lo prueba AccountDeletionTest.

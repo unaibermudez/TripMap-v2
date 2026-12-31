@@ -29,6 +29,20 @@ class McpOAuthController {
 
     @PostMapping(path = "/oauth/token", consumes = MediaType.APPLICATION_FORM_URLENCODED_VALUE)
     Map<String, Object> token(HttpServletRequest request) {
+        try {
+            return issue(request);
+        } catch (OAuthException e) {
+            // Una petición mal hecha no emite nada, pero si trae algo ya usado también delata una copia: sin
+            // el resto de datos, estas dos solo pueden revocar.
+            Optional.ofNullable(request.getParameter("code"))
+                    .ifPresent(code -> connections.redeem(code, null, null, null));
+            Optional.ofNullable(request.getParameter("refresh_token"))
+                    .ifPresent(refresh -> connections.rotate(refresh, null));
+            throw e;
+        }
+    }
+
+    private Map<String, Object> issue(HttpServletRequest request) {
         String grantType = required(request, "grant_type");
         Optional<McpConnections.Issued> issued = switch (grantType) {
             case "authorization_code" -> {
@@ -54,8 +68,8 @@ class McpOAuthController {
     }
 
     /**
-     * 200 aunque el token no exista (RFC 7009). No mira {@code client_id}: quien tiene el token ya puede
-     * usarlo, y que lo corte no da más de lo que tenía.
+     * 200 aunque el token no exista. No comprueba {@code client_id}: el RFC 7009 (2.1) pide que el token sea
+     * de quien lo revoca, pero un cliente público no se autentica y ese dato lo puede poner cualquiera.
      */
     @PostMapping(path = "/oauth/revoke", consumes = MediaType.APPLICATION_FORM_URLENCODED_VALUE)
     void revoke(HttpServletRequest request) {

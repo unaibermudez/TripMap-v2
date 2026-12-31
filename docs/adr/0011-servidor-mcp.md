@@ -269,6 +269,8 @@ personales y no deshace nada.
 - **Privacidad:** qué se guarda (las conexiones, 90 días como máximo, y la copia
   previa) y que tu asistente recibe lo que lea, porque tú lo
   conectas, y lo trata según sus condiciones.
+- **Descarga de los datos de la cuenta:** incluye las conexiones guardadas, con el
+  asistente, los permisos y las fechas; nunca los tokens ni sus hashes.
 - **Condiciones:** respondes de lo que haga tu asistente, puedes desconectarlo y los
   límites valen también para él.
 

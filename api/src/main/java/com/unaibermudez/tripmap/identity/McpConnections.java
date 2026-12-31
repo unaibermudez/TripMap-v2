@@ -1,6 +1,5 @@
 package com.unaibermudez.tripmap.identity;
 
-import com.unaibermudez.tripmap.platform.QuotaExceededException;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -16,12 +15,10 @@ import java.util.Optional;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 
 /**
  * Las conexiones de los asistentes, sus códigos y sus tokens (ADR 0011). Los
@@ -51,11 +48,6 @@ class McpConnections {
         this.properties = properties;
     }
 
-    /** Lo que la persona ha aprobado. {@code codeChallenge} es siempre S256. */
-    record Approval(UUID userId, String clientId, String clientName, String redirectUri, String codeChallenge,
-            boolean publish, boolean delete) {
-    }
-
     /** Los tokens de una conexión, con su valor: solo para la respuesta al cliente. */
     record Issued(String accessToken, String refreshToken, Duration expiresIn, boolean publish, boolean delete) {
 
@@ -82,34 +74,9 @@ class McpConnections {
             Instant expiresAt, Instant rotatedAt, Instant connectionExpiresAt, boolean revoked) {
     }
 
-    /** Un código de un solo uso para lo aprobado. 409 si la cuenta ya tiene el máximo de conexiones. */
-    @Transactional
-    String createCode(Approval approval) {
-        if (!lockAccount(approval.userId())) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "La cuenta ya no está activa");
-        }
-        Instant now = Instant.now();
-        if (countActive(approval.userId(), now) >= properties.maxConnections()) {
-            throw new QuotaExceededException("mcp_connections", properties.maxConnections());
-        }
-        String code = newValue();
-        jdbc.sql("""
-                INSERT INTO mcp_authorization (id, user_id, client_id, client_name, redirect_uri, code_challenge,
-                    code_hash, can_publish, can_delete, created_at, expires_at)
-                VALUES (:id, :user, :client, :name, :redirect, :challenge, :hash, :publish, :delete, :now, :expires)""")
-                .param("id", UUID.randomUUID()).param("user", approval.userId())
-                .param("client", approval.clientId()).param("name", approval.clientName())
-                .param("redirect", approval.redirectUri()).param("challenge", approval.codeChallenge())
-                .param("hash", RefreshTokenService.hash(code))
-                .param("publish", approval.publish()).param("delete", approval.delete())
-                .param("now", Timestamp.from(now)).param("expires", Timestamp.from(now.plus(properties.codeTtl())))
-                .update();
-        return code;
-    }
-
     /**
      * Cambia un código por una conexión nueva. Vacío si no vale, sin decir por qué. Uno ya usado
-     * lo ha visto alguien más: revoca la conexión que salió de él, aunque el resto no cuadre.
+     * lo ha visto alguien más: revoca la conexión que salió de él, aunque el resto no cuadre o falte (null).
      */
     @Transactional
     Optional<Issued> redeem(String value, String clientId, String redirectUri, String codeVerifier) {
@@ -251,18 +218,21 @@ class McpConnections {
 
     /**
      * Lo caducado no hace falta. Los refresh se quedan mientras dure su conexión, para reconocer uno
-     * repetido. No bloquea la cuenta, así que se salta lo que esté usando otro en vez de esperar.
+     * repetido, y los códigos, un día más por lo mismo. Cada hora, porque una solicitud la crea cualquiera.
+     * No bloquea la cuenta, así que se salta lo que esté usando otro en vez de esperar.
      */
-    @Scheduled(cron = "0 50 4 * * *")
+    @Scheduled(cron = "0 50 * * * *")
     @Transactional
     void purgeExpired() {
-        Timestamp now = Timestamp.from(Instant.now());
-        for (String expired : List.of("mcp_authorization WHERE expires_at < :now",
+        Instant now = Instant.now();
+        for (String expired : List.of("mcp_authorization WHERE expires_at < :now AND code_hash IS NULL",
+                "mcp_authorization WHERE expires_at < :yesterday",
                 "mcp_connection WHERE expires_at < :now",
                 "mcp_token WHERE expires_at < :now AND kind = 'ACCESS'")) {
             String table = expired.substring(0, expired.indexOf(' '));
             jdbc.sql("DELETE FROM " + table + " WHERE id IN (SELECT id FROM " + expired + " FOR UPDATE SKIP LOCKED)")
-                    .param("now", now).update();
+                    .param("now", Timestamp.from(now)).param("yesterday", Timestamp.from(now.minus(Duration.ofDays(1))))
+                    .update();
         }
     }
 
@@ -270,7 +240,7 @@ class McpConnections {
      * Bloquea la cuenta y dice si sigue activa. NO KEY UPDATE choca consigo mismo y con borrarla o
      * desactivarla, pero deja pasar a quien solo necesita que exista (crear un viaje o una sesión).
      */
-    private boolean lockAccount(UUID userId) {
+    boolean lockAccount(UUID userId) {
         return jdbc.sql("SELECT disabled_at IS NULL FROM app_user WHERE id = :id FOR NO KEY UPDATE")
                 .param("id", userId).query(Boolean.class).optional().orElse(false);
     }
@@ -281,7 +251,7 @@ class McpConnections {
                 WHERE t.token_hash = :hash""").param("hash", tokenHash).query(UUID.class).optional();
     }
 
-    private int countActive(UUID userId, Instant now) {
+    int countActive(UUID userId, Instant now) {
         return jdbc.sql("SELECT count(*) FROM mcp_connection c WHERE c.user_id = :user AND " + ACTIVE)
                 .param("user", userId).param("now", Timestamp.from(now)).query(Integer.class).single();
     }
@@ -311,7 +281,8 @@ class McpConnections {
                 .param("expires", Timestamp.from(expiresAt)).update();
     }
 
-    private String newValue() {
+    /** 256 bits al azar, para un código o un token. */
+    String newValue() {
         byte[] bytes = new byte[32];
         random.nextBytes(bytes);
         return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);

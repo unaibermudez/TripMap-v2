@@ -50,27 +50,29 @@ class AuthController {
     private final SessionIssuer sessions;
     private final RegistrationProperties registration;
     private final GoogleProperties google;
+    private final McpProperties mcp;
     private final RateLimiter limiter;
     private final RateLimitProperties rateLimit;
 
     AuthController(AuthService auth, SessionIssuer sessions, RegistrationProperties registration,
-            GoogleProperties google, RateLimiter limiter, RateLimitProperties rateLimit) {
+            GoogleProperties google, McpProperties mcp, RateLimiter limiter, RateLimitProperties rateLimit) {
         this.limiter = limiter;
         this.rateLimit = rateLimit;
         this.auth = auth;
         this.sessions = sessions;
         this.registration = registration;
         this.google = google;
+        this.mcp = mcp;
     }
 
     @GetMapping("/providers")
     @Operation(operationId = "authProviders", summary = "Formas de entrar disponibles",
-            description = "Para saber si pintar el botón «Entrar con Google» y si ofrecer crear cuenta. El acceso con "
-                    + "Google empieza en "
+            description = "Para saber si pintar el botón «Entrar con Google» y si ofrecer crear cuenta o conectar un "
+                    + "asistente. El acceso con Google empieza en "
                     + "GET /oauth2/authorization/google, fuera de la API, y vuelve a /auth/callback con la "
                     + "cookie de refresh puesta, o a /login?error=<código>.")
     AuthProvidersResponse providers() {
-        return new AuthProvidersResponse(google.enabled(), registration.enabled());
+        return new AuthProvidersResponse(google.enabled(), registration.enabled(), mcp.enabled());
     }
 
     @PostMapping("/register")

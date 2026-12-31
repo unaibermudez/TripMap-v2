@@ -64,10 +64,14 @@
         "type" : "object"
       },
       "AuthProvidersResponse" : {
-        "description" : "Formas de entrar además de correo y contraseña, y si se admiten cuentas nuevas",
+        "description" : "Formas de entrar además de correo y contraseña, y qué está abierto",
         "properties" : {
           "google" : {
             "description" : "Si está activo el acceso con Google (`GET /oauth2/authorization/google`)",
+            "type" : "boolean"
+          },
+          "mcp" : {
+            "description" : "Si se pueden conectar asistentes de IA",
             "type" : "boolean"
           },
           "registration" : {
@@ -75,7 +79,7 @@
             "type" : "boolean"
           }
         },
-        "required" : [ "google", "registration" ],
+        "required" : [ "google", "mcp", "registration" ],
         "type" : "object"
       },
       "Catalog" : {
@@ -229,6 +233,59 @@
           }
         },
         "required" : [ "color", "stops", "title" ],
+        "type" : "object"
+      },
+      "ConnectionCallback" : {
+        "properties" : {
+          "redirectTo" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "redirectTo" ],
+        "type" : "object"
+      },
+      "ConnectionPermissions" : {
+        "description" : "Lo que ha marcado la persona, no lo que pide el asistente.",
+        "properties" : {
+          "delete" : {
+            "description" : "Mandar viajes a la papelera.",
+            "type" : "boolean"
+          },
+          "publish" : {
+            "description" : "Publicar, compartir y editar lo que ya ven otros.",
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "delete", "publish" ],
+        "type" : "object"
+      },
+      "ConnectionRequestView" : {
+        "properties" : {
+          "clientHost" : {
+            "description" : "El dominio del asistente: es de fiar, y va antes que el nombre.",
+            "example" : "claude.ai",
+            "type" : "string"
+          },
+          "clientName" : {
+            "description" : "El nombre que se da el propio asistente.",
+            "example" : "Claude",
+            "type" : "string"
+          },
+          "expiresAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "local" : {
+            "description" : "Si vuelve a un programa de este mismo ordenador, que podría no ser quien dice.",
+            "type" : "boolean"
+          },
+          "redirectHost" : {
+            "description" : "El dominio al que vuelve el navegador.",
+            "example" : "claude.ai",
+            "type" : "string"
+          }
+        },
+        "required" : [ "clientHost", "clientName", "expiresAt", "local", "redirectHost" ],
         "type" : "object"
       },
       "CreateShareLinkRequest" : {
@@ -1848,6 +1905,210 @@
         "tags" : [ "admin" ]
       }
     },
+    "/api/v1/auth/connection-requests/{id}" : {
+      "get" : {
+        "description" : "Queda ligada a la primera cuenta que la abre. Caduca a los 10 minutos.",
+        "operationId" : "openConnectionRequest",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ConnectionRequestView"
+                }
+              }
+            },
+            "description" : "Quién pide conectarse"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Sin token, con uno no válido o con la cuenta desactivada"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "No existe, ha caducado, ya se usó o la abrió otra cuenta"
+          }
+        },
+        "security" : [ {
+          "bearer" : [ ]
+        } ],
+        "summary" : "La solicitud de un asistente para conectarse",
+        "tags" : [ "auth" ]
+      }
+    },
+    "/api/v1/auth/connection-requests/{id}/approve" : {
+      "post" : {
+        "description" : "Solo una vez, y solo la cuenta que abrió la solicitud. Además del token pide la cookie `tripmap_refresh` de una sesión viva de esa cuenta y la cabecera `X-Requested-With: tripmap`.",
+        "operationId" : "approveConnectionRequest",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "header",
+          "name" : "X-Requested-With",
+          "required" : true,
+          "schema" : {
+            "enum" : [ "tripmap" ],
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ConnectionPermissions"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ConnectionCallback"
+                }
+              }
+            },
+            "description" : "A dónde llevar el navegador, con el código de un solo uso"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Falta alguno de los dos permisos"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Sin token, con uno no válido o con la cuenta desactivada"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Falta la cabecera, o la cookie de una sesión viva de esta cuenta"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "No existe, ha caducado, ya se usó o la abrió otra cuenta"
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "La cuenta ya tiene el máximo de asistentes conectados"
+          }
+        },
+        "security" : [ {
+          "bearer" : [ ]
+        } ],
+        "summary" : "Conecta el asistente",
+        "tags" : [ "auth" ]
+      }
+    },
+    "/api/v1/auth/connection-requests/{id}/cancel" : {
+      "post" : {
+        "description" : "Solo la cuenta que la abrió.",
+        "operationId" : "cancelConnectionRequest",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ConnectionCallback"
+                }
+              }
+            },
+            "description" : "A dónde llevar el navegador, con `error=access_denied`"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Sin token, con uno no válido o con la cuenta desactivada"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "No existe, ha caducado, ya se usó o la abrió otra cuenta"
+          }
+        },
+        "security" : [ {
+          "bearer" : [ ]
+        } ],
+        "summary" : "Rechaza la solicitud",
+        "tags" : [ "auth" ]
+      }
+    },
     "/api/v1/auth/login" : {
       "post" : {
         "description" : "Abre una sesión: devuelve el token de acceso y pone la cookie de refresh.",
@@ -2035,7 +2296,7 @@
     },
     "/api/v1/auth/providers" : {
       "get" : {
-        "description" : "Para saber si pintar el botón «Entrar con Google» y si ofrecer crear cuenta. El acceso con Google empieza en GET /oauth2/authorization/google, fuera de la API, y vuelve a /auth/callback con la cookie de refresh puesta, o a /login?error=<código>.",
+        "description" : "Para saber si pintar el botón «Entrar con Google» y si ofrecer crear cuenta o conectar un asistente. El acceso con Google empieza en GET /oauth2/authorization/google, fuera de la API, y vuelve a /auth/callback con la cookie de refresh puesta, o a /login?error=<código>.",
         "operationId" : "authProviders",
         "responses" : {
           "200" : {

@@ -1,6 +1,7 @@
 package com.unaibermudez.tripmap.identity;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.unaibermudez.tripmap.TestcontainersConfiguration;
 import java.util.List;
@@ -18,6 +19,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.ApplicationContext;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -31,7 +33,22 @@ class McpConcurrencyTest {
     private static final int ROUNDS = 20;
 
     @Autowired
+    private ApplicationContext context;
+
+    @Autowired
     private McpConnections connections;
+
+    @Autowired
+    private McpRequests requests;
+
+    @Autowired
+    private RefreshTokenService sessions;
+
+    @Autowired
+    private AuthService auth;
+
+    @Autowired
+    private EmailTokens emailTokens;
 
     @Autowired
     private AccountService accounts;
@@ -84,11 +101,65 @@ class McpConcurrencyTest {
         assertIssuesNothingAfter(redeeming, connections::revokeAll);
     }
 
+    /** Aprobar mientras se restablece la contraseña: espera a la cuenta y ya no encuentra la sesión. */
+    @Test
+    void approvingWaitsForAPasswordResetInProgress() throws Exception {
+        UUID user = user();
+        UUID request = openRequest(user);
+        String session = sessions.startFamily(user).value();
+        Credentials.NewPasswordRequest reset = reset(user);
+        try (ExecutorService pool = Executors.newSingleThreadExecutor()) {
+            Future<Optional<String>> approved = new TransactionTemplate(transactions).execute(status -> {
+                auth.resetPassword(reset);
+                Integer pid = jdbc.queryForObject("SELECT pg_backend_pid()", Integer.class);
+                Future<Optional<String>> running = pool.submit(
+                        () -> requests.approve(user, request, session, true, true));
+                waitUntilBlockedBy(pid);
+                return running;
+            });
+            assertThatThrownBy(() -> approved.get(30, TimeUnit.SECONDS))
+                    .hasCauseInstanceOf(McpRequests.NeedsSessionException.class);
+        }
+    }
+
+    /** Lo mismo sin orden: gane quien gane, al final no hay ningún código que valga. */
+    @Test
+    void approvingWhileThePasswordIsResetLeavesNoUsableCode() throws Exception {
+        try (ExecutorService pool = Executors.newFixedThreadPool(2)) {
+            for (int round = 0; round < ROUNDS; round++) {
+                UUID user = user();
+                UUID request = openRequest(user);
+                String session = sessions.startFamily(user).value();
+                Credentials.NewPasswordRequest reset = reset(user);
+                CountDownLatch start = new CountDownLatch(1);
+                Future<?> approved = pool.submit(() -> {
+                    start.await();
+                    try {
+                        return requests.approve(user, request, session, true, true);
+                    } catch (McpRequests.NeedsSessionException e) {
+                        return null;
+                    }
+                });
+                Future<?> done = pool.submit(() -> {
+                    start.await();
+                    auth.resetPassword(reset);
+                    return null;
+                });
+                start.countDown();
+                approved.get(30, TimeUnit.SECONDS);
+                done.get(30, TimeUnit.SECONDS);
+
+                assertThat(jdbc.queryForObject("SELECT count(*) FROM mcp_authorization WHERE user_id = ?",
+                        Integer.class, user)).isZero();
+            }
+        }
+    }
+
     /** Dos canjes simultáneos del mismo código: gana uno, y el otro cuenta como repetirlo. */
     @Test
     void twoSimultaneousUsesOfACodeLeaveNoAccess() throws Exception {
         UUID user = user();
-        String code = connections.createCode(McpConnectionsTest.approval(user));
+        String code = McpConnectionsTest.approve(context, user);
         CountDownLatch start = new CountDownLatch(1);
         try (ExecutorService pool = Executors.newFixedThreadPool(2)) {
             List<Future<Optional<McpConnections.Issued>>> uses = List.of(
@@ -137,11 +208,24 @@ class McpConcurrencyTest {
 
     private Supplier<Optional<McpConnections.Issued>> issue(UUID user, boolean redeeming) {
         if (redeeming) {
-            String code = connections.createCode(McpConnectionsTest.approval(user));
+            String code = McpConnectionsTest.approve(context, user);
             return () -> McpConnectionsTest.redeem(connections, code);
         }
-        String refresh = McpConnectionsTest.connect(connections, user).refreshToken();
+        String refresh = McpConnectionsTest.connect(context, user).refreshToken();
         return () -> connections.rotate(refresh, McpConnectionsTest.CLIENT);
+    }
+
+    private UUID openRequest(UUID user) {
+        UUID request = requests.create(new McpClients.Client(McpConnectionsTest.CLIENT, "Claude",
+                List.of(McpConnectionsTest.REDIRECT)), McpConnectionsTest.REDIRECT,
+                McpConnectionsTest.challenge(McpConnectionsTest.VERIFIER), null);
+        requests.open(user, request).orElseThrow();
+        return request;
+    }
+
+    private Credentials.NewPasswordRequest reset(UUID user) {
+        return new Credentials.NewPasswordRequest(emailTokens.issue(user, EmailTokens.Purpose.RESET_PASSWORD),
+                "una contraseña nueva");
     }
 
     private static String email(UUID user) {
