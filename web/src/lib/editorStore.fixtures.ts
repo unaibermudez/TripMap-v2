@@ -4,6 +4,7 @@ import type { DraftStop, IdGenerator, ItineraryDocument, ItineraryInput } from '
 import type { LoadResult, PutResult } from '@/lib/itinerarySave';
 import type { TripDetails, TripPatch } from '@/lib/tripPatch';
 import type { TripLoadResult, TripPatchResult } from '@/lib/tripSave';
+import type { RestoreResult } from '@/lib/tripBackup';
 
 /** Datos y un servidor simulado para los tests del store del editor. */
 
@@ -59,7 +60,9 @@ interface Pending<Body, Result> {
 export function fakeServer() {
   const puts: Pending<ItineraryInput, PutResult>[] = [];
   const patches: Pending<TripPatch, TripPatchResult>[] = [];
-  const current: { route: LoadResult; trip: TripLoadResult; legs: Record<string, Leg> | null; legsReads: number } = {
+  const restores: { version: string; resolve: (result: RestoreResult) => void; reject: (error: Error) => void }[] = [];
+  const current: { route: LoadResult; trip: TripLoadResult; legs: Record<string, Leg> | null; legsReads: number; backup: string | null } = {
+    backup: null,
     route: { kind: 'loaded', document: DOC, version: '"v9"' },
     trip: { kind: 'loaded', trip: TRIP, version: '"v9"' },
     legs: null,
@@ -74,12 +77,16 @@ export function fakeServer() {
       patch: (body, version) => new Promise((resolve, reject) => patches.push({ body, version, resolve, reject })),
       load: () => Promise.resolve(current.trip),
     },
+    backup: {
+      find: () => Promise.resolve(current.backup),
+      restore: (version) => new Promise((resolve, reject) => restores.push({ version, resolve, reject })),
+    },
     legs: () => {
       current.legsReads += 1;
       return Promise.resolve(current.legs);
     },
   };
-  return { services, puts, patches, current };
+  return { services, puts, patches, restores, current };
 }
 
 export function last<T>(items: readonly T[]): T {
