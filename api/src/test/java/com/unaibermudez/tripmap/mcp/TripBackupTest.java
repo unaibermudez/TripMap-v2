@@ -230,6 +230,32 @@ class TripBackupTest {
                 .single()).contains(kept.toString(), "https://example.com/a.jpg").doesNotContain(deleted.toString());
     }
 
+    /** Existe, pero es de otra persona y está en un viaje suyo: ya no se puede volver a colocar. */
+    @Test
+    void photosThatCanNoLongerBePlacedAreLeftOut() {
+        UUID mine = trip;
+        UUID withPhotos = second;
+        UUID kept = photo();
+        newTrip();
+        UUID owner = user("USER");
+        jdbc.sql("UPDATE trip SET owner_id = :owner WHERE id = :id").param("owner", owner).param("id", trip).update();
+        UUID foreign = photo(owner);
+        trip = mine;
+        jdbc.sql("UPDATE stop SET photos = :photos::jsonb WHERE id = :id").param("id", withPhotos)
+                .param("photos", "[" + photoDoc("/media/" + foreign + "/large") + ","
+                        + photoDoc("/media/" + kept + "/large") + "]").update();
+        rename("Estropeado");
+        // Al quitar la parada, la foto deja de estar en este viaje.
+        jdbc.sql("DELETE FROM stop WHERE id = :id").param("id", withPhotos).update();
+
+        assertThat(restore(etag())).hasStatus(HttpStatus.OK).bodyJson().extractingPath("$.omittedPhotos").isEqualTo(1);
+        assertThat(metadata()).containsEntry("title", "Viaje");
+        assertThat(jdbc.sql("SELECT photos::text FROM stop WHERE id = :id").param("id", withPhotos)
+                .query(String.class).single()).contains(kept.toString()).doesNotContain(foreign.toString());
+        assertThat(jdbc.sql("SELECT count(*) FROM photo WHERE id = :id").param("id", foreign).query(Integer.class)
+                .single()).isEqualTo(1);
+    }
+
     @Test
     void aTripWithoutRouteComesBackEmpty() {
         jdbc.sql("DELETE FROM chapter WHERE trip_id = :id").param("id", trip).update();
@@ -516,9 +542,13 @@ class TripBackupTest {
     }
 
     private UUID photo() {
+        return photo(ana.userId());
+    }
+
+    private UUID photo(UUID owner) {
         UUID id = UUID.randomUUID();
         jdbc.sql("INSERT INTO photo (id, trip_id, owner_id, width, height, bytes) VALUES (:id, :trip, :owner, 10, 10, 1)")
-                .param("id", id).param("trip", trip).param("owner", ana.userId()).update();
+                .param("id", id).param("trip", trip).param("owner", owner).update();
         return id;
     }
 

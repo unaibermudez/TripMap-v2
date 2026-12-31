@@ -251,6 +251,9 @@ servidor no puede evitar que el asistente obedezca; **limita el daño**:
   - **Caduca a los 30 días** y se borra con la purga de la papelera, o con el viaje o la
     cuenta. En la papelera se conserva, sin parar ese plazo, pero hay que recuperar el
     viaje para restaurarla.
+  - **Si se vuelve a la versión anterior de la app**, que no conoce la marca, lo que
+    edite la persona no quita la del asistente. Al desplegar otra vez la nueva, el
+    siguiente cambio del asistente no guardaría copia de esa edición.
 
 Se descartó filtrar textos sospechosos: se escapan unos y se bloquean otros buenos.
 
