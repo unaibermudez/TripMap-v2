@@ -95,7 +95,7 @@ class ReadTools {
     }
 
     private Object read(Map<String, Object> arguments) {
-        OwnedTrips.Details trip = trips.get(uuid(arguments, "id", "Viaje no encontrado"));
+        OwnedTrips.Details trip = trips.get(ToolInput.tripId(arguments));
         List<ChapterDoc> chapters = trip.itinerary().chapters();
         if (arguments.get("chapter") != null) {
             UUID chapterId = uuid(arguments, "chapter", "Capítulo no encontrado");

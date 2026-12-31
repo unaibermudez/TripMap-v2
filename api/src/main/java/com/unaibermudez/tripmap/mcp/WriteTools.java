@@ -1,8 +1,12 @@
 package com.unaibermudez.tripmap.mcp;
 
+import static com.unaibermudez.tripmap.mcp.ToolInput.TRIP_ID;
+import static com.unaibermudez.tripmap.mcp.ToolInput.VERSION;
 import static com.unaibermudez.tripmap.mcp.ToolInput.object;
+import static com.unaibermudez.tripmap.mcp.ToolInput.tripId;
 import static com.unaibermudez.tripmap.mcp.ToolInput.type;
 import static com.unaibermudez.tripmap.mcp.ToolInput.uuid;
+import static com.unaibermudez.tripmap.mcp.ToolInput.version;
 
 import com.unaibermudez.tripmap.geocoding.GeocodeService;
 import com.unaibermudez.tripmap.identity.McpCallers;
@@ -34,12 +38,7 @@ import tools.jackson.databind.node.ObjectNode;
 @ConditionalOnBooleanProperty("tripmap.mcp.enabled")
 class WriteTools {
 
-    private static final String TRIP_NOT_FOUND = "Viaje no encontrado";
     private static final List<String> TEXT_OR_NULL = List.of("string", "null");
-    private static final Map<String, Object> TRIP_ID = type("string", "El id del viaje.");
-    private static final Map<String, Object> VERSION = Map.of("type", "integer", "minimum", 0,
-            "maximum", 9_007_199_254_740_991L, "description", "La `version` que devolvió la última lectura o el "
-                    + "último cambio del viaje. Si ya no es la actual, no se guarda nada.");
 
     /** Lo que vale para las tres que cambian un viaje que ya existe. */
     private static final String EDITING = """
@@ -83,7 +82,7 @@ class WriteTools {
                 McpScope.WRITE, false, true, false, object(properties, List.of("id", "version")), arguments -> {
                     ObjectNode patch = json.valueToTree(arguments);
                     patch.remove(List.of("id", "version"));
-                    return new Saved(trips.update(uuid(arguments, "id", TRIP_NOT_FOUND), version(arguments), patch,
+                    return new Saved(trips.update(tripId(arguments), version(arguments), patch,
                             mayPublish()));
                 });
     }
@@ -114,7 +113,7 @@ class WriteTools {
                 object(Map.of("id", TRIP_ID, "version", VERSION, "chapters",
                         list(object(chapter, List.of("title", "color", "stops")), "Los capítulos, en orden.")),
                         List.of("id", "version", "chapters")),
-                arguments -> new Saved(trips.replaceItinerary(uuid(arguments, "id", TRIP_NOT_FOUND),
+                arguments -> new Saved(trips.replaceItinerary(tripId(arguments),
                         version(arguments), read(Map.of("chapters", arguments.get("chapters")),
                                 ItineraryDocument.class), mayPublish())));
     }
@@ -128,7 +127,7 @@ class WriteTools {
                 McpScope.WRITE, false, true, false,
                 object(Map.of("id", TRIP_ID, "version", VERSION, "stop", type("string", "El id de la parada."),
                         "changes", object(stopFields(), List.of())), List.of("id", "version", "stop", "changes")),
-                arguments -> new Saved(trips.updateStop(uuid(arguments, "id", TRIP_NOT_FOUND), version(arguments),
+                arguments -> new Saved(trips.updateStop(tripId(arguments), version(arguments),
                         uuid(arguments, "stop", "Parada no encontrada"), stop -> {
                             ObjectNode changed = json.valueToTree(stop);
                             changed.setAll(json.<ObjectNode>valueToTree(arguments.get("changes")));
@@ -150,10 +149,6 @@ class WriteTools {
 
     private boolean mayPublish() {
         return callers.current().scopes().contains(McpScope.PUBLISH);
-    }
-
-    private static long version(Map<String, Object> arguments) {
-        return ((Number) arguments.get("version")).longValue();
     }
 
     /** {@code clearable}, el tipo de los campos que se pueden dejar vacíos. */

@@ -56,7 +56,7 @@ class McpDispatcher {
                 return new Result(NOT_GRANTED, true);
             }
             if (!tool.readOnly()) {
-                limits.checkWrite(callers.current());
+                limits.checkWrite(callers.current(), tool.scope());
             }
             callers.markUsed(callers.current());
             return new Result(json.writeValueAsString(tool.handler().apply(arguments == null ? Map.of() : arguments)),

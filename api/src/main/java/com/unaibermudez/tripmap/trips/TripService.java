@@ -21,6 +21,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -172,15 +173,7 @@ class TripService {
      */
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     TripDetails create(CreateTripRequest request) {
-        for (int attempt = 1; ; attempt++) {
-            try {
-                return transactions.execute(status -> insert(request));
-            } catch (DataIntegrityViolationException e) {
-                if (attempt == MAX_SLUG_ATTEMPTS) {
-                    throw e;
-                }
-            }
-        }
+        return retryingSlug(() -> insert(request));
     }
 
     /**
@@ -192,15 +185,7 @@ class TripService {
      */
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     TripDetails duplicate(UUID sourceId, DuplicateTripRequest request) {
-        for (int attempt = 1; ; attempt++) {
-            try {
-                return transactions.execute(status -> copy(sourceId, request));
-            } catch (DataIntegrityViolationException e) {
-                if (attempt == MAX_SLUG_ATTEMPTS) {
-                    throw e;
-                }
-            }
-        }
+        return retryingSlug(() -> copy(sourceId, request));
     }
 
     private TripDetails copy(UUID sourceId, DuplicateTripRequest request) {
@@ -291,9 +276,15 @@ class TripService {
      */
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     TripDetails update(UUID id, String ifMatch, JsonNode patch) {
-        for (int attempt = 1;; attempt++) {
+        return retryingSlug(() -> apply(id, ifMatch, patch));
+    }
+
+    /** Hace {@code change} en su transacción y lo repite, en otra, si el slug nuevo choca con el de otro viaje. */
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    TripDetails retryingSlug(Supplier<TripDetails> change) {
+        for (int attempt = 1; ; attempt++) {
             try {
-                return transactions.execute(status -> apply(id, ifMatch, patch));
+                return transactions.execute(status -> change.get());
             } catch (DataIntegrityViolationException e) {
                 if (attempt == MAX_SLUG_ATTEMPTS) {
                     throw e;
@@ -302,7 +293,10 @@ class TripService {
         }
     }
 
-    /** Un solo intento, en la transacción de quien llama. Sin cambiar la visibilidad basta: no se rehace el slug. */
+    /**
+     * Un solo intento, en la transacción de quien llama. Sin cambiar la visibilidad basta: no se rehace el slug. Si
+     * la cambia, va dentro de {@link #retryingSlug}.
+     */
     @Transactional(propagation = Propagation.MANDATORY)
     TripDetails apply(UUID id, String ifMatch, JsonNode patch) {
         Trip trip = policy.requireEditable(id);
