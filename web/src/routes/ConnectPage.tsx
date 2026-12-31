@@ -17,7 +17,7 @@ import { Notice } from '@/components/Notice';
 import { SessionOnly } from '@/components/SessionOnly';
 import { PageShell } from '@/components/SiteHeader';
 import { clearLocalSession, useAuth } from '@/lib/auth';
-import { connectionRequestId, returnText } from '@/lib/connections';
+import { connectionRequestId, returnText, safeRedirect } from '@/lib/connections';
 import { useProviders } from '@/lib/providers';
 
 const TO_TRIPS = { to: '/mis-viajes', label: 'Ir a Mis viajes' };
@@ -26,6 +26,14 @@ function Expired({ focusTitle = false }: { focusTitle?: boolean }) {
   return (
     <MessagePage title="Esta solicitud ha caducado" back={TO_TRIPS} focusTitle={focusTitle}>
       No se ha conectado nada. Vuelve a tu asistente y empieza la conexión otra vez: tienes 10 minutos para aprobarla.
+    </MessagePage>
+  );
+}
+
+function Unavailable() {
+  return (
+    <MessagePage title="No se ha podido abrir la solicitud" back={TO_TRIPS} retry>
+      Comprueba tu conexión e inténtalo de nuevo.
     </MessagePage>
   );
 }
@@ -84,7 +92,7 @@ function Consent({ id, request, email }: { id: string; request: ConnectionReques
     setSending(true);
     setError(null);
     const result = await call();
-    if (result.kind === 'ok') {
+    if (result.kind === 'ok' && safeRedirect(result.redirectTo)) {
       // Sin entrada en el historial: la solicitud ya está gastada y «atrás» no debe volver a ella.
       window.location.replace(result.redirectTo);
       return;
@@ -192,13 +200,7 @@ function Request({ id }: { id: string }) {
 
   if (result === null) return <LoadingPage label="Cargando…" />;
   if (result.kind === 'expired') return <Expired />;
-  if (result.kind === 'failed') {
-    return (
-      <MessagePage title="No se ha podido abrir la solicitud" back={TO_TRIPS} retry>
-        Comprueba tu conexión e inténtalo de nuevo.
-      </MessagePage>
-    );
-  }
+  if (result.kind === 'failed') return <Unavailable />;
   return <Consent id={id} request={result.request} email={email} />;
 }
 
@@ -208,6 +210,7 @@ export function ConnectPage() {
   const [params] = useSearchParams();
   const id = connectionRequestId(params.get('solicitud'));
   if (providers === null) return <LoadingPage label="Cargando…" />;
+  if (providers.failed) return <Unavailable />;
   if (!providers.mcp) return <MessagePage title="Página no encontrada" />;
   return <SessionOnly>{id === null ? <Expired /> : <Request key={id} id={id} />}</SessionOnly>;
 }

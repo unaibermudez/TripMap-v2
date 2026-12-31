@@ -44,3 +44,14 @@ export function lastUsedText(lastUsedAt: string | null | undefined, now: Date): 
 export function validityText(createdAt: string, expiresAt: string): string {
   return `Conectado el ${DAY.format(new Date(createdAt))} · caduca el ${DAY.format(new Date(expiresAt))}`;
 }
+
+/** A dónde se puede mandar el navegador al responder: https, o http a este mismo ordenador. */
+export function safeRedirect(value: string): boolean {
+  let url: URL;
+  try {
+    url = new URL(value);
+  } catch {
+    return false;
+  }
+  return url.protocol === 'https:' || (url.protocol === 'http:' && (url.hostname === 'localhost' || url.hostname === '127.0.0.1'));
+}
