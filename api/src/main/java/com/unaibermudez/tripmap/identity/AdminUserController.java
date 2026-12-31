@@ -38,10 +38,12 @@ class AdminUserController {
 
     private final AppUserRepository users;
     private final ApplicationEventPublisher events;
+    private final McpConnections mcpConnections;
 
-    AdminUserController(AppUserRepository users, ApplicationEventPublisher events) {
+    AdminUserController(AppUserRepository users, ApplicationEventPublisher events, McpConnections mcpConnections) {
         this.users = users;
         this.events = events;
+        this.mcpConnections = mcpConnections;
     }
 
     @GetMapping
@@ -62,7 +64,8 @@ class AdminUserController {
     @Transactional
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Operation(operationId = "adminDisableUser", summary = "Desactiva una cuenta",
-            description = "No puede entrar y lo que tenía publicado pasa a privado. El token que ya tuviera sigue "
+            description = "No puede entrar, sus asistentes se desconectan y lo que tenía publicado pasa a "
+                    + "privado. El token que ya tuviera sigue "
                     + "valiendo hasta 15 minutos. No se puede desactivar la propia cuenta.")
     @ApiResponse(responseCode = "204", description = "Cuenta desactivada (también si ya lo estaba)", content = @Content)
     @ApiResponse(responseCode = "403", description = "No es administrador",
@@ -81,6 +84,7 @@ class AdminUserController {
         AppUser user = require(id);
         user.disable(Instant.now());
         users.saveAndFlush(user);
+        mcpConnections.revokeAll(id);
         events.publishEvent(new AccountDisabled(id));
     }
 
@@ -88,7 +92,8 @@ class AdminUserController {
     @Transactional
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Operation(operationId = "adminEnableUser", summary = "Reactiva una cuenta",
-            description = "Vuelve a poder entrar. Sus viajes siguen privados: los republica ella.")
+            description = "Vuelve a poder entrar. Sus viajes siguen privados, los republica ella, y sus "
+                    + "asistentes, desconectados.")
     @ApiResponse(responseCode = "204", description = "Cuenta reactivada (también si ya lo estaba)", content = @Content)
     @ApiResponse(responseCode = "403", description = "No es administrador",
             content = @Content(mediaType = "application/problem+json",

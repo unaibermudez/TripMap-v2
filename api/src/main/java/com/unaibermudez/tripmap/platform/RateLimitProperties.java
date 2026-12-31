@@ -9,7 +9,8 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  */
 @ConfigurationProperties("tripmap.rate-limit")
 public record RateLimitProperties(boolean enabled, Rule loginIp, Rule loginEmail, Rule loginEmailIp, Rule register, Rule refresh,
-        Rule passwordResetIp, Rule passwordResetEmail, Rule emailToken, Rule verificationResend, Rule oauth, Rule geocode, Rule publicRead, Rule media) {
+        Rule passwordResetIp, Rule passwordResetEmail, Rule emailToken, Rule verificationResend, Rule oauth, Rule geocode, Rule publicRead, Rule media,
+        Rule mcpOauth) {
 
     public record Rule(int capacity, Duration period) {
     }

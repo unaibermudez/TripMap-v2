@@ -56,6 +56,9 @@ class GoogleLoginTest {
     private EmailTokens emailTokens;
 
     @Autowired
+    private McpConnections mcpConnections;
+
+    @Autowired
     private TransactionTemplate transactions;
 
     @Test
@@ -161,6 +164,8 @@ class GoogleLoginTest {
         String attackerRefresh = refreshCookie(passwordLogin(email));
         assertThat(attackerRefresh).isNotBlank();
         String stillValid = refreshCookie(passwordLogin(email));
+        McpConnections.Issued assistant = McpConnectionsTest.connect(mcpConnections, existing);
+        String pendingCode = mcpConnections.createCode(McpConnectionsTest.approval(existing));
 
         MvcTestResult back = finish(mvc, start(mvc), newSubject(), email, true);
 
@@ -170,6 +175,10 @@ class GoogleLoginTest {
         assertThat(passwordLogin(email)).hasStatus(HttpStatus.UNAUTHORIZED);
         assertThat(refresh(stillValid)).hasStatus(HttpStatus.UNAUTHORIZED);
         assertThat(refresh(attackerRefresh)).hasStatus(HttpStatus.UNAUTHORIZED);
+        // Tampoco los asistentes que conectó, ni un permiso aprobado y sin canjear.
+        assertThat(mcpConnections.authenticate(assistant.accessToken())).isEmpty();
+        assertThat(mcpConnections.rotate(assistant.refreshToken(), McpConnectionsTest.CLIENT)).isEmpty();
+        assertThat(McpConnectionsTest.redeem(mcpConnections, pendingCode)).isEmpty();
         // Solo queda viva la sesión nueva, la de Google.
         assertThat(count("SELECT count(*) FROM refresh_token WHERE user_id = ? AND revoked_at IS NULL", existing))
                 .isEqualTo(1);

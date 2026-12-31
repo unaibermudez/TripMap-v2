@@ -3,6 +3,9 @@ tripmap:
     # En producción el registro empieza cerrado; se abre con
     # TRIPMAP_REGISTRATION_ENABLED=true.
     enabled: false
+  mcp:
+    # Apagado hasta probarlo con Claude y ChatGPT; se enciende con TRIPMAP_MCP_ENABLED=true.
+    enabled: false
   mail:
     # Necesita que los correos lleguen: sin ellos ninguna cuenta con contraseña
     # podría verificar su email.

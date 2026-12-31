@@ -21,15 +21,17 @@ class GoogleAccountService {
     private final RegistrationProperties registration;
     private final RefreshTokenRepository refreshTokens;
     private final Usernames usernames;
+    private final McpConnections mcpConnections;
 
     GoogleAccountService(UserIdentityRepository identities, AppUserRepository users,
             RegistrationProperties registration, RefreshTokenRepository refreshTokens,
-            Usernames usernames) {
+            Usernames usernames, McpConnections mcpConnections) {
         this.identities = identities;
         this.users = users;
         this.registration = registration;
         this.refreshTokens = refreshTokens;
         this.usernames = usernames;
+        this.mcpConnections = mcpConnections;
     }
 
     @Transactional
@@ -71,8 +73,8 @@ class GoogleAccountService {
             if (unverified) {
                 // Esa cuenta se creó con contraseña sin que nadie demostrara que el email es suyo:
                 // pudo registrarla otra persona antes de que su dueño entrara con Google. Se
-                // descartan la contraseña, las sesiones y el nombre público que ya tuviera, que
-                // elegirá su dueño.
+                // descartan la contraseña, las sesiones, los asistentes conectados y el nombre
+                // público que ya tuviera, que elegirá su dueño.
                 user.clearPassword();
                 user.clearProfile();
                 users.flush();
@@ -82,6 +84,7 @@ class GoogleAccountService {
             if (unverified) {
                 // Al final: la consulta vuelca los cambios de arriba y vacía el contexto de persistencia.
                 refreshTokens.revokeAllForUser(user.getId(), now);
+                mcpConnections.revokeAll(user.getId());
             }
         }
         identities.save(new UserIdentity(user.getId(), UserIdentity.Provider.GOOGLE, subject, email));

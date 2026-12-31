@@ -61,6 +61,8 @@ class RateLimitFilter extends OncePerRequestFilter {
                 limiter.check("email-token", ip, properties.emailToken());
             } else if (post && path.equals("/api/v1/auth/refresh")) {
                 limiter.check("refresh", ip, properties.refresh());
+            } else if (post && (path.equals("/oauth/token") || path.equals("/oauth/revoke"))) {
+                limiter.check("mcp-oauth", ip, properties.mcpOauth());
             } else if (path.startsWith("/oauth2/authorization/")) {
                 limiter.check("oauth", ip, properties.oauth());
             } else if (path.startsWith("/login/oauth2/code/")) {

@@ -25,6 +25,9 @@ public final class CurrentUser {
         if (authentication instanceof JwtAuthenticationToken token) {
             return UUID.fromString(token.getToken().getSubject());
         }
+        if (authentication instanceof McpAuthentication mcp) {
+            return mcp.userId();
+        }
         throw new AuthenticationCredentialsNotFoundException("No hay un usuario autenticado");
     }
 }

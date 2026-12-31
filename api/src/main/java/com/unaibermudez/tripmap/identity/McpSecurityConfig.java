@@ -1,0 +1,64 @@
+package com.unaibermudez.tripmap.identity;
+
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.core.annotation.Order;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.oauth2.server.resource.InvalidBearerTokenException;
+import org.springframework.security.oauth2.server.resource.authentication.BearerTokenAuthenticationToken;
+import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.header.HeaderWriterFilter;
+import tools.jackson.databind.json.JsonMapper;
+
+/**
+ * La cadena de los asistentes (ADR 0011): {@code /mcp}, {@code /oauth/**} y sus metadatos. Solo
+ * entiende los tokens de {@link McpConnections}, así que un JWT de sesión o una cookie dan 401 en
+ * {@code /mcp}; al revés, la API web rechaza un token de MCP porque no es un JWT.
+ */
+@Configuration
+@EnableConfigurationProperties(McpProperties.class)
+class McpSecurityConfig {
+
+    @Bean
+    @Order(2)
+    SecurityFilterChain mcpSecurity(HttpSecurity http, McpProperties properties, McpConnections connections,
+            JsonMapper json) {
+        SecurityProblemHandlers problems = new SecurityProblemHandlers(json);
+        AuthenticationManager tokens = authentication -> connections
+                .authenticate(((BearerTokenAuthenticationToken) authentication).getToken())
+                .map(McpAuthentication::new)
+                .orElseThrow(() -> new InvalidBearerTokenException("Invalid token"));
+        http
+                .securityMatcher("/mcp/**", "/oauth/**", "/.well-known/oauth-protected-resource/**",
+                        "/.well-known/oauth-authorization-server/**")
+                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .requestCache(cache -> cache.disable())
+                // Ninguna de estas rutas usa cookies.
+                .csrf(csrf -> csrf.disable())
+                .logout(logout -> logout.disable())
+                .authorizeHttpRequests(requests -> requests
+                        .requestMatchers("/mcp/**").authenticated()
+                        .anyRequest().permitAll())
+                .oauth2ResourceServer(resourceServer -> resourceServer
+                        .authenticationManagerResolver(request -> tokens)
+                        .authenticationEntryPoint(problems)
+                        .accessDeniedHandler(problems))
+                .exceptionHandling(exceptions -> exceptions
+                        .authenticationEntryPoint(problems)
+                        .accessDeniedHandler(problems));
+        if (!properties.enabled()) {
+            // La cadena sigue puesta: sin ella, un GET daría la SPA y un POST un 403 de CSRF. Va al principio,
+            // antes del filtro con el que Spring Security publica por su cuenta oauth-protected-resource.
+            http.addFilterAfter((request, response, chain) -> problems.write((HttpServletRequest) request,
+                    (HttpServletResponse) response, HttpStatus.NOT_FOUND, "No encontrado", "No existe."),
+                    HeaderWriterFilter.class);
+        }
+        return http.build();
+    }
+}
