@@ -127,8 +127,9 @@ class TripController {
     @ApiResponse(responseCode = "400", description = "Datos no válidos, con un JSON Pointer por error",
             content = @Content(mediaType = "application/problem+json",
                     schema = @Schema(implementation = ProblemDetail.class)))
-    @ApiResponse(responseCode = "403", description = "Lo puedes leer pero no editar, o `featured` sin ser "
-            + "administrador", content = @Content(mediaType = "application/problem+json",
+    @ApiResponse(responseCode = "403", description = "Lo puedes leer pero no editar, `featured` sin ser "
+            + "administrador, o publicar sin el correo verificado (`email-not-verified`) o un viaje retirado por un "
+            + "administrador (`trip-withdrawn`)", content = @Content(mediaType = "application/problem+json",
                     schema = @Schema(implementation = ProblemDetail.class)))
     @ApiResponse(responseCode = "404", description = "No existe o no lo puedes leer", content = @Content(
             mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))

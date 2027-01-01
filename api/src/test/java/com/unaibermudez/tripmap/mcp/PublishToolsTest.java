@@ -185,6 +185,20 @@ class PublishToolsTest {
         assertThat(call("set_visibility", visibility("PRIVATE", 0)).error()).isFalse();
     }
 
+    @Test
+    void aWithdrawnTripIsNotPublishedAndTheAssistantIsToldWhy() {
+        jdbc.sql("UPDATE trip SET withdrawn_at = now() WHERE id = :id").param("id", trip).update();
+        for (String visibility : List.of("PUBLIC", "LINK")) {
+            McpClient.Answer answer = call("set_visibility", visibility(visibility, 0));
+            assertThat(answer.error()).isTrue();
+            assertThat(answer.text()).isEqualTo("Un administrador ha retirado este viaje y no se puede publicar. "
+                    + "Puedes seguir editándolo.");
+        }
+        assertUntouched(0);
+        // Un enlace se puede crear, pero no abre.
+        assertThat(open(token(call("create_share_link", Map.of("id", trip, "expiry", "NEVER")).json()))).isEqualTo(404);
+    }
+
     @ParameterizedTest
     @EnumSource(Era.class)
     void theVersionIsRequiredAndHasToBeTheCurrentOne(Era era) {

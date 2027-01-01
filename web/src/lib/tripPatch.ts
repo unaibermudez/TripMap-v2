@@ -1,7 +1,7 @@
 import type { components } from '@/api/schema';
 import { isEmailNotVerified } from '@/lib/emailVerification';
 import { DEFAULT_TRIP_TITLE } from '@/lib/newTrip';
-import { parseProblem, problemMessage } from '@/lib/problem';
+import { parseProblem, problemMessage, problemType } from '@/lib/problem';
 import type { TripVisibility } from '@/lib/tripList';
 
 export type TripDetails = components['schemas']['TripDetails'];
@@ -16,6 +16,10 @@ export interface TripFormValues {
   visibility: TripVisibility;
   startDate: string;
 }
+
+const TRIP_WITHDRAWN = 'urn:tripmap:problem:trip-withdrawn';
+/** Por qué no se puede compartir un viaje con `withdrawnAt`. */
+export const WITHDRAWN_MESSAGE = 'Un administrador ha retirado este viaje y no se puede publicar. Puedes seguir editándolo.';
 
 const MAX_TITLE = 200;
 const MAX_DESCRIPTION = 2000;
@@ -70,6 +74,7 @@ export type PatchFailure =
 export function patchFailure(status: number, body: unknown): PatchFailure {
   if (status === 412) return { kind: 'conflict' };
   if (isEmailNotVerified(status, body)) return { kind: 'unverified' };
+  if (status === 403 && problemType(body) === TRIP_WITHDRAWN) return { kind: 'other', message: WITHDRAWN_MESSAGE };
   const problem = parseProblem(body);
   if (status === 400 || status === 422) {
     const hasFields = Object.keys(problem.fields).length > 0;

@@ -214,6 +214,21 @@ class TripTrashTest {
     }
 
     @Test
+    void aWithdrawnTripIsStillWithdrawnAfterTheTrash() throws Exception {
+        UUID id = publicTrip().getId();
+        jdbc.update("UPDATE trip SET visibility = 'PRIVATE', withdrawn_at = now() WHERE id = ?", id);
+        assertThat(delete("/api/v1/trips/" + id, owner.bearer())).hasStatus(HttpStatus.NO_CONTENT);
+
+        MvcTestResult restored = restore(id, owner.bearer());
+
+        assertThat(restored).hasStatus(HttpStatus.OK).bodyJson().extractingPath("$.withdrawnAt").isNotNull();
+        assertThat(mvc.patch().uri("/api/v1/trips/" + id).header(HttpHeaders.AUTHORIZATION, owner.bearer())
+                .header(HttpHeaders.IF_MATCH, restored.getResponse().getHeader(HttpHeaders.ETAG))
+                .contentType(MediaType.APPLICATION_JSON).content("{\"visibility\":\"PUBLIC\"}"))
+                .hasStatus(HttpStatus.FORBIDDEN);
+    }
+
+    @Test
     void aSlugInTheTrashStaysTaken() throws Exception {
         String body = "{\"title\":\"Papelera " + UUID.randomUUID() + "\",\"visibility\":\"PRIVATE\"}";
         MvcTestResult first = send(HttpMethod.POST, "/api/v1/trips", owner.bearer(), body);

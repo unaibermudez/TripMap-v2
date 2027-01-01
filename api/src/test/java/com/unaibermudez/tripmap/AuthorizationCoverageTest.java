@@ -227,6 +227,8 @@ class AuthorizationCoverageTest {
                         t -> mvc.post().uri("/api/v1/admin/users/{id}/enable", UUID.randomUUID())),
                 new Rule("POST /api/v1/admin/trips/{id}/unpublish", new Expect(401, 403, 403, 404), null,
                         t -> mvc.post().uri("/api/v1/admin/trips/{id}/unpublish", UUID.randomUUID())),
+                new Rule("POST /api/v1/admin/trips/{id}/allow-publishing", new Expect(401, 403, 403, 404), null,
+                        t -> mvc.post().uri("/api/v1/admin/trips/{id}/allow-publishing", UUID.randomUUID())),
                 new Rule("GET /api/v1/me/highlights", protectedEndpoint, null,
                         t -> mvc.get().uri("/api/v1/me/highlights")),
                 new Rule("PUT /api/v1/me/highlights", protectedEndpoint, null,

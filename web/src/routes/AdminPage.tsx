@@ -46,7 +46,7 @@ function DataTable({ labelledBy, columns, children }: { labelledBy: string; colu
   );
 }
 
-/** Lo que se confirma antes de hacerlo: despublicar y desactivar. */
+/** Lo que se confirma antes de hacerlo: retirar y desactivar. */
 interface Pending {
   title: string;
   description: string;
@@ -54,62 +54,106 @@ interface Pending {
   run: () => Promise<void>;
 }
 
-function PublishedTrips({ onError, onConfirm }: { onError: (message: string | null) => void; onConfirm: (pending: Pending) => void }) {
-  const [trips, setTrips] = useState<PublishedTrip[] | null>(null);
+/** Los publicados, para retirarlos, y los retirados, para permitir que su dueño los vuelva a publicar. */
+function AdminTrips({ onError, onConfirm }: { onError: (message: string | null) => void; onConfirm: (pending: Pending) => void }) {
+  const [published, setPublished] = useState<PublishedTrip[] | null>(null);
+  const [withdrawn, setWithdrawn] = useState<PublishedTrip[] | null>(null);
 
   const load = useCallback(async () => {
-    const { data } = await api.GET('/api/v1/admin/trips', { params: { query: { size: 100 } } });
-    if (data === undefined) onError('No se han podido leer los viajes publicados.');
-    else setTrips(data.items);
+    const list = (onlyWithdrawn: boolean) => api.GET('/api/v1/admin/trips', { params: { query: { size: 100, withdrawn: onlyWithdrawn } } });
+    const [all, taken] = await Promise.all([list(false), list(true)]);
+    if (all.data === undefined) onError('No se han podido leer los viajes publicados.');
+    else setPublished(all.data.items);
+    if (taken.data === undefined) onError('No se han podido leer los viajes retirados.');
+    else setWithdrawn(taken.data.items);
   }, [onError]);
 
   useEffect(() => {
     void load();
   }, [load]);
 
-  async function unpublish(id: string): Promise<void> {
+  async function change(id: string, allow: boolean): Promise<void> {
     onError(null);
-    const { response, error } = await api.POST('/api/v1/admin/trips/{id}/unpublish', { params: { path: { id } } });
+    const params = { params: { path: { id } } };
+    const { response, error } = allow
+      ? await api.POST('/api/v1/admin/trips/{id}/allow-publishing', params)
+      : await api.POST('/api/v1/admin/trips/{id}/unpublish', params);
     if (response.status === 204) await load();
     else onError(problemMessage(parseProblem(error), FAILED));
   }
 
   return (
-    <section aria-labelledby="published-title" className={CARD}>
-      <h2 id="published-title" className="font-serif text-xl text-title">
-        Viajes publicados
+    <>
+      <TripsSection id="published-title" title="Viajes publicados" trips={published} columns={['Título', 'Visibilidad', 'Destacado', 'Actualizado']}>
+        {(trip) => (
+          <>
+            <td className={TD}>
+              <Chip tone={visibilityTone(trip.visibility)}>{visibilityLabel(trip.visibility)}</Chip>
+            </td>
+            <td className={TD}>{trip.featured ? <Chip tone="ok">Destacado</Chip> : <span className="text-muted">No</span>}</td>
+            <td className={`${TD} whitespace-nowrap text-body`}>{formatDate(trip.updatedAt)}</td>
+            <td className={`${TD} text-right`}>
+              <Button
+                size="sm"
+                aria-label={`Retirar ${trip.title}`}
+                onClick={() =>
+                  onConfirm({
+                    title: '¿Retirar este viaje?',
+                    description: `«${trip.title}» pasará a privado y saldrá del catálogo. Su dueño no podrá volver a publicarlo hasta que lo permitas.`,
+                    confirm: 'Sí, retirar',
+                    run: () => change(trip.id, false),
+                  })
+                }
+              >
+                Retirar
+              </Button>
+            </td>
+          </>
+        )}
+      </TripsSection>
+      <TripsSection id="withdrawn-title" title="Viajes retirados" trips={withdrawn} columns={['Título', 'Retirado']}>
+        {(trip) => (
+          <>
+            <td className={`${TD} whitespace-nowrap text-body`}>{formatDate(trip.withdrawnAt ?? '')}</td>
+            <td className={`${TD} text-right`}>
+              {/* No publica nada: sin confirmación. */}
+              <Button size="sm" aria-label={`Permitir publicar ${trip.title}`} onClick={() => void change(trip.id, true)}>
+                Permitir publicar
+              </Button>
+            </td>
+          </>
+        )}
+      </TripsSection>
+    </>
+  );
+}
+
+interface TripsSectionProps {
+  id: string;
+  title: string;
+  trips: PublishedTrip[] | null;
+  columns: string[];
+  /** Las celdas de cada viaje después del título. */
+  children: (trip: PublishedTrip) => ReactNode;
+}
+
+function TripsSection({ id, title, trips, columns, children }: TripsSectionProps) {
+  return (
+    <section aria-labelledby={id} className={CARD}>
+      <h2 id={id} className="font-serif text-xl text-title">
+        {title}
       </h2>
       {trips === null ? <SkeletonList label="Cargando…" rows={2} /> : null}
       {trips?.length === 0 ? <p className="text-body">No hay ninguno.</p> : null}
       {trips !== null && trips.length > 0 ? (
-        <DataTable labelledBy="published-title" columns={['Título', 'Visibilidad', 'Destacado', 'Actualizado']}>
+        <DataTable labelledBy={id} columns={columns}>
           {trips.map((trip) => (
             <tr key={trip.id}>
               <th scope="row" className={`${TD} max-w-[18rem] text-left font-medium break-words text-title`}>
                 {trip.title}
                 {trip.idea && <span className="mt-1 block font-semibold text-warn">Idea de viaje</span>}
               </th>
-              <td className={TD}>
-                <Chip tone={visibilityTone(trip.visibility)}>{visibilityLabel(trip.visibility)}</Chip>
-              </td>
-              <td className={TD}>{trip.featured ? <Chip tone="ok">Destacado</Chip> : <span className="text-muted">No</span>}</td>
-              <td className={`${TD} whitespace-nowrap text-body`}>{formatDate(trip.updatedAt)}</td>
-              <td className={`${TD} text-right`}>
-                <Button
-                  size="sm"
-                  aria-label={`Despublicar ${trip.title}`}
-                  onClick={() =>
-                    onConfirm({
-                      title: '¿Despublicar este viaje?',
-                      description: `«${trip.title}» pasará a privado y saldrá del catálogo.`,
-                      confirm: 'Sí, despublicar',
-                      run: () => unpublish(trip.id),
-                    })
-                  }
-                >
-                  Despublicar
-                </Button>
-              </td>
+              {children(trip)}
             </tr>
           ))}
         </DataTable>
@@ -209,10 +253,10 @@ export function AdminPage() {
       <main className="mx-auto flex max-w-5xl min-w-0 flex-col gap-6 px-6 pt-10 pb-16">
         <h1 className="font-serif text-4xl leading-tight font-medium text-title">Administración</h1>
         <p className="text-body">
-          Desactivar una cuenta le impide entrar y pasa a privado lo que tuviera publicado. Despublicar un viaje lo pasa a privado y lo quita del catálogo.
+          Desactivar una cuenta le impide entrar y pasa a privado lo que tuviera publicado. Retirar un viaje lo pasa a privado y lo quita del catálogo, y su dueño no puede volver a publicarlo hasta que lo permitas.
         </p>
         <FormError message={error} />
-        <PublishedTrips onError={setError} onConfirm={setPending} />
+        <AdminTrips onError={setError} onConfirm={setPending} />
         <Users selfId={user.id} onError={setError} onConfirm={setPending} />
         <Dialog
           open={pending !== null}

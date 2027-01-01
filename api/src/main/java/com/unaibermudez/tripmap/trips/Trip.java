@@ -86,6 +86,14 @@ public class Trip {
     @Column(insertable = false, updatable = false)
     private Instant deletedAt;
 
+    /**
+     * Cuándo lo retiró un administrador; mientras la tenga no sale de privado ({@link TripAccessPolicy}). Solo se
+     * escribe desde aquí al copiar un viaje: retirar y permitir van por SQL en {@link TripRepository}, y guardar un
+     * viaje leído antes no puede deshacerlos.
+     */
+    @Column(updatable = false)
+    private Instant withdrawnAt;
+
     /** Si la ruta, el título, la descripción o la fecha los guardó por última vez un asistente. {@link TripBackups}. */
     @Column(insertable = false, updatable = false)
     private boolean lastWrittenByAssistant;
@@ -225,6 +233,14 @@ public class Trip {
 
     public Instant getDeletedAt() {
         return deletedAt;
+    }
+
+    public Instant getWithdrawnAt() {
+        return withdrawnAt;
+    }
+
+    void setWithdrawnAt(Instant withdrawnAt) {
+        this.withdrawnAt = withdrawnAt;
     }
 
     public boolean isTrashed() {

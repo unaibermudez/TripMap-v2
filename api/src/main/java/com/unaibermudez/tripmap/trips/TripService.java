@@ -110,12 +110,16 @@ class TripService {
             @Schema(requiredMode = RequiredMode.REQUIRED) Instant createdAt,
             @Schema(requiredMode = RequiredMode.REQUIRED) Instant updatedAt,
             @Schema(requiredMode = RequiredMode.REQUIRED,
-                    description = "Si quien pregunta puede editarlo (según TripAccessPolicy).") boolean canEdit) {
+                    description = "Si quien pregunta puede editarlo (según TripAccessPolicy).") boolean canEdit,
+            @Schema(requiredMode = RequiredMode.NOT_REQUIRED, nullable = true,
+                    description = "Cuándo lo retiró un administrador; mientras tanto no se puede publicar. Un viaje "
+                            + "retirado es privado, así que solo lo ven su dueño y los administradores.")
+            Instant withdrawnAt) {
 
         static TripDetails of(Trip trip, boolean canEdit) {
             return new TripDetails(trip.getId(), trip.getSlug(), trip.getTitle(), trip.getDescription(),
                     trip.isIdea(), trip.getStartDate(), trip.getVisibility(), trip.isFeatured(), trip.getVersion(),
-                    trip.getCreatedAt(), trip.getUpdatedAt(), canEdit);
+                    trip.getCreatedAt(), trip.getUpdatedAt(), canEdit, trip.getWithdrawnAt());
         }
     }
 
@@ -209,6 +213,10 @@ class TripService {
         }
         trip.setStartDate(request.startDate());
         trip.setSourceTripId(source.getId());
+        // Duplicar un viaje retirado no es un atajo para publicarlo.
+        if (source.getOwnerId().equals(CurrentUser.id())) {
+            trip.setWithdrawnAt(source.getWithdrawnAt());
+        }
 
         Map<UUID, UUID> newStopIds = new HashMap<>();
         Set<String> newSlugs = new HashSet<>();
@@ -255,7 +263,7 @@ class TripService {
     /** Un solo intento de alta, dentro de {@link #retryingSlug}. */
     @Transactional(propagation = Propagation.MANDATORY)
     TripDetails insert(CreateTripRequest request) {
-        policy.requirePublishable(TripAccessPolicy.Viewer.current(), request.visibility());
+        policy.requirePublishable(TripAccessPolicy.Viewer.current(), request.visibility(), false);
         String title = request.title().strip();
         quota.reserve(CurrentUser.id(), QuotaService.Resource.TRIPS, 1);
         Trip trip = new Trip(CurrentUser.id(), uniqueSlug(title), title, Trip.Kind.JOURNEY, request.visibility());
@@ -379,7 +387,8 @@ class TripService {
         }
         rejectIfAny(errors);
         if (visibility != trip.getVisibility()) {
-            policy.requirePublishable(TripAccessPolicy.Viewer.current(), visibility);
+            policy.requirePublishable(TripAccessPolicy.Viewer.current(), visibility,
+                    trips.lockAndCheckWithdrawn(id).orElse(false));
         }
 
         // Antes de aplicar nada: la consulta de los slugs haría un flush a medias, que subiría la versión dos veces.

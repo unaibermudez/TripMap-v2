@@ -211,6 +211,18 @@ class TripBackupTest {
     }
 
     @Test
+    void restoringDoesNotUndoAWithdrawal() {
+        rename("Del asistente");
+        jdbc.sql("UPDATE trip SET withdrawn_at = now() WHERE id = :id").param("id", trip).update();
+
+        assertThat(restore(etag())).hasStatus(HttpStatus.OK);
+
+        McpClient.Answer answer = call("set_visibility", Map.of("id", trip, "version", version(), "visibility", "LINK"));
+        assertThat(answer.error()).isTrue();
+        assertThat(answer.text()).startsWith("Un administrador ha retirado este viaje");
+    }
+
+    @Test
     void photosThatNoLongerExistAreLeftOut() {
         UUID kept = photo();
         UUID deleted = photo();
