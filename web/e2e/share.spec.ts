@@ -101,15 +101,15 @@ async function mockApi(page: Page): Promise<Server> {
     if (path === '/trips/t1' && method === 'PATCH' && server.unverified) {
       return json(route, 403, { type: 'urn:tripmap:problem:email-not-verified', status: 403, title: 'Correo sin verificar' });
     }
-    if (path === '/trips/t1' && method === 'PATCH' && server.withdrawnAt !== null) {
-      return json(route, 403, { type: 'urn:tripmap:problem:trip-withdrawn', status: 403, title: 'Viaje retirado' });
-    }
     if (path === '/trips/t1' && method === 'PATCH' && server.fails.patch === true) return json(route, 500, { status: 500, title: 'Error' });
     if (path === '/trips/t1' && method === 'PATCH') {
       const body = request.postDataJSON() as { visibility?: string };
       server.patches.push({ ifMatch: request.headers()['if-match'], body });
       if (server.cut === 'lost') return route.abort();
       if (request.headers()['if-match'] !== `"${server.version}"`) return json(route, 412, { status: 412, title: 'Versión antigua' });
+      if (server.withdrawnAt !== null && body.visibility !== 'PRIVATE') {
+        return json(route, 403, { type: 'urn:tripmap:problem:trip-withdrawn', status: 403, title: 'Viaje retirado' });
+      }
       if (body.visibility !== undefined) server.visibility = body.visibility;
       server.version += 1;
       if (server.cut === 'entered') return route.abort();
@@ -158,6 +158,13 @@ const test = base.extend<{ consoleErrors: string[] }>({
     { auto: true },
   ],
 });
+
+/** Lo que hace la API al retirar: privado, con fecha y una versión más. */
+function withdraw(server: Server): void {
+  server.withdrawnAt = '2026-12-20T10:00:00Z';
+  server.visibility = 'PRIVATE';
+  server.version += 1;
+}
 
 const WITHDRAWN = 'Un administrador ha retirado este viaje y no se puede publicar. Puedes seguir editándolo.';
 const PRIVATE_SENTENCE = 'Quien tenga el enlace podrá ver el viaje. No saldrá en el catálogo.';
@@ -240,12 +247,52 @@ test.describe('compartir un viaje', () => {
     const server = await mockApi(page);
     const dialog = await openDialog(page);
     await dialog.getByRole('button', { name: 'Opciones' }).click();
-    server.withdrawnAt = '2026-12-20T10:00:00Z';
+    await expect(dialog.getByRole('button', { name: 'Crear enlace' })).toBeEnabled();
+    withdraw(server);
     await dialog.getByRole('radio', { name: /Público/ }).click();
 
-    await expect(dialog.getByRole('alert')).toContainText(WITHDRAWN);
+    // El servidor contesta 412, no 403: la versión es lo primero que mira.
+    await expect(dialog.getByText(WITHDRAWN)).toBeVisible();
+    expect(server.patches).toEqual([{ ifMatch: '"1"', body: { visibility: 'PUBLIC' } }]);
     await expect(dialog.getByRole('radio', { name: /Privado/ })).toBeChecked();
     await expect(page.getByRole('button', { name: /^Compartir/, includeHidden: true })).toContainText('Privado');
+    await dialog.getByRole('button', { name: 'Cerrar el diálogo' }).click();
+    await expect(page.getByText('Guardado', { exact: true })).toBeVisible();
+  });
+
+  for (const visibility of ['LINK', 'PUBLIC']) {
+    test(`retirado con el editor abierto (${visibility}), «Copiar enlace» no copia nada y dice por qué`, async ({ page, context }) => {
+      await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+      const server = await mockApi(page);
+      server.visibility = visibility;
+      await page.goto('/mis-viajes/t1/editar');
+      await expect(page.getByRole('button', { name: /^Compartir/ })).toBeVisible();
+      await page.evaluate(() => navigator.clipboard.writeText('lo de antes'));
+      withdraw(server);
+      // Antes de que conteste la relectura tampoco se puede copiar.
+      await page.getByRole('button', { name: /^Compartir/ }).click();
+      const dialog = page.getByRole('dialog', { name: 'Compartir Islandia corta' });
+      await dialog.getByRole('button', { name: 'Copiar enlace' }).click({ force: true });
+
+      await expect(dialog.getByText(WITHDRAWN)).toBeVisible();
+      await expect(dialog.getByRole('button', { name: 'Copiar enlace' })).toBeVisible();
+      expect(await clipboardText(page)).toBe('lo de antes');
+      expect(server.creations).toEqual([]);
+    });
+  }
+
+  test('si no se puede releer el viaje al abrir, el diálogo sigue funcionando', async ({ page, context }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    const server = await mockApi(page);
+    server.visibility = 'PUBLIC';
+    await page.goto('/mis-viajes/t1/editar');
+    await expect(page.getByRole('button', { name: /^Compartir/ })).toBeVisible();
+    server.fails.read = true;
+    await page.getByRole('button', { name: /^Compartir/ }).click();
+    const dialog = page.getByRole('dialog', { name: 'Compartir Islandia corta' });
+    await dialog.getByRole('button', { name: 'Copiar enlace' }).click();
+    await expect(dialog.getByRole('button', { name: 'Enlace copiado' })).toBeVisible();
+    expect(await clipboardText(page)).toContain('/islandia-corta');
   });
 
   test('crea un enlace, enseña la dirección una sola vez y lo revoca', async ({ page }) => {
