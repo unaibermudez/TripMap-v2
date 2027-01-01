@@ -40,6 +40,8 @@ interface Server {
   empty: boolean;
   /** Las peticiones que responden 500. */
   fails: { create?: boolean; patch?: boolean; revoke?: boolean; list?: boolean; read?: boolean };
+  /** Leer el viaje se queda sin respuesta. */
+  silentRead: boolean;
   /** El PATCH se corta sin respuesta, habiendo entrado o no. */
   cut: 'entered' | 'lost' | null;
   /** Mientras no se resuelva, la lista de enlaces no responde. */
@@ -78,6 +80,7 @@ async function mockApi(page: Page): Promise<Server> {
     withdrawnAt: null,
     empty: false,
     fails: {},
+    silentRead: false,
     hold: null,
     cut: null,
     holdList: null,
@@ -92,6 +95,7 @@ async function mockApi(page: Page): Promise<Server> {
     if (path === '/auth/providers') return json(route, 200, { google: false });
     if (path === '/auth/refresh') return json(route, 200, { accessToken: 'tok', expiresIn: 900, tokenType: 'Bearer' });
     if (path === '/me') return json(route, 200, { id: 'u1', email: 'ana@example.com', emailVerified: true, roles: ['USER'] });
+    if (path === '/trips/t1' && method === 'GET' && server.silentRead) return;
     if (path === '/trips/t1' && method === 'GET' && server.fails.read === true) return route.abort();
     if (path === '/trips/t1' && method === 'GET') return json(route, 200, trip(server), { ETag: `"${server.version}"` });
     if (path === '/me/verify-email') {
@@ -293,6 +297,24 @@ test.describe('compartir un viaje', () => {
     await dialog.getByRole('button', { name: 'Copiar enlace' }).click();
     await expect(dialog.getByRole('button', { name: 'Enlace copiado' })).toBeVisible();
     expect(await clipboardText(page)).toContain('/islandia-corta');
+  });
+
+  test('si releer el viaje se queda sin respuesta, los botones vuelven pasado el plazo', async ({ page }) => {
+    // El plazo real son 15 s; aquí, uno. El reloj simulado de Playwright no mueve `AbortSignal.timeout`.
+    await page.addInitScript(() => {
+      const timeout = AbortSignal.timeout.bind(AbortSignal);
+      AbortSignal.timeout = (ms) => timeout(ms / 15);
+    });
+    const server = await mockApi(page);
+    await page.goto('/mis-viajes/t1/editar');
+    await expect(page.getByRole('button', { name: /^Compartir/ })).toBeVisible();
+    server.silentRead = true;
+    await page.getByRole('button', { name: /^Compartir/ }).click();
+    const dialog = page.getByRole('dialog', { name: 'Compartir Islandia corta' });
+    await dialog.getByRole('button', { name: 'Opciones' }).click();
+    await expect(dialog.getByRole('button', { name: 'Crear enlace' })).toBeDisabled();
+    await expect(dialog.getByRole('button', { name: 'Crear enlace' })).toBeEnabled();
+    await expect(dialog.getByRole('button', { name: 'Copiar enlace' })).toBeEnabled();
   });
 
   test('crea un enlace, enseña la dirección una sola vez y lo revoca', async ({ page }) => {
