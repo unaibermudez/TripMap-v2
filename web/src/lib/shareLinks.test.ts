@@ -54,9 +54,12 @@ describe('etiquetas', () => {
 
 describe('linksNotice', () => {
   it('avisa solo en privado y en público', () => {
-    expect(linksNotice('PRIVATE')).toContain('privado');
-    expect(linksNotice('PUBLIC')).toContain('público');
-    expect(linksNotice('LINK')).toBeNull();
+    expect(linksNotice('PRIVATE', false)).toContain('privado');
+    expect(linksNotice('PUBLIC', false)).toContain('público');
+    expect(linksNotice('LINK', false)).toBeNull();
+  });
+  it('en uno retirado no propone crear un enlace', () => {
+    expect(linksNotice('PRIVATE', true)).toBe('Mientras el viaje sea privado, ningún enlace abre.');
   });
 });
 

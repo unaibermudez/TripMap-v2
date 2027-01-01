@@ -93,10 +93,16 @@ class TripAccessPolicy {
     /**
      * Publicar (dejar el viaje público o por enlace) pide el email verificado de
      * quien lo hace, si {@code tripmap.mail.require-verified-email} lo exige;
-     * si no, 403 {@code email-not-verified}. Volver a privado siempre se puede.
+     * si no, 403 {@code email-not-verified}. Uno retirado por un administrador no lo publica nadie, tampoco otro
+     * administrador: 403 {@code trip-withdrawn}. Volver a privado siempre se puede.
+     *
+     * @param withdrawn si el viaje está retirado, leído con él bloqueado
      */
-    void requirePublishable(Viewer viewer, Trip.Visibility visibility) {
+    void requirePublishable(Viewer viewer, Trip.Visibility visibility, boolean withdrawn) {
         if (visibility != Trip.Visibility.PRIVATE) {
+            if (withdrawn) {
+                throw new TripWithdrawnException();
+            }
             emailVerification.require(viewer.userId());
         }
     }

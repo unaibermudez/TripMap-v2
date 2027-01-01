@@ -34,6 +34,8 @@ interface Server {
   /** Publicar responde 403 `email-not-verified` (la exigencia de 4.2 está activa y la cuenta sin verificar). */
   unverified: boolean;
   resends: number;
+  /** Lo ha retirado un administrador: publicar responde 403 `trip-withdrawn`. */
+  withdrawnAt: string | null;
   /** El viaje no tiene ninguna parada. */
   empty: boolean;
   /** Las peticiones que responden 500. */
@@ -60,6 +62,7 @@ function trip(server: Server) {
     createdAt: '2026-12-01T10:00:00Z',
     updatedAt: '2026-12-01T10:00:00Z',
     canEdit: true,
+    withdrawnAt: server.withdrawnAt,
   };
 }
 
@@ -72,6 +75,7 @@ async function mockApi(page: Page): Promise<Server> {
     creations: [],
     unverified: false,
     resends: 0,
+    withdrawnAt: null,
     empty: false,
     fails: {},
     hold: null,
@@ -96,6 +100,9 @@ async function mockApi(page: Page): Promise<Server> {
     }
     if (path === '/trips/t1' && method === 'PATCH' && server.unverified) {
       return json(route, 403, { type: 'urn:tripmap:problem:email-not-verified', status: 403, title: 'Correo sin verificar' });
+    }
+    if (path === '/trips/t1' && method === 'PATCH' && server.withdrawnAt !== null) {
+      return json(route, 403, { type: 'urn:tripmap:problem:trip-withdrawn', status: 403, title: 'Viaje retirado' });
     }
     if (path === '/trips/t1' && method === 'PATCH' && server.fails.patch === true) return json(route, 500, { status: 500, title: 'Error' });
     if (path === '/trips/t1' && method === 'PATCH') {
@@ -152,6 +159,7 @@ const test = base.extend<{ consoleErrors: string[] }>({
   ],
 });
 
+const WITHDRAWN = 'Un administrador ha retirado este viaje y no se puede publicar. Puedes seguir editándolo.';
 const PRIVATE_SENTENCE = 'Quien tenga el enlace podrá ver el viaje. No saldrá en el catálogo.';
 
 async function openDialog(page: Page) {
@@ -207,6 +215,37 @@ test.describe('compartir un viaje', () => {
     await dialog.getByRole('button', { name: 'Reenviar el enlace' }).click();
     await expect(dialog.getByRole('status')).toContainText('Te hemos enviado otro correo');
     expect(server.resends).toBe(1);
+  });
+
+  test('un viaje retirado dice por qué antes de intentarlo y solo deja «Privado» y revocar', async ({ page }) => {
+    const server = await mockApi(page);
+    server.withdrawnAt = '2026-12-20T10:00:00Z';
+    server.links[0]!.status = 'ACTIVE';
+    const dialog = await openDialog(page);
+    await expect(dialog.getByText(WITHDRAWN)).toBeVisible();
+    await dialog.getByRole('button', { name: 'Copiar enlace' }).click({ force: true });
+    await dialog.getByRole('button', { name: 'Opciones' }).click();
+
+    await expect(dialog.getByRole('radio', { name: /Privado/ })).toBeChecked();
+    await expect(dialog.getByRole('radio', { name: /Por enlace/ })).toBeDisabled();
+    await expect(dialog.getByRole('radio', { name: /Público/ })).toBeDisabled();
+    await expect(dialog.getByRole('button', { name: 'Crear enlace' })).toBeDisabled();
+    await expect(dialog.getByText('Al crear uno')).toHaveCount(0);
+    await expect(dialog.getByRole('button', { name: /^Revocar/ })).toBeEnabled();
+    expect(server.creations).toEqual([]);
+    expect(server.patches).toEqual([]);
+  });
+
+  test('si lo retiran con el diálogo abierto, publicar dice por qué y sigue privado', async ({ page }) => {
+    const server = await mockApi(page);
+    const dialog = await openDialog(page);
+    await dialog.getByRole('button', { name: 'Opciones' }).click();
+    server.withdrawnAt = '2026-12-20T10:00:00Z';
+    await dialog.getByRole('radio', { name: /Público/ }).click();
+
+    await expect(dialog.getByRole('alert')).toContainText(WITHDRAWN);
+    await expect(dialog.getByRole('radio', { name: /Privado/ })).toBeChecked();
+    await expect(page.getByRole('button', { name: /^Compartir/, includeHidden: true })).toContainText('Privado');
   });
 
   test('crea un enlace, enseña la dirección una sola vez y lo revoca', async ({ page }) => {

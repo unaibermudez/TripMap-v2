@@ -829,6 +829,11 @@
           "visibility" : {
             "enum" : [ "PRIVATE", "LINK", "PUBLIC" ],
             "type" : "string"
+          },
+          "withdrawnAt" : {
+            "description" : "Cuándo se retiró; nulo si no está retirado.",
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
           }
         },
         "required" : [ "featured", "id", "idea", "ownerId", "slug", "title", "updatedAt", "visibility" ],
@@ -1428,6 +1433,11 @@
           "visibility" : {
             "enum" : [ "PRIVATE", "LINK", "PUBLIC" ],
             "type" : "string"
+          },
+          "withdrawnAt" : {
+            "description" : "Cuándo lo retiró un administrador; mientras tanto no se puede publicar. Un viaje retirado es privado, así que solo lo ven su dueño y los administradores.",
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
           }
         },
         "required" : [ "canEdit", "createdAt", "description", "featured", "id", "idea", "slug", "startDate", "title", "updatedAt", "version", "visibility" ],
@@ -1680,6 +1690,7 @@
   "paths" : {
     "/api/v1/admin/trips" : {
       "get" : {
+        "description" : "Con `withdrawn`, los retirados por un administrador, los últimos primero.",
         "operationId" : "adminListPublishedTrips",
         "parameters" : [ {
           "description" : "Desde 0",
@@ -1702,6 +1713,14 @@
             "maximum" : 100,
             "minimum" : 1,
             "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "withdrawn",
+          "required" : false,
+          "schema" : {
+            "default" : false,
+            "type" : "boolean"
           }
         } ],
         "responses" : {
@@ -1733,10 +1752,10 @@
         "tags" : [ "admin" ]
       }
     },
-    "/api/v1/admin/trips/{id}/unpublish" : {
+    "/api/v1/admin/trips/{id}/allow-publishing" : {
       "post" : {
-        "description" : "Los enlaces compartidos dejan de abrir. La persona puede volver a publicarlo.",
-        "operationId" : "adminUnpublishTrip",
+        "description" : "No lo publica: sigue privado hasta que lo publique su dueño.",
+        "operationId" : "adminAllowTripPublishing",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -1748,7 +1767,7 @@
         } ],
         "responses" : {
           "204" : {
-            "description" : "Viaje despublicado (también si ya era privado)"
+            "description" : "Ya se puede publicar (también si no estaba retirado)"
           },
           "403" : {
             "content" : {
@@ -1774,7 +1793,52 @@
         "security" : [ {
           "bearer" : [ ]
         } ],
-        "summary" : "Pasa un viaje a privado y lo quita del catálogo",
+        "summary" : "Permite volver a publicar un viaje retirado",
+        "tags" : [ "admin" ]
+      }
+    },
+    "/api/v1/admin/trips/{id}/unpublish" : {
+      "post" : {
+        "description" : "Los enlaces compartidos dejan de abrir. Su dueño lo conserva, pero nadie puede volver a publicarlo (403 `trip-withdrawn`) hasta que un administrador lo permita (`adminAllowTripPublishing`).",
+        "operationId" : "adminUnpublishTrip",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "Viaje retirado (también si ya lo estaba o era privado)"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "No es administrador"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "El viaje no existe"
+          }
+        },
+        "security" : [ {
+          "bearer" : [ ]
+        } ],
+        "summary" : "Retira un viaje: lo pasa a privado y lo quita del catálogo",
         "tags" : [ "admin" ]
       }
     },
@@ -3649,7 +3713,7 @@
                 }
               }
             },
-            "description" : "Lo puedes leer pero no editar, o `featured` sin ser administrador"
+            "description" : "Lo puedes leer pero no editar, `featured` sin ser administrador, o publicar sin el correo verificado (`email-not-verified`) o un viaje retirado por un administrador (`trip-withdrawn`)"
           },
           "404" : {
             "content" : {

@@ -11,10 +11,33 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Los viajes que no son privados (con enlace o públicos), los últimos tocados primero */
+        /**
+         * Los viajes que no son privados (con enlace o públicos), los últimos tocados primero
+         * @description Con `withdrawn`, los retirados por un administrador, los últimos primero.
+         */
         get: operations["adminListPublishedTrips"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/trips/{id}/allow-publishing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Permite volver a publicar un viaje retirado
+         * @description No lo publica: sigue privado hasta que lo publique su dueño.
+         */
+        post: operations["adminAllowTripPublishing"];
         delete?: never;
         options?: never;
         head?: never;
@@ -31,8 +54,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Pasa un viaje a privado y lo quita del catálogo
-         * @description Los enlaces compartidos dejan de abrir. La persona puede volver a publicarlo.
+         * Retira un viaje: lo pasa a privado y lo quita del catálogo
+         * @description Los enlaces compartidos dejan de abrir. Su dueño lo conserva, pero nadie puede volver a publicarlo (403 `trip-withdrawn`) hasta que un administrador lo permita (`adminAllowTripPublishing`).
          */
         post: operations["adminUnpublishTrip"];
         delete?: never;
@@ -1391,6 +1414,11 @@ export interface components {
             updatedAt: string;
             /** @enum {string} */
             visibility: "PRIVATE" | "LINK" | "PUBLIC";
+            /**
+             * Format: date-time
+             * @description Cuándo se retiró; nulo si no está retirado.
+             */
+            withdrawnAt?: string | null;
         };
         PublishedTripPage: {
             items: components["schemas"]["PublishedTrip"][];
@@ -1717,6 +1745,11 @@ export interface components {
             version: number;
             /** @enum {string} */
             visibility: "PRIVATE" | "LINK" | "PUBLIC";
+            /**
+             * Format: date-time
+             * @description Cuándo lo retiró un administrador; mientras tanto no se puede publicar. Un viaje retirado es privado, así que solo lo ven su dueño y los administradores.
+             */
+            withdrawnAt?: string | null;
         };
         /** @description GeoJSON FeatureCollection con un LineString por tramo. */
         TripGeometry: {
@@ -1833,6 +1866,7 @@ export interface operations {
                 /** @description Desde 0 */
                 page?: number;
                 size?: number;
+                withdrawn?: boolean;
             };
             header?: never;
             path?: never;
@@ -1860,6 +1894,44 @@ export interface operations {
             };
         };
     };
+    adminAllowTripPublishing: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Ya se puede publicar (también si no estaba retirado) */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No es administrador */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description El viaje no existe */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
     adminUnpublishTrip: {
         parameters: {
             query?: never;
@@ -1871,7 +1943,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Viaje despublicado (también si ya era privado) */
+            /** @description Viaje retirado (también si ya lo estaba o era privado) */
             204: {
                 headers: {
                     [name: string]: unknown;
@@ -3387,7 +3459,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetail"];
                 };
             };
-            /** @description Lo puedes leer pero no editar, o `featured` sin ser administrador */
+            /** @description Lo puedes leer pero no editar, `featured` sin ser administrador, o publicar sin el correo verificado (`email-not-verified`) o un viaje retirado por un administrador (`trip-withdrawn`) */
             403: {
                 headers: {
                     [name: string]: unknown;

@@ -34,6 +34,29 @@ public interface TripRepository extends JpaRepository<Trip, UUID> {
 
     Page<Trip> findByVisibilityNot(Trip.Visibility visibility, Pageable pageable);
 
+    Page<Trip> findByWithdrawnAtIsNotNull(Pageable pageable);
+
+    /**
+     * Lo pasa a privado, lo quita del catálogo y lo marca como retirado. Sube la versión: un editor abierto con la
+     * anterior, o quien lo estuviera publicando a la vez, recibe un 412. Devuelve 0 si ya estaba retirado o no existe.
+     */
+    @Modifying
+    @Query(value = """
+            UPDATE trip SET visibility = 'PRIVATE', featured = false, withdrawn_at = coalesce(withdrawn_at, now()),
+                version = version + 1, updated_at = now()
+            WHERE id = :id AND deleted_at IS NULL
+              AND (withdrawn_at IS NULL OR visibility <> 'PRIVATE' OR featured)""", nativeQuery = true)
+    int withdraw(UUID id);
+
+    /** Quita la marca y nada más: no sube la versión, para no hacer fallar lo que su dueño esté guardando. */
+    @Modifying
+    @Query(value = "UPDATE trip SET withdrawn_at = NULL WHERE id = :id AND deleted_at IS NULL", nativeQuery = true)
+    int allowPublishing(UUID id);
+
+    /** Bloquea el viaje hasta el final de la transacción y lee la marca ya bloqueado, no la que se cargó antes. */
+    @Query(value = "SELECT withdrawn_at IS NOT NULL FROM trip WHERE id = :id FOR UPDATE", nativeQuery = true)
+    Optional<Boolean> lockAndCheckWithdrawn(UUID id);
+
     /** Pasa a privados y quita del catálogo todo lo publicado de una persona; sube la versión. */
     @Modifying
     @Query("""

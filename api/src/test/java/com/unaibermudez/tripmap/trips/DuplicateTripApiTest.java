@@ -159,8 +159,8 @@ class DuplicateTripApiTest {
     void aCopyOfAJourneyTakesTheRouteAndNothingTheAuthorWrote() throws Exception {
         UUID source = fullTrip(Trip.Kind.JOURNEY, AUTHOR_ID);
         UUID copy = copyOf(user, source);
-        // De la papelera no se copia: el origen solo puede tener la fecha después.
-        jdbc.update("UPDATE trip SET deleted_at = now() WHERE id = ?", source);
+        // De la papelera no se copia, ni de uno retirado que no es tuyo: el origen solo tiene las fechas después.
+        jdbc.update("UPDATE trip SET deleted_at = now(), withdrawn_at = now() WHERE id = ?", source);
 
         assertColumns("trip", source, copy, Map.ofEntries(
                 entry("id", NEW), entry("owner_id", userId.toString()), entry("slug", NEW),
@@ -168,7 +168,8 @@ class DuplicateTripApiTest {
                 entry("start_date", "2027-06-12"), entry("visibility", "PRIVATE"), entry("featured", "false"),
                 entry("cover_photo_id", NOTHING), entry("source_trip_id", source.toString()),
                 entry("version", "0"), entry("created_at", NEW), entry("updated_at", NEW),
-                entry("deleted_at", NOTHING), entry("last_written_by_assistant", "false")));
+                entry("deleted_at", NOTHING), entry("withdrawn_at", NOTHING),
+                entry("last_written_by_assistant", "false")));
         assertColumns("chapter", source, copy, Map.of("id", NEW, "trip_id", copy.toString(), "position", SAME,
                 "title", SAME, "subtitle", NOTHING, "color", SAME));
         assertColumns("stop", source, copy, Map.ofEntries(
@@ -232,6 +233,31 @@ class DuplicateTripApiTest {
         jdbc.update("UPDATE trip SET visibility = 'PRIVATE' WHERE id = ?", source);
 
         assertThat(snapshot(copyOf(user, source))).doesNotContainIgnoringCase("secreto").doesNotContain("/media/");
+    }
+
+    /** Ni la copia de la copia: duplicarlo no es un atajo para publicarlo. */
+    @Test
+    void aCopyOfYourOwnWithdrawnTripIsWithdrawnToo() throws Exception {
+        UUID source = fullTrip(Trip.Kind.JOURNEY, userId);
+        jdbc.update("UPDATE trip SET visibility = 'PRIVATE', withdrawn_at = now() WHERE id = ?", source);
+
+        UUID copy = copyOf(user, copyOf(user, source));
+
+        assertThat(mvc.patch().uri("/api/v1/trips/" + copy).header(HttpHeaders.AUTHORIZATION, "Bearer " + user)
+                .header(HttpHeaders.IF_MATCH, "\"0\"").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"visibility\":\"LINK\"}")).hasStatus(HttpStatus.FORBIDDEN)
+                .bodyJson().extractingPath("$.type").isEqualTo("urn:tripmap:problem:trip-withdrawn");
+    }
+
+    /** La marca es del dueño: a un administrador que lo copia para mirarlo no le impide nada. */
+    @Test
+    void anAdminsCopyOfSomeoneElsesWithdrawnTripIsNotWithdrawn() throws Exception {
+        UUID source = fullTrip(Trip.Kind.JOURNEY, userId);
+        jdbc.update("UPDATE trip SET visibility = 'PRIVATE', withdrawn_at = now() WHERE id = ?", source);
+
+        UUID copy = copyOf(token(user("ADMIN"), "ADMIN"), source);
+
+        assertThat(rows("trip", copy).getFirst().get("withdrawn_at")).isNull();
     }
 
     @Test

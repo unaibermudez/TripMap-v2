@@ -4,10 +4,11 @@ interface Server {
   calls: string[];
   disabled: boolean;
   published: boolean;
+  withdrawn: boolean;
 }
 
 async function mockApi(page: Page, roles: string[]): Promise<Server> {
-  const server: Server = { calls: [], disabled: false, published: true };
+  const server: Server = { calls: [], disabled: false, published: true, withdrawn: false };
   const json = (route: Route, status: number, body: unknown) =>
     route.fulfill({ status, contentType: status < 400 ? 'application/json' : 'application/problem+json', body: JSON.stringify(body) });
 
@@ -19,9 +20,11 @@ async function mockApi(page: Page, roles: string[]): Promise<Server> {
     if (path === '/auth/refresh') return json(route, 200, { accessToken: 'tok', expiresIn: 900, tokenType: 'Bearer' });
     if (path === '/me') return json(route, 200, { id: 'admin', email: 'admin@example.com', emailVerified: true, roles });
     if (path === '/admin/trips' && method === 'GET') {
-      const items = server.published
-        ? [{ id: 't1', slug: 'viaje', title: 'Un viaje publicado', idea: false, visibility: 'PUBLIC', featured: true, ownerId: 'u2', updatedAt: '2026-12-01T10:00:00Z' }]
-        : [];
+      const onlyWithdrawn = new URL(request.url()).searchParams.get('withdrawn') === 'true';
+      const trip = { id: 't1', slug: 'viaje', title: 'Un viaje publicado', idea: false, ownerId: 'u2', updatedAt: '2026-12-01T10:00:00Z' };
+      const items = onlyWithdrawn
+        ? server.withdrawn ? [{ ...trip, visibility: 'PRIVATE', featured: false, withdrawnAt: '2026-12-20T10:00:00Z' }] : []
+        : server.published ? [{ ...trip, visibility: 'PUBLIC', featured: true, withdrawnAt: null }] : [];
       return json(route, 200, { items, page: 0, size: 100, totalItems: items.length });
     }
     if (path === '/admin/users' && method === 'GET') {
@@ -34,6 +37,12 @@ async function mockApi(page: Page, roles: string[]): Promise<Server> {
     if (path === '/admin/trips/t1/unpublish' && method === 'POST') {
       server.calls.push('unpublish');
       server.published = false;
+      server.withdrawn = true;
+      return route.fulfill({ status: 204 });
+    }
+    if (path === '/admin/trips/t1/allow-publishing' && method === 'POST') {
+      server.calls.push('allow');
+      server.withdrawn = false;
       return route.fulfill({ status: 204 });
     }
     const user = /^\/admin\/users\/u2\/(disable|enable)$/.exec(path);
@@ -64,20 +73,30 @@ const test = base.extend<{ consoleErrors: string[] }>({
 });
 
 test.describe('administración', () => {
-  test('un administrador despublica un viaje y desactiva y reactiva una cuenta, con confirmación', async ({ page }) => {
+  test('un administrador retira un viaje, permite publicarlo y desactiva y reactiva una cuenta, con confirmación', async ({ page }) => {
     test.skip(test.info().project.name === 'movil', 'El flujo se prueba en escritorio.');
     const server = await mockApi(page, ['ADMIN']);
     await page.goto('/admin');
     await expect(page.getByRole('rowheader', { name: 'Un viaje publicado' })).toBeVisible();
 
-    await page.getByRole('button', { name: 'Despublicar Un viaje publicado' }).click();
-    const dialog = page.getByRole('alertdialog', { name: '¿Despublicar este viaje?' });
+    const published = page.getByRole('region', { name: 'Viajes publicados' });
+    const withdrawn = page.getByRole('region', { name: 'Viajes retirados' });
+    await expect(withdrawn.getByText('No hay ninguno.')).toBeVisible();
+
+    await page.getByRole('button', { name: 'Retirar Un viaje publicado' }).click();
+    const dialog = page.getByRole('alertdialog', { name: '¿Retirar este viaje?' });
+    await expect(dialog).toContainText('Su dueño no podrá volver a publicarlo hasta que lo permitas.');
     await expect(dialog.getByRole('button', { name: 'Cancelar' })).toBeFocused();
     await dialog.getByRole('button', { name: 'Cancelar' }).click();
     expect(server.calls).toEqual([]);
-    await page.getByRole('button', { name: 'Despublicar Un viaje publicado' }).click();
-    await dialog.getByRole('button', { name: 'Sí, despublicar' }).click();
-    await expect(page.getByText('No hay ninguno.')).toBeVisible();
+    await page.getByRole('button', { name: 'Retirar Un viaje publicado' }).click();
+    await dialog.getByRole('button', { name: 'Sí, retirar' }).click();
+    await expect(published.getByText('No hay ninguno.')).toBeVisible();
+    await expect(withdrawn.getByRole('row', { name: /Un viaje publicado/ })).toContainText('2026');
+    // Permitir no publica nada: sin confirmación, y el viaje no vuelve a los publicados.
+    await withdrawn.getByRole('button', { name: 'Permitir publicar Un viaje publicado' }).click();
+    await expect(withdrawn.getByText('No hay ninguno.')).toBeVisible();
+    await expect(published.getByText('No hay ninguno.')).toBeVisible();
 
     await page.getByRole('button', { name: 'Desactivar otra@example.com' }).click();
     await page.getByRole('alertdialog', { name: '¿Desactivar esta cuenta?' }).getByRole('button', { name: 'Sí, desactivar' }).click();
@@ -86,7 +105,7 @@ test.describe('administración', () => {
     await page.getByRole('button', { name: 'Reactivar otra@example.com' }).click();
     await expect(page.getByRole('button', { name: 'Desactivar otra@example.com' })).toBeVisible();
 
-    expect(server.calls).toEqual(['unpublish', 'disable', 'enable']);
+    expect(server.calls).toEqual(['unpublish', 'allow', 'disable', 'enable']);
     // Su propia cuenta no tiene botón: no se puede desactivar.
     await expect(page.getByRole('button', { name: /admin@example.com/ })).toHaveCount(0);
   });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_TRIP_TITLE } from '@/lib/newTrip';
-import { buildPatch, formValues, patchFailure, validateTripForm, type TripMeta } from '@/lib/tripPatch';
+import { buildPatch, formValues, patchFailure, validateTripForm, WITHDRAWN_MESSAGE, type TripMeta } from '@/lib/tripPatch';
 
 const BASE: TripMeta = {
   title: 'Islandia',
@@ -61,6 +61,9 @@ describe('patchFailure', () => {
   it('403 email-not-verified es «sin verificar», y otro 403 sigue siendo un permiso', () => {
     expect(patchFailure(403, { type: 'urn:tripmap:problem:email-not-verified' })).toEqual({ kind: 'unverified' });
     expect(patchFailure(403, { type: 'about:blank' }).kind).toBe('other');
+  });
+  it('403 trip-withdrawn dice que lo ha retirado un administrador', () => {
+    expect(patchFailure(403, { type: 'urn:tripmap:problem:trip-withdrawn' })).toEqual({ kind: 'other', message: WITHDRAWN_MESSAGE });
   });
   it('403 y el resto dan un mensaje', () => {
     expect(patchFailure(403, null).kind).toBe('other');

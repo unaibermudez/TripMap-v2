@@ -6,6 +6,7 @@ import { useEditorStore, useEditorStoreApi } from '@/components/editor/EditorSto
 import { Button } from '@/components/Button';
 import { Dialog } from '@/components/Dialog';
 import { Icon } from '@/components/Icon';
+import { Notice } from '@/components/Notice';
 import { inputClass } from '@/lib/fieldClass';
 import { copyWhenReady, shareUrl as publicUrl } from '@/lib/share';
 import {
@@ -26,7 +27,7 @@ import {
   type ShareLink,
 } from '@/lib/shareLinks';
 import type { TripVisibility } from '@/lib/tripList';
-import type { TripDetails } from '@/lib/tripPatch';
+import { WITHDRAWN_MESSAGE, type TripDetails } from '@/lib/tripPatch';
 
 interface ShareDialogProps {
   trip: TripDetails;
@@ -53,8 +54,9 @@ export function ShareDialog({ trip, open, onClose }: ShareDialogProps) {
   const hasStops = useEditorStore((s) => s.saved.chapters.some((chapter) => chapter.stops.length > 0));
   const unknown = useEditorStore((s) => s.visibilityUnknown);
   const audience = unknown ? UNKNOWN_AUDIENCE : audienceSentence(trip.visibility);
+  const withdrawn = trip.withdrawnAt != null;
   return (
-    <Dialog open={open} onClose={onClose} title={`Compartir ${trip.title}`} description={hasStops ? audience : NO_STOPS}>
+    <Dialog open={open} onClose={onClose} title={`Compartir ${trip.title}`} description={withdrawn ? undefined : hasStops ? audience : NO_STOPS}>
       <ShareContent trip={trip} keeper={keeper} hasStops={hasStops} />
     </Dialog>
   );
@@ -80,6 +82,7 @@ function ShareContent({ trip, keeper, hasStops }: Pick<ShareDialogProps, 'trip'>
   const [main, setMain] = useState<{ state: 'idle' | 'working' | 'copied' } | { state: 'manual'; url: string }>({ state: 'idle' });
   const [mainError, setMainError] = useState<string | null>(null);
   const optionsId = useId();
+  const withdrawn = trip.withdrawnAt != null;
 
   useEffect(() => {
     let cancelled = false;
@@ -144,7 +147,7 @@ function ShareContent({ trip, keeper, hasStops }: Pick<ShareDialogProps, 'trip'>
   }
 
   // En un viaje privado, hasta leer la lista no se sabe qué enlaces de antes van a volver a abrir.
-  const held = unknown || (trip.visibility === 'PRIVATE' && list === null && !listFailed);
+  const held = withdrawn || unknown || (trip.visibility === 'PRIVATE' && list === null && !listFailed);
 
   function copyMain(): void {
     if (held || main.state === 'working') return;
@@ -200,14 +203,15 @@ function ShareContent({ trip, keeper, hasStops }: Pick<ShareDialogProps, 'trip'>
   }
 
   const url = revealed === null ? null : shareUrl(window.location.origin, revealed);
-  const notice = unknown ? null : linksNotice(trip.visibility);
-  const reopening = hasStops && !unknown ? reopeningNotice(trip.visibility, listFailed ? null : (list ?? [])) : null;
+  const notice = unknown ? null : linksNotice(trip.visibility, withdrawn);
+  const reopening = hasStops && !unknown && !withdrawn ? reopeningNotice(trip.visibility, listFailed ? null : (list ?? [])) : null;
   // A medias de compartir no se toca nada más: acabaría en «Enlace copiado» con un enlace que no abre.
   const busy = working || main.state === 'working';
   const now = new Date();
 
   return (
     <>
+      {withdrawn ? <Notice tone="warn">{WITHDRAWN_MESSAGE}</Notice> : null}
       {unknown ? (
         <p role="alert" className="text-sm text-warn">
           Se ha cortado la conexión y no se ha podido comprobar el cambio. Vuelve a elegir quién puede verlo.
@@ -253,12 +257,14 @@ function ShareContent({ trip, keeper, hasStops }: Pick<ShareDialogProps, 'trip'>
           {VISIBILITY_OPTIONS.map((option) => (
             <label
               key={option.value}
-              className="flex cursor-pointer items-start gap-3 rounded-lg border border-hairline px-3.5 py-3 has-[:checked]:border-accent has-[:checked]:bg-white/[0.04]"
+              className="flex cursor-pointer items-start gap-3 rounded-lg border border-hairline px-3.5 py-3 has-[:checked]:border-accent has-[:checked]:bg-white/[0.04] data-[off]:cursor-default data-[off]:opacity-50"
+              data-off={withdrawn && option.value !== 'PRIVATE' ? '' : undefined}
             >
               <input
                 type="radio"
                 name="visibility"
                 value={option.value}
+                disabled={withdrawn && option.value !== 'PRIVATE'}
                 checked={!unknown && trip.visibility === option.value}
                 onChange={() => void chooseVisibility(option.value)}
                 className="mt-1 accent-accent"
@@ -322,14 +328,14 @@ function ShareContent({ trip, keeper, hasStops }: Pick<ShareDialogProps, 'trip'>
             <label htmlFor="share-expiry" className="text-sm text-secondary-strong">
               Caduca
             </label>
-            <select id="share-expiry" className={`${inputClass} w-auto!`} value={expiry} onChange={(e) => setExpiry(e.target.value as ShareExpiry)}>
+            <select id="share-expiry" className={`${inputClass} w-auto! disabled:opacity-50`} value={expiry} disabled={withdrawn} onChange={(e) => setExpiry(e.target.value as ShareExpiry)}>
               {EXPIRY_OPTIONS.map((option) => (
                 <option key={option.value} value={option.value}>
                   {option.label}
                 </option>
               ))}
             </select>
-            <Button type="button" disabled={busy || savingTrip || unknown} onClick={() => void createLink()}>
+            <Button type="button" disabled={busy || savingTrip || unknown || withdrawn} onClick={() => void createLink()}>
               Crear enlace
             </Button>
           </div>

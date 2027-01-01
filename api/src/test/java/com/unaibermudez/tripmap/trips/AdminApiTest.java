@@ -6,9 +6,13 @@ import com.jayway.jsonpath.JsonPath;
 import com.unaibermudez.tripmap.TestcontainersConfiguration;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.Supplier;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -29,7 +33,7 @@ import org.springframework.test.web.servlet.assertj.MvcTestResult;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
-/** Administración mínima: desactivar cuentas y despublicar viajes. */
+/** Administración mínima: desactivar cuentas y retirar viajes. */
 @SpringBootTest
 @AutoConfigureMockMvc
 @Import(TestcontainersConfiguration.class)
@@ -239,5 +243,150 @@ class AdminApiTest {
         assertThat(post(admin, "/api/v1/admin/trips/" + published.id() + "/unpublish")).hasStatus(HttpStatus.NO_CONTENT);
         assertThat(post(admin, "/api/v1/admin/trips/" + UUID.randomUUID() + "/unpublish"))
                 .hasStatus(HttpStatus.NOT_FOUND);
+    }
+
+    // --- Retirado: no se publica hasta que un administrador lo permite ---
+
+    @Test
+    void aWithdrawnTripCannotBePublishedByAnyoneUntilAnAdminAllowsIt() throws Exception {
+        Account admin = account("ADMIN");
+        Account owner = account("USER");
+        Trip trip = trip(owner, "PUBLIC");
+        withdraw(admin, trip);
+
+        for (Account who : List.of(owner, admin)) {
+            for (String visibility : List.of("LINK", "PUBLIC")) {
+                MvcTestResult result = publish(who, trip, visibility);
+                assertThat(result).hasStatus(HttpStatus.FORBIDDEN);
+                assertThat(result).bodyJson().extractingPath("$.type")
+                        .isEqualTo("urn:tripmap:problem:trip-withdrawn");
+                assertThat(result).bodyJson().extractingPath("$.detail").isEqualTo(
+                        "Un administrador ha retirado este viaje y no se puede publicar. Puedes seguir editándolo.");
+            }
+        }
+        assertThat(visibility(trip.id())).isEqualTo("PRIVATE");
+
+        // Lo demás sigue siendo suyo, y guardarlo no quita la marca.
+        assertThat(patch(owner, trip, "{\"title\":\"Otro\",\"visibility\":\"PRIVATE\"}")).hasStatus(HttpStatus.OK);
+        assertThat(get(owner, "/api/v1/trips/" + trip.id())).bodyJson().extractingPath("$.withdrawnAt").isNotNull();
+        assertThat(publish(owner, trip, "PUBLIC")).hasStatus(HttpStatus.FORBIDDEN);
+
+        assertThat(post(admin, "/api/v1/admin/trips/" + trip.id() + "/allow-publishing"))
+                .hasStatus(HttpStatus.NO_CONTENT);
+        assertThat(visibility(trip.id())).isEqualTo("PRIVATE");
+        assertThat(get(owner, "/api/v1/trips/" + trip.id())).bodyJson().extractingPath("$.withdrawnAt").isNull();
+        assertThat(publish(owner, trip, "PUBLIC")).hasStatus(HttpStatus.OK);
+        assertThat(publicStatus(trip)).isEqualTo(200);
+    }
+
+    @Test
+    void withdrawingAndAllowingCanBeRepeatedAndOnlyExistingTripsHaveThem() throws Exception {
+        Account admin = account("ADMIN");
+        Trip trip = trip(account("USER"), "PRIVATE");
+        withdraw(admin, trip);
+        Map<String, Object> first = mark(trip);
+        withdraw(admin, trip);
+        // Ni cambia la fecha ni sube la versión.
+        assertThat(mark(trip)).isEqualTo(first);
+
+        for (int i = 0; i < 2; i++) {
+            assertThat(post(admin, "/api/v1/admin/trips/" + trip.id() + "/allow-publishing"))
+                    .hasStatus(HttpStatus.NO_CONTENT);
+            assertThat(mark(trip)).containsEntry("withdrawn_at", null).containsEntry("version", first.get("version"));
+        }
+        assertThat(post(admin, "/api/v1/admin/trips/" + UUID.randomUUID() + "/allow-publishing"))
+                .hasStatus(HttpStatus.NOT_FOUND);
+    }
+
+    @Test
+    void withdrawnTripsHaveTheirOwnListAndNoPublicAnswerMentionsIt() throws Exception {
+        Account admin = account("ADMIN");
+        Account owner = account("USER");
+        Trip withdrawn = trip(owner, "PUBLIC");
+        Trip published = trip(owner, "PUBLIC");
+        withdraw(admin, withdrawn);
+
+        String list = get(admin, "/api/v1/admin/trips?size=100&withdrawn=true").getResponse().getContentAsString();
+        assertThat(JsonPath.<List<String>>read(list, "$.items[*].id")).contains(withdrawn.id())
+                .doesNotContain(published.id());
+        assertThat(JsonPath.<List<String>>read(list, "$.items[*].withdrawnAt")).doesNotContainNull();
+        assertThat(JsonPath.<List<String>>read(get(admin, "/api/v1/admin/trips?size=100").getResponse()
+                .getContentAsString(), "$.items[*].id")).contains(published.id()).doesNotContain(withdrawn.id());
+
+        assertThat(get(account("USER"), "/api/v1/trips/" + withdrawn.id())).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(mvc.get().uri("/api/v1/public/trips/{slug}", published.slug()).exchange().getResponse()
+                .getContentAsString()).doesNotContain("withdrawn");
+    }
+
+    @Test
+    void disablingAndEnablingTheAccountKeepsTheMark() throws Exception {
+        Account admin = account("ADMIN");
+        Account owner = account("USER");
+        Trip trip = trip(owner, "PUBLIC");
+        withdraw(admin, trip);
+        post(admin, "/api/v1/admin/users/" + owner.id() + "/disable");
+        post(admin, "/api/v1/admin/users/" + owner.id() + "/enable");
+
+        assertThat(publish(owner, trip, "PUBLIC")).hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(visibility(trip.id())).isEqualTo("PRIVATE");
+    }
+
+    /** Los dos esperan a la fila del viaje; gane quien gane, acaba retirado y privado. */
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void withdrawingWhileTheOwnerPublishesNeverEndsInAVisibleTrip(boolean adminFirst) throws Exception {
+        Account admin = account("ADMIN");
+        Account owner = account("USER");
+        Trip trip = trip(owner, "PRIVATE");
+        Supplier<MvcTestResult> withdrawing = () -> post(admin, "/api/v1/admin/trips/" + trip.id() + "/unpublish");
+        Supplier<MvcTestResult> publishing = () -> patch(owner, trip, "\"0\"", "{\"visibility\":\"PUBLIC\"}");
+
+        List<CompletableFuture<MvcTestResult>> both = new TransactionTemplate(transactionManager).execute(status -> {
+            jdbc.queryForList("SELECT id FROM trip WHERE id = ?::uuid FOR UPDATE", trip.id());
+            CompletableFuture<MvcTestResult> first =
+                    CompletableFuture.supplyAsync(adminFirst ? withdrawing : publishing);
+            LockWaits.untilDoneOrWaiting(jdbc, first, 1);
+            CompletableFuture<MvcTestResult> second =
+                    CompletableFuture.supplyAsync(adminFirst ? publishing : withdrawing);
+            LockWaits.untilDoneOrWaiting(jdbc, second, 2);
+            assertThat(List.of(first, second)).noneMatch(CompletableFuture::isDone);
+            return List.of(first, second);
+        });
+
+        assertThat(both.get(adminFirst ? 0 : 1).join()).hasStatus(HttpStatus.NO_CONTENT);
+        MvcTestResult published = both.get(adminFirst ? 1 : 0).join();
+        assertThat(published).hasStatus(adminFirst ? HttpStatus.FORBIDDEN : HttpStatus.OK);
+        if (adminFirst) {
+            assertThat(published).bodyJson().extractingPath("$.type").isEqualTo("urn:tripmap:problem:trip-withdrawn");
+        }
+        assertThat(visibility(trip.id())).isEqualTo("PRIVATE");
+        assertThat(mark(trip).get("withdrawn_at")).isNotNull();
+        assertThat(publicStatus(trip)).isEqualTo(404);
+    }
+
+    private void withdraw(Account admin, Trip trip) {
+        assertThat(post(admin, "/api/v1/admin/trips/" + trip.id() + "/unpublish")).hasStatus(HttpStatus.NO_CONTENT);
+    }
+
+    private Map<String, Object> mark(Trip trip) {
+        return jdbc.queryForMap("SELECT withdrawn_at, version FROM trip WHERE id = ?::uuid", trip.id());
+    }
+
+    private MvcTestResult get(Account who, String uri) {
+        return mvc.get().uri(uri).header(HttpHeaders.AUTHORIZATION, "Bearer " + who.token()).exchange();
+    }
+
+    private MvcTestResult publish(Account who, Trip trip, String visibility) {
+        return patch(who, trip, "{\"visibility\":\"" + visibility + "\"}");
+    }
+
+    /** Con la versión que tenga ahora. */
+    private MvcTestResult patch(Account who, Trip trip, String body) {
+        return patch(who, trip, "\"" + mark(trip).get("version") + "\"", body);
+    }
+
+    private MvcTestResult patch(Account who, Trip trip, String etag, String body) {
+        return mvc.patch().uri("/api/v1/trips/" + trip.id()).header(HttpHeaders.AUTHORIZATION, "Bearer " + who.token())
+                .header(HttpHeaders.IF_MATCH, etag).contentType(MediaType.APPLICATION_JSON).content(body).exchange();
     }
 }
