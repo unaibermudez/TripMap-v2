@@ -12,6 +12,7 @@ import { PageShell } from '@/components/SiteHeader';
 import { userAction } from '@/lib/admin';
 import { useAuth } from '@/lib/auth';
 import { parseProblem, problemMessage } from '@/lib/problem';
+import { fetchAllTrips, PAGE_SIZE } from '@/lib/publicTrips';
 import { formatDate, visibilityLabel, visibilityTone } from '@/lib/tripList';
 
 type AdminUser = components['schemas']['AdminUser'];
@@ -60,12 +61,16 @@ function AdminTrips({ onError, onConfirm }: { onError: (message: string | null) 
   const [withdrawn, setWithdrawn] = useState<PublishedTrip[] | null>(null);
 
   const load = useCallback(async () => {
-    const list = (onlyWithdrawn: boolean) => api.GET('/api/v1/admin/trips', { params: { query: { size: 100, withdrawn: onlyWithdrawn } } });
+    const list = (onlyWithdrawn: boolean) =>
+      fetchAllTrips(async (page) => {
+        const { data } = await api.GET('/api/v1/admin/trips', { params: { query: { page, size: PAGE_SIZE, withdrawn: onlyWithdrawn } } });
+        return data;
+      });
     const [all, taken] = await Promise.all([list(false), list(true)]);
-    if (all.data === undefined) onError('No se han podido leer los viajes publicados.');
-    else setPublished(all.data.items);
-    if (taken.data === undefined) onError('No se han podido leer los viajes retirados.');
-    else setWithdrawn(taken.data.items);
+    if (all === null) onError('No se han podido leer los viajes publicados.');
+    else setPublished(all);
+    if (taken === null) onError('No se han podido leer los viajes retirados.');
+    else setWithdrawn(taken);
   }, [onError]);
 
   useEffect(() => {

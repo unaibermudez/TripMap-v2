@@ -669,6 +669,76 @@ describe('visibilidad', () => {
     expect(other.store.getState()).toMatchObject({ saveStatus: 'conflict', tripStatus: 'idle' });
   });
 
+  describe('retirado con el editor abierto', () => {
+    const OPEN = { ...TRIP, visibility: 'PUBLIC' as const, withdrawnAt: null, version: 1 };
+    const withdrawn = (version: number) => ({
+      kind: 'loaded' as const,
+      trip: { ...OPEN, visibility: 'PRIVATE' as const, withdrawnAt: '2026-12-20T10:00:00Z', version },
+      version: `"${version}"`,
+    });
+    function opened() {
+      const saving = savingStore();
+      saving.store.setState({ tripBase: OPEN, version: '"1"' });
+      return saving;
+    }
+    async function publish({ store, patches }: Saving) {
+      const changing = store.getState().saveTripDetails({ visibility: 'LINK' });
+      await pass(0);
+      last(patches).resolve({ kind: 'conflict' });
+      return changing;
+    }
+
+    it('el 412 por la retirada no es un conflicto, y lo que se escribe después se guarda', async () => {
+      const saving = opened();
+      saving.current.trip = withdrawn(2);
+      expect(await publish(saving)).toBeNull();
+      expect(saving.store.getState()).toMatchObject({
+        saveStatus: 'idle', tripStatus: 'idle', version: '"2"', tripBase: { visibility: 'PRIVATE', withdrawnAt: '2026-12-20T10:00:00Z' },
+      });
+      rename(saving.store, 'c', 'Vik');
+      await pass(IDLE_MS);
+      expect(last(saving.puts).version).toBe('"2"');
+    });
+
+    it('si además ha guardado otro, dice la retirada y el siguiente guardado avisa del conflicto', async () => {
+      const saving = opened();
+      saving.current.trip = withdrawn(3);
+      expect(await publish(saving)).toBeNull();
+      expect(saving.store.getState()).toMatchObject({ version: '"1"', tripBase: { visibility: 'PRIVATE', withdrawnAt: '2026-12-20T10:00:00Z' } });
+    });
+
+    it('al abrir «Compartir» se sabe sin chocar con lo escrito a medias, que se guarda después', async () => {
+      const saving = opened();
+      saving.current.trip = withdrawn(2);
+      rename(saving.store, 'c', 'Vik');
+      await saving.store.getState().checkWithdrawal();
+      expect(saving.puts).toHaveLength(0);
+      expect(saving.store.getState()).toMatchObject({ version: '"2"', dirty: true, tripBase: { withdrawnAt: '2026-12-20T10:00:00Z' } });
+      await pass(IDLE_MS);
+      expect(last(saving.puts)).toMatchObject({ version: '"2"', body: { chapters: [{}, { stops: [{ name: 'Vik' }, {}] }] } });
+    });
+
+    it('si el conflicto ya estaba abierto, se sabe el motivo y el conflicto sigue', async () => {
+      const saving = opened();
+      saving.store.setState({ saveStatus: 'conflict' });
+      saving.current.trip = withdrawn(2);
+      expect(await saving.store.getState().saveTripDetails({ visibility: 'PUBLIC' })).toBeNull();
+      expect(saving.store.getState()).toMatchObject({ saveStatus: 'conflict', version: '"1"', tripBase: { withdrawnAt: '2026-12-20T10:00:00Z' } });
+    });
+
+    it('cuando lo permiten, al volver a mirar se puede publicar; sin poder leer no cambia nada', async () => {
+      const { store, current } = opened();
+      const marked = withdrawn(2).trip;
+      store.setState({ tripBase: marked, version: '"2"' });
+      current.trip = { kind: 'failed', message: 'x' };
+      await store.getState().checkWithdrawal();
+      expect(store.getState().tripBase).toBe(marked);
+      current.trip = { kind: 'loaded', trip: { ...marked, withdrawnAt: null }, version: '"2"' };
+      await store.getState().checkWithdrawal();
+      expect(store.getState()).toMatchObject({ version: '"2"', saveStatus: 'idle', tripBase: { withdrawnAt: null } });
+    });
+  });
+
   it('dice por qué no se ha podido: sin verificar, sin red o sin validar', async () => {
     const { store, patches } = savingStore();
     const answer = async (result: Parameters<(typeof patches)[number]['resolve']>[0]) => {

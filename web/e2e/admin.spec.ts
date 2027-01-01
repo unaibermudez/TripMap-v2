@@ -5,10 +5,12 @@ interface Server {
   disabled: boolean;
   published: boolean;
   withdrawn: boolean;
+  /** Otros viajes ya retirados, además del que se retira. */
+  olderWithdrawn: number;
 }
 
 async function mockApi(page: Page, roles: string[]): Promise<Server> {
-  const server: Server = { calls: [], disabled: false, published: true, withdrawn: false };
+  const server: Server = { calls: [], disabled: false, published: true, withdrawn: false, olderWithdrawn: 0 };
   const json = (route: Route, status: number, body: unknown) =>
     route.fulfill({ status, contentType: status < 400 ? 'application/json' : 'application/problem+json', body: JSON.stringify(body) });
 
@@ -20,12 +22,17 @@ async function mockApi(page: Page, roles: string[]): Promise<Server> {
     if (path === '/auth/refresh') return json(route, 200, { accessToken: 'tok', expiresIn: 900, tokenType: 'Bearer' });
     if (path === '/me') return json(route, 200, { id: 'admin', email: 'admin@example.com', emailVerified: true, roles });
     if (path === '/admin/trips' && method === 'GET') {
-      const onlyWithdrawn = new URL(request.url()).searchParams.get('withdrawn') === 'true';
+      const query = new URL(request.url()).searchParams;
+      const onlyWithdrawn = query.get('withdrawn') === 'true';
       const trip = { id: 't1', slug: 'viaje', title: 'Un viaje publicado', idea: false, ownerId: 'u2', updatedAt: '2026-12-01T10:00:00Z' };
       const items = onlyWithdrawn
-        ? server.withdrawn ? [{ ...trip, visibility: 'PRIVATE', featured: false, withdrawnAt: '2026-12-20T10:00:00Z' }] : []
+        ? [
+            ...(server.withdrawn ? [trip] : []),
+            ...Array.from({ length: server.olderWithdrawn }, (_, i) => ({ ...trip, id: `r${i}`, slug: `r${i}`, title: `Retirado ${i}` })),
+          ].map((item) => ({ ...item, visibility: 'PRIVATE', featured: false, withdrawnAt: '2026-12-20T10:00:00Z' }))
         : server.published ? [{ ...trip, visibility: 'PUBLIC', featured: true, withdrawnAt: null }] : [];
-      return json(route, 200, { items, page: 0, size: 100, totalItems: items.length });
+      const page = Number(query.get('page') ?? 0);
+      return json(route, 200, { items: items.slice(page * 100, (page + 1) * 100), page, size: 100, totalItems: items.length });
     }
     if (path === '/admin/users' && method === 'GET') {
       const items = [
@@ -108,6 +115,15 @@ test.describe('administración', () => {
     expect(server.calls).toEqual(['unpublish', 'allow', 'disable', 'enable']);
     // Su propia cuenta no tiene botón: no se puede desactivar.
     await expect(page.getByRole('button', { name: /admin@example.com/ })).toHaveCount(0);
+  });
+
+  test('con más de cien viajes retirados se llega a todos', async ({ page }) => {
+    test.skip(test.info().project.name === 'movil', 'El flujo se prueba en escritorio.');
+    const server = await mockApi(page, ['ADMIN']);
+    server.olderWithdrawn = 101;
+    await page.goto('/admin');
+    await expect(page.getByRole('table', { name: 'Viajes retirados' }).getByRole('rowheader')).toHaveCount(101);
+    await expect(page.getByRole('button', { name: 'Permitir publicar Retirado 100' })).toBeVisible();
   });
 
   test('lista viajes y cuentas en tablas con encabezados', async ({ page }) => {

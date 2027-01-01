@@ -8,10 +8,12 @@ export type PublicTripPage = components['schemas']['PublicTripPage'];
 export const PAGE_SIZE = 100;
 
 /**
- * Todos los viajes públicos: la primera página dice cuántos hay y las demás se piden a la vez.
- * `null` si falla cualquiera: media portada no se distingue de la entera.
+ * Todos los viajes de un listado: la primera página dice cuántos hay y las demás se piden a la vez.
+ * `null` si falla cualquiera: media lista no se distingue de la entera.
  */
-export async function fetchAllTrips(fetchPage: (page: number) => Promise<PublicTripPage | undefined>): Promise<PublicTrip[] | null> {
+export async function fetchAllTrips<T extends { id: string }>(
+  fetchPage: (page: number) => Promise<{ items: T[]; totalItems: number } | undefined>,
+): Promise<T[] | null> {
   const first = await fetchPage(0);
   if (first === undefined) return null;
   const pages = Math.ceil(first.totalItems / PAGE_SIZE);

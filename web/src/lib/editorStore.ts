@@ -206,6 +206,8 @@ export interface EditorState {
   saveTripDetails: (patch: TripPatch) => Promise<TripDetails | null>;
   /** Con la visibilidad sin saber, lo intenta otra vez. */
   checkVisibility: () => Promise<void>;
+  /** Relee si un administrador ha retirado el viaje. Si no se puede leer, todo sigue igual. */
+  checkWithdrawal: () => Promise<void>;
 }
 
 export interface RestoreState {
@@ -524,6 +526,23 @@ export function createEditorStore(
       // Se cuenta al compartir, no como un guardado que reintentar.
       problem = null;
       set({ visibilityUnknown: outcome !== null });
+    };
+
+    /** Si el viaje está retirado, según el servidor; lo deja anotado sin tocar el borrador. */
+    const learnWithdrawal = async (): Promise<boolean> => {
+      const { tripBase, version, saveStatus } = get();
+      if (services === null || tripBase === null) return false;
+      const loaded = await services.trip.load().catch(() => null);
+      if (loaded?.kind !== 'loaded') return false;
+      const { trip } = loaded;
+      const withdrawn = trip.withdrawnAt != null;
+      if (trip.withdrawnAt === tripBase.withdrawnAt) return withdrawn;
+      // Retirar sube la versión en uno: si no hay más diferencia, nadie ha tocado el contenido y se sigue desde ahí.
+      if (withdrawn && saveStatus !== 'conflict' && version === `"${trip.version - 1}"`) commit({ version: loaded.version, tripBase: trip });
+      // Si hay algo más, la versión se queda como estaba y el siguiente guardado avisa del conflicto.
+      else if (withdrawn) commit({ tripBase: { ...tripBase, withdrawnAt: trip.withdrawnAt, visibility: 'PRIVATE' }, visibilityUnknown: false });
+      else commit({ tripBase: { ...tripBase, withdrawnAt: null } });
+      return withdrawn;
     };
 
     /** El PUT de lo que se puede enviar. La respuesta solo aporta la versión, los slugs y los ids de capítulo. */
@@ -1068,6 +1087,8 @@ export function createEditorStore(
         set({ tripStatus: 'saving', tripMessage: null });
         return autosave.exclusive(async () => {
           if (get().saveStatus === 'conflict') {
+            // El conflicto puede ser la propia retirada: que se vea el motivo.
+            if (patch.visibility !== undefined) await learnWithdrawal();
             set({ tripStatus: 'idle' });
             return null;
           }
@@ -1076,6 +1097,11 @@ export function createEditorStore(
             return null;
           }
           let result = await patchTrip(services.trip, patch);
+          // La API comprueba la versión antes que la retirada: el 412 puede ser por eso.
+          if (result.kind === 'conflict' && patch.visibility !== undefined && (await learnWithdrawal())) {
+            set({ tripStatus: 'idle' });
+            return null;
+          }
           // El 412 puede ser de un cambio anterior que sí había entrado: se adopta y se vuelve a pedir.
           if (result.kind === 'conflict' && lost.length > 0) {
             const outcome = await onConflict();
@@ -1124,6 +1150,12 @@ export function createEditorStore(
         });
         set({ tripStatus: 'idle' });
       },
+
+      // Sin guardar antes: lo pendiente chocaría con la retirada antes de saber que la hay.
+      checkWithdrawal: () =>
+        autosave.lock(async () => {
+          await learnWithdrawal();
+        }),
 
       connect: () => {
         live = true;

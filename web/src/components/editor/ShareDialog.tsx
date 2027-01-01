@@ -83,6 +83,8 @@ function ShareContent({ trip, keeper, hasStops }: Pick<ShareDialogProps, 'trip'>
   const [mainError, setMainError] = useState<string | null>(null);
   const optionsId = useId();
   const withdrawn = trip.withdrawnAt != null;
+  // Hasta releer el viaje no se sabe si lo han retirado: lo que se copiara podría no abrir.
+  const [checking, setChecking] = useState(true);
 
   useEffect(() => {
     let cancelled = false;
@@ -102,7 +104,18 @@ function ShareContent({ trip, keeper, hasStops }: Pick<ShareDialogProps, 'trip'>
   }, [links, keeper]);
 
   useEffect(() => {
-    void store.getState().checkVisibility();
+    let cancelled = false;
+    void store
+      .getState()
+      .checkWithdrawal()
+      .then(() => {
+        if (cancelled) return;
+        setChecking(false);
+        void store.getState().checkVisibility();
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [store]);
 
   // El enlace de un viaje privado no abre: se crea primero y, con él hecho, el viaje pasa a «Por enlace».
@@ -147,7 +160,7 @@ function ShareContent({ trip, keeper, hasStops }: Pick<ShareDialogProps, 'trip'>
   }
 
   // En un viaje privado, hasta leer la lista no se sabe qué enlaces de antes van a volver a abrir.
-  const held = withdrawn || unknown || (trip.visibility === 'PRIVATE' && list === null && !listFailed);
+  const held = withdrawn || checking || unknown || (trip.visibility === 'PRIVATE' && list === null && !listFailed);
 
   function copyMain(): void {
     if (held || main.state === 'working') return;
@@ -241,7 +254,7 @@ function ShareContent({ trip, keeper, hasStops }: Pick<ShareDialogProps, 'trip'>
           />
         </div>
       ) : null}
-      <FormError message={mainError} />
+      <FormError message={withdrawn ? null : mainError} />
       <FormError message={tripStatus === 'failed' ? tripMessage : null} />
       {tripStatus === 'unverified' ? <VerifyNotice title="Verifica tu correo para publicar" /> : null}
 
@@ -335,7 +348,7 @@ function ShareContent({ trip, keeper, hasStops }: Pick<ShareDialogProps, 'trip'>
                 </option>
               ))}
             </select>
-            <Button type="button" disabled={busy || savingTrip || unknown || withdrawn} onClick={() => void createLink()}>
+            <Button type="button" disabled={busy || savingTrip || unknown || withdrawn || checking} onClick={() => void createLink()}>
               Crear enlace
             </Button>
           </div>
