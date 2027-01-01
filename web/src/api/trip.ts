@@ -17,7 +17,8 @@ export function tripApi(tripId: string): TripApi {
       return tripPatchResult({ status: response.status, data, error, etag: response.headers.get('ETag'), retryAfter: response.headers.get('Retry-After') });
     },
     load: async () => {
-      const { data, error, response } = await api.GET('/api/v1/trips/{id}', { params: { path } });
+      // El guardado automático espera a esta lectura: sin respuesta, no volvería a enviar nada.
+      const { data, error, response } = await api.GET('/api/v1/trips/{id}', { params: { path }, signal: AbortSignal.timeout(SAVE_TIMEOUT_MS) });
       return tripLoadResult({ status: response.status, data, error, etag: response.headers.get('ETag') });
     },
   };

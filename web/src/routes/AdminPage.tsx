@@ -17,6 +17,11 @@ import { formatDate, visibilityLabel, visibilityTone } from '@/lib/tripList';
 
 type AdminUser = components['schemas']['AdminUser'];
 type PublishedTrip = components['schemas']['PublishedTrip'];
+/** `null`: aún no se ha leído. */
+type Loaded<T> = T[] | 'failed' | null;
+
+/** Lo que se ve si falla una lectura: lo que ya hubiera o nada, pero no «Cargando…». */
+const afterFailure = <T,>(shown: Loaded<T>): Loaded<T> => shown ?? 'failed';
 
 const FAILED = 'No se ha podido hacer. Inténtalo de nuevo.';
 
@@ -57,20 +62,25 @@ interface Pending {
 
 /** Los publicados, para retirarlos, y los retirados, para permitir que su dueño los vuelva a publicar. */
 function AdminTrips({ onError, onConfirm }: { onError: (message: string | null) => void; onConfirm: (pending: Pending) => void }) {
-  const [published, setPublished] = useState<PublishedTrip[] | null>(null);
-  const [withdrawn, setWithdrawn] = useState<PublishedTrip[] | null>(null);
+  const [published, setPublished] = useState<Loaded<PublishedTrip>>(null);
+  const [withdrawn, setWithdrawn] = useState<Loaded<PublishedTrip>>(null);
 
   const load = useCallback(async () => {
     const list = (onlyWithdrawn: boolean) =>
       fetchAllTrips(async (page) => {
         const { data } = await api.GET('/api/v1/admin/trips', { params: { query: { page, size: PAGE_SIZE, withdrawn: onlyWithdrawn } } });
         return data;
-      });
+        // Sin red, `api.GET` lanza.
+      }).catch(() => null);
     const [all, taken] = await Promise.all([list(false), list(true)]);
-    if (all === null) onError('No se han podido leer los viajes publicados.');
-    else setPublished(all);
-    if (taken === null) onError('No se han podido leer los viajes retirados.');
-    else setWithdrawn(taken);
+    if (all === null) {
+      onError('No se han podido leer los viajes publicados.');
+      setPublished(afterFailure);
+    } else setPublished(all);
+    if (taken === null) {
+      onError('No se han podido leer los viajes retirados.');
+      setWithdrawn(afterFailure);
+    } else setWithdrawn(taken);
   }, [onError]);
 
   useEffect(() => {
@@ -136,7 +146,7 @@ function AdminTrips({ onError, onConfirm }: { onError: (message: string | null) 
 interface TripsSectionProps {
   id: string;
   title: string;
-  trips: PublishedTrip[] | null;
+  trips: Loaded<PublishedTrip>;
   columns: string[];
   /** Las celdas de cada viaje después del título. */
   children: (trip: PublishedTrip) => ReactNode;
@@ -150,7 +160,7 @@ function TripsSection({ id, title, trips, columns, children }: TripsSectionProps
       </h2>
       {trips === null ? <SkeletonList label="Cargando…" rows={2} /> : null}
       {trips?.length === 0 ? <p className="text-body">No hay ninguno.</p> : null}
-      {trips !== null && trips.length > 0 ? (
+      {Array.isArray(trips) && trips.length > 0 ? (
         <DataTable labelledBy={id} columns={columns}>
           {trips.map((trip) => (
             <tr key={trip.id}>
@@ -168,12 +178,14 @@ function TripsSection({ id, title, trips, columns, children }: TripsSectionProps
 }
 
 function Users({ selfId, onError, onConfirm }: { selfId: string; onError: (message: string | null) => void; onConfirm: (pending: Pending) => void }) {
-  const [users, setUsers] = useState<AdminUser[] | null>(null);
+  const [users, setUsers] = useState<Loaded<AdminUser>>(null);
 
   const load = useCallback(async () => {
-    const { data } = await api.GET('/api/v1/admin/users', { params: { query: { size: 100 } } });
-    if (data === undefined) onError('No se han podido leer las cuentas.');
-    else setUsers(data.items);
+    const result = await api.GET('/api/v1/admin/users', { params: { query: { size: 100 } } }).catch(() => null);
+    if (result?.data === undefined) {
+      onError('No se han podido leer las cuentas.');
+      setUsers(afterFailure);
+    } else setUsers(result.data.items);
   }, [onError]);
 
   useEffect(() => {
@@ -207,7 +219,7 @@ function Users({ selfId, onError, onConfirm }: { selfId: string; onError: (messa
         Cuentas
       </h2>
       {users === null ? <SkeletonList label="Cargando…" rows={2} /> : null}
-      {users !== null ? (
+      {Array.isArray(users) ? (
         <DataTable labelledBy="users-title" columns={['Correo', 'Rol', 'Verificada', 'Estado', 'Alta']}>
           {users.map((user) => (
             <tr key={user.id}>

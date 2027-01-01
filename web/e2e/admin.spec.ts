@@ -126,6 +126,23 @@ test.describe('administración', () => {
     await expect(page.getByRole('button', { name: 'Permitir publicar Retirado 100' })).toBeVisible();
   });
 
+  test('sin red dice que no se ha podido leer, sin quedarse cargando', async ({ page }) => {
+    await mockApi(page, ['ADMIN']);
+    await page.route('**/api/v1/admin/**', (route) => route.abort());
+    await page.goto('/admin');
+    await expect(page.getByRole('alert')).toContainText('No se han podido leer');
+    await expect(page.getByText('Cargando…')).toHaveCount(0);
+  });
+
+  test('si solo fallan los retirados, lo demás se ve', async ({ page }) => {
+    await mockApi(page, ['ADMIN']);
+    await page.route('**/api/v1/admin/trips?*withdrawn=true*', (route) => route.abort());
+    await page.goto('/admin');
+    await expect(page.getByRole('alert')).toHaveText('No se han podido leer los viajes retirados.');
+    await expect(page.getByRole('rowheader', { name: 'Un viaje publicado' })).toBeVisible();
+    await expect(page.getByText('Cargando…')).toHaveCount(0);
+  });
+
   test('lista viajes y cuentas en tablas con encabezados', async ({ page }) => {
     await mockApi(page, ['ADMIN']);
     await page.goto('/admin');
